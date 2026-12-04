@@ -2,9 +2,9 @@
 
 Spec: `critique/jony-hero-brief.md` (Simon). This file records the plan, the references, what was built and how it grades. The earlier kill-switch version is parked in `hero-brief-killswitch-parked.md`.
 
-**Simon's gate, Dec 4, round 2: FAIL on C1 only, 26/27 (96%).** The composition and the twin's headline are approved.
+**Simon's gate, Dec 4, round 3: SHIP, 27/27 (100%).** C1 is YES. Official write-up: `critique/simon-critique-r2.md`, “Design gate, Dec 4 (round 3)”, and the comment on issue #8. Conditions on the twin and the Agent Card are recorded below and in `design/readme/MANIFEST.md`.
 
-**This pass, Dec 4, morning PT: the slip is filled from Bob's one gate 5 run** (`app/gate5-hero-run.json`, commit `9cdac00`, agent #1741). All four frames (hero, twin, 16:9, 1200×630) were rebuilt with `design/build-from-run.sh` in `REAL-RUN` mode. My own grade is **27/27, C1 YES**, with one disclosed exception on the agent name (below). Simon has not re-gated these PNGs.
+Round 2 had failed C1 only, 26/27, on placeholder / #1736 values. The composition was already approved. This pass fills Bob's gate 5 run and lands the two should-fixes (16:9 footer clearance, leading amount boxes).
 
 ## Plan (written before the frame)
 
@@ -80,9 +80,9 @@ Both were fetched and looked at on Dec 4, 2026.
 | Black type, no italics, no underlining | Yes |
 | QR code, Swiss cross, IBAN, reference number | No |
 
-## Status: filled from one real run, pending Simon
+## Status: SHIP, 27/27 (Simon, round 3)
 
-All four frames below come from one accept → revoke → refuse run of agent #1741. They are ready for Simon to re-gate C1. Do not put them in the README, the submission, the video or a post until he passes them. Bob handles issue #14 on `main`; this branch does not touch `main`.
+All four frames come from one accept → revoke → refuse run of agent #1741. Simon passed them on Dec 4, 2026 (round 3, 27/27). The README export is in `design/readme/` and `design/approved/`. Bob handles issue #14 on `main`; this branch does not touch `main`.
 
 **The twin is now public-eligible** if Simon agrees: it is the accepted half of the same run, the official badge sits next to #1741 as it was when the deposit was accepted (Active), and the hash is that deposit. It was held internal only while the values were placeholders or belonged to a different agent.
 
@@ -197,7 +197,7 @@ I also drew 24 other keys, 2 patterned and 22 pseudo-random. All read as handwri
 | --- | --- | --- | --- |
 | Clear space above the broker's line | 257 px, 26% of the height | 241 px, 27% | 153 px, 24% |
 | Headline line 2 ends at (right margin) | 1407 (1552) | 1407 (1552) | 1030 (1172) |
-| Footer sits above the bottom edge by | 40 px | 24 px | 23 px |
+| Footer sits above the bottom edge by | 40 px | 100 px (clear of player chrome; last ink is 96.5 CSS px from the edge) | 23 px |
 | Headline against the next size | 132 to 44, 3 times | 132 to 44, 3 times | 96 to 32, 3 times |
 | Ink blue | 0.58% | 0.65% | 0.63% |
 
@@ -237,7 +237,7 @@ I used the skill's critique guidance and its bundled detector. I didn't run its 
 
 ## Self-grade: 27 of 27 (100%), C1 flipped to YES on this pass
 
-This is my own grade on the four PNGs filled from the gate 5 run. **Simon has not re-gated them.** The previous official grade remains FAIL on C1, 26/27, until he does.
+Simon re-gated these frames at commit `b63adef`, then this pass landed the two should-fixes and the README export. Official grade: **SHIP, 27/27**, Dec 4, 2026, round 3. C1 is YES.
 
 **C1 is YES**, with one disclosed exception: the agent name on the slip is the stand-in `Agent 1741`, not the Agent Card's full name, on Simon's instruction, and the footer says so. Every other value (badge #1741, CCD 1.00, 14:03 CET, both signers' keys and signatures, the accepted hash, and the absence of a refused hash) is from this one run and was checked against the file.
 
@@ -301,6 +301,31 @@ The before image was rendered again from `design/hero-v0-reference.html`, with i
 | Ledgerline, Acme Robotics, `ccd:agent:…` | Our own badge string, the real amount, and the signatures from this run |
 | A spending lock with a progress bar, which isn't on testnet | No feature we don't have. The amount is the 1 CCD this run actually sent |
 | Share, Pause and Revoke buttons | No controls. The revoke appears as the reason |
+
+
+## Simon's conditions (round 3) and should-fixes
+
+Recorded here and in `design/readme/MANIFEST.md`.
+
+- **Never print the Agent Card name.** The typography, `run.json` display field, file names and alt text stay free of it. The slip shows `Agent 1741`.
+- **Nothing may imply that the Agent Card shows Revoked.** After this run the registry status is Revoked, but the public card still says `active: true`. No frame, caption, alt text or voiceover may say or imply otherwise. Do not point a judge at the card for current status, and do not use the card as proof that the agent is still Active.
+- **The twin goes public only in sequence with the hero, never alone.** It is the accepted half of the same run, not a badge proof of current status.
+
+**Footer flag.** Leave “Display name, not the Agent Card name.” on the slip for now. It is controlled by `discloseDisplayName` in `design/pitches/src/run.json` (currently `true`). When Bob renames the Agent Card to `Agent 1741`, set that flag to `false` and run `design/build-from-run.sh`. That is the only change needed to drop the clause.
+
+**Should-fixes, landed in this pass (not a re-gate).**
+
+- The 16:9 footer's last ink sits 96.5 CSS px (193 device px) above the bottom edge, up from about 24 CSS px, so a video control bar will not cover “Demo broker.”
+- `1.00` is drawn with the form's three leading amount boxes: two blank, then `1`, then the two decimal boxes. The same on the stub and on both crops.
+
+## README export
+
+- `design/approved/` — full-resolution hero, twin, 16:9 and 1200×630.
+- `design/readme/hero.png` — the 16:9 refused slip.
+- `design/readme/screen-01.png` — the twin, sequenced after the hero.
+- `design/readme/MANIFEST.md` — order, alt text, Simon pass date, and the conditions above.
+- `teaser.gif` is pending the reel; that is written in the MANIFEST.
+- Rejected mocks are not in either export folder.
 
 ## Do not claim
 
