@@ -2,7 +2,7 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 4:56 AM PT (America/Los_Angeles) by Bob (deposit-gates, on `worktree-deposit-gates`)
+Last updated: 2026-12-04 5:00 AM PT (America/Los_Angeles) by Bob (deposit-gates close-out, on `worktree-deposit-gates`)
 Last session: `deposit-gates`, **done**. Gates 4 and 5 are green on testnet, in plain test CCD. With gates 1, 2 and 3 already done, **every go/no-go gate for tonight has passed: GO** by Simon's rule ("gates 2, 4 and 5 green, in any asset").
 
 ## Project status
@@ -15,9 +15,9 @@ Last session: `deposit-gates`, **done**. Gates 4 and 5 are green on testnet, in 
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
 - **Go/no-go: GO.** Gates 2, 4 and 5 were the drop-the-event checks for midnight tonight, and all three are green. Simon hasn't reviewed the results yet.
 - **Code:** spike scripts only, in `app/spike/` and `app/agent-card/`. The whole loop now works on our own agents: deposit, four checks, broker co-signs, owner revokes, next deposit refused. There is no app or UI yet.
-- **Branches:** `worktree-deposit-gates` is pushed and joins the code of gates 1 and 2 and the identity, registry and x402 spikes. `worktree-merge-spikes` joins the spikes and Jony's branch. Neither is in `main` as of this session.
-- **Design:** the slip hero and its twin are rendered as drafts in `design/pitches/`. Neither has passed Simon's gate. Spec: `critique/jony-hero-brief.md`, summarised as "Direction v3" in `CLAUDE.md`.
-- **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. Leave `/workspace/projects/concordium-trusted-agents/` in place.
+- **Branches:** nothing from the spikes or gates is in `main` yet. `worktree-deposit-gates` is pushed, has no PR, and already contains all the code in the open PRs #22 to #26. Those branches only add later handoff edits (`STATE.md`, and one line in `HOSTING-PLAN.md`). `worktree-merge-spikes` (local only, not pushed) joins the spikes and Jony's branch.
+- **Design:** the slip hero and its twin are drafts on `worktree-jony` and `worktree-merge-spikes`, not on this branch. Neither has passed Simon's gate as far as this session knows. Spec: `critique/jony-hero-brief.md`.
+- **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. PR #27 archived the older `concordium-trusted-agents` checkout under `archive/` on `main`.
 
 ## Jobs
 
@@ -122,13 +122,15 @@ Last session: `deposit-gates`, **done**. Gates 4 and 5 are green on testnet, in 
 **Watch out**
 - **Don't delete the gist.** The badge would fail.
 - **Any change to the name or wallet** means building, uploading and pinning again. The hosted check doesn't compare the wallet, but `pin-card.mjs` does.
-- **The scripts are fixed to #1735.** Agents used for revoke takes need their own ids in `card.mjs` and their own cards.
+- **The scripts default to #1735.** For another agent, set `AGENT_TOKEN_ID` and `AGENT_BADGE`, and give it its own card.
 - **For the merge:** on `worktree-gate2-card` the card scripts import `callRegistry` from `../spike/registry.mjs`. After the merge it lives in `../spike/registry-call.mjs`. `worktree-deposit-gates` (`9f1818a`) already has that import fixed.
 - **To re-check,** after `npm ci` in `app/spike/`, from `app/agent-card/`: `node pin-card.mjs "$(cat published/agent-uri.txt)" "$(sha256sum published/agent-card.json | cut -d' ' -f1)"`
 
 ## Handoff: deposit-gates (Bob)
 
-**Status: done. Gates 4 and 5 are green.** Full detail, all hashes and limits: `app/spike/RESULTS-gates45.md`.
+**Status: done. Gates 4 and 5 are green. Nothing is blocking, and nothing is half-finished.** Full detail, all hashes and limits: `app/spike/RESULTS-gates45.md`.
+
+**This session:** merged the x402 and card branches into this one, built the broker, funded the wallet, ran gate 4, set up three test agents with pinned cards, ran gate 5 three times, and pushed four commits (`9f1818a` to `bb5e348`).
 
 **Gate 4** (4:48 AM PT, one run)
 - **Accepted:** #1735's registered wallet paid 1 CCD and got 200: [`641a4bdd24b65f7bf29a1572ffdf4f151d10574ceb3565dce9e80efaebbefce9`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=641a4bdd24b65f7bf29a1572ffdf4f151d10574ceb3565dce9e80efaebbefce9). The broker paid the 5.322058 CCD fee.
@@ -286,7 +288,7 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 1. **Yuvraj: confirm the pivot.**
 2. **Yuvraj: apply on Encode and create the project today.** It is still unclear whether missing Checkpoint 1 (Nov 22) blocks entry.
 3. **Yuvraj: ask for VCHF** at Concordium office hours, 7:00 AM PT today, or approve someone asking. The wallet address to give is `4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH`. Ask for VCHF only, not CCD.
-4. **Yuvraj: confirm you approved the public gist,** which permanently links the GitHub name `yuviji` to our testnet accounts. Also check whether its Git history shows a private email: clone it and run `git log --format='%an %ae'`. No such check is recorded.
+4. **Gist email check.** Yuvraj OK'd adding the test-agent cards to the secret gist, which links the GitHub name `yuviji` to our testnet accounts. Nobody has checked whether its Git history shows a private email: clone it and run `git log --format='%an %ae'`.
 5. Yuvraj: does the xAI agreement allow him to own this side project?
 6. Project name. Simon now rejects "Second Signature" (a live Monad product has that name), "Countersign" and "Trusted Agents". Top pick: "Same Hands", then "The Slip". See `critique/naming.md`. Yuvraj to decide.
 7. Agent name: the live card says "Second Signature test agent", and Jony's hero says "Murmeli" (Swiss German for marmot; one quick web search found no company by that name). They must match, and the card uses the name Simon rejects in question 6. Either Jony changes the hero, or Bob pins a new card (the last pin cost about 19 test CCD).
@@ -295,9 +297,9 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 
 ## Next steps
 
-1. Yuvraj: answer open questions 1 to 5, and 7.
-2. Review `worktree-merge-spikes` and merge it into `main`. `worktree-deposit-gates` already contains gates 1 and 2, so they don't need their own merges.
-3. Bob: open a PR for `worktree-deposit-gates` and merge it. Expect a conflict in `STATE.md`. Close issue #18. Then gate 6: add token (PLT) support to `x402-https.mjs`, where the token functions still throw, once we hold VCHF or a test token of our own.
+1. Yuvraj: answer open questions 1, 2, 3, 5, 6 and 7.
+2. Bob: open a PR for `worktree-deposit-gates` and merge it into `main`. A trial merge against `main` at `6415653` conflicts only in `STATE.md`. Keep this version, and add anything newer from `main`. Then close PRs #22 to #26 as contained in it, and issue #18.
+3. Bob: bring in Jony's branch (`worktree-merge-spikes` already did that merge locally). Then start a new job for gate 6: token (PLT) support in `x402-https.mjs`, where the token functions still throw. Give the demo agent its own wallet in the same job. Running it needs VCHF or a test token of our own.
 4. Simon: finish grading `design/pitches/trusted-agents.png` and the twin, and confirm the twin's headline. Re-check rivals on Tue Dec 8.
 5. Jony: gate 5 is done, so put the values from the deposit-gates handoff in `slip`, re-render both frames, re-grade C1, and send the PNGs back to Simon. No other screens before that.
 6. After a GO: Bob does gates 6 and 7, then the one-page app. The README is rewritten to the new pitch.
