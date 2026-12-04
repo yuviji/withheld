@@ -1,0 +1,9 @@
+Josh Puckett
+@joshpuckett
+Co-founder of Iteration, a design practice partnering with select early-stage founders, and Graphical, a tool for creating visual languages. Previously, I co-founded Upperstudy, an apprenticeship based studio that helped over a hundred designers kickstart their careers in technology.
+Before that, I led teams at Wealthfront, Dropbox, and Groupon.
+I've been fortunate to collaborate as a designer, advisor, and investor across companies including Browserbase, Checkmate, Clubhouse, Equals, Framer, Modal, Render, Runway, Sydecar, Tia, Truework, Vanta, Vise, and many more.
+Projects
+Interface CraftA working library for those committed to designing with uncommon care.AlloYour friendly neighborhood font.Autumn MoonA limited drop of one-of-one lamps, each sculpted by you.Letters of LoveAn archive of love letters, gathered in hopes of bringing the practice back.DialKitA floating control panel for real-time parameter tweaking.PicaBetter font management for MacOS.LocalePreview every locally available font family directly in the browser.PasitoA tiny, fully-themeable, and dependency-free fluid stepper component.BloomAn iOS inspired pull down menu for the webMiss My BarA retro background ambiance synthesizer.Design StrategiesA deck of strategies to help you get unblocked.FONT 31756A hidden icon font found inside HyperCard 1.0.1
+Writing
+Seamless Backgrounds on Mobile SafariMaking your websites not suck.On Being An ElderResponsibilities of those who've been aroundMelt EffectMelting any element with a single SVG filter.
