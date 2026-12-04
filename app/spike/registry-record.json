@@ -1,0 +1,236 @@
+{
+  "registerA": {
+    "hash": "8d2772140c49cc929b3005b6e0f7b7943a0f5ab2d8d611fa1e89ed87ce6c9c11",
+    "sender": "owner",
+    "receiveName": "CIS-8004.register",
+    "parameterHex": "00000000000000",
+    "outcome": "success",
+    "blocks": [
+      "d6014e9ceda70c296b58b8f1c8a1e4ed3c5f69df3a79d16998f6af18473d025b"
+    ],
+    "costCcd": 18.105425,
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8d2772140c49cc929b3005b6e0f7b7943a0f5ab2d8d611fa1e89ed87ce6c9c11",
+    "tokenId": 1735,
+    "badge": "JyP9XeEWhYjc92bBNKjMS",
+    "events": [
+      "fe08c706000000000000010096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c",
+      "f008c70600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c0000003dfff240a2010000",
+      "f508c7060000000000000196826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c3dfff240a2010000"
+    ]
+  },
+  "setAgentWalletA": {
+    "hash": "15794c88e08a2961782dc8218b523704afde6370e8264a91a1fe582ae88590cc",
+    "sender": "owner",
+    "receiveName": "CIS-8004.setAgentWallet",
+    "parameterHex": "08c706000000000000358ffd933188e93c5c004dd9f111e18300653dc1d8a0f7a9091599c03fa0ffda39bcfc40a20100004500000001000100004bef9f04b55df9090a254cc371eec6c50be193f147fe51b34486a89af8da19775dbaadb0108c2d96b4f36c56d5cc9cad39948395aa37278383d23312dfe53705",
+    "outcome": "success",
+    "blocks": [
+      "a1f3180fba8973eaf0a4006b903a63881c234a86b5caf83282d475de339b34d7"
+    ],
+    "costCcd": 17.35976,
+    "events": [
+      "f508c70600000000000001358ffd933188e93c5c004dd9f111e18300653dc1d8a0f7a9091599c03fa0ffda4da3f340a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=15794c88e08a2961782dc8218b523704afde6370e8264a91a1fe582ae88590cc",
+    "tokenId": 1735,
+    "agentWallet": "3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4",
+    "walletNonce": 1
+  },
+  "cis8Evm": {
+    "hash": "b2f9a845ab9001687684b93616fb301b551de80b048d46fee862c042a6f33813",
+    "sender": "owner",
+    "receiveName": "CIS-8.registerExternalKey",
+    "parameterHex": "080000006569703135353a3116000000736563703235366b312d756e636f6d7072657373656441000000043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d045116000000657468657265756d2d706572736f6e616c2d7369676e41000000a7331d4471d5225538c61a17a28d4e0c98a93c7f769bdbf99a5b514f543bc51d1114098671194f54f4f2067908e6580e20367e0d6c3f73d6f3b7c1ed435e97a11b00000000",
+    "outcome": "success",
+    "blocks": [
+      "1bdb897810a78a5fba33be81c8d04964beb5de18a02de81db35bdc295b5feff6"
+    ],
+    "costCcd": 18.767308,
+    "events": [
+      "e796826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c080000006569703135353a3116000000736563703235366b312d756e636f6d7072657373656441000000043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d045116000000657468657265756d2d706572736f6e616c2d7369676e00000000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b2f9a845ab9001687684b93616fb301b551de80b048d46fee862c042a6f33813",
+    "externalKey": {
+      "namespace": "eip155:1",
+      "key_type": "secp256k1-uncompressed",
+      "public_key_hex": "043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d0451"
+    },
+    "ownerOfKey": {
+      "network": "testnet",
+      "owner": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+      "external_key": {
+        "namespace": "eip155:1",
+        "key_type": "secp256k1-compressed",
+        "public_key_hex": "033b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8a"
+      },
+      "proof_scheme": "ethereum-personal-sign",
+      "metadata": [],
+      "status": "Active",
+      "last_updated": "2026-12-04T12:07:56.605+00:00"
+    }
+  },
+  "cis8Solana": {
+    "hash": "fd65202dede46c257f482ba41f68b933639fc9842bdd837e4c65f1801c7a91b0",
+    "sender": "owner",
+    "receiveName": "CIS-8.registerExternalKey",
+    "parameterHex": "0e000000736f6c616e613a6d61696e6e65740700000065643235353139200000001319853d34dadd2adeaf8a842796ae70802195a3c4ac7b5b161481b6bdc538f20e000000736f6c616e612d6564323535313940000000fc7e28a2960256d5ed871ec1f00136b5734ebe0543a9a0d689ed40a2c1425f8970ca8c604e2789a1fbf0517083b800d5a0627be33c11cd8b34d41ef9cd92000f00000000",
+    "outcome": "success",
+    "blocks": [
+      "90028ae4417cc79607032f40b990d173262f1fc808fa870e327168e85e6c2180"
+    ],
+    "costCcd": 17.435164,
+    "events": [
+      "e796826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c0e000000736f6c616e613a6d61696e6e65740700000065643235353139200000001319853d34dadd2adeaf8a842796ae70802195a3c4ac7b5b161481b6bdc538f20e000000736f6c616e612d6564323535313900000000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=fd65202dede46c257f482ba41f68b933639fc9842bdd837e4c65f1801c7a91b0",
+    "externalKey": {
+      "namespace": "solana:mainnet",
+      "key_type": "ed25519",
+      "public_key_hex": "1319853d34dadd2adeaf8a842796ae70802195a3c4ac7b5b161481b6bdc538f2"
+    },
+    "ownerOfKey": {
+      "network": "testnet",
+      "owner": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+      "external_key": {
+        "namespace": "solana:mainnet",
+        "key_type": "ed25519",
+        "public_key_hex": "1319853d34dadd2adeaf8a842796ae70802195a3c4ac7b5b161481b6bdc538f2"
+      },
+      "proof_scheme": "solana-ed25519",
+      "metadata": [],
+      "status": "Active",
+      "last_updated": "2026-12-04T12:08:04.605+00:00"
+    }
+  },
+  "setExternalReferenceA": {
+    "hash": "6bb44afb8af215b1055b9e4f524e70bd61c6d3e008c10ea9b639496691ca69e4",
+    "sender": "owner",
+    "receiveName": "CIS-8004.setExternalReference",
+    "parameterHex": "08c706000000000000010132000000000000000000000000000000080000006569703135353a3116000000736563703235366b312d756e636f6d7072657373656441000000043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d0451",
+    "outcome": "success",
+    "blocks": [
+      "687d6ca6f5de7bbdb039b0adf8f73e9ef9f206b0e1fdf849aa98bec298e95f75"
+    ],
+    "costCcd": 26.383149,
+    "events": [
+      "f208c706000000000000010132000000000000000000000000000000080000006569703135353a3116000000736563703235366b312d756e636f6d7072657373656441000000043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d04513d76f440a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6bb44afb8af215b1055b9e4f524e70bd61c6d3e008c10ea9b639496691ca69e4",
+    "tokenId": 1735,
+    "externalReference": {
+      "contract_address": {
+        "index": 12801,
+        "subindex": 0
+      },
+      "kind": "Cis8",
+      "key": {
+        "namespace": "eip155:1",
+        "key_type": "secp256k1-uncompressed",
+        "public_key_hex": "043b3f0439e3ff3bba36d6760e0ecf46a64219904b6b720883c91b4e9a1a5ecd8abb43d09d3ceb2ada56b4efd82bc6371da39836a28eaa1f8a8dcf2824ed9d0451"
+      }
+    }
+  },
+  "registerC": {
+    "hash": "7e32b8ac19d49008508167319de907e25c6d445e9885daa9e6616ccc5c5c5769",
+    "sender": "owner",
+    "receiveName": "CIS-8004.register",
+    "parameterHex": "00000000000000",
+    "outcome": "success",
+    "blocks": [
+      "3fc6eec739810da404319ec909110103e144cf4f2f940cf54791b0ed2e0929fe"
+    ],
+    "costCcd": 18.105425,
+    "events": [
+      "fe08c806000000000000010096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c",
+      "f008c80600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c000000cddbf440a2010000",
+      "f508c8060000000000000196826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5ccddbf440a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=7e32b8ac19d49008508167319de907e25c6d445e9885daa9e6616ccc5c5c5769",
+    "tokenId": 1736,
+    "badge": "JyP9XfKzdaEXy9pwJCxzN"
+  },
+  "revokeC": {
+    "hash": "0042fa75f78a863541fa336c1d51e8981e0cf6af4aa3986d6a63b935fef2a727",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08c806000000000000010a0000007370696b652074657374",
+    "tokenId": 1736,
+    "badge": "JyP9XfKzdaEXy9pwJCxzN",
+    "timing": {
+      "submittedAt": "2026-12-04T12:08:45.059Z",
+      "buildAndSignMs": 992,
+      "putAcceptedMs": 207,
+      "is_active=false": {
+        "polls": 11,
+        "lastOldMs": 5383,
+        "firstNewMs": 6165,
+        "errors": []
+      },
+      "check-badge status_active=false": {
+        "polls": 11,
+        "lastOldMs": 5408,
+        "firstNewMs": 6216,
+        "errors": []
+      },
+      "get-badge-JSON 409": {
+        "polls": 11,
+        "lastOldMs": 5780,
+        "firstNewMs": 6567,
+        "errors": []
+      },
+      "proxy finalized": {
+        "polls": 11,
+        "lastOldMs": 5709,
+        "firstNewMs": 6489,
+        "errors": []
+      }
+    },
+    "outcome": "success",
+    "blocks": [
+      "139aac3486e2721b84815b046f90b425f2657719b65c9c3b1835e4038891316e"
+    ],
+    "costCcd": 13.966564,
+    "events": [
+      "f408c80600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010a0000007370696b652074657374dd02f540a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=0042fa75f78a863541fa336c1d51e8981e0cf6af4aa3986d6a63b935fef2a727",
+    "after": {
+      "isActive": {
+        "exists": true,
+        "status": "Revoked",
+        "active": false
+      },
+      "checkBadge": {
+        "status": 200,
+        "checks": {
+          "on_chain_agent_found": true,
+          "status_active": false,
+          "has_agent_uri": false
+        },
+        "issues": [
+          {
+            "severity": "error",
+            "field": "status",
+            "message": "agent is not Active on chain",
+            "expected": "Active",
+            "actual": "Revoked"
+          },
+          {
+            "severity": "error",
+            "field": "agent_uri",
+            "message": "no agent_uri set on chain — the agent has no card to check",
+            "expected": "an https URL to the agent card"
+          }
+        ]
+      },
+      "getBadgeJson": {
+        "status": 409,
+        "body": {
+          "error": "agent_revoked",
+          "message": "agent JyP9XfKzdaEXy9pwJCxzN (token_id 1736) is revoked; no badge is issued for a revoked agent"
+        }
+      },
+      "revokedAt": "2026-12-04T12:08:48.605+00:00"
+    }
+  }
+}
