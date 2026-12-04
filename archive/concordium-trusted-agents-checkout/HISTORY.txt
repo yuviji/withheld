@@ -1,0 +1,2 @@
+61ad155 2026-12-04 03:20:48 -0800 Yuvraj Lakhotia brief
+401e7f3 2026-12-04 03:20:28 -0800 Yuvraj Lakhotia Initialize concordium-trusted-agents with CLAUDE.md and STATE.md
