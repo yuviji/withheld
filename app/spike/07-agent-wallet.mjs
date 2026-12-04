@@ -1,13 +1,15 @@
-// Point agent A's payment wallet at the separate agent account.
-// Two authorisations: the agent account's key signs the 162-byte proof, the owner signs the transaction.
+// Point agent A's payment wallet at another account: node 07-agent-wallet.mjs [walletRole], default `agent`.
+// Two authorisations: the new wallet's key signs the 162-byte proof, the owner signs the transaction.
 import { AccountAddress, getSignature } from '@concordium/web-sdk';
 import { mcp } from './mcp.mjs';
 import { accountSigningKey, addressOf, CIS8004, readRecord, saveRecord, sendOnce } from './registry.mjs';
 
 const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
+const walletRole = process.argv[2] ?? 'agent';
+const step = walletRole === 'agent' ? 'setAgentWalletA' : `setAgentWalletA-${walletRole}`;
 const { tokenId } = readRecord().registerA;
 const owner = addressOf('owner');
-const newWallet = addressOf('agent');
+const newWallet = addressOf(walletRole);
 const u64 = (n) => {
   const b = Buffer.alloc(8);
   b.writeBigUInt64LE(BigInt(n));
@@ -20,7 +22,7 @@ const readWallet = async () => ({
 });
 
 console.log('before', await readWallet());
-await sendOnce('setAgentWalletA', 'owner', async () => {
+await sendOnce(step, 'owner', async () => {
   const deadline = Date.now() + 10 * 60_000;
   const { wallet_set_nonce: nonce } = await mcp('get_agent_wallet_nonce', { token_id: tokenId });
   const canonical = await mcp('set_agent_wallet_canonical_bytes', {
@@ -35,7 +37,7 @@ await sendOnce('setAgentWalletA', 'owner', async () => {
     throw new Error(`canonical bytes differ from the documented layout: ${canonical.bytes_hex}`);
   }
   console.log('canonical bytes match the local layout', expected.length);
-  const signature = await getSignature(expected, accountSigningKey('agent'));
+  const signature = await getSignature(expected, accountSigningKey(walletRole));
   return mcp('build_set_agent_wallet', {
     token_id: tokenId, new_wallet: newWallet, deadline_unix_ms: deadline,
     signature_hex: signature.toString('hex'), sender: owner,
@@ -44,4 +46,4 @@ await sendOnce('setAgentWalletA', 'owner', async () => {
 const after = await readWallet();
 console.log('after', after);
 if (after.agent_wallet !== newWallet) throw new Error('agent wallet did not change');
-saveRecord('setAgentWalletA', { tokenId, agentWallet: after.agent_wallet, walletNonce: after.wallet_set_nonce });
+saveRecord(step, { tokenId, agentWallet: after.agent_wallet, walletNonce: after.wallet_set_nonce });
