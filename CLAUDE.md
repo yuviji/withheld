@@ -62,6 +62,20 @@ This project is never worked in a single long-lived Claude Code session. Each se
 - Do not use `claude --continue`. Do not run two writers in the same checkout at once.
 - Commit as **Yuvraj Lakhotia** `<67237118+yuviji@users.noreply.github.com>`. No Claude co-author or attribution trailers.
 
+## Team board
+
+GitHub Issues are the team's message board for bugs, design feedback, Simon's critique items, research, and decisions.
+
+Labels (keep the default GitHub labels too):
+
+- `bug` — something isn't working
+- `design` — mocks, visuals, UX, and README art
+- `critique` — an open item from Simon's review in `critique/simon-critique.md`
+- `decision` — an open decision or blocker the team needs to resolve
+- `research` — a research question or feasibility check
+
+Reference issue numbers in commits and PRs (for example `Fixes #12` or `Refs #4`).
+
 ## Canonical path vs older checkout
 
 This repo is the canonical project home: `/workspace/projects/trusted-agents/`.
