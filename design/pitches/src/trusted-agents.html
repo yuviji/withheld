@@ -179,8 +179,8 @@ document.querySelector('svg').innerHTML = [
   text(stub, 46, 'strong', 'Receipt'),
   text(left, 46, 'strong', 'Deposit slip'),
 
-  text(left - 1, 200, 'headline', 'The AI signed.'),
-  text(left - 1, 334, 'headline', accepted ? 'So did the broker.' : 'The broker didn’t.'),
+  text(left - 1, 200, 'headline', 'The AI signed<tspan dx="-16">.</tspan>'),
+  text(left - 1, 334, 'headline', accepted ? 'So did the broker<tspan dx="-16">.</tspan>' : 'The broker didn<tspan dx="-17">’</tspan><tspan dx="-17">t</tspan><tspan dx="-16">.</tspan>'),
 
   text(left, 396, 'caption', 'Currency'),
   box(left, 410, 150, 68, 'amount', slip.currency),

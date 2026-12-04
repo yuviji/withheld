@@ -208,3 +208,6 @@ Before: `trusted-agents-before.png`, the rejected v1 dashboard. After: `trusted-
 | Ledgerline, Acme Robotics, `ccd:agent:…` | Our real badge string, and a placeholder name marked as one |
 | A spending lock with a progress bar, which isn't on testnet | Nothing we can't do |
 | Share, Pause and Revoke buttons | No controls. The revoke appears as the reason |
+
+## Post-review fix (Jony, executor pass)
+- Headline punctuation: the periods and the apostrophe in "didn't" sat too far from their letters (Plus Jakarta Sans side bearings plus the -0.022em tracking). Pulled them in with `dx` on the punctuation tspans in `trusted-agents.html`; both frames re-rendered. Line 2 now ends at x = 1395 (was 1446), still inside the margin.
