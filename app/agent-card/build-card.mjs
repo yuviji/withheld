@@ -1,4 +1,4 @@
-// Build the exact Agent Card file for agent #1735 and print its SHA-256. Publishes nothing, needs no keys.
+// Build the exact Agent Card file for one agent (#1735 by default) and print its SHA-256. Publishes nothing, needs no keys.
 // Usage: node build-card.mjs <card-url> <out-file> [--sample]
 // --sample allows a placeholder or local URL. Never publish a sample.
 import fs from 'node:fs';

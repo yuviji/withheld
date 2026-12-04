@@ -1,12 +1,13 @@
 // What our Agent Card must say, shared by build-card.mjs and pin-card.mjs.
+// Set AGENT_TOKEN_ID and AGENT_BADGE for an agent other than #1735.
 // Field rules: https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/agent-card.html
 // and https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { callRegistry } from '../spike/registry-call.mjs';
 
-export const TOKEN_ID = 1735;
-export const BADGE = 'JyP9XeEWhYjc92bBNKjMS';
+export const TOKEN_ID = Number(process.env.AGENT_TOKEN_ID ?? 1735);
+export const BADGE = process.env.AGENT_BADGE ?? 'JyP9XeEWhYjc92bBNKjMS';
 export const OWNER = '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ';
 export const CIS8004 = { index: 12802, subindex: 0 };
 const CHAIN = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
