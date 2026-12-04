@@ -1,40 +1,48 @@
 # Trusted Agents
 
-**Pull the badge, and every service stops taking your agent's money.**
+**The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.**
 
 <!-- TODO(hero): add the Simon-approved anti-slop hero once Jony lands it in design/approved/ and confirms it.
      Do not use design/pitches/trusted-agents.png (DESIGN GATE: FAIL) or other old mocks.
      Commit the file to design/approved/ and reference it with a relative path. Never hotlink. -->
 
-> **Status: design stage. The app is not built yet.** Everything below describes what we intend to build, and nothing here runs today. This repo is private and stays private until Yuvraj approves making it public.
+> **Status: the broker loop is proven on Concordium testnet. The app and its UI are not built yet.** What runs today is a set of scripts in [`app/spike/`](app/spike/), with the broker on localhost, paying in test CCD. This repo is private and stays private until Yuvraj approves making it public.
 
-Trusted Agents is an agent passport with a kill switch. A person verifies once with a Concordium identity provider, and their AI agent carries a Verified by Concordium badge, backed by an entry in Concordium's Agent Registry (CIS-8004). Services can see that an accountable person stands behind the agent, but not who that person is. If the agent goes wrong, its owner holds Revoke: the badge flips to revoked, and the next service that checks it refuses the agent's payment. We're designing it for the Concordium Trusted Agents Hackathon (Encode Club), due Wednesday, December 9, 2026, 3:59 PM PT.
+Trusted Agents is a check a broker runs before it takes a payment from an AI agent. The agent is listed in Concordium's Agent Registry (CIS-8004) with its owner and its payment wallet. The agent signs the payment, and the broker adds the second signature only after reading the registry. Without that signature, the payment is never sent. We're building it for the Concordium Trusted Agents Hackathon (Encode Club), due Wednesday, December 9, 2026, 3:59 PM PT.
 
-## The demo we're building toward
+## How it works
 
-All of it is meant to run on Concordium testnet, with real calls to Concordium's services.
+1. **Ask.** The agent asks the broker to take a deposit. The broker answers `402 Payment Required` with its terms: 1 CCD, paid to the broker's account.
+2. **Sign.** The agent signs the payment from its registered wallet.
+3. **Check.** The broker checks that the agent is Active and that the payer is that agent's own registered wallet. It also checks the owner, the agent's card, that no other Active agent uses the wallet, and that the signed payment names this agent.
+4. **Co-sign.** If every check passes, the broker signs, pays the network fee and submits the payment. If any check fails, it answers `403` and doesn't sign.
 
-1. **Prove.** A service asks for an age or country check. The owner answers with a zero-knowledge proof, and their name stays private.
-2. **Pay.** The agent calls a paid API. The service answers `402 Payment Required`, checks the badge, takes an x402 payment, and returns the data.
-3. **Revoke.** The owner holds Revoke. That writes the agent's revoked status to the registry, and it can't be undone.
-4. **Refuse.** The agent makes the same call again. The service checks the badge, sees it's revoked, and turns the payment away.
+Once the owner revokes the agent, the broker refuses its next deposit.
 
-The switch works wherever a service checks the badge. It doesn't freeze the agent's wallet or cap its spending.
+## What we've proven
+
+These are real testnet transactions and calls to Concordium's hosted registry.
+
+| Test | Result | Record |
+| --- | --- | --- |
+| Agent #1741 deposits from its own wallet, its owner revokes it, and it tries again | First accepted, second refused | [`gate5-hero-run.md`](app/gate5-hero-run.md) |
+| A different wallet pays in agent #1735's name | Refused | [`RESULTS-gates45.md`](app/spike/RESULTS-gates45.md) |
+| Two Active agents share one wallet | Both refused. After one was revoked, the other's deposit was accepted | [`RESULTS-wallet-binding.md`](app/spike/RESULTS-wallet-binding.md) |
+
+**Limits**
+
+- The first two tests ran before we added the last two checks, on the shared wallet and the named agent. We haven't repeated them live since.
+- The check works only where a broker runs it. It doesn't freeze the agent's wallet or cap its spending.
+- Payments are in test CCD only.
 
 ## Key screens
 
 No screens yet. They go here once they pass design review.
 
-<!-- TODO(screens): add 3 to 5 approved screens from design/approved/, using relative paths.
-     Intended screens, placeholders only. None of these is approved:
-       1. Live x402 stream, with the badge check visible on each paid call
-       2. Hold to revoke, on the owner's phone
-       3. The next call refused
-       4. The badge flipped to revoked
-       5. Optional: the age/country proof, showing what was asked, shown and withheld
+<!-- TODO(screens): add approved screens from design/approved/, using relative paths.
      Do not add image tags until the files are committed. Do not use old mocks, brand assets or reference photos. -->
 
-<!-- TODO(teaser): add a short GIF or video of the revoke moment: paid call, hold Revoke, refused call.
+<!-- TODO(teaser): add a short GIF or video of one deposit accepted, then the next one refused after the revoke.
      Nothing has been recorded. Record it from the working testnet flow, commit it, and use a relative path. -->
 
 ## What's in the repo
@@ -45,7 +53,7 @@ No screens yet. They go here once they pass design review.
 | [`design/`](design/) | Concordium's brand kit, references and early mocks. The early mocks were rejected and don't show the product. |
 | [`design/approved/`](design/approved/) | Renders that passed design review. Empty for now. |
 | [`critique/`](critique/) | The design and strategy review that set the current direction |
-| [`app/`](app/) | Where the app will go |
+| [`app/`](app/) | The testnet scripts, the agents' cards and the test records. The app will go here too. |
 
 ## The event
 

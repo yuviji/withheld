@@ -85,7 +85,7 @@ const x402 = new x402HTTPResourceServer(resourceServer, {
       scheme: 'exact', network: NETWORK, payTo: broker.address,
       price: () => ({ amount, asset: 'CCD', extra: { depositReference: deposit.getStore().issued.reference } }),
     },
-    description: 'Deposit to the client account',
+    description: `${Number(amount) / 1e6} CCD, paid to the broker's account`,
     mimeType: 'application/json',
   },
 });
