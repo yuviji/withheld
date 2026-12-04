@@ -1,0 +1,45 @@
+
+# agent 1746 JyP9XrGowqDpGQCjxDtr9
+served   HTTP 200, 2160 bytes, sha256 44f4774d13872824edeeb3c35b0c8a603066133033239afe8f0db5ed6cf6c099
+card     all checks passed against current chain state
+payload  CIS-8004.setAgentURI on <12802,0> matches the local encoding
+on chain agent_uri null, metadata_hash null
+tx       31d48f3f6f90f7f2187ccb85307205ce27be3329df7da2ed1064f0cb8b4ecac7
+         https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=31d48f3f6f90f7f2187ccb85307205ce27be3329df7da2ed1064f0cb8b4ecac7
+T+1.3 s accepted by the wallet proxy
+  2026-12-04T13:52:56.845Z 200 received
+  2026-12-04T13:52:59.079Z 200 committed
+  2026-12-04T13:53:01.313Z 200 finalized
+T+6.7 s finalized: success, cost 18.066173 CCD
+T+7.6 s {"badge_valid":true,"checks":{"on_chain_agent_found":true,"status_active":true,"has_agent_uri":true,"card_fetched":true,"hash_matches_on_chain":true,"badge_present":true,"badge_embedding":"extension","badge_well_formed":true,"token_address_matches":true,"owner_matches":true,"contracts_match":true,"verify_present":true,"extension_conformant":true,"verification_present":true,"verify_url_matches":true},"issues":[]}
+T+7.6 s badge_valid: true
+
+# agent 1747 JyP9XsNHsrik6XSVVLhuY
+served   HTTP 200, 2160 bytes, sha256 4128ca60124a80a3a8849012a8db5ef170707b72544b6e88c3468694ab336dcc
+card     all checks passed against current chain state
+payload  CIS-8004.setAgentURI on <12802,0> matches the local encoding
+on chain agent_uri null, metadata_hash null
+tx       60a13ce3f0167d257f5ed3d5ff142c4e8a35c459f7dd4efefafd1387c6f9b8c2
+         https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=60a13ce3f0167d257f5ed3d5ff142c4e8a35c459f7dd4efefafd1387c6f9b8c2
+T+1.1 s accepted by the wallet proxy
+  2026-12-04T13:53:06.742Z 200 received
+  2026-12-04T13:53:08.946Z 200 committed
+  2026-12-04T13:53:11.144Z 200 finalized
+T+6.4 s finalized: success, cost 18.066173 CCD
+T+7.3 s {"badge_valid":true,"checks":{"on_chain_agent_found":true,"status_active":true,"has_agent_uri":true,"card_fetched":true,"hash_matches_on_chain":true,"badge_present":true,"badge_embedding":"extension","badge_well_formed":true,"token_address_matches":true,"owner_matches":true,"contracts_match":true,"verify_present":true,"extension_conformant":true,"verification_present":true,"verify_url_matches":true},"issues":[]}
+T+7.3 s badge_valid: true
+
+# agent 1748 JyP9XtTmotDfvegFx7Xu3
+served   HTTP 200, 2160 bytes, sha256 cbfe72110842e28b20a00fb2c0d0baabfe34545519750da2532f93b7105b3df6
+card     all checks passed against current chain state
+payload  CIS-8004.setAgentURI on <12802,0> matches the local encoding
+on chain agent_uri null, metadata_hash null
+tx       4544d44a7ed968c9d24a9c4326ee691ffbe62f1e3ee3ba1c0a71951ff16f2c87
+         https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=4544d44a7ed968c9d24a9c4326ee691ffbe62f1e3ee3ba1c0a71951ff16f2c87
+T+1.2 s accepted by the wallet proxy
+  2026-12-04T13:53:16.997Z 200 received
+  2026-12-04T13:53:19.239Z 200 committed
+  2026-12-04T13:53:21.472Z 200 finalized
+T+6.5 s finalized: success, cost 18.066173 CCD
+T+7.6 s {"badge_valid":true,"checks":{"on_chain_agent_found":true,"status_active":true,"has_agent_uri":true,"card_fetched":true,"hash_matches_on_chain":true,"badge_present":true,"badge_embedding":"extension","badge_well_formed":true,"token_address_matches":true,"owner_matches":true,"contracts_match":true,"verify_present":true,"extension_conformant":true,"verification_present":true,"verify_url_matches":true},"issues":[]}
+T+7.6 s badge_valid: true
