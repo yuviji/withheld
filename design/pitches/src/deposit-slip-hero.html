@@ -1,10 +1,10 @@
 <!doctype html>
 <!--
-  ***** DRAFT-PLACEHOLDER. DO NOT SHOW THIS RENDER OUTSIDE THE TEAM. *****
-  Every run value on this slip (name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
-  While run.json says "status": "DRAFT-PLACEHOLDER", those values are not from one real run.
+  Every run value on this slip (display name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
+  If run.json says "status": "DRAFT-PLACEHOLDER", the values are not from a real run and the render is internal only.
+  If it says "REAL-RUN", they come from one accept, revoke, refuse run; see design/pitches/hero-brief.md.
   To fill it: replace every value in run.json, then run design/build-from-run.sh.
-  The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the internal twin).
+  The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the twin).
 -->
 <html lang="en">
 <head>
@@ -45,18 +45,18 @@ const wide = {
 const frames = {
   '#1600x1000': {
     ...wide, height: 1000,
-    headline: [200, 334], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 888], hash: [880, 904], footer: 956,
+    headline: [200, 334], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
   },
   '#1600x900': {
     ...wide, height: 900,
-    headline: [190, 320], caption: 372, boxes: 384, label: 498, signLine: 742, mark: 200, under: [788, 826], hash: [820, 844], footer: 872,
+    headline: [190, 320], caption: 372, boxes: 384, label: 498, signLine: 742, mark: 200, under: [788, 818], hash: [820, 844], noTx: 848, footer: 872,
   },
   '#1200x630': {
     width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
     stub: 28, stubEnd: 204, tear: 232, left: 260, right: 732, column: 440,
     currency: [108, 42], digit: 32, amountGap: 18, stubCurrency: [60, 34], stubDigit: 17, stubGap: 5, circle: 70,
     title: 34, titleRule: 48, paidBy: { caption: 76, value: 110, rule: 118 }, paidTo: { caption: 146, value: 180, rule: 188 },
-    headline: [135, 231], caption: 262, boxes: 271, label: 350, signLine: 506, mark: 138, under: [539, 567], hash: [560, 577], footer: 604,
+    headline: [135, 231], caption: 262, boxes: 271, label: 350, signLine: 506, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
   },
 };
 // The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
@@ -135,7 +135,8 @@ function draw(run) {
         + text(right, at.under[0], 'strong', 'Deposit received.')
         + text(right, at.hash[0], 'small mono', run.acceptHash.slice(0, 32)) + text(right, at.hash[1], 'small mono', run.acceptHash.slice(32))
       : text(right, at.under[0], 'strong', `Owner revoked this agent at ${run.revokedAtLocal}.`)
-        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.'),
+        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.')
+        + text(right, at.noTx, 'small', 'No transaction.'),
 
     text(stub, at.paidBy.caption, 'caption', 'Paid by'),
     line(stub, at.paidBy.rule, stubEnd, at.paidBy.rule, 'write'),
@@ -150,7 +151,7 @@ function draw(run) {
     `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
     accepted ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
 
-    text(left, at.footer, 'small', 'Concordium testnet. Demo broker. Fictional identity.'),
+    text(left, at.footer, 'small', 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
   ].join('');
 }
 
