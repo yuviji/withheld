@@ -1,0 +1,29 @@
+{
+  "status": "REAL-RUN",
+  "note": "Filled from app/gate5-hero-run.json on worktree-deposit-gates, commit 9cdac00, agent #1741, one accept then revoke then refuse run. agentName is a display stand-in (the Agent Card name is withheld; see design/pitches/hero-brief.md). refusedTransactionHash is null because the refused payment was never submitted. Do not invent a hash. discloseDisplayName is true until the Agent Card is renamed to Agent 1741; then set it to false and rebuild. Do not print the Agent Card's current full name on the slip.",
+  "agentName": "Agent 1741",
+  "badgeShort": "JyP9XkoQHhjB7n1rU8zeW",
+  "currency": "CCD",
+  "amount": "1.00",
+  "revokedAtLocal": "14:03 CET",
+  "acceptHash": "fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6",
+  "refusedTransactionHash": null,
+  "acceptedPaymentSigHex": "38bccf786ec849b41b0c512ec7f602e7d1ceb1e38980b11bc0ae9093046a940d4b5bf19928e3139774a373967c29a0dac04fe5d3ea5a2cbd73aa1e839f294907",
+  "refusedPaymentSigHex": "8b5ef519979598e1ecfd109bbc15cdbeddf6a213b6352eb2f00ef6cfef2df9d286dc29819d0339b16111e65e62b50341b4f3202902ade2479ca48c4f5ce26805",
+  "brokerSigHex": "f12e983d26c926fa036570154d0b97e3646a824774a21e60cd4cc1ebd2278964e52fb9b80ea9a7eaf9131ad0738b794d68ee516af7dc1d0e4d7f650c556ffe0a",
+  "agentKeyHex": "b9066e0bea964b277c6a22fd77660e0ffd5030dc55f668c02c5cf562d61034e3",
+  "brokerKeyHex": "da36f2be6a2d47fcd6de253f3fe3fc92514136a083857be7d82e69750438590f",
+  "source": {
+    "file": "app/gate5-hero-run.json",
+    "commit": "9cdac00",
+    "agentId": 1741,
+    "acceptedSentPt": "Dec 4, 5:03:27.955 AM PT",
+    "acceptedAnsweredPt": "Dec 4, 5:03:37.212 AM PT",
+    "revokeSubmittedPt": "Dec 4, 5:03:40.844 AM PT",
+    "revokeFinalizedSeenPt": "Dec 4, 5:03:45.237 AM PT",
+    "refusedSentPt": "Dec 4, 5:03:45.238 AM PT",
+    "refusedAnsweredPt": "Dec 4, 5:03:45.891 AM PT",
+    "timeConversion": "PT+9h = CET. revokedAtLocal uses finalizedSeen, not the 10-second-rounded block time."
+  },
+  "discloseDisplayName": true
+}
