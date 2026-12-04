@@ -2,15 +2,17 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 4:05 AM PT (America/Los_Angeles) by Bob (spike-identity, on `worktree-spike-identity`)
-Last session: `spike-identity`, **done**. Three real testnet accounts exist and are funded.
+Last updated: 2026-12-04 4:15 AM PT (America/Los_Angeles) by Bob (spike-x402, closed, on `worktree-spike-x402`)
+Last session: `spike-x402`, **done**. A real sponsored x402 payment, the registry gate and a ZK age/country proof all work on testnet from this box.
 
 ## Project status
+
+Every risky technical part except our own register and revoke has now worked once on real testnet: identities and accounts, an x402 payment with sponsored fees, refusal of a revoked agent, and a ZK proof. These are spike scripts, not an app. We have not registered or revoked our own agent yet, and no design has passed Simon's gate.
 
 - Canonical path: `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public.
 - Deadline: **Wed Dec 9, 2026, 3:59 PM PT**. The event requires a public repo at submission.
 - **Scope:** an agent passport with a kill switch. Demo: a ZK age/country proof, an x402 paid call that succeeds, then the owner holds Revoke, the next x402 call is refused, and the badge flips to revoked on testnet. Do not pitch a protocol-level spending lock, a sanctions claim, or a generic passport dashboard.
-- **Code:** only the identity spike exists, in `app/spike/` on `worktree-spike-identity`, not merged or pushed. Registry, x402, revoke and the ZK proof are not started.
+- **Code:** spike scripts only, in `app/spike/`. `worktree-spike-x402` contains the identity spike plus this one. Neither is merged or pushed. Our own agent registration and revoke are not started.
 - **Design:** Simon's last recorded gate is FAIL, on the old dashboard render. No render has passed.
 - Research, design and critique files are real copies. See `MATERIAL.md`. Leave `/workspace/projects/concordium-trusted-agents/` in place.
 
@@ -21,13 +23,16 @@ Last session: `spike-identity`, **done**. Three real testnet accounts exist and 
 | scaffold | Bob | done | Folders, brief, worktrees, material. |
 | readme | Bob | done, on main | Images are TODO until Simon's PASS. |
 | spike-identity | Bob | **done** | Identity, account and faucet for owner, agent and sponsor. |
+| spike-x402 | Bob | **done** | x402 payment, registry gate, ZK proof, PLT check. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch (Direction v2). |
 | hero-killswitch | Jony | **blocked, incomplete** (as of 3:52 AM PT) | Source and brief written. Render, 24-item grade and commit still to do. |
 | flow screens | Jony | not started | Wait until the hero passes Simon's gate. |
 
 ## Handoff: spike-identity (Bob)
 
-Full detail, all links and lessons: `app/spike/RESULTS.md`.
+**Status: done.** Spike code is commit `a629e91` on `worktree-spike-identity`. Full detail and lessons: `app/spike/RESULTS.md`.
+
+**Done this session:** fetched the owner's issued identity; wrote a browserless Test IDP flow and used it for agent and sponsor; deployed and funded all three accounts; checked balances, keys and explorer links; scanned the committed files for secrets (none found).
 
 | Role | Address | Deployment tx | Faucet tx |
 | --- | --- | --- | --- |
@@ -40,8 +45,25 @@ All six transactions are finalized and successful. Each account holds 20,000 tes
 - **Key files:** `app/spike/lib.mjs` (wallet proxy helpers), `01` to `05` scripts, `RESULTS.md`. Earlier research: `/workspace/trusted-agents-spike-handoff/FINDINGS.md`.
 - **Secrets:** `/workspace/trusted-agents-spike-secrets/<role>.json`, `.idreq.json` and `.identity.json`, all mode 600. They are the only copy of these seeds. Never commit or print them.
 - **Decisions:** one identity per role, fictional attributes, nothing revealed on chain, HTTPS wallet proxy only.
-- **Constraint:** gRPC port 20000 is blocked on this box (TLS cut). `@x402/concordium` uses gRPC by default.
-- **Untested way round:** the wallet proxy's `submitExtended` (sponsored transactions) and `submitRawTransaction` routes exist on testnet. No real transaction has been sent through them.
+- **To re-check the accounts:** run `npm install` in `app/spike/`, then `node 05-status.mjs` (read-only).
+- **Explorer links:** use the query-string format in the table. `testnet.ccdscan.io/transactions/<hash>` returns 404.
+- **Session permissions:** they come from the worktree's untracked `.claude/settings.json`, and only applied once the workspace was trusted. A new worktree needs both.
+- **Constraint:** gRPC port 20000 is blocked on this box (TLS cut). The x402 spike below works around it over HTTPS.
+
+## Handoff: spike-x402 (Bob)
+
+**Status: done.** Full results, raw errors and limits: `app/spike/RESULTS-x402.md`.
+
+- **x402 payment: works.** The agent paid the owner 0.01 CCD and the sponsor paid the fee (5.320197 CCD). Three runs returned 200 in 6 to 9 seconds, all finalized: [`457fc9617545dff6d2c6059ceac95abd59dd30ccc537e0d5fba5d25a404346fb`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=457fc9617545dff6d2c6059ceac95abd59dd30ccc537e0d5fba5d25a404346fb), [`d6c666a17997c5e2c812dfee20905488b9c0811c77bde5198dddaa604a58604d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d6c666a17997c5e2c812dfee20905488b9c0811c77bde5198dddaa604a58604d), [`c28fec7de2221728098dd52b047f61ac7d8e8493317330637c580f502e7583a5`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=c28fec7de2221728098dd52b047f61ac7d8e8493317330637c580f502e7583a5).
+- **No host with port 20000 is needed.** The wallet proxy's `submitRawTransaction` accepts V1 sponsored transactions.
+- **Registry gate: works.** Revoked agent 15 gets 403, even with a valid signed payment attached, and nothing is taken. The same payment sent to the server for Active agent 1726 gets 200. Unknown agents and an unreachable registry also get 403.
+- **ZK proof: works.** "18 or older, EU nationality" from the owner's identity was accepted by Concordium's hosted testnet verifier. A swapped challenge and a false age claim were refused.
+- **PLT:** VCHF exists on testnet. None of our accounts holds any PLT, and none was requested.
+- **Key files:** `x402-https.mjs` (HTTPS adapter), `registry.mjs`, `10-facilitator.mjs`, `11-resource-server.mjs` (gate), `12-pay.mjs` (runs the whole payment and gate test), `13-grpc-evidence.mjs`, `14-zk-proof.mjs`, `15-plt.mjs`.
+- **To re-run:** `npm ci` in `app/spike/`, then `node 12-pay.mjs` (spends 0.01 test CCD plus the sponsor's fee) or `node 14-zk-proof.mjs`.
+- **Not done yet:** the payer is not tied to the agent id, which comes from `AGENT_TOKEN_ID`. Agents 15 and 1726 belong to other people. The server must compare the payer with the registry's `agent_wallet`.
+- **Adapter limits:** CCD only, single-key accounts only, and the client must send an extra `senderPublicKey` field that standard x402 clients do not send.
+- **Wording:** the proof hides name and birth date, but it names the owner's on-chain credential, so the same account can be recognised across services. Do not claim it is unlinkable.
 
 ## Handoff: hero-killswitch (Jony)
 
@@ -60,7 +82,7 @@ Carried over from Jony's 3:52 AM PT handoff. The full version is `STATE.md` at c
 
 ## Open questions
 
-1. Can the registry and x402 sponsored payments run through the wallet proxy, or do we need a host with port 20000 open?
+1. Does a registry contract update (register, revoke) go through `submitRawTransaction`? Sponsored transfers do; contract updates are untested.
 2. Whose agent is `JyP9XUPBKKFFfuT9d642p` in Jony's frame? Simon's sources list it as CipherHouse's, a competitor. Swap it, the owner account and the card hash for our own testnet agent before anything is public. Our owner address is above; the agent id will exist after registration.
 3. The hero sentence says services stop paying the agent, but in the stream the agent pays them. Jony suggests "Pull the badge, and every service turns your agent away." Yuvraj to decide.
 4. Does Yuvraj's xAI agreement allow him to own this side project?
@@ -69,9 +91,9 @@ Carried over from Jony's 3:52 AM PT handoff. The full version is `STATE.md` at c
 
 ## Next steps
 
-1. Review and merge `worktree-spike-identity` into `main`. Expect a conflict in `STATE.md`; this version already includes Jony's handoff.
-2. Bob, new job: register an agent from the owner account in the CIS-8004 registry (testnet contract `<12802,0>` per `FINDINGS.md`). Build the parameters with the hosted MCP, sign with the web SDK, submit through `submitRawTransaction`. Then revoke it and check the badge. This also answers half of open question 1.
-3. Bob, new job: send one sponsored transfer from agent, with fees paid by sponsor, through `submitExtended`. If it works, build the x402 facilitator on it. If not, record the raw error and find a host with open egress.
-4. Bob: ZK age/country proof from the owner's identity.
+1. Review and merge `worktree-spike-x402` into `main`. It already contains `worktree-spike-identity`. The branch starts at `1ad5957`, three commits behind `main`, so expect a conflict in `STATE.md`. Keep this version, which includes Jony's handoff, unless Jony has updated theirs since 3:52 AM PT. `main` also has a newer `CLAUDE.md` with a Team board section (GitHub Issues); read that one.
+2. Bob, new job: register our own agent from the owner account in the CIS-8004 registry (testnet contract `<12802,0>` per `FINDINGS.md`), with the agent account as `agent_wallet`. Build the parameters with the hosted MCP, sign with the web SDK, submit through `submitRawTransaction`.
+3. Same job: make the gate compare the payer with `agent_wallet`, then run the real demo on our agent: paid call, revoke, refused call, badge check. Measure the time from revoke to refusal.
+4. Bob, later: turn the spike into the app. Decide whether the ZK check uses the hosted verifier (works now) or Verify & Access (reachable, untested).
 5. Jony: grant the permissions above, render with `design/render.sh design/pitches/src/trusted-agents.html design/pitches/trusted-agents.png 1600 1000`, follow "Check first when it renders" in `hero-brief.md`, grade the 24 items against `anti-slop.md` sections 2, 3, 6 and 8, commit, run `impeccable` then `deslop`, and render again.
 6. Simon: re-run the gate on the new render. Flow screens start only after a PASS. Then commit renders to `design/approved/` and fill the README's `TODO(hero)` and `TODO(screens)`.
