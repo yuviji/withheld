@@ -1,0 +1,5 @@
+[
+  { "tokenId": 1737, "badge": "JyP9XgRUZbjToH4jT4L6h", "agentUri": "https://gist.githubusercontent.com/yuviji/2654ca3ef764a2734fd05014b120ed51/raw/c6b1e9594dc740de94cffb8c1c73b2a0821de3b2/agent-card-1737.json", "sha256": "a3b7a286955e0c09497d195e68e3377a694cb00ed281a56b3d197dbc1e212564" },
+  { "tokenId": 1738, "badge": "JyP9XhWxVdEPdQJT8Y7C5", "agentUri": "https://gist.githubusercontent.com/yuviji/2654ca3ef764a2734fd05014b120ed51/raw/e620fdb512320643d1e9967cd464d968340f5312/agent-card-1738.json", "sha256": "52d879f6d0875e9b239f69b7e9de9ebdd895ec3b776b4f6d4a35258d9c61c1cd" },
+  { "tokenId": 1739, "badge": "JyP9XicSRejKTXYJTJY8D", "agentUri": "https://gist.githubusercontent.com/yuviji/2654ca3ef764a2734fd05014b120ed51/raw/742117da30a29a8edd9802f40fe3fa4953f5fda1/agent-card-1739.json", "sha256": "333cd0140f9af0e695cd5423f79dcd3780f8e85842f8b0348cbab3a6925d88c3" }
+]
