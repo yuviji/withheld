@@ -4,13 +4,16 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, beforeEach, test } from 'node:test';
+import { AccountAddress } from '@concordium/web-sdk';
+import { decodePaymentSignatureHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import { account, post, signDeposit, startBroker } from './deposit-harness.mjs';
 import { REGISTRY } from './mcp.mjs';
 import { addressOf } from './registry.mjs';
 
 const AGENT = 1735;
 const AMOUNT = '1000000';
-let alter; // (toolName, answer, nthCallOfThatTool) => answer
+const INDEXER = 'https://agent-registry-indexer.concordium.com';
+let alter; // (toolName or indexer path, answer, nthCallOfThatTool) => answer
 let calls;
 let relay;
 let broker;
@@ -18,6 +21,13 @@ let walletBefore;
 
 before(async () => {
   relay = http.createServer(async (req, res) => {
+    if (req.method === 'GET') {
+      const name = req.url.split('?')[0];
+      const answer = await (await fetch(`${INDEXER}${req.url}`)).json();
+      calls[name] = (calls[name] ?? 0) + 1;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(alter(name, answer, calls[name])));
+      return;
+    }
     let body = '';
     for await (const chunk of req) body += chunk;
     const { name } = JSON.parse(body).params;
@@ -30,6 +40,7 @@ before(async () => {
   });
   await new Promise((r) => relay.listen(0, '127.0.0.1', r));
   process.env.REGISTRY_URL = `http://127.0.0.1:${relay.address().port}`;
+  process.env.INDEXER_URL = process.env.REGISTRY_URL;
   broker = await startBroker(AMOUNT);
   walletBefore = await account(addressOf('owner-wallet'));
 });
@@ -47,10 +58,10 @@ after(async () => {
 });
 
 // The broker reads the registry three times: for the unpaid request, for the paid one, and just before signing.
-async function refusedAt(stage, failed, change) {
+async function refusedAt(stage, failed, change = (_, answer) => answer, tamper = (headers) => headers) {
   const { headers } = await signDeposit(AGENT, 'owner-wallet', AMOUNT);
   alter = change;
-  const { status, body } = await post(AGENT, headers);
+  const { status, body } = await post(AGENT, await tamper(headers));
   assert.equal(status, 403, JSON.stringify(body));
   assert.equal(body.stage, stage);
   assert.deepEqual(body.failed, failed);
@@ -81,3 +92,64 @@ test('a registry answer the broker cannot read', () => refusedAt(
   'on-request', ['registry'],
   (name, answer) => (name === 'get_agent_wallet' ? null : answer),
 ));
+
+// Wallet binding: these edit rows of the indexer's agent list.
+const onList = (edit, from = 1) => (name, answer, n) => (name === '/agents' && n >= from ? { ...answer, agents: answer.agents.map(edit) } : answer);
+const bindAgent = (id, change) => (a) => (a.token_id === id ? { ...a, ...change } : a);
+
+test('another Active agent has the same wallet', () => refusedAt(
+  'on-request', ['walletAgents'], onList(bindAgent(1737, { status: 'Active' })),
+));
+test('another Active agent has the same wallet under a different address of that account', () => refusedAt(
+  'on-request', ['walletAgents'],
+  onList(bindAgent(0, { status: 'Active', agent_wallet: AccountAddress.getAlias(AccountAddress.fromBase58(addressOf('owner-wallet')), 7).address })),
+));
+test('another Active agent takes the wallet after the first check', async () => {
+  const pages = Math.ceil((await (await fetch(`${INDEXER}/agents?network=testnet&limit=1`)).json()).total / 500);
+  await refusedAt('before-signing', ['walletAgents'], onList(bindAgent(1737, { status: 'Active' }), pages + 1));
+});
+test('an agent list with a missing page', () => refusedAt(
+  'on-request', ['registry'], (name, answer) => (name === '/agents' ? { ...answer, agents: answer.agents.slice(1) } : answer),
+));
+test('an indexer that answers for another network', () => refusedAt(
+  'on-request', ['registry'], onList((a) => ({ ...a, network: 'devnet' })),
+));
+
+// The signed memo.
+const edit = (headers, change) => {
+  const payment = decodePaymentSignatureHeader(headers['PAYMENT-SIGNATURE']);
+  change(payment);
+  return { 'PAYMENT-SIGNATURE': encodePaymentSignatureHeader(payment) };
+};
+test('a payment whose memo was signed for an older reference', async () => {
+  const older = await signDeposit(AGENT, 'owner-wallet', AMOUNT);
+  const { signedTransaction } = decodePaymentSignatureHeader(older.headers['PAYMENT-SIGNATURE']).payload;
+  await refusedAt('on-request', ['memo'], undefined, (headers) => edit(headers, (p) => { p.payload.signedTransaction = signedTransaction; }));
+});
+test('a payment with no memo', () => refusedAt(
+  'on-request', ['memo'], undefined,
+  (headers) => edit(headers, ({ payload: { signedTransaction: tx } }) => {
+    tx.payload.type = 'transfer';
+    delete tx.payload.memo;
+  }),
+));
+test('a reference works for one paid attempt only', () => refusedAt(
+  'on-request', ['memo'], undefined,
+  async (headers) => {
+    alter = onList(bindAgent(1737, { status: 'Active' }));
+    const first = await post(AGENT, headers);
+    assert.deepEqual(first.body.failed, ['walletAgents']);
+    alter = (_, answer) => answer;
+    return headers;
+  },
+));
+test('a memo rewritten to the right reference no longer matches the signature', async () => {
+  const older = await signDeposit(AGENT, 'owner-wallet', AMOUNT);
+  const fresh = await signDeposit(AGENT, 'owner-wallet', AMOUNT);
+  const { memo } = decodePaymentSignatureHeader(fresh.headers['PAYMENT-SIGNATURE']).payload.signedTransaction.payload;
+  const { status } = await post(AGENT, edit(older.headers, (p) => {
+    p.accepted = decodePaymentSignatureHeader(fresh.headers['PAYMENT-SIGNATURE']).accepted;
+    p.payload.signedTransaction.payload.memo = memo;
+  }));
+  assert.equal(status, 402); // x402's own answer to an invalid signature
+});

@@ -6,6 +6,7 @@ import { x402Client, x402HTTPClient } from '@x402/core/client';
 import { x402Facilitator } from '@x402/core/facilitator';
 import { decodePaymentSignatureHeader } from '@x402/core/http';
 import { ExactConcordiumScheme as ExactFacilitator } from '@x402/concordium/exact/facilitator';
+import { depositMemo } from './deposit-memo.mjs';
 import { proxyOk } from './lib.mjs';
 import { addressOf } from './registry.mjs';
 import { httpsFacilitatorSigner, HttpsConcordiumScheme, loadAccount, NETWORK } from './x402-https.mjs';
@@ -58,9 +59,10 @@ export async function post(agentId, headers = {}) {
   return { status: res.status, body, headers: res.headers, sentAt, answeredAt: Date.now() };
 }
 
-// Asks the broker for its terms (402), then signs the payment. Sends no payment.
+// Asks the broker for its terms (402), then signs the payment, naming the agent and the reference in its memo. Sends no payment.
 export async function signDeposit(agentId, walletRole, maxMicroCcd) {
-  const core = new x402Client().register(NETWORK, new HttpsConcordiumScheme(loadAccount(walletRole)));
+  const memoFor = ({ extra }) => depositMemo(agentId, extra.depositReference);
+  const core = new x402Client().register(NETWORK, new HttpsConcordiumScheme(loadAccount(walletRole), memoFor));
   core.setSpendControls({ allowedAssets: [{ network: NETWORK, asset: 'CCD', maxAmountPerPayment: maxMicroCcd }] });
   const client = new x402HTTPClient(core);
   const unpaid = await post(agentId);
