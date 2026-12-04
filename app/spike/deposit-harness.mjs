@@ -25,7 +25,8 @@ export function check(ok, label) {
 }
 
 // `events` is every structured line the broker printed. BROKER_SIGNED is printed each time its key signs.
-export async function startBroker(depositMicroCcd) {
+// `onSubmitted` gets the transaction hash as soon as the wallet proxy has taken a payment, before the broker answers.
+export async function startBroker(depositMicroCcd, onSubmitted) {
   const child = spawn(process.execPath, [new URL('./20-broker.mjs', import.meta.url).pathname], {
     env: { ...process.env, PORT: String(PORT), DEPOSIT_MICRO_CCD: depositMicroCcd }, stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -33,6 +34,8 @@ export async function startBroker(depositMicroCcd) {
   const ready = new Promise((resolve) => {
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
       console.log(`  [broker] ${line}`);
+      const submitted = /^submitRawTransaction -> 200 \{"submissionId":"([0-9a-f]{64})"/.exec(line);
+      if (submitted) onSubmitted?.(submitted[1]);
       if (!line.startsWith('{"at"')) return;
       events.push(JSON.parse(line));
       if (events.at(-1).event === 'ready') resolve();
