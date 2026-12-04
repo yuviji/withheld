@@ -1,9 +1,13 @@
 # STATE — trusted-agents
 
+**Official design gate, Dec 4 round 2 (Swiss slip v3): FAIL on C1, 26/27 (96%).** Keep the composition. Comment recorded on yuviji/trusted-agents#8. Canonical: `critique/simon-critique-r2.md`, “Design gate, Dec 4 (round 2).” Do not show any slip frame outside the team until its values come from one real accept → revoke → refuse run. **Jony has since done everything that doesn't need real values (`slip-c1-pass`). C1 is still open.**
+
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 5:00 AM PT (America/Los_Angeles) by Jony (closing `hero-slip`, on `worktree-jony`). Built on the main checkout's 4:52 AM copy, plus gate results read from `worktree-deposit-gates`.
-Last session: `hero-slip`. The slip hero and its twin are drafted and graded. **Simon's gate: FAIL on C1, 26/27 (96%), keep the composition.**
+Last updated: 2026-12-04 5:15 AM PT (America/Los_Angeles) by Jony (slip-c1-pass, on `worktree-jony`)
+Last session: `slip-c1-pass`, **done**. The slip frames are renamed, read every run value from one file, give each signer one hand, and have 16:9 and link-card versions. They still hold placeholder values.
+
+**Merging this file:** Bob's copy on `worktree-deposit-gates` is newer for gates 4 and 5. Keep Bob's gate sections and this copy's design sections.
 
 ## Project status
 
@@ -13,10 +17,10 @@ Last session: `hero-slip`. The slip hero and its twin are drafted and graded. **
 - **Pitch:** Let a Swiss broker take deposits from a client's AI agent, by proving the wallet is still the client's before every payment.
 - **On-screen line:** The AI signed. The broker didn't.
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
-- **Go/no-go: midnight PT tonight (Fri Dec 4).** Gates 2, 4 and 5 below must be green, or we drop the event. Simon expects GO.
-- **Code:** spike scripts only, in `app/spike/`. Gates 1, 2 and 4 are green. In gate 4, #1735's wallet paid the broker 1 test CCD with both signatures, and a payment from the wrong wallet was refused. The wallet was given 20 CCD for that, so don't say it can't move money without a sponsor. Gate 5 (live revoke, then refusal) had not run when I checked at about 5:00 AM.
+- **Go/no-go: GO, on Bob's branch.** `worktree-deposit-gates` records gates 2, 4 and 5 as green. Simon hasn't reviewed the results as far as this session knows.
+- **Code:** spike scripts only, on Bob's branches. The loop works there with plain test CCD: deposit, four checks, the broker co-signs, the owner revokes, the next deposit is refused.
 - **Merged on `worktree-merge-spikes`:** `worktree-spike-identity`, `worktree-spike-registry`, `worktree-spike-x402` and `worktree-jony`. The merge branch is not in `main` yet and not pushed. The gate 1, gate 2 and `deposit-gates` branches are not merged into it.
-- **Design:** the slip hero and its twin are drafts. Simon's final gate is **FAIL on C1, 26/27 (96%)**, in `critique/simon-critique-r2.md` under "Design gate, Dec 4 (round 2)". His earlier draft said 24/27; he dropped its two extra NOs (T2, N3). Neither frame may be shown outside the team.
+- **Design:** the slip hero, its twin and two crops are drafts in `design/pitches/`. Simon's gate: **FAIL on C1 only, 26/27**, composition approved. None may be shown outside the team. What's left is real values and the agent's name. Spec: `critique/jony-hero-brief.md`, summarised as "Direction v3" in `CLAUDE.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. Leave `/workspace/projects/concordium-trusted-agents/` in place.
 
 ## Jobs
@@ -30,13 +34,15 @@ Last session: `hero-slip`. The slip hero and its twin are drafted and graded. **
 | spike-registry | Bob | done, merged | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
 | **gate1-wallet** | Bob | **done** | Issue #16. Branch `worktree-gate1-wallet`, on top of `8ae5ca1`. |
 | **gate2-card** | Bob | **done** | Branch `worktree-gate2-card`, on top of `3e29450`. Pin commit `a0c4cc8`. |
-| deposit-gates | Bob | running | Issue #18, branch `worktree-deposit-gates`. Gate 4 passed at 4:48 AM. Test agents #1737 to #1739 are registered for gate 5 (commit `4091488`). Read its own handoff. |
+| deposit-gates | Bob | gates 4 and 5 green on its branch | Issue #18. Branch `worktree-deposit-gates`, up to `9cdac00` (the hero run, 5:04 AM PT). Read its own handoff. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
 | hero-killswitch | Jony | superseded, parked | Do not render or ship it. Its last full handoff is `STATE.md` at `1652c22`. |
-| **hero-slip** | Jony | **in progress: draft done, failed the gate on C1** | Job name `jony`. Refs #8. Fixes 3 and 4 can start now; 1 and 2 are blocked on Bob's run. |
-| **swiss-slip-v3-gate** | Simon | **done** | FAIL on C1, 26/27. Keep the composition. |
+| hero-slip | Jony | done, failed the gate on C1 | Refs #8. Continued by slip-c1-pass. |
+| **swiss-slip-v3-gate** | Simon | **done** | FAIL on C1 only, 26/27. Keep the composition. |
+| **slip-c1-pass** | Jony | **done** | Refs #8. Everything except the real values. On `worktree-jony`, not pushed. |
+| slip-fill | Jony | **blocked on the agent's name** | One data file and one command. See the slip-c1-pass handoff. |
 | flow screens | Jony | not started | Wait until the hero passes Simon's gate. |
 
 ## Handoff: r2-critique (Simon)
@@ -68,8 +74,8 @@ Last session: `hero-slip`. The slip hero and its twin are drafted and graded. **
 | 1 | Owner-identity payment wallet, 0 CCD, set on #1735 | **done** | done |
 | 2 | Agent Card hosted and pinned, `badge_valid: true` | **done** | done |
 | 3 | Two-signature sponsored payment | **done** (CCD) | done |
-| 4 | Deposit loop on our agent: status, payer, owner and card all checked before co-signing | **done** (CCD), see `app/spike/RESULTS-gates45.md` on `worktree-deposit-gates` | done |
-| 5 | Live revoke, then refusal, three runs, timed | open | Fri 11:59 PM |
+| 4 | Deposit loop on our agent: status, payer, owner and card all checked before co-signing | **done** (CCD), on `worktree-deposit-gates` | done |
+| 5 | Live revoke, then refusal, three runs, timed | **done** (CCD), on `worktree-deposit-gates` | done |
 | 6 | VCHF received and used over x402 | open | Sat noon |
 | 7 | Owner's name disclosed to the broker by proof | open | Sun noon |
 | 8 | CIS-8 link to an Ethereum key | **done** | done |
@@ -194,58 +200,58 @@ All six transactions are finalized and successful. Each account was funded with 
 - **Wording:** the proof hides name and birth date, but it names the owner's on-chain credential, so the same account can be recognised across services. Do not claim it is unlinkable.
 - **Still to decide for the app:** whether the ZK check uses the hosted verifier (works now) or Verify & Access (reachable, untested).
 
-## Handoff: hero-slip (Jony, job `jony`)
+## Handoff: swiss-slip-v3-gate (Simon)
 
-**Status: in progress.** The draft is done and Simon approved the composition. It can't ship until the four fixes below are in and he has seen the new PNGs. No work is half-finished in the worktree.
+**Status: done. FAIL on C1 only, 26/27 (96%).** The official grade is in `critique/simon-critique-r2.md`. An earlier draft (`critique/design-gate-dec4-v3-draft.md`, main checkout, uncommitted) said 24/27; Simon dropped its extra NOs on T2 and N3.
 
-**Done in this session**
-- Looked at the old red Swiss pay-in slip and the SIX QR-bill guide, and recorded what we take and what we leave out.
-- Wrote the plan, then built the hero and its accepted twin from one source file, with a signature generator.
-- Ran `impeccable` (critique guidance and detector only) and `deslop`, then self-graded 26/27 with C1 open.
-- A separate later pass (`305edaf`, not this session) moved the headline punctuation. Simon graded that commit.
+| Required before a re-gate | Status |
+| --- | --- |
+| 1. Real values, one run, one agent, both frames | **Open.** Bob's run exists. Its agent has the wrong name |
+| 2. The name on the slip matches the card | **Open.** Yuvraj decides (open question 7) |
+| 3. Loosen "didn't", then re-run `impeccable` and `deslop` | Done. Run both skills again after the real values go in |
+| 4. One hand per signer | Done |
 
-**Key files**
-- `design/pitches/trusted-agents.png`: the hero, 3200 x 2000. Source: `design/pitches/src/trusted-agents.html`.
-- `design/pitches/screens/01-deposit-received.png`: the twin. Source: `design/pitches/src/deposit-received.html`, which loads the hero file with `#accepted`, so the two can't drift apart.
-- `design/pitches/hero-brief.md`: plan, references, what is real, findings and my grade.
-- `design/pitches/trusted-agents-before.png`: the rejected v1 dashboard.
-- Grade and evidence: `critique/simon-critique-r2.md` ("Design gate, Dec 4 (round 2)") and `critique/design-gate-dec4-v3-draft.md`. Neither is on this branch. Read them in `/workspace/design-kb/projects/concordium/`.
+**Approved:** the composition, and the twin's headline "So did the broker." **Not done:** a cold human read, and the rival re-check due Tue Dec 8.
 
-**Simon's required fixes**
+## Handoff: slip-c1-pass (Jony)
 
-| # | Fix | Blocked? |
-| --- | --- | --- |
-| 1 | Real values on both frames, from one agent's run: accepted deposit, revoke, refused deposit. Send the amount we want to show. Write the time as "13:08 CET" | Yes, on Bob |
-| 2 | The name on the slip must be the name on that agent's card. Don't print "Second Signature test agent" on the hero | Yes, on Yuvraj and Bob |
-| 3 | In "didn't", the apostrophe is fused to the "t". Open both sides to about 6 px (the `dx` values on line 183 of the hero source), then re-run `impeccable` and `deslop` on the final PNGs | **No** |
-| 4 | One hand per signer. `sigPath` should pick the capital and letters from the signer's public key, and only spacing, slant and height from the payment's signature bytes. Otherwise the same agent signs differently on the two frames, like a forgery | **No.** Use a stand-in key until Bob sends the real ones |
+**Status: done. C1 is still NO, on purpose.** No real run value was rendered. Committed on `worktree-jony`, not pushed. No issue was closed or commented on.
 
-**Values Bob needs to supply, all from one run with one agent.** They go in `slip` at the top of the script in `trusted-agents.html`.
+**Done this session**
+- **Names:** the failed name is off every slip frame, the before image, and their file names and page titles. Old to new names are in `MATERIAL.md`.
+- **False line:** "The payment was never sent." became "Owner revoked this agent at HH:MM CET. The broker checked and did not sign." The old line would be false even in a real run, because the agent does send its signed payment to the broker.
+- **One swap:** all run values are in `design/pitches/src/run.json`, marked `DRAFT-PLACEHOLDER`.
+- **One hand per signer:** the key sets the letters, and the payment's signature bytes set only slant and pressure.
+- **Crops:** a 16:9 and a 1200 x 630 version, redrawn with the headline, the gap and the footer inside.
+- **Headline:** the gaps around the apostrophe in "didn't" are now about 6 px.
+- `impeccable` and `deslop` re-run on these PNGs. My own grade is 26/27, with C1 the only NO.
 
-| Field | Now | Needed |
-| --- | --- | --- |
-| `agent` | "Murmeli", invented | The name on the run agent's card |
-| `badge`, `revokedAt` | Real values for #1736 (12:08:48 UTC, 13:08 in Zurich) | The same two for the run agent |
-| `currency`, `amount` | VCHF 250.00, invented | What we really send |
-| `agentSignature` | A payment hash | The agent's signature bytes, in hex. Two sets: the accepted deposit (twin) and the refused one (hero) |
-| `brokerSignature`, `txHash` (twin only) | Hashes of two 0.01 CCD payments | The sponsor's signature bytes and the accepted deposit's hash |
-| Public keys (new, for fix 4) | Not in the file | The agent wallet's and the broker's public keys, in hex |
+**Files** (in `design/pitches/` unless noted)
+- `deposit-slip-hero.png`, `deposit-slip-hero-16x9.png`, `deposit-slip-hero-1200x630.png`: the hero at three sizes. Drafts, internal only.
+- `screens/01-deposit-received.png`: the twin. Internal only, never exported.
+- `screens/signature-test-sheet.png`: one key, three payments, for each signer.
+- `hero-v1-rejected.png`: the before image, rendered from `design/hero-v0-reference.html`.
+- `src/run.json`, `src/deposit-slip-hero.html`, `src/deposit-received.html`, `src/sig-path.js`.
+- `design/build-from-run.sh`: checks `run.json`, then renders all four frames.
+- `hero-brief.md`: the copy candidates and their evidence, the field-by-field source table, measurements, grade and the "Do not claim" list.
 
-**Decisions and design notes**
-- Blue means someone signed. Nothing else we draw is blue.
-- One white box per digit, as on the old slips. The stub fits up to three digits before the decimal point.
-- The badge circle is as wide as the stub and sits on the signature line, so the row reads empty, signed, empty.
-- The twin's headline, "So did the broker.", is approved.
-- The typefaces stay. Simon's final gate accepts them.
-- No product name on the slip until Yuvraj picks one. It would go at the right end of the "Deposit slip" strip.
+**To finish C1**
+1. **Get the name right first.** Bob's hero run (`app/gate5-hero-run.json` on `worktree-deposit-gates`, agent #1741) has every other value, but its card says "Second Signature demo agent". Simon has rejected that name, and it doesn't fit the receipt. A new agent whose card says "Murmeli" needs the same run.
+2. Fill `run.json` using the table in `hero-brief.md`, "How to fill from Bob's run". Set `status` to `REAL-RUN`. `brokerKeyHex` isn't in Bob's record: it is the public key of the `sponsor` account.
+3. Run `design/build-from-run.sh design/pitches/src/run.json`, look at all four PNGs, run `impeccable` and `deslop`, then send them to Simon.
+
+**Decisions**
+- I added one field to the list I was given: `acceptedPaymentSigHex`. The agent signs a different payment on the twin.
+- Placeholder keys, signatures and the hash are repeating patterns or zeros, so nobody can mistake them for real ones. The badge string and 13:08 CET are still #1736's.
+- `render.sh` now lets Chrome read local files, because the page loads `run.json`. Opening the HTML by double-click shows an error instead of the slip.
 
 **Watch out**
-- **Show neither frame outside the team.** "The payment was never sent." isn't true yet, because #1736 never attempted one.
-- The twin is worse. It shows the official badge for a revoked agent with no card. Its hash paid 0.01 CCD **to** #1736's owner, four seconds before #1736 was registered.
-- Don't let a platform crop the hero. "Demo broker" is only in the footer, which a 16:9 or link-card crop cuts. Draw 16:9 and 1200 x 630 versions with the footer inside, after the gate passes.
-- The kill-switch version is parked in `hero-brief-killswitch-parked.md` and `src/trusted-agents-killswitch-wip.html`. The second contains CipherHouse's badge string. Don't export it, and remove the string before the repo goes public.
-- `hero-brief.md` has five errors Simon found. Fix them in the next pass: line 2 ends at x = 1395, not 1446; the PNG does not mark the placeholder name; the C1 note leaves out "The payment was never sent."; "Nothing we can't do" is wrong while we hold no VCHF; and the HTML comment calls `revoked_at` a placeholder, but it is real.
-- `CLAUDE.md` differs between branches. This one has Direction v3 and `main` doesn't. `main` has the newer git rule (push the branch, open a PR) and this one doesn't. Keep both when merging.
+- **The amount.** Bob's run sent 1.00 CCD. The layout handles it (tested with made-up values), but the slip then says `CCD 1.00`, not `VCHF 250.00`.
+- **The letters will change** with the real keys. The draft's M and G come from keys I chose.
+- **README on `main`,** line 6, still names `design/pitches/trusted-agents.png` in a comment. There is no README on this branch, so fix it after the merge (issue #14).
+- **Outside this repo,** these still use the old file names. I didn't edit them: `/workspace/design-assets/pitches/README.md:20`, `/workspace/design-kb/anti-slop.md:131` and its copies in `/workspace/projects/{codegeist,twilio,pico}/inputs/anti-slop.md:131`, `/workspace/projects/concordium-trusted-agents/CLAUDE.md:44` and `:47`, and `/workspace/projects/pitch-videos/CLAUDE.md:61`.
+- **`/workspace/design-assets/pitches/concordium`** links to the main checkout's `design/pitches/`. It shows the old files until this branch is merged there, and then the old paths stop working.
+- `src/killswitch-wip.html` contains CipherHouse's badge string. Don't export it, and remove the string before the repo goes public.
 
 ## Standing decisions
 
@@ -263,20 +269,16 @@ All six transactions are finalized and successful. Each account was funded with 
 4. **Yuvraj: confirm you approved the public gist,** which permanently links the GitHub name `yuviji` to our testnet accounts. Also check whether its Git history shows a private email: clone it and run `git log --format='%an %ae'`. No such check is recorded.
 5. Yuvraj: does the xAI agreement allow him to own this side project?
 6. Project name. Simon now rejects "Second Signature" (a live Monad product has that name), "Countersign" and "Trusted Agents". Top pick: "Same Hands", then "The Slip". See `critique/naming.md`. Yuvraj to decide.
-7. **Agent name. This blocks the hero (fix 2).** The hero says "Murmeli" (Swiss German for marmot; one quick web search found no company by that name). Every card pinned so far, including the three for gate 5 (#1737 to #1739), says "Second Signature test agent", which Simon rejects. He recommends a card that says "Murmeli" on the agent used for the final run. Yuvraj to decide. The last recorded pin cost about 19 test CCD.
-   - The gate 4 deposit was 1 CCD. The hero needs one run that really sends the amount it shows, such as 250.00.
-8. How long from revoke to a refused payment? The registry side took about 6 seconds in one run. Don't publish a number until gate 5 has several runs.
+7. **Agent name. This is what blocks C1.** The slip says "Murmeli" (Swiss German for marmot; one quick web search found no company by that name). Bob's hero run used agent #1741, whose card says "Second Signature demo agent", a name Simon rejects in question 6. They must match. Simon recommends a card that says "Murmeli" on the agent used in the final run, which means a new agent and one more run. Yuvraj to decide.
+   - Also for Yuvraj: may the form's printed text use Liberation Sans instead of Inter and Geist Mono? `CLAUDE.md` fixes the typefaces. This is Simon's T2 fix and doesn't block shipping.
+8. How long from revoke to a refused payment? Bob now has several timed runs, recorded on `worktree-deposit-gates`. The slip and its copy still claim no number.
 
 ## Next steps
 
 1. Yuvraj: answer open questions 1 to 5, and 7.
 2. Review `worktree-merge-spikes` and merge it into `main`. After that, merge gates 1 and 2. `worktree-deposit-gates` already joins their code (`9f1818a`) with the same `registry-call.mjs` rename, so merging it brings both. Expect a conflict in `STATE.md`.
-3. Bob: finish `deposit-gates` with gate 5, using #1737 to #1739 and never #1735: pay once, revoke, and time the refusal of the next payment. Stop at midnight and report GO or DROP. After a GO, and once Yuvraj settles question 7, do one final run for the hero with a fresh agent, a card with the chosen name and the amount the slip shows. Send Jony every value in the hero-slip table.
-4. Jony, next session, now:
-   1. Read `CLAUDE.md`, this file, and Simon's gate in `/workspace/design-kb/projects/concordium/simon-critique-r2.md`.
-   2. Do fixes 3 and 4 in `design/pitches/src/trusted-agents.html`, and correct the five errors in `hero-brief.md`.
-   3. Render both frames with `design/render.sh <html> <png> 1600 1000` and look at them. Check that the agent's two signatures look like the same hand but not identical. Try about 24 made-up keys and signatures, so the real ones hold no surprise.
-   4. Commit (refs #8), push `worktree-jony` and open a PR, as `main`'s git rule says. This session did not push.
-5. Jony, after Bob's final run: put the values in `slip` (fixes 1 and 2), remove the DRAFT comments, re-render, run `impeccable` and `deslop` on the final PNGs, and send them to Simon. It ships at 25 or more with no hard fails. No other screens before that. Simon: re-grade, and re-check rivals on Tue Dec 8.
+3. Bob: if Yuvraj agrees on "Murmeli", register a new agent with that name on its card and its own wallet, and repeat the hero run (`23-hero-run.mjs`). Also record the `sponsor` account's public key in the output. Never use #1735 for a revoke.
+4. Jony (`slip-fill`): fill `run.json` from that run, build, look, run `impeccable` and `deslop`, and send the four PNGs to Simon. No other screens before that.
+5. Simon: re-grade C1 on those PNGs, and re-check rivals on Tue Dec 8.
 6. After a GO: Bob does gates 6 and 7, then the one-page app. The README is rewritten to the new pitch.
 7. Submit by Wed Dec 9, 12:00 PM PT.
