@@ -46,20 +46,29 @@ export async function signUpdate(role, built, contract) {
   if (built.network !== 'testnet' || index !== contract.index || subindex !== contract.subindex) {
     throw new Error(`refusing to sign for ${built.network} <${index},${subindex}>`);
   }
+  return signAs(role, AccountTransactionType.Update, {
+    amount: CcdAmount.zero(),
+    address: ContractAddress.create(index, subindex),
+    receiveName: ReceiveName.fromString(built.receive_name),
+    message: Parameter.fromHexString(built.parameter_hex),
+    maxContractExecutionEnergy: Energy.create(built.suggested_energy),
+  });
+}
+
+export const signTransfer = (role, toAddress, microCcd) => signAs(role, AccountTransactionType.Transfer, {
+  amount: CcdAmount.fromMicroCcd(microCcd),
+  toAddress: AccountAddress.fromBase58(toAddress),
+});
+
+async function signAs(role, type, payload) {
   const transaction = {
-    type: AccountTransactionType.Update,
+    type,
     header: {
       sender: AccountAddress.fromBase58(addressOf(role)),
       nonce: SequenceNumber.create(await freshNonce(addressOf(role))),
       expiry: TransactionExpiry.futureMinutes(10),
     },
-    payload: {
-      amount: CcdAmount.zero(),
-      address: ContractAddress.create(index, subindex),
-      receiveName: ReceiveName.fromString(built.receive_name),
-      message: Parameter.fromHexString(built.parameter_hex),
-      maxContractExecutionEnergy: Energy.create(built.suggested_energy),
-    },
+    payload,
   };
   const signature = await signTransaction(transaction, buildBasicAccountSigner(accountSigningKey(role)));
   return {
