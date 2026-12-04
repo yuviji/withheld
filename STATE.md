@@ -2,10 +2,12 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 4:05 AM PT (America/Los_Angeles) by Bob (spike-identity, on `worktree-spike-identity`)
+Last updated: 2026-12-04 4:06 AM PT (America/Los_Angeles) by Bob (spike-identity, closed, on `worktree-spike-identity`)
 Last session: `spike-identity`, **done**. Three real testnet accounts exist and are funded.
 
 ## Project status
+
+The identity layer works on real testnet: owner, agent and sponsor each have an identity, an account and 20,000 test CCD. The rest of the demo (agent registry, revoke, x402 payment, ZK proof) is not built, and no design has passed Simon's gate.
 
 - Canonical path: `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public.
 - Deadline: **Wed Dec 9, 2026, 3:59 PM PT**. The event requires a public repo at submission.
@@ -27,7 +29,9 @@ Last session: `spike-identity`, **done**. Three real testnet accounts exist and 
 
 ## Handoff: spike-identity (Bob)
 
-Full detail, all links and lessons: `app/spike/RESULTS.md`.
+**Status: done.** Spike code is commit `a629e91` on `worktree-spike-identity`. Full detail and lessons: `app/spike/RESULTS.md`.
+
+**Done this session:** fetched the owner's issued identity; wrote a browserless Test IDP flow and used it for agent and sponsor; deployed and funded all three accounts; checked balances, keys and explorer links; scanned the committed files for secrets (none found).
 
 | Role | Address | Deployment tx | Faucet tx |
 | --- | --- | --- | --- |
@@ -40,6 +44,9 @@ All six transactions are finalized and successful. Each account holds 20,000 tes
 - **Key files:** `app/spike/lib.mjs` (wallet proxy helpers), `01` to `05` scripts, `RESULTS.md`. Earlier research: `/workspace/trusted-agents-spike-handoff/FINDINGS.md`.
 - **Secrets:** `/workspace/trusted-agents-spike-secrets/<role>.json`, `.idreq.json` and `.identity.json`, all mode 600. They are the only copy of these seeds. Never commit or print them.
 - **Decisions:** one identity per role, fictional attributes, nothing revealed on chain, HTTPS wallet proxy only.
+- **To re-check the accounts:** run `npm install` in `app/spike/`, then `node 05-status.mjs` (read-only).
+- **Explorer links:** use the query-string format in the table. `testnet.ccdscan.io/transactions/<hash>` returns 404.
+- **Session permissions:** they come from the worktree's untracked `.claude/settings.json`, and only applied once the workspace was trusted. A new worktree needs both.
 - **Constraint:** gRPC port 20000 is blocked on this box (TLS cut). `@x402/concordium` uses gRPC by default.
 - **Untested way round:** the wallet proxy's `submitExtended` (sponsored transactions) and `submitRawTransaction` routes exist on testnet. No real transaction has been sent through them.
 
@@ -69,7 +76,7 @@ Carried over from Jony's 3:52 AM PT handoff. The full version is `STATE.md` at c
 
 ## Next steps
 
-1. Review and merge `worktree-spike-identity` into `main`. Expect a conflict in `STATE.md`; this version already includes Jony's handoff.
+1. Review and merge `worktree-spike-identity` into `main`. The branch starts at `1ad5957`, three commits behind `main`, so expect a conflict in `STATE.md`. Keep this version, which already includes Jony's handoff, unless Jony has updated theirs since 3:52 AM PT. `main` also has a newer `CLAUDE.md` with a Team board section (GitHub Issues); read that one.
 2. Bob, new job: register an agent from the owner account in the CIS-8004 registry (testnet contract `<12802,0>` per `FINDINGS.md`). Build the parameters with the hosted MCP, sign with the web SDK, submit through `submitRawTransaction`. Then revoke it and check the badge. This also answers half of open question 1.
 3. Bob, new job: send one sponsored transfer from agent, with fees paid by sponsor, through `submitExtended`. If it works, build the x402 facilitator on it. If not, record the raw error and find a host with open egress.
 4. Bob: ZK age/country proof from the owner's identity.
