@@ -33,6 +33,11 @@ if run.get('status') == 'REAL-RUN':
                  if name.endswith(('Hex', 'Hash')) and re.fullmatch(r'(.+?)\1+', str(run.get(name)))]
     if run.get('badgeShort') == 'JyP9XfKzdaEXy9pwJCxzN':
         problems.append('badgeShort: this is agent #1736, the placeholder. It never made a payment')
+    if run.get('refusedTransactionHash') not in (None, '', 'null'):
+        problems.append('refusedTransactionHash: the refused payment was not submitted; this must be null. Do not invent a hash')
+    if run.get('badgeShort') == 'JyP9XeEWhYjc92bBNKjMS':
+        problems.append('badgeShort: this is agent #1735, not the hero-run agent')
+
 if problems:
     sys.exit('Nothing rendered.\n' + '\n'.join(problems))
 print(f"{run['status']}: {run['agentName']}, {run['currency']} {run['amount']}, {run['badgeShort']}")

@@ -1,6 +1,8 @@
 # STATE — trusted-agents
 
-**Official design gate, Dec 4 round 2 (Swiss slip v3): FAIL on C1, 26/27 (96%).** Keep the composition. Comment recorded on yuviji/trusted-agents#8. Canonical: `critique/simon-critique-r2.md`, “Design gate, Dec 4 (round 2).” Do not show any slip frame outside the team until its values come from one real accept → revoke → refuse run. **Jony has since done everything that doesn't need real values (`slip-c1-pass`). C1 is still open.**
+**Official design gate, Dec 4 round 2 (Swiss slip v3): FAIL on C1, 26/27 (96%).** Keep the composition. Comment recorded on yuviji/trusted-agents#8. Canonical: `critique/simon-critique-r2.md`, “Design gate, Dec 4 (round 2).”
+
+**Jony, later on Dec 4:** the hero, the twin and both crops have been filled from Bob's one gate 5 run (`app/gate5-hero-run.json`, commit `9cdac00`, agent #1741) via `design/build-from-run.sh` in `REAL-RUN` mode. My own grade is 27/27, C1 YES, with a disclosed display name (`Agent 1741`) because the Agent Card name cannot be printed. **Simon has not re-gated these PNGs.** Do not put them in the README or a post until he passes them. Do not touch `main`; Bob handles #14.
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
@@ -20,7 +22,7 @@ Last session: `slip-c1-pass`, **done**. The slip frames are renamed, read every 
 - **Go/no-go: GO, on Bob's branch.** `worktree-deposit-gates` records gates 2, 4 and 5 as green. Simon hasn't reviewed the results as far as this session knows.
 - **Code:** spike scripts only, on Bob's branches. The loop works there with plain test CCD: deposit, four checks, the broker co-signs, the owner revokes, the next deposit is refused.
 - **Merged on `worktree-merge-spikes`:** `worktree-spike-identity`, `worktree-spike-registry`, `worktree-spike-x402` and `worktree-jony`. The merge branch is not in `main` yet and not pushed. The gate 1, gate 2 and `deposit-gates` branches are not merged into it.
-- **Design:** the slip hero, its twin and two crops are drafts in `design/pitches/`. Simon's gate: **FAIL on C1 only, 26/27**, composition approved. None may be shown outside the team. What's left is real values and the agent's name. Spec: `critique/jony-hero-brief.md`, summarised as "Direction v3" in `CLAUDE.md`.
+- **Design:** the slip hero, its twin and two crops in `design/pitches/` are now filled from the gate 5 run (agent #1741, CCD 1.00, 14:03 CET). Official gate is still FAIL on C1 until Simon re-grades. The twin is public-eligible pending that pass, because it is the same run. Spec: `design/pitches/hero-brief.md` and `critique/jony-hero-brief.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. Leave `/workspace/projects/concordium-trusted-agents/` in place.
 
 ## Jobs
@@ -282,3 +284,15 @@ All six transactions are finalized and successful. Each account was funded with 
 5. Simon: re-grade C1 on those PNGs, and re-check rivals on Tue Dec 8.
 6. After a GO: Bob does gates 6 and 7, then the one-page app. The README is rewritten to the new pitch.
 7. Submit by Wed Dec 9, 12:00 PM PT.
+
+## Hero run fill (Jony, Dec 4, after gate 5 landed)
+
+**Status: done on `worktree-jony`, not pushed. Waiting on Simon to re-gate C1.** The primary checkout was left on `main`. The run was read with `git show 9cdac00:app/gate5-hero-run.json`.
+
+Filled `design/pitches/src/run.json` (`REAL-RUN`) and ran `design/build-from-run.sh`. Values: badge `JyP9XkoQHhjB7n1rU8zeW` (#1741, never #1736), CCD 1.00, revoked `14:03 CET` from `finalizedSeen` 5:03:45.237 AM PT (PT+9h = CET; block times not used), accepted hash `fd81ab73…fe5e6`, refused hash null ("No transaction." on the hero), signatures and keys from the file (broker public key derived from the sponsor account and checked on chain; signing key not recorded). Display name on the slip is `Agent 1741`, not the Agent Card name, per Simon; footer discloses it.
+
+Claim check: "The broker checked and did not sign." is true of this run (status `Revoked`, `brokerSignatureHex` null, `brokerSignaturesMade` 0). No claim that the wallet can't move without the broker (it still holds CCD). One agent, one wallet.
+
+The twin is the accepted half of the same run and is public-eligible if Simon agrees. Crops keep the footer and "No transaction." inside the frame.
+
+Self-grade: 27/27, C1 YES, with the disclosed name stand-in. Simon may still NO C1 for the name. See `design/pitches/hero-brief.md`.
