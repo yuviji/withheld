@@ -8,13 +8,14 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 6:06 AM PT (America/Los_Angeles) by Bob (merging `origin/main` / PR #32 into `worktree-jony` for the hero-fixes PR; Simon passed `d2f1b99` at 27/27 SHIP, no re-gate)
-Last updated previously: 2026-12-04 6:03 AM PT by Bob (`retiming` on `worktree-retiming`); 5:45 AM PT by Bob (merging PR #30 `worktree-wallet-binding` into `main`); 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
+Last updated: 2026-12-04 6:09 AM PT (America/Los_Angeles) by Bob (`timing-copy` on `worktree-timing-copy`)
+Last updated previously: 2026-12-04 6:06 AM PT by Bob (Jony's hero fixes, PR #33, now on `main`; Simon passed `d2f1b99` at 27/27 SHIP, no re-gate); 6:03 AM PT by Bob (`retiming` on `worktree-retiming`, PR #32, now on `main`); 5:45 AM PT by Bob (merging PR #30 `worktree-wallet-binding` into `main`); 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
 Last sessions kept from all sides:
 - Jony, 5:15 AM PT, `slip-c1-pass` on `worktree-jony` (later: hero-run fill, round 3 should-fixes, README export at `3bc017e`; then footer/label drop `ac8a186`, spacing `9c89b39`, signature clearance `d2f1b99`).
 - Bob, 5:20 AM PT, `deposit-gates` gate 5 hero run on `worktree-deposit-gates`, now on `main` via PR #28. One fresh agent (#1741) with its own wallet made a deposit, was revoked, and had its next signed deposit refused. Values: `app/gate5-hero-run.md`. Gates 1 to 5 were already green, so it is still **GO** by Simon's rule ("gates 2, 4 and 5 green, in any asset").
 - Bob, 5:30–5:37 AM PT, `wallet-binding` on `worktree-wallet-binding`, PR #30. The shared-wallet hole is closed: **our broker** now refuses a wallet that two Active agents share, and a payment whose signed memo names another agent. Proven live on testnet, see `app/spike/RESULTS-wallet-binding.md`. The registry and the contract still allow a shared wallet.
 - Bob, 5:49–6:03 AM PT, `retiming` on `worktree-retiming`. Revoke-to-refusal timed again on the current broker, three fresh agents, 3 of 3. Timing table: `app/spike/RESULTS-retiming.md`.
+- Bob, 6:09 AM PT, `timing-copy` on `worktree-timing-copy`. Copy only: one approved timing sentence in the README, the old figure out of the current docs, and notes for the demo video.
 
 ## Project status
 
@@ -26,7 +27,7 @@ Last sessions kept from all sides:
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
 - **Go/no-go: GO.** Gates 2, 4 and 5 were the drop-the-event checks for midnight tonight, and all three are green. They are on `main` via PR #28. Simon passed PR #30 (15/15 broker tests).
 - **Code:** spike scripts only, in `app/spike/` and `app/agent-card/`. The whole loop now works on our own agents: deposit, six checks, **our broker** co-signs, owner revokes, next deposit refused. There is no app or UI yet.
-- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. PR #29 brought Jony's branch onto `main` (merge resolved at `ac1e39b` / `ae5d707`). PR #31 (`89bc12f`) put the README visual set on `main` (`design/readme/hero.png`, `screen-01.png`, `MANIFEST.md`). `worktree-wallet-binding` (PR #30) is on `main` at `1de4a7885dcbf752365804c8c66103e37eba942b`; issue #18 was closed with that merge SHA (Fri Dec 4, 5:46 AM PT). PR #32 (`worktree-retiming`) is on `main` at `55824e2` and does not change the broker. This branch (`worktree-jony` at `d2f1b99`, then merged with `origin/main`) holds Jony's later hero fixes; Simon passed them at `d2f1b99` (still 27/27 SHIP, no re-gate). `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch.
+- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. PR #29 brought Jony's branch onto `main` (merge resolved at `ac1e39b` / `ae5d707`). PR #31 (`89bc12f`) put the README visual set on `main` (`design/readme/hero.png`, `screen-01.png`, `MANIFEST.md`). `worktree-wallet-binding` (PR #30) is the newest broker code, on `main` at `1de4a7885dcbf752365804c8c66103e37eba942b`; issue #18 was closed with that merge SHA (Fri Dec 4, 5:46 AM PT). `worktree-retiming` (PR #32) added the timing runs and is on `main` at `55824e2`; it didn't change the broker. PR #33 (`worktree-jony`, Jony's later hero fixes up to `d2f1b99`) is on `main` at `3b163e4`; Simon passed them, still 27/27 SHIP, no re-gate. `worktree-timing-copy` (PR #34) changes only docs and has `main` at `3b163e4` merged in. `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch.
 - **Design:** the slip hero, its twin and two crops are filled from the gate 5 run (agent #1741, CCD 1.00, 14:03 CET). Simon's official grade is SHIP, 27/27, round 3 (Dec 4). After that grade, Jony dropped the display-name footer, cleared the title rule from the headline, gave the Badge room, and kept the signature descender clear of “Agent 1741” (`d2f1b99`). Simon passed those changed visuals at `d2f1b99`: still 27/27 SHIP, no re-gate needed. The README export is in `design/readme/` (`hero.png`, then `screen-01.png`, `MANIFEST.md`); full-res frames are in `design/approved/`. Spec: `design/pitches/hero-brief.md` and `critique/jony-hero-brief.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. PR #27 archived the older `concordium-trusted-agents` checkout under `archive/` on `main`.
 
@@ -36,7 +37,7 @@ Last sessions kept from all sides:
 | --- | --- | --- | --- |
 | scaffold | Bob | done | Folders, brief, worktrees, material. |
 | readme | Bob | done, on main, then rewritten | First rewrite was the kill-switch pitch, superseded. A later rewrite on `worktree-wallet-binding` used the broker pitch without images. PR #31 then put the deposit-check pitch plus `design/readme/` images on `main`. This merge keeps #31's images and structure, and folds in #30's wording that **our broker** refuses a shared wallet. |
-| **readme-visuals** | Bob | **done on main via PR #31; hero fixes in this PR** | Root README on `main` uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. This branch updates those frames and the hero alt text (footer disclosure dropped). Simon passed the changed visuals at `d2f1b99`: still 27/27 SHIP, no re-gate. `teaser.gif` still TODO. |
+| **readme-visuals** | Bob | **done, on main via PR #31; hero fixes via PR #33** | Root README on `main` uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. PR #33 updated those frames and the hero alt text (footer disclosure dropped). Simon passed the changed visuals at `d2f1b99`: still 27/27 SHIP, no re-gate. `teaser.gif` still TODO. |
 | spike-identity | Bob | done, merged | Three funded testnet accounts. Commit `a629e91`. |
 | spike-x402 | Bob | done, merged | Sponsored x402 payment, registry gate, ZK proof. Commit `3e29450`. |
 | spike-registry | Bob | done, merged | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
@@ -44,7 +45,8 @@ Last sessions kept from all sides:
 | **gate2-card** | Bob | **done** | Branch `worktree-gate2-card`, on top of `3e29450`. Pin commit `a0c4cc8`. |
 | **deposit-gates** | Bob | **done, on main** | Gates 4 and 5, then the hero run on #1741. Issue #18. Branch `worktree-deposit-gates`, PR #28 merged. |
 | **wallet-binding** | Bob | **done, on main via PR #30** | **Our broker** refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment. The registry and the contract still allow a shared wallet. Issue #18, closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). Branch `worktree-wallet-binding`. |
-| **retiming** | Bob | **done, on main via PR #32** | Revoke-to-refusal on the current broker, 3 of 3 runs on #1746, #1747 and #1748. Table: `app/spike/RESULTS-retiming.md`. Branch `worktree-retiming`. Merged at `55824e2`. |
+| **retiming** | Bob | **done, on main via PR #32** | Revoke-to-refusal on the current broker, 3 of 3 runs on #1746, #1747 and #1748. Table: `app/spike/RESULTS-retiming.md`. Branch `worktree-retiming`, merged at `55824e2`. |
+| **timing-copy** | Bob | **done, PR #34 open, not merged** | Docs only. One allowed timing sentence, no "instant", demo video notes, nothing public without Yuvraj's OK. Branch `worktree-timing-copy`. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
@@ -141,9 +143,41 @@ Last sessions kept from all sides:
 - **For the merge:** on `worktree-gate2-card` the card scripts import `callRegistry` from `../spike/registry.mjs`. After the merge it lives in `../spike/registry-call.mjs`. `worktree-deposit-gates` (`9f1818a`) already has that import fixed.
 - **To re-check,** after `npm ci` in `app/spike/`, from `app/agent-card/`: `node pin-card.mjs "$(cat published/agent-uri.txt)" "$(sha256sum published/agent-card.json | cut -d' ' -f1)"`
 
+## Handoff: timing-copy (Bob)
+
+**Status: done. Nothing is blocking, and nothing is half-finished.** Open into `main`, not merged: https://github.com/yuviji/trusted-agents/pull/34. Bob doesn't merge it. No code, image or alt text changed.
+
+**The only revoke-to-refusal figure we quote, word for word:**
+
+> about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs)
+
+- **Where it goes:** the README and other current copy. It is in `README.md`, under "What ran on testnet".
+- **Where it doesn't:** the slip frames and their alt text. No latency number goes there. (The revoke time, 14:03 CET, stays.)
+- **Source:** `app/spike/RESULTS-retiming.md`. The numbers in the handoffs below are measurements, not copy.
+- **Never say "instant"** about the revoke, the refusal or the broker, in any product, README, pitch, film or hero copy.
+
+**Changed:** `README.md`, `CLAUDE.md` ("Refusal timing"), `design/pitches/hero-brief.md` ("Do not claim"), `critique/jony-hero-brief.md` (the claims list and the video section) and this file.
+
+**Left alone on purpose:** the run records (`RESULTS*.md`, `app/gate5-hero-run.md`, the JSON files), Simon's critiques and `archive/`. They keep what was measured or said at the time.
+
+**Open questions:** none for this job.
+
+**Next for this job:** review and merge the PR. PR #33 (Jony's hero fixes) landed first. It is already merged into this branch, with both sides of `STATE.md` kept.
+
+## Demo video notes
+
+There is no separate film plan yet. The first ten seconds are in `critique/jony-hero-brief.md`.
+
+- **Accepted deposit:** it takes 14–17 s. Jump-cut it, with a clock on screen so the cut is honest.
+- **Refusal:** show it at full speed, with no cut and no speed-up.
+- **On-chain memo:** capture it once, from an accepted deposit that has one. Use [`d26e1930…8591`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d26e1930562badb2773b4ac72d3bab4ec42255a8b6e93735e79ee7f455998591) (retiming run 1, #1746) or the earlier [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc) (#1735). Open the page once before filming.
+- **The slip frames have no memo.** They are from the earlier #1741 run. Don't imply that the memo belongs to that deposit.
+- **Timing, spoken or on screen:** only the exact sentence in the timing-copy handoff. Never "instant".
+- **Yuvraj records the voice.** The video isn't posted or submitted without Yuvraj's OK.
+
 ## Handoff: retiming (Bob)
 
-**Status: done. Nothing is blocking, and nothing is half-finished.** PR #32 (`worktree-retiming`) is on `main` at `55824e2`. Full table, method and limits: `app/spike/RESULTS-retiming.md`. Raw record: `app/spike/retiming-runs.json`.
+**Status: done, on `main` via PR #32 (`55824e2`). Nothing is blocking, and nothing is half-finished.** Full table, method and limits: `app/spike/RESULTS-retiming.md`. Raw record: `app/spike/retiming-runs.json`.
 
 **What was measured** (5:55 to 5:58 AM PT, testnet, 1 CCD deposits, all three passed on the first attempt). Broker code as on `main` at `1de4a78`. Seconds:
 
@@ -156,7 +190,7 @@ Last sessions kept from all sides:
 
 - **In the refusals:** no broker signature, nothing submitted. Each wallet stayed at nonce 2 and 19 CCD, right after and at least 20 s later.
 - **Slower than expected** (about 13 s and 3.5 s). The broker code didn't cause the extra second or so, and we didn't look for what did.
-- **The old "5 to 6.5 seconds" is out of date.** Don't quote it as a current number.
+- **The older broker's figure is retired.** The only one we quote now is the sentence in the timing-copy handoff.
 - **#1746, #1747 and #1748 are revoked for good.** #1735 is still Active with `badge_valid: true`, wallet unchanged at 15 CCD.
 - **Owner:** paid 280.835181 CCD for all three, now holds 19,155.762851 CCD.
 
@@ -172,10 +206,10 @@ Last sessions kept from all sides:
 - **New secrets:** `hero-wallet-2.json`, `-3` and `-4` in the secrets directory, each with only that wallet's own key. Their public `*-credential.json` files stay uncommitted, because `.gitignore` blocks the name.
 
 **Open questions**
-- Is about 10 s from revoke to refusal fine for the demo, or should the speed-up land first? It can only save part of the 4.2 to 4.4 s.
-- Whether any of these seconds may appear in public. `CLAUDE.md` still bans revoke-to-refusal seconds on the hero.
+- Should the speed-up land before the demo? It can only save part of the 4.2 to 4.4 s. If it lands, time it again and get the sentence updated.
+- **Answered:** which of these seconds may appear in copy. Only the exact sentence in the timing-copy handoff, and never on the slip.
 
-**Next:** PR #32 is on `main` at `55824e2`.
+**Next:** nothing for this job.
 
 ## Handoff: wallet-binding (Bob)
 
@@ -223,7 +257,7 @@ Last sessions kept from all sides:
 **Open questions and blockers:** none for this job.
 
 **Watch out**
-- **The broker is slower now.** Refusals took 3.4 to 3.7 s and the deposit 12.9 s (before: about 0.65 s, and 7 to 9 s). The hero run's timings are from the older broker. Don't claim them for the new one. The new run is in `app/spike/RESULTS-retiming.md`.
+- **The broker is slower now.** Refusals took 3.4 to 3.7 s and the deposit 12.9 s (before: about 0.65 s, and 7 to 9 s). The hero run's timings are from the older broker. Don't quote them. The current timings are in `app/spike/RESULTS-retiming.md`.
 - **Cheap speed-up, not done:** skip the indexer read when another check has already failed. That should bring a revoked agent's refusal back near its old time.
 - **The indexer ignores a wallet filter** and defaults to devnet. Always pass `network=testnet` and filter the rows yourself.
 - **A standard x402 client is refused,** because it signs no memo. `deposit-harness.mjs` shows how to sign it.
@@ -243,7 +277,7 @@ Last sessions kept from all sides:
 | Amount | 1 CCD |
 | Accepted | 200, `fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6` |
 | Revoked | `22526a69d090668dab5e758e0a3908b9b5a25af73780c6d8037ae9cfe72a65f8`, block time 13:03:42 UTC (14:03 in Zurich) |
-| Refused | 403, 0.654 s after the revoke was seen finalized and 5.047 s after it was submitted |
+| Refused | 403. This run was on the older broker, so don't quote its timing. Use the sentence in the timing-copy handoff |
 | Refused payment, agent signature | `8b5ef519979598e1ecfd109bbc15cdbeddf6a213b6352eb2f00ef6cfef2df9d286dc29819d0339b16111e65e62b50341b4f3202902ade2479ca48c4f5ce26805` |
 | Refused payment, broker signature | None. The broker never signed it, and nothing was submitted |
 | Accepted payment, agent signature | `38bccf786ec849b41b0c512ec7f602e7d1ceb1e38980b11bc0ae9093046a940d4b5bf19928e3139774a373967c29a0dac04fe5d3ea5a2cbd73aa1e839f294907` |
@@ -260,7 +294,7 @@ Last sessions kept from all sides:
 
 **Gate 5** (4:51 to 4:54 AM PT, three runs, three fresh agents)
 
-| Agent | Deposit accepted | Revoke | Revoke seen finalized to 403 |
+| Agent | Deposit accepted | Revoke | Revoke seen finalized to 403 (older broker, don't quote) |
 | --- | --- | --- | --- |
 | #1737 | `ce1f2e25e7b1606e94ef8f649df7e09458d677f20b3b7dc28b0445eb5deabd26` | `365fa993d16540e9aa29a2fd396f8daba827f0f27839359a3dc9da0d189ebd88` | 0.630 s |
 | #1738 | `755c3e1c7905a3db22c48c799e7461141622420b1c4bcd17a84c2a812e5f3566` | `9433c171e07b764a3d4f8c836ac0959e033018591f52713c43ac02c4eeb5de90` | 0.665 s |
@@ -308,7 +342,7 @@ Each time: no broker signature, nothing submitted, and the wallet's `accNonce` a
 The second row was replaced by gate 1. These seven cost the owner 130.12 CCD in total.
 
 - **A revoked agent gets HTTP 200 from `check-badge`, not 409.** Gate on `is_active`, or on `checks.status_active` in the body. Only `/v1/get-badge-JSON/{badge}` returns 409.
-- **Revoke latency:** `is_active` turned false between 5.4 and 6.2 s after submitting. One run. This is not the time to a refused x402 payment.
+- **Revoke latency:** `is_active` turned false between 5.4 and 6.2 s after submitting. One run. This is not the time to a refused x402 payment, so don't quote it as one.
 - **The MCP defaults to mainnet.** Always pass `network: "testnet"`.
 - **Submitting:** `PUT /v0/submitRawTransaction` takes the bytes of `serializeAccountTransaction`, without the version byte that `...ForSubmission` adds.
 - **Key files** (in `app/spike/`): `registry.mjs` (sign, submit, record), `mcp.mjs` (hosted MCP client), `06` to `09` scripts, `10-registry-status.mjs`, `registry-record.json` (public hashes; also stops re-runs from sending twice).
@@ -453,6 +487,8 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 - Never show another team's badge. `JyP9XUPBKKFFfuT9d642p` is CipherHouse's. Ours are `JyP9XeEWhYjc92bBNKjMS` (#1735, active), and the revoked `JyP9XfKzdaEXy9pwJCxzN` (#1736), `JyP9XgRUZbjToH4jT4L6h` (#1737), `JyP9XhWxVdEPdQJT8Y7C5` (#1738), `JyP9XicSRejKTXYJTJY8D` (#1739), `JyP9XkoQHhjB7n1rU8zeW` (#1741), `JyP9XnzN9kj2n2VRFEmPK` (#1743), `JyP9XrGowqDpGQCjxDtr9` (#1746), `JyP9XsNHsrik6XSVVLhuY` (#1747) and `JyP9XtTmotDfvegFx7Xu3` (#1748).
 - Never say "FINMA-approved", "compliant" or "Swiss-regulated franc", and never imply a broker is a customer.
 - From the readme job, before the pivot: the one-liner was "Pull the badge, and every service stops taking your agent's money", and the project name stayed Trusted Agents. That one-liner is dropped. The README now leads with the deposit-check pitch and, in "What it does", the line: "The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet." The name is still open question 6.
+- **Refusal timing:** the only figure allowed is the exact sentence in the timing-copy handoff, in the README and current copy, never on the slip frames or in their alt text. Never "instant".
+- **Nothing goes public without Yuvraj's OK.** That covers the Devpost submission, any post on X, the demo video and making this repo public. Don't post, publish, upload or submit anything before then.
 
 ## Open questions
 
@@ -463,18 +499,18 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 5. Yuvraj: does the xAI agreement allow him to own this side project?
 6. Project name. Simon now rejects "Second Signature" (a live Monad product has that name), "Countersign" and "Trusted Agents". Top pick: "Same Hands", then "The Slip". See `critique/naming.md`. Yuvraj to decide.
 7. Agent name: leave the final product-name choice until after the morning pitch. The slip uses "Agent 1741", which now matches the Agent Card at gist revision `22b4d3c0`; the footer disclosure has been dropped. #1741's **hosted** card now says **"Agent 1741"** and `active: false` (gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533`; SHA-256 `016e90fb8ec768cc768955fa07cad850473a729acc94702eeb2531ef5585861e`). The **on-chain pin** still matches the old card, which says "Second Signature demo agent" and `active: true` (hash `a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0`). #1735's card says "Second Signature test agent". Jony's earlier hero used "Murmeli". #1741 is revoked, so its run can't be renamed after the fact. Until #1741 is re-pinned, no public asset should show the card name or hash (the slip's name is fine). Do not use the pinned card as proof of current status. Never write that the card shows Revoked; only that the registry shows Revoked.
-8. **Answered, and re-measured on the current broker:** over three runs, the refusal came 9.4 to 10.7 s after the owner sent the revoke, and 4.2 to 4.4 s after we saw it finalized. Accepted deposits took 14.2 to 17.5 s. Table: `app/spike/RESULTS-retiming.md`. The **old** broker's numbers were 5.0 to 6.5 s and 0.61 to 0.67 s over four runs; don't quote them as current. PR #32 is on `main` at `55824e2`.
+8. **Answered: how long a refusal takes.** Say only the exact sentence in the timing-copy handoff. Every run is in `app/spike/RESULTS-retiming.md`, with the older broker's numbers for comparison. Don't quote the older ones.
 9. **Answered: one wallet per agent, for our broker.** Our broker now refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment (see the wallet-binding handoff and `app/spike/RESULTS-wallet-binding.md`). The registry and the contract still allow a shared wallet.
 
 ## Next steps
 
 1. Yuvraj: answer open questions 1, 2, 3, 5, 6 and 7. Leave the final agent/product name until after the morning pitch. Gate 6 (VCHF / a test PLT) waits on Yuvraj; CCD stays the fallback. Do not contact Concordium or VNX.
-2. Done: PR #30 is on `main`, and issue #18 was closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). PR #32 (`worktree-retiming`) is also on `main`, at `55824e2`.
-3. Done: revoke-to-refusal is re-measured, see `app/spike/RESULTS-retiming.md`. Before any new video take, decide whether to do the speed-up in the wallet-binding handoff. If it lands, time it again. Either way, use the new timings.
-4. PR #31 put the README visual set on `main` (Simon's round 3 grade, SHIP, 27/27). Jony's later hero fixes (`d2f1b99`: footer disclosure dropped, title rule and Badge spacing, signature clear of “Agent 1741”) are in this PR. Simon passed them at `d2f1b99`: still 27/27 SHIP, no re-gate needed. Rival re-check is still due Tue Dec 8.
+2. Done: PR #30 is on `main`, and issue #18 was closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). PR #32 (`worktree-retiming`) is on `main` at `55824e2`. Now: review and merge the `worktree-timing-copy` PR (docs only): https://github.com/yuviji/trusted-agents/pull/34.
+3. Done: revoke-to-refusal is re-measured, see `app/spike/RESULTS-retiming.md`. Before any new video take, decide whether to do the speed-up in the wallet-binding handoff. If it lands, time it again and update the approved sentence everywhere it appears. Film with "Demo video notes" above.
+4. PR #31 put the README visual set on `main` (Simon's round 3 grade, SHIP, 27/27). Jony's later hero fixes (`d2f1b99`: footer disclosure dropped, title rule and Badge spacing, signature clear of “Agent 1741”) are on `main` via PR #33. Simon passed them at `d2f1b99`: still 27/27 SHIP, no re-gate needed. Rival re-check is still due Tue Dec 8.
 5. Gate 6 stays blocked on tokens. When it starts: token (PLT) support in `x402-https.mjs`, with the same memo inside the token transfer or our broker will refuse it, and a new agent with its own wallet that holds 0 CCD.
 6. After that: Bob does gates 6 and 7, then the one-page app. Then update the README's status, which says the app isn't built.
-7. Submit by Wed Dec 9, 12:00 PM PT.
+7. Submit by Wed Dec 9, 12:00 PM PT, once Yuvraj has approved the Devpost text, the video and any X post.
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
 
