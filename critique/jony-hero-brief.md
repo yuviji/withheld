@@ -44,6 +44,8 @@ Four text sizes: 132, 44, 28, 18. Blue on this pink has 3.45:1 contrast, so use 
 
 Motion: each signature draws once, ease-out, about half a second. Nothing else moves. With reduced motion, show the finished frame.
 
+**Later in the video, the live run** (added Dec 4, after the retiming runs): jump-cut the 14–17 s accept, with a clock on screen. Show the refusal at full speed. Show the on-chain memo once. Details: `STATE.md`, "Demo video notes".
+
 **References**
 1. **The old red Swiss pay-in slip:** <https://commons.wikimedia.org/wiki/File:Einzahlungsschein.jpg> Take the pink field, white boxes, tear line, hairlines and dotted circle.
 2. **SIX style guide for today's QR-bill:** <https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/style-guide-qr-bill-en.pdf> Take the order and spacing: receipt left, payment part right, currency beside amount.
@@ -100,6 +102,6 @@ Both frames must show the **same** agent, so the final values come from the vide
 **Claims we can't make yet**
 - Protocol-Level Locks, escrow or spending limits. Locks are [not on testnet](https://www.concordium.com/roadmap).
 - "FINMA-approved", "compliant", "Swiss-regulated franc", or any customer, partner or endorsement.
-- Any number of seconds from revoke to refusal, until Bob has measured several runs.
+- Any revoke-to-refusal figure except this exact sentence, which is allowed in the README and current copy: "about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs)". Bob has now measured it (`app/spike/RESULTS-retiming.md`). Never on the slip frames or in their alt text, and never "instant".
 - "First VCHF payment over x402", until it happens and we re-check.
 - That revoking freezes the wallet. It stops this broker from signing.

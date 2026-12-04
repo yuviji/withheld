@@ -16,7 +16,7 @@ Both slips come from one completed testnet run on December 4, 2026. The refused 
 
 When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Trusted Agents checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
-> **Status: the loop works on Concordium testnet, run by scripts. There is no app or UI yet.** This repo is private and stays private until Yuvraj approves making it public.
+> **Status: the loop works on Concordium testnet, run by scripts. There is no app or UI yet.** This repo is private and stays private until Yuvraj approves making it public. The Devpost submission, any post on X and the demo video need Yuvraj's OK too, before anything goes out.
 
 ## How a deposit works
 
@@ -36,6 +36,8 @@ The slips show these three steps, with real transactions and Concordium's hosted
 | The signed deposit reaches the broker | Refused. The broker didn't sign | No transaction |
 
 In an [earlier test](app/spike/RESULTS-gates45.md), a different wallet tried to pay for another of our agents. The broker refused that too.
+
+We timed the refusal in three later runs, on the current broker and with three new agents. It took about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs). Every time is in [`RESULTS-retiming.md`](app/spike/RESULTS-retiming.md).
 
 The accepted deposit in the later shared-wallet test writes the agent id in the on-chain memo (transaction [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc)). Capture that memo once in the video from the CCDScan transaction page, or from the wallet-proxy status. The slip frames above are from an earlier run that did not include this memo.
 
