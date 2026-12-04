@@ -427,5 +427,57 @@
       "f408cb0600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000067617465203520746573741d261e41a2010000"
     ],
     "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=e0efd759bdfc471bbacdc5297486ccdd35a7cf4e42a0c55f483683540ba9918d"
+  },
+  "fund-hero-wallet": {
+    "hash": "18b299f5d398f1ff591ad7f9cf6875439278cffd05806b7c588981a9cbf28b06",
+    "sender": "owner",
+    "to": "3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y",
+    "microCcd": "20000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "dcfe0b0c7303c8e40c7b5c00c26f24d1c71b5b6a8156cdfbe185e339ec6945a4"
+    ],
+    "costCcd": 4.202774,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=18b299f5d398f1ff591ad7f9cf6875439278cffd05806b7c588981a9cbf28b06",
+    "balanceAfter": "20000000"
+  },
+  "registerG": {
+    "hash": "d2463343e5a7f8d9271f0e1a24909636bc96fc3be9fb2e4e4ccf9dbea244ca4a",
+    "sender": "owner",
+    "receiveName": "CIS-8004.register",
+    "parameterHex": "00000000000000",
+    "outcome": "success",
+    "blocks": [
+      "0b64f4a904492b97ccb5b19f054a88e5768b100176500c16c8ca3d90a6ec335f"
+    ],
+    "costCcd": 18.128131,
+    "events": [
+      "fe08cd06000000000000010096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c",
+      "f008cd0600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c0000005d1b2541a2010000",
+      "f508cd060000000000000196826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c5d1b2541a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d2463343e5a7f8d9271f0e1a24909636bc96fc3be9fb2e4e4ccf9dbea244ca4a",
+    "tokenId": 1741,
+    "badge": "JyP9XkoQHhjB7n1rU8zeW"
+  },
+  "setAgentWalletG-hero-wallet": {
+    "hash": "f33f986eba324e94452a14bb3b4f469e48d0291af66c1ea28a58c26020da95f1",
+    "sender": "owner",
+    "receiveName": "CIS-8004.setAgentWallet",
+    "parameterHex": "08cd060000000000007c2bfd28f50ee6cecb10d867f7606b66f6506d15f67eecd32d09365f7e56a7223c602e41a201000045000000010001000079d65f032aa5fd196972b9d70584c5281934ef3fdc09217ef315e5a800c38f010ad861861de7250243635049d23b5431183b63abe566465766b57432aa51f00c",
+    "outcome": "success",
+    "blocks": [
+      "5dfb55549c3a6a114ed19c13e3cca3d7bafe2fd4dfa97de65044a332f222ad0d"
+    ],
+    "costCcd": 17.38153,
+    "events": [
+      "f508cd06000000000000017c2bfd28f50ee6cecb10d867f7606b66f6506d15f67eecd32d09365f7e56a7223d4a2541a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f33f986eba324e94452a14bb3b4f469e48d0291af66c1ea28a58c26020da95f1",
+    "tokenId": 1741,
+    "agentWallet": "3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y",
+    "walletNonce": 1
   }
 }
