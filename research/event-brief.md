@@ -1,0 +1,1 @@
+/workspace/hackathons/competition/concordium-trusted-agents.md
