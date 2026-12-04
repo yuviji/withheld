@@ -232,5 +232,23 @@
       },
       "revokedAt": "2026-12-04T12:08:48.605+00:00"
     }
+  },
+  "setAgentWalletA-owner-wallet": {
+    "hash": "8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7",
+    "sender": "owner",
+    "receiveName": "CIS-8004.setAgentWallet",
+    "parameterHex": "08c706000000000000e78c08a453ba9c1764570eba1b62cdccb9a92d6b6159f3827bdbc515799683001f221141a2010000450000000100010000e2a7e99adb1e4dcd35c1822e652908e314f409829ff60d101d4260372f72b77f412ffb2329a03aff4d9cbc0fb2e7c3a93217c8bf6469052935c7a536ee620206",
+    "outcome": "success",
+    "blocks": [
+      "835892fdf675b230da30311a50c61be0a3d491f16b48a5c74aee2bf4dab30efc"
+    ],
+    "costCcd": 18.773874,
+    "events": [
+      "f508c70600000000000001e78c08a453ba9c1764570eba1b62cdccb9a92d6b6159f3827bdbc51579968300dd0d0841a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7",
+    "tokenId": 1735,
+    "agentWallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+    "walletNonce": 2
   }
 }

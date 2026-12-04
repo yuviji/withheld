@@ -3,6 +3,8 @@
 1. [Identity, account, faucet](#identity-account-faucet): scripts 01 to 05.
 2. [Agent Registry and revoke](#agent-registry-and-revoke): scripts 06 to 10.
 
+Agent #1735's payment wallet has changed since this was written. See [RESULTS-gate1.md](RESULTS-gate1.md).
+
 # Identity, account, faucet
 
 **Status (2026-12-04, 4:02 AM PT): done. All three steps work on Concordium testnet for owner, agent and sponsor, from this box, over HTTPS only.** Nothing is mocked.

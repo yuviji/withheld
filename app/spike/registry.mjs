@@ -6,7 +6,7 @@ import {
   signTransaction, TransactionExpiry,
 } from '@concordium/web-sdk';
 import { ConcordiumHdWallet } from '@concordium/web-sdk/wasm';
-import { CRED_NUMBER, explorerTx, IDENTITY_INDEX, IP_IDENTITY, proxy, proxyOk, readSecret, waitFinalized } from './lib.mjs';
+import { CRED_NUMBER, explorerTx, IDENTITY_INDEX, IP_IDENTITY, proxy, proxyOk, readSecret, sleep, waitFinalized } from './lib.mjs';
 import { checkBadge, mcp } from './mcp.mjs';
 
 export const CIS8004 = { index: 12802, subindex: 0 };
@@ -23,10 +23,22 @@ export function saveRecord(step, value) {
 }
 
 export const addressOf = (role) => readSecret(`${role}.json`).address;
-export const accountSigningKey = (role) =>
-  ConcordiumHdWallet.fromHex(readSecret(`${role}.json`).seedHex, 'Testnet')
+export function accountSigningKey(role) {
+  const { seedHex, signingKey } = readSecret(`${role}.json`);
+  return signingKey ?? ConcordiumHdWallet.fromHex(seedHex, 'Testnet')
     .getAccountSigningKey(IP_IDENTITY, IDENTITY_INDEX, CRED_NUMBER)
     .toString('hex');
+}
+
+// Read immediately before signing. Waits while another job's transaction from the same account is still pending.
+async function freshNonce(address) {
+  for (let i = 0; i < 30; i++) {
+    const { nonce, allFinal } = await proxyOk(`/v0/accNonce/${address}`);
+    if (allFinal) return nonce;
+    await sleep(2000);
+  }
+  throw new Error(`${address} still has a pending transaction`);
+}
 
 // `built` is an MCP build_* reply. Returns { hash, raw } without sending anything.
 export async function signUpdate(role, built, contract) {
@@ -34,12 +46,11 @@ export async function signUpdate(role, built, contract) {
   if (built.network !== 'testnet' || index !== contract.index || subindex !== contract.subindex) {
     throw new Error(`refusing to sign for ${built.network} <${index},${subindex}>`);
   }
-  const { finalizedBalance } = await proxyOk(`/v2/accBalance/${addressOf(role)}`);
   const transaction = {
     type: AccountTransactionType.Update,
     header: {
       sender: AccountAddress.fromBase58(addressOf(role)),
-      nonce: SequenceNumber.create(finalizedBalance.accountNonce),
+      nonce: SequenceNumber.create(await freshNonce(addressOf(role))),
       expiry: TransactionExpiry.futureMinutes(10),
     },
     payload: {
