@@ -26,7 +26,7 @@ Last sessions kept from all sides:
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
 - **Go/no-go: GO.** Gates 2, 4 and 5 were the drop-the-event checks for midnight tonight, and all three are green. They are on `main` via PR #28. Simon passed PR #30 (15/15 broker tests).
 - **Code:** spike scripts only, in `app/spike/` and `app/agent-card/`. The whole loop now works on our own agents: deposit, six checks, **our broker** co-signs, owner revokes, next deposit refused. There is no app or UI yet.
-- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. PR #29 brought Jony's branch onto `main` (merge resolved at `ac1e39b` / `ae5d707`). PR #31 (`89bc12f`) put the README visual set on `main` (`design/readme/hero.png`, `screen-01.png`, `MANIFEST.md`). `worktree-wallet-binding` (PR #30) is the newest broker code, on `main` at `1de4a7885dcbf752365804c8c66103e37eba942b`; issue #18 was closed with that merge SHA (Fri Dec 4, 5:46 AM PT). `worktree-retiming` adds the timing runs on top and has a PR open for Simon's review; it doesn't change the broker. `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch.
+- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. PR #29 brought Jony's branch onto `main` (merge resolved at `ac1e39b` / `ae5d707`). PR #31 (`89bc12f`) put the README visual set on `main` (`design/readme/hero.png`, `screen-01.png`, `MANIFEST.md`). `worktree-wallet-binding` (PR #30) is the newest broker code, on `main` at `1de4a7885dcbf752365804c8c66103e37eba942b`; issue #18 was closed with that merge SHA (Fri Dec 4, 5:46 AM PT). `worktree-retiming` adds the timing runs on top and has PR #32 open for Simon's review; it doesn't change the broker. `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch.
 - **Design:** the slip hero, its twin and two crops are filled from the gate 5 run (agent #1741, CCD 1.00, 14:03 CET). Simon's official grade is SHIP, 27/27, round 3 (Dec 4). The README export is in `design/readme/` (`hero.png`, then `screen-01.png`, `MANIFEST.md`); full-res frames are in `design/approved/`. Spec: `design/pitches/hero-brief.md` and `critique/jony-hero-brief.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. PR #27 archived the older `concordium-trusted-agents` checkout under `archive/` on `main`.
 
@@ -44,7 +44,7 @@ Last sessions kept from all sides:
 | **gate2-card** | Bob | **done** | Branch `worktree-gate2-card`, on top of `3e29450`. Pin commit `a0c4cc8`. |
 | **deposit-gates** | Bob | **done, on main** | Gates 4 and 5, then the hero run on #1741. Issue #18. Branch `worktree-deposit-gates`, PR #28 merged. |
 | **wallet-binding** | Bob | **done, on main via PR #30** | **Our broker** refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment. The registry and the contract still allow a shared wallet. Issue #18, closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). Branch `worktree-wallet-binding`. |
-| **retiming** | Bob | **done, PR open, not merged** | Revoke-to-refusal on the current broker, 3 of 3 runs on #1746, #1747 and #1748. Table: `app/spike/RESULTS-retiming.md`. Branch `worktree-retiming`. Simon reviews before any merge. |
+| **retiming** | Bob | **done, PR #32 open, not merged** | Revoke-to-refusal on the current broker, 3 of 3 runs on #1746, #1747 and #1748. Table: `app/spike/RESULTS-retiming.md`. Branch `worktree-retiming`. Simon reviews before any merge. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
@@ -143,7 +143,7 @@ Last sessions kept from all sides:
 
 ## Handoff: retiming (Bob)
 
-**Status: done. Nothing is blocking, and nothing is half-finished.** The PR from `worktree-retiming` into `main` waits for Simon. Full table, method and limits: `app/spike/RESULTS-retiming.md`. Raw record: `app/spike/retiming-runs.json`.
+**Status: done. Nothing is blocking, and nothing is half-finished.** PR #32 (`worktree-retiming` into `main`) waits for Simon. Full table, method and limits: `app/spike/RESULTS-retiming.md`. Raw record: `app/spike/retiming-runs.json`.
 
 **What was measured** (5:55 to 5:58 AM PT, testnet, 1 CCD deposits, all three passed on the first attempt). Broker code as on `main` at `1de4a78`. Seconds:
 
@@ -175,7 +175,7 @@ Last sessions kept from all sides:
 - Is about 10 s from revoke to refusal fine for the demo, or should the speed-up land first? It can only save part of the 4.2 to 4.4 s.
 - Whether any of these seconds may appear in public. `CLAUDE.md` still bans revoke-to-refusal seconds on the hero.
 
-**Next:** Simon reviews the PR. To merge later: `gh pr merge --merge --author-email 67237118+yuviji@users.noreply.github.com`.
+**Next:** Simon reviews the PR. To merge later: `gh pr merge 32 --merge --author-email 67237118+yuviji@users.noreply.github.com`.
 
 ## Handoff: wallet-binding (Bob)
 
@@ -469,7 +469,7 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 ## Next steps
 
 1. Yuvraj: answer open questions 1, 2, 3, 5, 6 and 7. Leave the final agent/product name until after the morning pitch. Gate 6 (VCHF / a test PLT) waits on Yuvraj; CCD stays the fallback. Do not contact Concordium or VNX.
-2. Done: PR #30 is on `main`, and issue #18 was closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). Now: Simon reviews the `worktree-retiming` PR, then it can be merged with the command in the retiming handoff.
+2. Done: PR #30 is on `main`, and issue #18 was closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). Now: Simon reviews PR #32 (`worktree-retiming`), then it can be merged with the command in the retiming handoff.
 3. Done: revoke-to-refusal is re-measured, see `app/spike/RESULTS-retiming.md`. Before any new video take, decide whether to do the speed-up in the wallet-binding handoff. If it lands, time it again. Either way, use the new timings.
 4. Done on the design side: Jony filled the slip from the #1741 hero run; Simon's round 3 grade is SHIP, 27/27. PR #31 put the README visual set on `main`. Rival re-check is still due Tue Dec 8.
 5. Gate 6 stays blocked on tokens. When it starts: token (PLT) support in `x402-https.mjs`, with the same memo inside the token transfer or our broker will refuse it, and a new agent with its own wallet that holds 0 CCD.
