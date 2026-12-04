@@ -1,12 +1,15 @@
 // Point an agent's payment wallet at another account: node 07-agent-wallet.mjs [walletRole] [agentLabel], default `agent` and `A`.
+// Refuses a wallet that another Active agent already uses. --shared-wallet-test skips that, only to set up 24-wallet-binding.mjs.
 // Two authorisations: the new wallet's key signs the 162-byte proof, the owner signs the transaction.
 import { AccountAddress, getSignature } from '@concordium/web-sdk';
 import { mcp } from './mcp.mjs';
 import { accountSigningKey, addressOf, CIS8004, readRecord, saveRecord, sendOnce } from './registry.mjs';
+import { assertWalletFree } from './wallet-binding.mjs';
 
 const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
-const walletRole = process.argv[2] ?? 'agent';
-const label = process.argv[3] ?? 'A';
+const args = process.argv.slice(2).filter((a) => a !== '--shared-wallet-test');
+const allowShared = args.length < process.argv.length - 2;
+const [walletRole = 'agent', label = 'A'] = args;
 const step = walletRole === 'agent' ? `setAgentWallet${label}` : `setAgentWallet${label}-${walletRole}`;
 const { tokenId } = readRecord()[`register${label}`];
 const owner = addressOf('owner');
@@ -24,6 +27,7 @@ const readWallet = async () => ({
 
 console.log('before', await readWallet());
 await sendOnce(step, 'owner', async () => {
+  if (!allowShared) await assertWalletFree(newWallet, tokenId);
   const deadline = Date.now() + 10 * 60_000;
   const { wallet_set_nonce: nonce } = await mcp('get_agent_wallet_nonce', { token_id: tokenId });
   const canonical = await mcp('set_agent_wallet_canonical_bytes', {
