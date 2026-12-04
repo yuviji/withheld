@@ -1,61 +1,66 @@
 # Trusted Agents
 
-**The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.**
+**A deposit check for brokers whose clients pay through AI agents.**
 
-<!-- TODO(hero): add the Simon-approved anti-slop hero once Jony lands it in design/approved/ and confirms it.
-     Do not use design/pitches/trusted-agents.png (DESIGN GATE: FAIL) or other old mocks.
-     Commit the file to design/approved/ and reference it with a relative path. Never hotlink. -->
+![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” Footer: “Concordium testnet. Demo broker. Display name, not the Agent Card name.”](design/readme/hero.png)
 
-> **Status: the broker loop is proven on Concordium testnet. The app and its UI are not built yet.** What runs today is a set of scripts in [`app/spike/`](app/spike/), with the broker on localhost, paying in test CCD. This repo is private and stays private until Yuvraj approves making it public.
+![The same slip after the deposit was accepted, one payment earlier in the same run. Both lines are signed in blue ink. Under the broker: “Deposit received.” and the transaction hash fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6. The official badge is in the stub. This image is shown only after the refused hero, never on its own.](design/readme/screen-01.png)
 
-Trusted Agents is a check a broker runs before it takes a payment from an AI agent. The agent is listed in Concordium's Agent Registry (CIS-8004) with its owner and its payment wallet. The agent signs the payment, and the broker adds the second signature only after reading the registry. Without that signature, the payment is never sent. We're building it for the Concordium Trusted Agents Hackathon (Encode Club), due Wednesday, December 9, 2026, 3:59 PM PT.
+Both slips come from one completed testnet run on December 4, 2026. The refused deposit is shown first. The accepted one came one payment earlier, before the owner revoked the agent. Agent 1741 is now Revoked in the registry, so the second slip records a past payment, not the agent's current status.
 
-## How it works
+<!-- TODO(teaser): design/readme/teaser.gif is pending the reel and is not in the repo yet.
+     Add it here, after screen-01.png, once it has passed design review and is listed with alt text in design/readme/MANIFEST.md.
+     Use a relative path. Do not add an image tag before the file is committed. -->
 
-1. **Ask.** The agent asks the broker to take a deposit. The broker answers `402 Payment Required` with its terms: 1 CCD, paid to the broker's account.
-2. **Sign.** The agent signs the payment from its registered wallet.
-3. **Check.** The broker checks that the agent is Active and that the payer is that agent's own registered wallet. It also checks the owner, the agent's card, that no other Active agent uses the wallet, and that the signed payment names this agent.
-4. **Co-sign.** If every check passes, the broker signs, pays the network fee and submits the payment. If any check fails, it answers `403` and doesn't sign.
+## What it does
 
-Once the owner revokes the agent, the broker refuses its next deposit.
+When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Trusted Agents checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
-## What we've proven
+> **Status: the loop works on Concordium testnet, run by scripts. There is no app or UI yet.** This repo is private and stays private until Yuvraj approves making it public.
 
-These are real testnet transactions and calls to Concordium's hosted registry.
+## How a deposit works
 
-| Test | Result | Record |
+1. **Ask.** The agent asks to make a deposit. The broker answers `402 Payment Required` with its x402 payment terms.
+2. **Sign.** The agent signs a payment to the broker's account and sends it to the broker.
+3. **Check.** The broker reads the registry live. The agent must be Active, and the payer must be its registered wallet. The agent's owner must be the client on file, and its Agent Card file must match the hash on chain.
+4. **Co-sign or refuse.** The broker repeats the checks just before signing. If they all pass, it signs, pays the network fee and submits the payment. If any check fails, it answers `403`, doesn't sign and submits nothing.
+
+## What ran on testnet
+
+The slips show these three steps, with real transactions and Concordium's hosted registry. The broker is our own demo broker, running on localhost.
+
+| Step | Result | On chain |
 | --- | --- | --- |
-| Agent #1741 deposits from its own wallet, its owner revokes it, and it tries again | First accepted, second refused | [`gate5-hero-run.md`](app/gate5-hero-run.md) |
-| A different wallet pays in agent #1735's name | Refused | [`RESULTS-gates45.md`](app/spike/RESULTS-gates45.md) |
-| Two Active agents share one wallet | Both refused. After one was revoked, the other's deposit was accepted | [`RESULTS-wallet-binding.md`](app/spike/RESULTS-wallet-binding.md) |
+| Agent 1741 deposits 1 CCD from its own registered wallet | Accepted. The broker co-signed and paid the fee | [`fd81ab73…fe5e6`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6) |
+| The agent signs its next deposit, then its owner revokes it | Registry status is Revoked | [`22526a69…a65f8`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=22526a69d090668dab5e758e0a3908b9b5a25af73780c6d8037ae9cfe72a65f8) |
+| The signed deposit reaches the broker | Refused. The broker didn't sign | No transaction |
+
+In an [earlier test](app/spike/RESULTS-gates45.md), a different wallet tried to pay for another of our agents. The broker refused that too.
+
+The accepted deposit in the later shared-wallet test writes the agent id in the on-chain memo (transaction [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc)). Capture that memo once in the video from the CCDScan transaction page, or from the wallet-proxy status. The slip frames above are from an earlier run that did not include this memo.
 
 **Limits**
 
-- The first two tests ran before we added the last two checks, on the shared wallet and the named agent. We haven't repeated them live since.
-- The check works only where a broker runs it. It doesn't freeze the agent's wallet or cap its spending.
-- Payments are in test CCD only.
-
-## Key screens
-
-No screens yet. They go here once they pass design review.
-
-<!-- TODO(screens): add approved screens from design/approved/, using relative paths.
-     Do not add image tags until the files are committed. Do not use old mocks, brand assets or reference photos. -->
-
-<!-- TODO(teaser): add a short GIF or video of one deposit accepted, then the next one refused after the revoke.
-     Nothing has been recorded. Record it from the working testnet flow, commit it, and use a relative path. -->
+- The check protects only a broker that runs it. It doesn't freeze the agent's wallet, which can still send its CCD elsewhere.
+- The deposit lands in the broker's account. Crediting a client isn't built.
+- Our broker refuses a payment wallet that more than one Active agent shares. The registry and the contract still allow it. Record: [`RESULTS-wallet-binding.md`](app/spike/RESULTS-wallet-binding.md).
+- All payments so far are in test CCD.
 
 ## What's in the repo
 
 | Folder | What it holds |
 | --- | --- |
+| [`app/`](app/) | The testnet scripts, including the demo broker, and the records of each run. No app yet. |
+| [`design/readme/`](design/readme/) | The two images above, with their [order, alt text and conditions of use](design/readme/MANIFEST.md) |
+| [`design/approved/`](design/approved/) | The same slips at full resolution, plus two crops of the refused one. All passed design review on December 4, 2026. |
+| [`design/`](design/) | Design sources, Concordium's brand kit, references and rejected mocks. Only the two folders above hold approved images. |
+| [`critique/`](critique/) | The design and strategy reviews that set the current direction |
 | [`research/`](research/) | The event brief, source pages and reference notes |
-| [`design/`](design/) | Concordium's brand kit, references and early mocks. The early mocks were rejected and don't show the product. |
-| [`design/approved/`](design/approved/) | Renders that passed design review. Empty for now. |
-| [`critique/`](critique/) | The design and strategy review that set the current direction |
-| [`app/`](app/) | The testnet scripts, the agents' cards and the test records. The app will go here too. |
+| [`archive/`](archive/) | An older checkout, kept for the record |
 
 ## The event
+
+We're building this for the Concordium Trusted Agents Hackathon, run by Encode Club. Submissions are due Wednesday, December 9, 2026, 3:59 PM PT.
 
 - [Concordium's announcement](https://www.concordium.com/article/concordium-trusted-agents-hackathon-encode-club)
 - [Encode Club's programme page](https://www.encodeclub.com/programmes/concordium-trusted-agents-hackathon)

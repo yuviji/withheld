@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  Every run value on this slip (display name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
+  If run.json says "status": "DRAFT-PLACEHOLDER", the values are not from a real run and the render is internal only.
+  If it says "REAL-RUN", they come from one accept, revoke, refuse run; see design/pitches/hero-brief.md.
+  To fill it: replace every value in run.json, then run design/build-from-run.sh.
+  The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the twin).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The AI signed. The broker didn’t.</title>
+<style>
+  :root { --pink: #F4D6D4; --red: #C9565B; --white: #FFFFFF; --black: #1B2735; --ink: #2667FF; }
+  html, body { margin: 0; overflow: hidden; background: var(--pink); }
+  svg { display: block; }
+  text { fill: var(--black); font: 400 var(--text) 'Inter', sans-serif; letter-spacing: -0.01em; }
+  .headline { font: 800 var(--headline) 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.022em; }
+  .strong { font-weight: 600; }
+  .caption { font-size: var(--small); font-weight: 600; letter-spacing: 0; }
+  .small { font-size: var(--small); letter-spacing: 0; }
+  .mono { font-family: 'Geist Mono', monospace; letter-spacing: 0; }
+  .amount { font: 500 var(--amount) 'Geist Mono', monospace; font-feature-settings: 'ss09'; letter-spacing: 0; text-anchor: middle; }
+  .amount.stub { font-size: var(--text); }
+  .rule { stroke: var(--red); stroke-width: 2; }
+  .write { stroke: var(--red); stroke-width: 2; stroke-dasharray: 2 4; }
+  .tear { stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 12; }
+  .place { fill: none; stroke: var(--red); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 1; }
+  .box { fill: var(--white); stroke: var(--red); stroke-width: 2; }
+  .sign { stroke: var(--black); stroke-width: 5; }
+  .ink { fill: var(--ink); }
+</style>
+</head>
+<body>
+<svg></svg>
+<script src="sig-path.js"></script>
+<script>
+// One slip at three sizes. All numbers are px. Single y values are text baselines or rules.
+const wide = {
+  width: 1600, type: { headline: 132, amount: 44, text: 28, small: 18 }, nib: 1,
+  stub: 36, stubEnd: 264, tear: 300, left: 348, right: 982, column: 570,
+  currency: [150, 68], digit: 46, amountGap: 24, stubCurrency: [80, 44], stubDigit: 22, stubGap: 8, circle: 113,
+  title: 46, titleRule: 68, paidBy: { caption: 104, value: 150, rule: 160 }, paidTo: { caption: 204, value: 250, rule: 260 },
+};
+const frames = {
+  '#1600x1000': {
+    ...wide, height: 1000,
+    headline: [200, 334], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
+  },
+  '#1600x900': {
+    ...wide, height: 900,
+    headline: [160, 290], caption: 338, boxes: 350, label: 450, signLine: 678, mark: 200, under: [722, 752], hash: [754, 778], noTx: 776, footer: 800,
+  },
+  '#1200x630': {
+    width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
+    stub: 28, stubEnd: 204, tear: 232, left: 260, right: 732, column: 440,
+    currency: [108, 42], digit: 32, amountGap: 18, stubCurrency: [60, 34], stubDigit: 17, stubGap: 5, circle: 70,
+    title: 34, titleRule: 48, paidBy: { caption: 76, value: 110, rule: 118 }, paidTo: { caption: 146, value: 180, rule: 188 },
+    headline: [135, 231], caption: 262, boxes: 271, label: 350, signLine: 506, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
+  },
+};
+// The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
+const accepted = location.hash === '#accepted';
+const at = frames[location.hash] ?? frames['#1600x1000'];
+const { stub, stubEnd, left, right, column, signLine, type, nib } = at;
+
+const text = (x, y, cls, s) => `<text x="${x}" y="${y}" class="${cls}">${s}</text>`;
+const line = (x1, y1, x2, y2, cls) => `<path d="M${x1} ${y1}L${x2} ${y2}" class="${cls}"/>`;
+
+const box = (x, y, w, h, cls, s) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`
+  + text(x + w / 2, y + h / 2 + 0.36 * (cls === 'amount' ? type.amount : type.text), cls, s);
+
+// A printed form keeps a fixed number of amount boxes. The integer side is
+// always three boxes; leading ones stay blank when the amount is small (1.00).
+function digitBoxes(x, y, w, h, cls, value) {
+  const [whole, frac] = String(value).split('.');
+  const padded = whole.padStart(3, ' ') + (frac == null ? '' : '.' + frac);
+  let out = '';
+  for (const ch of padded) {
+    if (ch === '.') {
+      out += `<circle cx="${x + w * 0.2}" cy="${y + h - 4}" r="${w * 0.075}" fill="var(--black)"/>`;
+      x += w * 0.46;
+    } else if (ch === ' ') {
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`;
+      x += w + 4;
+    } else {
+      out += box(x, y, w, h, cls, ch);
+      x += w + 4;
+    }
+  }
+  return out;
+}
+
+const onReceipt = s => accepted ? s : s.replace(/\w/g, ' ');
+
+const sign = (x, keyHex, paymentSigHex) => {
+  const d = sigPath(keyHex, paymentSigHex, { x: x + 14 * nib, ruleY: signLine, width: column - 35 * nib, height: at.mark, nib });
+  return `<path class="ink" d="${d}"/>`;
+};
+
+function draw(run) {
+  const svg = document.querySelector('svg');
+  svg.setAttribute('width', at.width);
+  svg.setAttribute('height', at.height);
+  for (const [role, px] of Object.entries(type)) svg.style.setProperty(`--${role}`, `${px}px`);
+
+  const [currencyWidth, boxHeight] = at.currency;
+  const [stubCurrencyWidth, stubBoxHeight] = at.stubCurrency;
+  const amountX = left + currencyWidth + at.amountGap;
+  const badgeX = (stub + stubEnd) / 2, badgeY = signLine - at.circle;
+  const stop = '<tspan dx="-0.121em">.</tspan>';
+
+  svg.innerHTML = [
+    line(at.tear, 6, at.tear, at.height, 'tear'),
+    line(stub, at.titleRule, stubEnd, at.titleRule, 'rule'),
+    line(left, at.titleRule, right + column, at.titleRule, 'rule'),
+    text(stub, at.title, 'strong', 'Receipt'),
+    text(left, at.title, 'strong', 'Deposit slip'),
+
+    text(left - 1, at.headline[0], 'headline', `The AI signed${stop}`),
+    text(left - 1, at.headline[1], 'headline', accepted
+      ? `So did the broker${stop}`
+      : `The broker didn<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>`),
+
+    text(left, at.caption, 'caption', 'Currency'),
+    box(left, at.boxes, currencyWidth, boxHeight, 'amount', run.currency),
+    text(amountX, at.caption, 'caption', 'Amount'),
+    digitBoxes(amountX, at.boxes, at.digit, boxHeight, 'amount', run.amount),
+
+    text(left, at.label, 'strong', 'AI agent'),
+    line(left, signLine, left + column, signLine, 'sign'),
+    sign(left, run.agentKeyHex, accepted ? run.acceptedPaymentSigHex : run.refusedPaymentSigHex),
+    text(left, at.under[0], '', run.agentName),
+    text(left, at.under[1], 'mono', run.badgeShort),
+
+    text(right, at.label, 'strong', 'Broker'),
+    line(right, signLine, right + column, signLine, 'sign'),
+    accepted
+      ? sign(right, run.brokerKeyHex, run.brokerSigHex)
+        + text(right, at.under[0], 'strong', 'Deposit received.')
+        + text(right, at.hash[0], 'small mono', run.acceptHash.slice(0, 32)) + text(right, at.hash[1], 'small mono', run.acceptHash.slice(32))
+      : text(right, at.under[0], 'strong', `Owner revoked this agent at ${run.revokedAtLocal}.`)
+        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.')
+        + text(right, at.noTx, 'small', 'No transaction.'),
+
+    text(stub, at.paidBy.caption, 'caption', 'Paid by'),
+    line(stub, at.paidBy.rule, stubEnd, at.paidBy.rule, 'write'),
+    text(stub, at.paidTo.caption, 'caption', 'Paid to'),
+    line(stub, at.paidTo.rule, stubEnd, at.paidTo.rule, 'write'),
+    accepted ? text(stub, at.paidBy.value, '', run.agentName) + text(stub, at.paidTo.value, '', 'Demo broker') : '',
+    text(stub, at.caption, 'caption', 'Currency and amount'),
+    box(stub, at.boxes, stubCurrencyWidth, stubBoxHeight, 'amount stub', onReceipt(run.currency)),
+    digitBoxes(stub + stubCurrencyWidth + at.stubGap, at.boxes, at.stubDigit, stubBoxHeight, 'amount stub', onReceipt(run.amount)),
+
+    text(stub, at.label, 'strong', 'Badge'),
+    `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
+    accepted ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
+
+    text(left, at.footer, 'small', run.discloseDisplayName === false
+      ? 'Concordium testnet. Demo broker.'
+      : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
+  ].join('');
+}
+
+fetch('run.json').then(r => r.json()).then(draw).catch(error => {
+  document.body.textContent = `Could not draw the slip: ${error.message}. Chrome blocks run.json when this file is opened directly, so use design/render.sh.`;
+});
+</script>
+</body>
+</html>
