@@ -2,7 +2,7 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 5:32 AM PT (America/Los_Angeles) by Bob (wallet-binding close-out, on `worktree-wallet-binding`)
+Last updated: 2026-12-04 5:37 AM PT (America/Los_Angeles) by Bob (wallet-binding follow-up, on `worktree-wallet-binding`)
 Last session: `wallet-binding`, **done**. The shared-wallet hole is closed: the broker now refuses a wallet that two Active agents share, and a payment whose signed memo names another agent. Proven live on testnet, see `app/spike/RESULTS-wallet-binding.md`. Gates 1 to 5 are still green, so it is still **GO** by Simon's rule ("gates 2, 4 and 5 green, in any asset").
 
 ## Project status
@@ -24,7 +24,7 @@ Last session: `wallet-binding`, **done**. The shared-wallet hole is closed: the 
 | Job | Bot | Status | Notes |
 | --- | --- | --- | --- |
 | scaffold | Bob | done | Folders, brief, worktrees, material. |
-| readme | Bob | done, on main | Its kill-switch pitch is now stale. Rewrite after Yuvraj confirms the pivot. |
+| readme | Bob | done | Rewritten to the broker pitch on `worktree-wallet-binding`. `main` still has the stale kill-switch version until that branch merges. |
 | spike-identity | Bob | done, merged | Three funded testnet accounts. Commit `a629e91`. |
 | spike-x402 | Bob | done, merged | Sponsored x402 payment, registry gate, ZK proof. Commit `3e29450`. |
 | spike-registry | Bob | done, merged | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
@@ -163,6 +163,12 @@ Last session: `wallet-binding`, **done**. The shared-wallet hole is closed: the 
 - It compares accounts, not address text, because one Concordium account has many valid addresses.
 - A reference works for one paid attempt, whatever the answer. References live in the broker's memory, so a restart voids them.
 - `07-agent-wallet.mjs --shared-wallet-test` skips the guard. It exists only to set up the bad case for the test.
+
+**Follow-up, same day**
+- **x402 description:** `20-broker.mjs` now says "1 CCD, paid to the broker's account" (the amount comes from the setting). It wrongly said "Deposit to the client account". The run records keep the old text, because that is what was sent.
+- **Tests:** 15 of 15 on the second run. The first run had 14, because the hosted registry timed out (about 30 s) and the broker refused with `registry` instead of the expected check. Re-run before suspecting the code.
+- **`README.md`:** new pitch, how the loop works, what is proven, and the limits. The product name is unchanged.
+- **`app/spike/NOTES-1741-card.md`:** #1741's card edit, with both hashes and URLs. Don't edit the gist again.
 
 **Open questions and blockers:** none for this job.
 
@@ -343,7 +349,7 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 - README images come only from `design/approved/`, after a recorded PASS from Simon, with relative paths.
 - Never show another team's badge. `JyP9XUPBKKFFfuT9d642p` is CipherHouse's. Ours are `JyP9XeEWhYjc92bBNKjMS` (#1735, active), and the revoked `JyP9XfKzdaEXy9pwJCxzN` (#1736), `JyP9XgRUZbjToH4jT4L6h` (#1737), `JyP9XhWxVdEPdQJT8Y7C5` (#1738), `JyP9XicSRejKTXYJTJY8D` (#1739), `JyP9XkoQHhjB7n1rU8zeW` (#1741) and `JyP9XnzN9kj2n2VRFEmPK` (#1743).
 - Never say "FINMA-approved", "compliant" or "Swiss-regulated franc", and never imply a broker is a customer.
-- From the readme job, before the pivot: the one-liner was "Pull the badge, and every service stops taking your agent's money", and the project name stayed Trusted Agents. The one-liner is stale. The name is open question 6.
+- From the readme job, before the pivot: the project name stayed Trusted Agents (open question 6). The old one-liner, "Pull the badge…", is dropped. The README now leads with: "The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet."
 
 ## Open questions
 
@@ -364,5 +370,5 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 3. Bob: bring in Jony's branch (`worktree-merge-spikes` already did that merge locally). Gate 6 stays blocked on tokens (waits on Yuvraj; CCD is the fallback; do not contact Concordium or VNX). When it starts: token (PLT) support in `x402-https.mjs`, with the same memo inside the token transfer or the broker will refuse it, and a new agent with its own wallet that holds 0 CCD. Before any new video take, do the speed-up in the wallet-binding handoff and time a revoke again.
 4. Simon: check `app/gate5-hero-run.md` and the wallet-binding results. Finish grading `design/pitches/trusted-agents.png` and the twin, and confirm the twin's headline. Re-check rivals on Tue Dec 8.
 5. Jony: put the hero run values (`app/gate5-hero-run.md`, agent #1741) in `slip`, re-render both frames, re-grade C1, and send the PNGs back to Simon. Use the updated #1741 card name **Agent 1741** (gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533`; SHA-256 `016e90fb8ec768cc768955fa07cad850473a729acc94702eeb2531ef5585861e`). The on-chain pin still matches the old card and was not re-pinned. No other screens before that.
-6. After a GO: Bob does gates 6 and 7, then the one-page app. The README is rewritten to the new pitch.
+6. After a GO: Bob does gates 6 and 7, then the one-page app. Then update the README's status, which says the app isn't built.
 7. Submit by Wed Dec 9, 12:00 PM PT.
