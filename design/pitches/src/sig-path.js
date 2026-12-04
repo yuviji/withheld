@@ -47,10 +47,12 @@ function sigPath(keyHex, paymentSigHex, { x, ruleY, width, height, nib = 1 }) {
   const slant = between(0.2, 0.42);
   const climb = between(0.02, 0.07);
 
+  // The payment leans the start and end of the mark, and presses harder or softer at four points along it.
   const leans = [0, 1].map(() => slant + payment.between(-0.1, 0.1));
   const presses = [0, 1, 2, 3].map(() => payment.between(0.75, 1.15));
+  const length = targets.at(-1)[0];
   const along = (values, t) => {
-    const at = Math.min(t, 0.999) * (values.length - 1), k = Math.floor(at);
+    const at = Math.min(Math.max(t, 0), 0.999) * (values.length - 1), k = Math.floor(at);
     const ease = (1 - Math.cos((at - k) * Math.PI)) / 2;
     return values[k] + (values[k + 1] - values[k]) * ease;
   };
@@ -89,14 +91,7 @@ function sigPath(keyHex, paymentSigHex, { x, ruleY, width, height, nib = 1 }) {
     px += vx * step; py += vy * step;
     const v = Math.hypot(vx, vy);
     if (v < 0.02) continue;
-    points.push([px, py, v, -vy / v]);
-  }
-
-  const reachRight = Math.max(...points.map(p => p[0]));
-  for (const p of points) {
-    const [ux, uy] = p;
-    p[0] = ux + uy * along(leans, Math.max(0, ux) / reachRight);
-    p[1] = uy + ux * climb;
+    points.push([px + py * along(leans, px / length), py + px * climb, v, -vy / v]);
   }
 
   const xs = points.map(p => p[0]), ys = points.map(p => p[1]);

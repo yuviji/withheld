@@ -19,6 +19,20 @@ The project folder `/workspace/projects/trusted-agents/` is the source of truth.
 
 `app/spike/` is **not** in this repo and was left untracked. Another worker owns that spike.
 
+## Renamed since (Dec 4, 2026)
+
+"Trusted Agents" failed the naming check, so design files no longer carry it. All are in `design/pitches/`.
+
+| Old name | New name |
+| --- | --- |
+| `trusted-agents.png` | `deposit-slip-hero.png` |
+| `trusted-agents-before.png` | `hero-v1-rejected.png` |
+| `src/trusted-agents.html` | `src/deposit-slip-hero.html` |
+| `src/trusted-agents-killswitch-wip.html` | `src/killswitch-wip.html` |
+
+- `design/hero-v0-reference.html` is no longer an exact copy of its source: its product name now reads "Rejected v1". `hero-v1-rejected.png` is rendered from it.
+- `critique/simon-critique.md` keeps the old names, because it records what was reviewed. The `trusted-agents.png` it describes is the v1 dashboard, now `hero-v1-rejected.png`.
+
 ## Skipped
 
 - **git LFS:** not installed; not used.

@@ -39,7 +39,7 @@
 
 ## Status: source written, never rendered
 
-`src/trusted-agents.html` is the new frame. **`trusted-agents.png` is still the old dashboard**, because the session could not run `design/render.sh`. Nobody has looked at the new frame. Positions were checked by arithmetic only, using estimated font widths.
+`src/killswitch-wip.html` is the frame. It was never rendered, because the session could not run `design/render.sh`. Nobody has looked at it. Positions were checked by arithmetic only, using estimated font widths.
 
 ## Why Papers, Please
 
@@ -47,7 +47,7 @@ Its whole game is one decision on one piece of paper, and the stamp is the clima
 
 ## What changed from the old hero
 
-Before: `trusted-agents-before.png`. The old source is in git at `cdd1b17`.
+Before: `hero-v1-rejected.png`. The old source is in git at `cdd1b17`.
 
 | Before | Now |
 | --- | --- |

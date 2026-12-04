@@ -11,7 +11,7 @@ python3 - "$run" <<'PY'
 import json, re, sys
 
 run = json.load(open(sys.argv[1], encoding='utf-8'))
-key, signature = r'[0-9a-f]{64}', r'[0-9a-f]{128}'
+hash_or_key, signature = r'[0-9a-f]{64}', r'[0-9a-f]{128}'
 shapes = {
     'status': r'DRAFT-PLACEHOLDER|REAL-RUN',
     'agentName': r"[\w .'-]{1,16}",        # longer names run off the receipt
@@ -19,18 +19,20 @@ shapes = {
     'currency': r'\w{3,4}',
     'amount': r'\d{1,3}\.\d\d',            # the receipt has room for three digits before the point
     'revokedAtLocal': r'([01]\d|2[0-3]):[0-5]\d CET',
-    'acceptHash': r'[0-9a-f]{64}',
+    'acceptHash': hash_or_key,
     'acceptedPaymentSigHex': signature,
     'refusedPaymentSigHex': signature,
     'brokerSigHex': signature,
-    'agentKeyHex': key,
-    'brokerKeyHex': key,
+    'agentKeyHex': hash_or_key,
+    'brokerKeyHex': hash_or_key,
 }
 problems = [f'{name}: {run.get(name)!r} does not match {shape}'
             for name, shape in shapes.items() if not re.fullmatch(shape, str(run.get(name)))]
 if run.get('status') == 'REAL-RUN':
     problems += [f'{name}: still a placeholder' for name in shapes
                  if name.endswith(('Hex', 'Hash')) and re.fullmatch(r'(.+?)\1+', str(run.get(name)))]
+    if run.get('badgeShort') == 'JyP9XfKzdaEXy9pwJCxzN':
+        problems.append('badgeShort: this is agent #1736, the placeholder. It never made a payment')
 if problems:
     sys.exit('Nothing rendered.\n' + '\n'.join(problems))
 print(f"{run['status']}: {run['agentName']}, {run['currency']} {run['amount']}, {run['badgeShort']}")
