@@ -2,11 +2,11 @@
 
 **A deposit check for brokers whose clients pay through AI agents.**
 
-![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” Footer: “Concordium testnet. Demo broker. Display name, not the Agent Card name.”](design/readme/hero.png)
+![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” Footer: “Concordium testnet. Demo broker.”](design/readme/hero.png)
 
 ![The same slip after the deposit was accepted, one payment earlier in the same run. Both lines are signed in blue ink. Under the broker: “Deposit received.” and the transaction hash fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6. The official badge is in the stub. This image is shown only after the refused hero, never on its own.](design/readme/screen-01.png)
 
-Both slips come from one completed testnet run on December 4, 2026. The refused deposit is shown first. The accepted one came one payment earlier, before the owner revoked the agent. Agent 1741 is now Revoked in the registry, so the second slip records a past payment, not the agent's current status.
+Both slips come from one completed testnet run on December 4, 2026. The refused deposit is shown first. The accepted one came one payment earlier, before the owner revoked the agent. The registry shows Revoked for Agent 1741, so the second slip records a past payment, not the agent's current status.
 
 <!-- TODO(teaser): design/readme/teaser.gif is pending the reel and is not in the repo yet.
      Add it here, after screen-01.png, once it has passed design review and is listed with alt text in design/readme/MANIFEST.md.
