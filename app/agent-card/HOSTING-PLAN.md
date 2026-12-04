@@ -1,6 +1,6 @@
 # Hosting plan: Agent Card for agent #1735 (gate 2)
 
-**Status (Fri Dec 4, 2026): ready, waiting for Yuvraj's approval. Nothing has been published, and nothing has been pinned on chain.** `badge_valid` is still `false`, because the agent has no card.
+**Status (Fri Dec 4, 2026): option A was used, and gate 2 is done.** The card is live and `badge_valid` is `true`. See `published/` and `STATE.md`. Everything below was written before the pin, so its "not run yet" notes are out of date. Keep it for the list of public fields and for the next card.
 
 **The decision for Yuvraj:** option A is faster, but it ties the GitHub name `yuviji` to our testnet accounts for good. Option B avoids that and needs a hosting account.
 
