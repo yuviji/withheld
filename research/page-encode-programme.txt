@@ -1,1 +1,2 @@
-/workspace/hackathons/pages/www.encodeclub.com_programmes_concordium-trusted-agents-hackathon.txt
+
+Concordium Trusted Agents Hackathon

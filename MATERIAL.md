@@ -1,37 +1,42 @@
-# Material links — trusted-agents
+# Material — trusted-agents
 
-Nothing was moved. Everything below is a symlink so other bots' existing paths keep working (including `/workspace/projects/concordium-trusted-agents/`, which was already in use).
+The project folder `/workspace/projects/trusted-agents/` is the source of truth. Committed paths are real files (not git symlinks). git LFS is not installed on this box; no individual file was over 5 MB, so everything eligible was copied into regular git.
 
-Large binaries are not copied into git; only the symlink is tracked.
+## What was copied in (Dec 4, 2026)
 
-## research/
+| Folder | Files | Size | Copied from |
+| --- | ---: | ---: | --- |
+| `research/event-brief.md`, `conc.txt`, `conc.html`, `page-encode-programme.txt` | 4 | 0.08 MB | `/workspace/hackathons/competition/concordium-trusted-agents.md`, `conc.txt`, `conc.html`, `pages/www.encodeclub.com_programmes_concordium-trusted-agents-hackathon.txt` |
+| `research/references/` | 25 | 3.61 MB | `/workspace/design-kb/references/concordium/` |
+| `critique/simon-critique.md` | 1 | 0.03 MB | `/workspace/design-kb/projects/concordium/simon-critique.md` |
+| `design/pitches/` | 3 | 1.21 MB | `/workspace/design-assets/pitches/concordium/` |
+| `design/brand/` | 22 | 0.15 MB | `/workspace/design-assets/brand/concordium/` (`.DS_Store` skipped) |
+| `design/hero-v0-reference.html` | 1 | 0.04 MB | `/workspace/projects/concordium-trusted-agents/src/hero-v0-reference.html` |
+| `design/pitch-mock-script.js` | 1 | 0.01 MB | `/workspace/design-kb/projects/pitch-mocks/scripts/trustedagents.js` |
+| `design/pitch-mock-screenshot.png` | 1 | 0.35 MB | `/workspace/design-kb/projects/pitch-mocks/screenshots/trusted-agents-code.png` |
+| `design/anti-slop-references/` | 74 | 13.17 MB | `/workspace/design-kb/references/anti-slop/` (shared library; also copied into exit-door) |
+| **Total copied** | **132** | **~18.7 MB** | |
 
-| Path in this repo | Target |
+`app/spike/` is **not** in this repo and was left untracked. Another worker owns that spike.
+
+## Skipped
+
+- **git LFS:** not installed; not used.
+- **Files over ~5 MB:** none. Largest committed assets are the ~0.6 MB pitch PNGs and ~0.5 MB reference images.
+- **Junk:** `/workspace/design-assets/brand/concordium/badge/svg/.DS_Store` (6,148 bytes) — not copied.
+
+## Old paths now pointing at this project
+
+These originals were replaced with symlinks into this repo after the copy:
+
+| Old path | Now a symlink to |
 | --- | --- |
-| `research/event-brief.md` | `/workspace/hackathons/competition/concordium-trusted-agents.md` |
-| `research/conc.txt` | `/workspace/hackathons/conc.txt` |
-| `research/conc.html` | `/workspace/hackathons/conc.html` |
-| `research/page-encode-programme.txt` | `/workspace/hackathons/pages/www.encodeclub.com_programmes_concordium-trusted-agents-hackathon.txt` |
-| `research/references/` | `/workspace/design-kb/references/concordium/` |
+| `/workspace/design-kb/projects/concordium` | `/workspace/projects/trusted-agents/critique` |
+| `/workspace/design-assets/pitches/concordium` | `/workspace/projects/trusted-agents/design/pitches` |
+| `/workspace/hackathons/competition/concordium-trusted-agents.md` | `/workspace/projects/trusted-agents/research/event-brief.md` |
 
-## design/
+## Old paths left alone, and why
 
-| Path in this repo | Target |
-| --- | --- |
-| `design/pitches/` | `/workspace/design-assets/pitches/concordium/` |
-| `design/brand/` | `/workspace/design-assets/brand/concordium/` (official kit; do not recolor) |
-| `design/hero-v0-reference.html` | `/workspace/projects/concordium-trusted-agents/src/hero-v0-reference.html` |
-| `design/pitch-mock-script.js` | `/workspace/design-kb/projects/pitch-mocks/scripts/trustedagents.js` |
-| `design/pitch-mock-screenshot.png` | `/workspace/design-kb/projects/pitch-mocks/screenshots/trusted-agents-code.png` |
-| `design/anti-slop-references/` | `/workspace/design-kb/references/anti-slop/` |
-
-## critique/
-
-| Path in this repo | Target |
-| --- | --- |
-| `critique/simon-critique.md` | `/workspace/design-kb/projects/concordium/simon-critique.md` |
-
-## Left in place (not moved)
-
-- `/workspace/projects/concordium-trusted-agents/` — earlier git checkout (Jony active), plus `render.sh` and empty `screens/`
-- Any in-flight files under `app/spike/` were not moved, linked, or committed
+- `/workspace/projects/concordium-trusted-agents/` — no Jony process was running in that checkout at the time of the retarget, but it is still the older design checkout (hero-v0 source). It was not moved or replaced; `design/hero-v0-reference.html` is a real copy. New work should use this repo (`/workspace/projects/trusted-agents/`).
+- `/workspace/design-kb/references/concordium/`, `/workspace/design-kb/references/anti-slop/`, `/workspace/design-assets/brand/concordium/`, `/workspace/design-kb/projects/pitch-mocks/` — shared sources, not in the retarget set. The project has its own copies.
+- `/workspace/hackathons/conc.txt`, `conc.html`, and the Encode page dump — harvest originals left in place; copies live under `research/`.
