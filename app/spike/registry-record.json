@@ -376,5 +376,56 @@
     "tokenId": 1739,
     "agentWallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
     "walletNonce": 1
+  },
+  "revokeD": {
+    "hash": "365fa993d16540e9aa29a2fd396f8daba827f0f27839359a3dc9da0d189ebd88",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08c906000000000000010b0000006761746520352074657374",
+    "tokenId": 1737,
+    "badge": "JyP9XgRUZbjToH4jT4L6h",
+    "outcome": "success",
+    "blocks": [
+      "9c702b6309cef1b90660358022b5c3e77a05b4d705f2cf3f85bf9ed7d0ccba2c"
+    ],
+    "costCcd": 15.79855,
+    "events": [
+      "f408c90600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000067617465203520746573741daf1c41a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=365fa993d16540e9aa29a2fd396f8daba827f0f27839359a3dc9da0d189ebd88"
+  },
+  "revokeE": {
+    "hash": "9433c171e07b764a3d4f8c836ac0959e033018591f52713c43ac02c4eeb5de90",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08ca06000000000000010b0000006761746520352074657374",
+    "tokenId": 1738,
+    "badge": "JyP9XhWxVdEPdQJT8Y7C5",
+    "outcome": "success",
+    "blocks": [
+      "8c0fee13cacf367440ad54046ef836ed5377aaf39269ca596e88e426f894c44f"
+    ],
+    "costCcd": 15.79855,
+    "events": [
+      "f408ca0600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000067617465203520746573746d721d41a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=9433c171e07b764a3d4f8c836ac0959e033018591f52713c43ac02c4eeb5de90"
+  },
+  "revokeF": {
+    "hash": "e0efd759bdfc471bbacdc5297486ccdd35a7cf4e42a0c55f483683540ba9918d",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08cb06000000000000010b0000006761746520352074657374",
+    "tokenId": 1739,
+    "badge": "JyP9XicSRejKTXYJTJY8D",
+    "outcome": "success",
+    "blocks": [
+      "54087843e9f4c090a7130db780df626f03ce6b991c714a48e3dc324fe9973140"
+    ],
+    "costCcd": 15.79855,
+    "events": [
+      "f408cb0600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000067617465203520746573741d261e41a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=e0efd759bdfc471bbacdc5297486ccdd35a7cf4e42a0c55f483683540ba9918d"
   }
 }
