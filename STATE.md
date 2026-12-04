@@ -2,8 +2,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 4:45 AM PT (America/Los_Angeles) by Bob (gate1-wallet, on `worktree-gate1-wallet`)
-Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD account opened from its owner's identity.
+Last updated: 2026-12-04 4:30 AM PT (America/Los_Angeles) by Bob (gate2-card, in the gate2-card worktree)
+Last session: `gate2-card`, **prep done**. The Agent Card for #1735 is ready to host and pin. Nothing is published; it waits for Yuvraj's approval. `hero-slip` (Jony) finished just before it.
 
 ## Project status
 
@@ -14,7 +14,7 @@ Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD accoun
 - **On-screen line:** The AI signed. The broker didn't.
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
 - **Go/no-go: midnight PT tonight (Fri Dec 4).** Gates 2, 4 and 5 below must be green, or we drop the event. Simon expects GO.
-- **Code:** spike scripts only, in `app/spike/`. Agent #1735 has the right payment wallet, but that wallet has not paid for anything yet. Nothing is merged or pushed.
+- **Code:** spike scripts only, in `app/spike/`. The technical pieces have each worked on real testnet, but not yet joined up around our own agent. Nothing is merged or pushed.
 - **Design:** the slip hero and its twin are rendered as drafts on `worktree-jony`. Neither has been through Simon's gate. Spec: `critique/jony-hero-brief.md`, summarised as "Direction v3" in that branch's `CLAUDE.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. Leave `/workspace/projects/concordium-trusted-agents/` in place.
 
@@ -26,9 +26,8 @@ Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD accoun
 | readme | Bob | done, on main | Its kill-switch pitch is now stale. Rewrite after Yuvraj confirms the pivot. |
 | spike-identity | Bob | done | Three funded testnet accounts. |
 | spike-x402 | Bob | done | Sponsored x402 payment, registry gate, ZK proof. Commit `3e29450`. |
-| spike-registry | Bob | done | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
-| **gate1-wallet** | Bob | **done** | Issue #16. Branch `worktree-gate1-wallet`, on top of `8ae5ca1`. |
-| gate2-card | Bob | separate job | Worktree exists. Read its own handoff. It may sign from the owner account. |
+| spike-registry | Bob | **running at 4:12 AM PT** | Our agents #1735 (active) and #1736 (revoked) are on chain. Uncommitted. Read its own handoff when it lands. |
+| **gate2-card** | Bob | **prep done** | Card builder, pin script and hosting plan. Nothing published or pinned. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-killswitch | Jony | superseded, parked | Do not render or ship it. |
 | **hero-slip** | Jony | **draft done** | Refs #8. Needs Simon's grade and Bob's values. |
@@ -51,8 +50,8 @@ Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD accoun
 - **Protocol-Level Locks are not on testnet.** Banned from the pitch, the hero and the video.
 
 **Bob: fix these before joining the pieces**
-1. **Done in gate 1.** #1735's wallet is now an account from the **owner's** identity (credNumber 1).
-2. **Done in gate 1.** That wallet holds 0 CCD. Never use the faucet on it.
+1. Agent #1735's wallet is the `agent` account, which belongs to a different fictional person. Open a payment wallet from the **owner's** identity (credNumber 1) and set it with `setAgentWallet`.
+2. Give that wallet **0 CCD** and never use the faucet on it, so it can't move money without a sponsor's signature.
 3. The x402 adapter is CCD only. Add token (PLT) support, because a wallet with 0 CCD can only pay in a token.
 4. After a revoke, the registry still returns the agent's wallet. Always check `status` first.
 
@@ -60,38 +59,14 @@ Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD accoun
 
 | # | Gate | Status | Target (PT) |
 | --- | --- | --- | --- |
-| 1 | Owner-identity payment wallet, 0 CCD, set on #1735 | **done** | done |
-| 2 | Agent Card hosted and pinned, `badge_valid: true` | open | Fri 2 PM |
+| 1 | Owner-identity payment wallet, 0 CCD, set on #1735 | open | Fri 10 AM |
+| 2 | Agent Card hosted and pinned, `badge_valid: true` | open: scripts ready, needs gate 1 and Yuvraj's approval | Fri 2 PM |
 | 3 | Two-signature sponsored payment | **done** (CCD) | done |
 | 4 | Deposit loop on our agent: status, payer, owner and card all checked before co-signing | partly done | Fri 8 PM |
 | 5 | Live revoke, then refusal, three runs, timed | open | Fri 11:59 PM |
 | 6 | VCHF received and used over x402 | open | Sat noon |
 | 7 | Owner's name disclosed to the broker by proof | open | Sun noon |
 | 8 | CIS-8 link to an Ethereum key | **done** | done |
-
-## Handoff: gate1-wallet (Bob)
-
-**Status: done.** Full detail, raw read-backs and limits: `app/spike/RESULTS-gate1.md`.
-
-- **Payment wallet:** [`4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH), 0 CCD, never used the faucet.
-- **Deployed from the owner's identity, credNumber 1:** [`8ba1eb75dba4a25b50d836699a0d9847aaecda5ffa4a2b99bfa332863ce009f1`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8ba1eb75dba4a25b50d836699a0d9847aaecda5ffa4a2b99bfa332863ce009f1), cost 0.
-- **Set as #1735's wallet:** [`8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7), cost 18.773874 CCD, paid by the owner. Both registry reads return the new wallet and status Active.
-- **Same identity: proven with the owner's seed, not visible on chain.** Publicly, both accounts only show the same identity provider, and so does the unrelated Testy Agent account. Do not say a broker can see the link. Showing it needs a proof from the holder (gate 7).
-- **Wording on 0 CCD:** "can't move without a sponsor's signature" is true while the balance is 0. "Can't move without the broker" is not, because any sponsor could co-sign, and anyone could send the wallet CCD.
-- **Key files:** `03-deploy-account.mjs` and `07-agent-wallet.mjs` (now take a wallet role), `registry.mjs` (fresh nonce just before signing), `16-gate1-check.mjs` (read-only check), `owner-wallet-credential.json` (the public credential), `registry-record.json`.
-- **New secret:** `owner-wallet.json` in the secrets directory. It holds only the wallet's own `signingKey`, not the owner's seed.
-- **For gate 4:** `loadAccount` in `x402-https.mjs` (x402 branch) derives keys from `seedHex`, so it can't load `owner-wallet` yet. Make it use `signingKey` when present, as `accountSigningKey` in `registry.mjs` does.
-- **For the merge:** the x402 and registry branches each have a different `app/spike/registry.mjs`. Rename one before merging.
-- **To re-check:** `npm ci` in `app/spike/`, then `node 16-gate1-check.mjs`.
-
-## Handoff: spike-registry (Bob)
-
-**Status: done.** Full detail: `app/spike/RESULTS.md`, section "Agent Registry and revoke". Its record of #1735's wallet is superseded by gate 1.
-
-- **Agents:** #1735 (`JyP9XeEWhYjc92bBNKjMS`) is active, **do not revoke it**. #1736 (`JyP9XfKzdaEXy9pwJCxzN`) is revoked.
-- **A revoked agent gets HTTP 200 from `check-badge`, not 409.** Gate on `is_active`, or on `checks.status_active` in the body.
-- **The MCP defaults to mainnet.** Always pass `network: "testnet"`.
-- **Submitting:** `PUT /v0/submitRawTransaction` takes the bytes of `serializeAccountTransaction`, without the version byte that `...ForSubmission` adds.
 
 ## Handoff: spike-identity (Bob)
 
@@ -105,7 +80,7 @@ Last session: `gate1-wallet`, **done**. Agent #1735 now pays from a 0 CCD accoun
 | agent | [`3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4) | [`3e4c46ee623afab241d6d4249feecf38951ee9ae1d1061c28f8673028e76e973`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=3e4c46ee623afab241d6d4249feecf38951ee9ae1d1061c28f8673028e76e973) | [`d6a0eaad8107f4d91460c621f78b40df00aadbb484312bbc6f8f4fc61e614f5a`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d6a0eaad8107f4d91460c621f78b40df00aadbb484312bbc6f8f4fc61e614f5a) |
 | sponsor | [`3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ) | [`46080541669f9a69832ac55c64339c34e855260657b17d5262f04f4f0d53556d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=46080541669f9a69832ac55c64339c34e855260657b17d5262f04f4f0d53556d) | [`ca9120ab459d48444878e02f4c089f37684819c3ecf8fe41a9ca5c2c28088af8`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=ca9120ab459d48444878e02f4c089f37684819c3ecf8fe41a9ca5c2c28088af8) |
 
-All six transactions are finalized and successful. Each account was funded with 20,000 test CCD. The owner has since paid registry fees.
+All six transactions are finalized and successful. Each account holds 20,000 test CCD.
 
 - **Key files:** `app/spike/lib.mjs` (wallet proxy helpers), `01` to `05` scripts, `RESULTS.md`. Earlier research: `/workspace/trusted-agents-spike-handoff/FINDINGS.md`.
 - **Secrets:** `/workspace/trusted-agents-spike-secrets/<role>.json`, `.idreq.json` and `.identity.json`, all mode 600. They are the only copy of these seeds. Never commit or print them.
@@ -129,6 +104,37 @@ All six transactions are finalized and successful. Each account was funded with 
 - **Not done yet:** the payer is not tied to the agent id, which comes from `AGENT_TOKEN_ID`. Agents 15 and 1726 belong to other people. The server must compare the payer with the registry's `agent_wallet`.
 - **Adapter limits:** CCD only, single-key accounts only, and the client must send an extra `senderPublicKey` field that standard x402 clients do not send.
 - **Wording:** the proof hides name and birth date, but it names the owner's on-chain credential, so the same account can be recognised across services. Do not claim it is unlinkable.
+
+## Handoff: gate2-card (Bob)
+
+**Status: prep done. Gate 2 itself is still open.** Committed on `worktree-gate2-card` (based on `3e29450`), not merged or pushed. #1735 still has no `agent_uri` and no card hash on chain.
+
+**Files** (in `app/agent-card/` unless noted)
+- `HOSTING-PLAN.md`: the two hosting options, every field that becomes public, and the command sequence to run after approval. **Start here.**
+- `build-card.mjs`: takes the final URL, writes the exact card file and prints its SHA-256.
+- `pin-card.mjs`: checks the served card and the payload. With `--submit` it also signs as the owner, sends, and waits for `badge_valid: true`.
+- `card.mjs`: the card's wording and every check on it. `serve.test.mjs`: 7 tests.
+- `sample/agent-card.json`: sample for the `<GIST_ID>` placeholder URL, 2,546 bytes, SHA-256 `7e538f9ead336da1edc858bb601998624e9d16508c8dbee0651c518e461ee1b2`. Never host or pin it.
+- `app/spike/contract-update.mjs`: signing and sending contract updates, adapted from `spike-registry`.
+
+**Tested**
+- All 7 tests pass, serving only from `127.0.0.1`.
+- The sample passes our checks against the docs. The registry's `build_agent_badge`, the only tool that accepts `card_json`, returns it byte for byte unchanged.
+- Signing works with a throwaway key. That transaction was not sent.
+- Other teams' live gist cards show that a secret gist with a pinned URL gets `badge_valid: true` (for example #1566).
+
+**Not tested:** the `gh` commands, the real pin transaction, and how long `badge_valid` takes.
+
+**Decisions**
+- The card holds the plain raw URL and the chain gets the pinned one, because a card can't contain a URL that depends on its own bytes.
+- The card claims no endpoints or skills, because the agent has none. It has no `image` and no person field.
+- `build_agent_card` leaves out the ERC-8004 fields the docs list (`type`, `services`, `x402Support`, `active`), so the script adds them.
+
+**Watch out**
+- **Do gate 1 first.** The card contains the payment wallet, and a wallet change means building, hosting and pinning again.
+- The scripts are fixed to #1735. Any replacement agent for gate 5 needs its own token id and badge in `card.mjs`, and its own card.
+- `registry.mjs` exists in two different versions: this branch and `spike-x402` export `callRegistry`, and `spike-registry` has signing helpers under the same filename. Keep `callRegistry` when merging, or the card scripts break.
+- `app/spike/node_modules` in this worktree was a link to an older install without `@x402/concordium`. I replaced it with `npm ci`. New worktrees need the same.
 
 ## Handoff: hero-slip (Jony)
 
@@ -178,18 +184,18 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 
 1. **Yuvraj: confirm the pivot.**
 2. **Yuvraj: apply on Encode and create the project today.** It is still unclear whether missing Checkpoint 1 (Nov 22) blocks entry.
-3. **Yuvraj: ask for VCHF** at Concordium office hours, 7:00 AM PT today, or approve someone asking. The wallet address to give is `4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH`. Ask for VCHF only, not CCD.
-4. **Yuvraj: approve a public home for the Agent Card.** Gate 2 needs a public URL and this repo is private.
+3. **Yuvraj: ask for VCHF** at Concordium office hours, 7:00 AM PT today, or approve someone asking. Have the new payment wallet's address ready.
+4. **Yuvraj: approve a public home for the Agent Card, and pick one.** A secret gist is fastest, but permanently links the GitHub name `yuviji` to our testnet accounts. A neutral static host avoids that and needs a hosting account. See `app/agent-card/HOSTING-PLAN.md`.
 5. Yuvraj: does the xAI agreement allow him to own this side project?
 6. Project name. Simon suggests "Second Signature" as a placeholder.
-7. Agent name: is "Murmeli" (Swiss German for marmot) fine for the Agent Card? One quick web search found no company by that name.
+7. **Agent name, before gate 2:** the card now says "Second Signature test agent", and Jony's hero says "Murmeli" (Swiss German for marmot; one quick web search found no company by that name). They should match. Change `NAME` in `app/agent-card/card.mjs` before hosting, because a later change means pinning again.
 8. How long from revoke to a refused payment? The registry side took about 6 seconds in one run. Don't publish a number until gate 5 has several runs.
 
 ## Next steps
 
-1. Yuvraj: answer open questions 1 to 5.
-2. Merge `worktree-gate1-wallet` (includes the registry and identity spikes) and `worktree-spike-x402` into `main`. Expect conflicts in `STATE.md` and `app/spike/registry.mjs`.
-3. Bob: finish gate 2 (`gate2-card`), then a new job `deposit-gate` for gates 4 and 5, starting with `loadAccount` and token support. Stop at midnight and report GO or DROP.
+1. Yuvraj: answer open questions 1 to 5, and 7.
+2. When `spike-registry` finishes: merge its handoff into this file without losing the pivot sections, then merge `worktree-spike-x402`, `worktree-spike-registry` and `worktree-gate2-card` into `main`. Expect conflicts in `STATE.md` and `app/spike/registry.mjs`.
+3. Bob, new job `deposit-gate`: the four fixes above, then gates 1, 2, 4 and 5, in that order. For gate 2, once Yuvraj has approved, run the sequence in `app/agent-card/HOSTING-PLAN.md`. Stop at midnight and report GO or DROP.
 4. Simon: grade `design/pitches/trusted-agents.png` and the twin on `worktree-jony`, and confirm the twin's headline. Re-check rivals on Tue Dec 8.
 5. Jony, after gate 5: put Bob's values in `slip`, re-render both frames, re-grade C1, and send the PNGs back to Simon. No other screens before that.
 6. After a GO: Bob does gates 6 and 7, then the one-page app. The README is rewritten to the new pitch.
