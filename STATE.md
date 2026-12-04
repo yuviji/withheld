@@ -2,7 +2,7 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 3:30 AM PT (America/Los_Angeles) by Bob (scaffold)
+Last updated: 2026-12-04 3:37 AM PT (America/Los_Angeles) by Bob (materialize symlinks)
 Last session: scaffold only — no app code committed, no Claude Code job
 
 ## Project status
@@ -14,6 +14,10 @@ Design and research material is **symlinked** in place from design-kb, design-as
 Predecessor checkout (leave it alone): `/workspace/projects/concordium-trusted-agents/` — Jony session `hero-rerender` was active there at scaffold time. Its CLAUDE.md already carries the quality reset, brand rules, and screen list. Its `app`-adjacent `src/hero-v0-reference.html` is linked from `design/hero-v0-reference.html`.
 
 **Collision note:** While this scaffold was being created, something else started writing a Concordium testnet identity spike at `app/spike/` (including `node_modules/` and a secrets path outside the repo). That work was **left untracked** and is not part of this scaffold commit. Do not commit secrets or `node_modules`.
+
+## Materialization (2026-12-04 3:37 AM PT)
+
+Symlinks in this repo were replaced with real file copies and committed. The project folder is now the source of truth. See `MATERIAL.md` for counts, skipped files, and which old paths were retargeted. `app/spike/` remains untracked. `/workspace/projects/concordium-trusted-agents/` was left in place.
 
 ## Jobs
 
