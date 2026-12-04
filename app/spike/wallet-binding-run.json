@@ -1,0 +1,570 @@
+{
+ "network": "Concordium testnet",
+ "agentA": 1735,
+ "agentB": 1743,
+ "badgeB": "JyP9XnzN9kj2n2VRFEmPK",
+ "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+ "broker": "3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ",
+ "amountMicroCcd": "1000000",
+ "bindingsBefore": {
+  "readAt": {
+   "pt": "Dec 4, 5:25:22.859 AM PT",
+   "utc": "2026-12-04T13:25:22.859Z"
+  },
+  "fromNode": {
+   "1735": {
+    "status": "Active",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1737": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1738": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1739": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1743": {
+    "status": "Active",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   }
+  },
+  "activeAgentsOfWallet": {
+   "agentIds": [
+    "1735",
+    "1743"
+   ],
+   "agentsRead": 1744,
+   "indexedHeight": 51665799
+  }
+ },
+ "badgeValidBefore": {
+  "1735": true,
+  "1743": true
+ },
+ "refusedNamingB": {
+  "namedAgent": 1743,
+  "sentAt": {
+   "pt": "Dec 4, 5:25:30.931 AM PT",
+   "utc": "2026-12-04T13:25:30.931Z"
+  },
+  "answeredAt": {
+   "pt": "Dec 4, 5:25:34.328 AM PT",
+   "utc": "2026-12-04T13:25:34.328Z"
+  },
+  "ms": 3397,
+  "status": 403,
+  "body": {
+   "deposit": "refused",
+   "agentId": "1743",
+   "stage": "on-request",
+   "failed": [
+    "walletAgents"
+   ],
+   "brokerSignature": null,
+   "checks": {
+    "status": {
+     "ok": true,
+     "is": "Active",
+     "mustBe": "Active"
+    },
+    "payer": {
+     "ok": true,
+     "is": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+     "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+    },
+    "owner": {
+     "ok": true,
+     "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+     "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+    },
+    "card": {
+     "ok": true,
+     "is": "61ea6719b6f9b83b47c6dcfd4393674747d90668f32a6f0d063a2d285f962bde",
+     "mustBe": "61ea6719b6f9b83b47c6dcfd4393674747d90668f32a6f0d063a2d285f962bde"
+    },
+    "walletAgents": {
+     "ok": false,
+     "is": [
+      "1735",
+      "1743"
+     ],
+     "mustBe": [
+      "1743"
+     ],
+     "agentsRead": 1744,
+     "indexedHeight": 51665803
+    },
+    "memo": {
+     "ok": true,
+     "is": "agent 1743 deposit bb84a5b9b14f61b194a3ec670e65cc77",
+     "mustBe": "agent 1743 deposit bb84a5b9b14f61b194a3ec670e65cc77"
+    }
+   }
+  },
+  "x402VerifyBefore": {
+   "isValid": true,
+   "payer": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+  },
+  "walletSignature": "fe07429abfee15ab2bfb8eafb07b35b7b24e9d939c0ed94a6111cae58a498313596a85fa6ea6e382ff75cf5169ae620a0857d3eed24ecc885572ecee3102e00a",
+  "brokerSignatures": 0,
+  "submissions": 0,
+  "before": {
+   "readAt": {
+    "pt": "Dec 4, 5:25:30.930 AM PT",
+    "utc": "2026-12-04T13:25:30.930Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "after": {
+   "readAt": {
+    "pt": "Dec 4, 5:25:35.108 AM PT",
+    "utc": "2026-12-04T13:25:35.108Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "later": {
+   "readAt": {
+    "pt": "Dec 4, 5:25:55.893 AM PT",
+    "utc": "2026-12-04T13:25:55.893Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  }
+ },
+ "refusedNamingA": {
+  "namedAgent": 1735,
+  "sentAt": {
+   "pt": "Dec 4, 5:25:57.303 AM PT",
+   "utc": "2026-12-04T13:25:57.303Z"
+  },
+  "answeredAt": {
+   "pt": "Dec 4, 5:26:01.001 AM PT",
+   "utc": "2026-12-04T13:26:01.001Z"
+  },
+  "ms": 3698,
+  "status": 403,
+  "body": {
+   "deposit": "refused",
+   "agentId": "1735",
+   "stage": "on-request",
+   "failed": [
+    "walletAgents"
+   ],
+   "brokerSignature": null,
+   "checks": {
+    "status": {
+     "ok": true,
+     "is": "Active",
+     "mustBe": "Active"
+    },
+    "payer": {
+     "ok": true,
+     "is": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+     "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+    },
+    "owner": {
+     "ok": true,
+     "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+     "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+    },
+    "card": {
+     "ok": true,
+     "is": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c",
+     "mustBe": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c"
+    },
+    "walletAgents": {
+     "ok": false,
+     "is": [
+      "1735",
+      "1743"
+     ],
+     "mustBe": [
+      "1735"
+     ],
+     "agentsRead": 1744,
+     "indexedHeight": 51665816
+    },
+    "memo": {
+     "ok": true,
+     "is": "agent 1735 deposit 494b78fc782e6eb1ec9c47eb01b598fc",
+     "mustBe": "agent 1735 deposit 494b78fc782e6eb1ec9c47eb01b598fc"
+    }
+   }
+  },
+  "x402VerifyBefore": {
+   "isValid": true,
+   "payer": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+  },
+  "walletSignature": "df28ae53d2d120f983fbb7fcee674b64c77dae296d9f77734e84416afc9dbd3e46055a32f853b40c2a920d04028d309040c60c8c3d1df44225b2bd62f05fc707",
+  "brokerSignatures": 0,
+  "submissions": 0,
+  "before": {
+   "readAt": {
+    "pt": "Dec 4, 5:25:57.303 AM PT",
+    "utc": "2026-12-04T13:25:57.303Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "after": {
+   "readAt": {
+    "pt": "Dec 4, 5:26:01.197 AM PT",
+    "utc": "2026-12-04T13:26:01.197Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "later": {
+   "readAt": {
+    "pt": "Dec 4, 5:26:22.036 AM PT",
+    "utc": "2026-12-04T13:26:22.036Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  }
+ },
+ "revokeB": {
+  "hash": "7b14b3dd1761e000513c0f8d5d9c8e2a3f14b1b2c00a822f4ed000e56b5b32c5",
+  "outcome": "success",
+  "costCcd": 16.001947,
+  "finalizedSeenBy": {
+   "pt": "Dec 4, 5:26:30.466 AM PT",
+   "utc": "2026-12-04T13:26:30.466Z"
+  }
+ },
+ "bindingsAfterRevoke": {
+  "readAt": {
+   "pt": "Dec 4, 5:26:30.467 AM PT",
+   "utc": "2026-12-04T13:26:30.467Z"
+  },
+  "fromNode": {
+   "1735": {
+    "status": "Active",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1737": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1738": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1739": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   },
+   "1743": {
+    "status": "Revoked",
+    "wallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+   }
+  },
+  "activeAgentsOfWallet": {
+   "agentIds": [
+    "1735"
+   ],
+   "agentsRead": 1744,
+   "indexedHeight": 51665833
+  }
+ },
+ "refusedSwap": {
+  "namedAgent": 1735,
+  "sentAt": {
+   "pt": "Dec 4, 5:26:37.927 AM PT",
+   "utc": "2026-12-04T13:26:37.927Z"
+  },
+  "answeredAt": {
+   "pt": "Dec 4, 5:26:41.428 AM PT",
+   "utc": "2026-12-04T13:26:41.428Z"
+  },
+  "ms": 3501,
+  "status": 403,
+  "body": {
+   "deposit": "refused",
+   "agentId": "1735",
+   "stage": "on-request",
+   "failed": [
+    "memo"
+   ],
+   "brokerSignature": null,
+   "checks": {
+    "status": {
+     "ok": true,
+     "is": "Active",
+     "mustBe": "Active"
+    },
+    "payer": {
+     "ok": true,
+     "is": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+     "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+    },
+    "owner": {
+     "ok": true,
+     "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+     "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+    },
+    "card": {
+     "ok": true,
+     "is": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c",
+     "mustBe": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c"
+    },
+    "walletAgents": {
+     "ok": true,
+     "is": [
+      "1735"
+     ],
+     "mustBe": [
+      "1735"
+     ],
+     "agentsRead": 1744,
+     "indexedHeight": 51665836
+    },
+    "memo": {
+     "ok": false,
+     "is": "agent 1743 deposit f0e9e678aa10cb3d04883dd7425816de",
+     "mustBe": "agent 1735 deposit ce6a40fd04936690436963f2cb356e50"
+    }
+   }
+  },
+  "x402VerifyBefore": {
+   "isValid": true,
+   "payer": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+  },
+  "walletSignature": "0f87d71db224d755193a38d9ac54561563442fff72e077dfa94126ef340cc2709a2362473d352856b8d80fdc71e588a7f22b1ed479b8505991c2ee5c99016b05",
+  "brokerSignatures": 0,
+  "submissions": 0,
+  "before": {
+   "readAt": {
+    "pt": "Dec 4, 5:26:37.926 AM PT",
+    "utc": "2026-12-04T13:26:37.926Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "after": {
+   "readAt": {
+    "pt": "Dec 4, 5:26:42.211 AM PT",
+    "utc": "2026-12-04T13:26:42.211Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "later": {
+   "readAt": {
+    "pt": "Dec 4, 5:27:03.060 AM PT",
+    "utc": "2026-12-04T13:27:03.060Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "signedForBBy": {
+   "pt": "Dec 4, 5:26:22.838 AM PT",
+   "utc": "2026-12-04T13:26:22.838Z"
+  }
+ },
+ "accepted": {
+  "namedAgent": 1735,
+  "sentAt": {
+   "pt": "Dec 4, 5:27:04.554 AM PT",
+   "utc": "2026-12-04T13:27:04.554Z"
+  },
+  "answeredAt": {
+   "pt": "Dec 4, 5:27:17.469 AM PT",
+   "utc": "2026-12-04T13:27:17.469Z"
+  },
+  "ms": 12915,
+  "status": 200,
+  "body": {
+   "deposit": "accepted",
+   "agentId": "1735",
+   "amountMicroCcd": "1000000",
+   "payer": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+   "transaction": "6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc",
+   "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc",
+   "brokerSignature": {
+    "0": {
+     "0": "1c14a3e9aeab138101c1dd89075bd39b33394487bd9d6cad22fed32ccee26daa67fff8b9a72421eb78f32eaa9677f99f8513a0639539d44ef7040e293615110e"
+    }
+   },
+   "checks": {
+    "ok": true,
+    "failed": [],
+    "checks": {
+     "status": {
+      "ok": true,
+      "is": "Active",
+      "mustBe": "Active"
+     },
+     "payer": {
+      "ok": true,
+      "is": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+      "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+     },
+     "owner": {
+      "ok": true,
+      "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+      "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+     },
+     "card": {
+      "ok": true,
+      "is": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c",
+      "mustBe": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c"
+     },
+     "walletAgents": {
+      "ok": true,
+      "is": [
+       "1735"
+      ],
+      "mustBe": [
+       "1735"
+      ],
+      "agentsRead": 1744,
+      "indexedHeight": 51665852
+     },
+     "memo": {
+      "ok": true,
+      "is": "agent 1735 deposit c2220954ed42c86b27f8b8405d9a090b",
+      "mustBe": "agent 1735 deposit c2220954ed42c86b27f8b8405d9a090b"
+     }
+    },
+    "checkedAt": "2026-12-04T13:27:12.752Z"
+   }
+  },
+  "walletSignature": "22ebb9b720c5db15576b98e10e57b7e73ee07a9c605185d76e8b07039abc751b0c931665840c4e8b921444ea3396c6b3964ebb7dd42f9b43d6b350fdff47600d",
+  "before": {
+   "readAt": {
+    "pt": "Dec 4, 5:27:03.749 AM PT",
+    "utc": "2026-12-04T13:27:03.749Z"
+   },
+   "payer": {
+    "microCcd": "16000000",
+    "accNonce": 5,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19962424308",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "chain": {
+   "amount": "1000000",
+   "blockHashes": [
+    "8dcee74384ce9dabf0aa4cbfee39994dd24ff71d048a548e66c671aedd450034"
+   ],
+   "cost": "0",
+   "memo": "78336167656e742031373335206465706f736974206332323230393534656434326338366232376638623834303564396130393062",
+   "outcome": "success",
+   "sender": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+   "sponsor": {
+    "cost": "5789903",
+    "sponsor": "3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ"
+   },
+   "status": "finalized",
+   "to": "3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ",
+   "transactionHash": "6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc"
+  },
+  "after": {
+   "readAt": {
+    "pt": "Dec 4, 5:27:19.037 AM PT",
+    "utc": "2026-12-04T13:27:19.037Z"
+   },
+   "payer": {
+    "microCcd": "15000000",
+    "accNonce": 6,
+    "allFinal": true
+   },
+   "broker": {
+    "microCcd": "19957634405",
+    "accNonce": 1,
+    "allFinal": true
+   }
+  },
+  "brokerSignatures": 1,
+  "submissions": 1
+ },
+ "badgeValidAfter": {
+  "1735": true,
+  "1743": false
+ },
+ "passed": true
+}

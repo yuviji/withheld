@@ -37,11 +37,13 @@ The slips show these three steps, with real transactions and Concordium's hosted
 
 In an [earlier test](app/spike/RESULTS-gates45.md), a different wallet tried to pay for another of our agents. The broker refused that too.
 
+The accepted deposit in the later shared-wallet test writes the agent id in the on-chain memo (transaction [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc)). Capture that memo once in the video from the CCDScan transaction page, or from the wallet-proxy status. The slip frames above are from an earlier run that did not include this memo.
+
 **Limits**
 
 - The check protects only a broker that runs it. It doesn't freeze the agent's wallet, which can still send its CCD elsewhere.
 - The deposit lands in the broker's account. Crediting a client isn't built.
-- The broker code here doesn't yet handle agents that share a wallet.
+- Our broker refuses a payment wallet that more than one Active agent shares. The registry and the contract still allow it. Record: [`RESULTS-wallet-binding.md`](app/spike/RESULTS-wallet-binding.md).
 - All payments so far are in test CCD.
 
 ## What's in the repo
