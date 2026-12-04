@@ -1,5 +1,5 @@
 // What our Agent Card must say, shared by build-card.mjs and pin-card.mjs.
-// Set AGENT_TOKEN_ID and AGENT_BADGE for an agent other than #1735.
+// Set AGENT_TOKEN_ID, AGENT_BADGE and, if it has its own name, AGENT_NAME for an agent other than #1735.
 // Field rules: https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/agent-card.html
 // and https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html
 import { createHash } from 'node:crypto';
@@ -13,7 +13,7 @@ export const CIS8004 = { index: 12802, subindex: 0 };
 const CHAIN = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
 
 export const REGISTRATION_TYPE = 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1';
-export const NAME = 'Second Signature test agent';
+export const NAME = process.env.AGENT_NAME ?? 'Second Signature test agent';
 export const DESCRIPTION = 'Test agent on Concordium testnet that pays for services over x402.';
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
