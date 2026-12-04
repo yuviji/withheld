@@ -76,6 +76,17 @@ Labels (keep the default GitHub labels too):
 
 Reference issue numbers in commits and PRs (for example `Fixes #12` or `Refs #4`).
 
+## Git rule: commit early and often
+
+- Make small, real commits at every milestone. Do not sit on a pile of uncommitted work.
+- Push the worktree branch (`worktree-<job>`) to origin after each milestone.
+- Open a PR into `main` with `gh pr create` (the repo is private; never change its visibility).
+- Merge the PR once Simon passes it or the tests pass. Delete merged branches (remote and local) and remove their worktrees once no one is using them.
+- Never fake history or dates. Never `reset --hard` or force-push, and never delete unmerged work.
+- No Claude or AI attribution anywhere: no Co-authored-by trailer, no "Generated with" line.
+- Author every commit as Yuvraj Lakhotia `<67237118+yuviji@users.noreply.github.com>`.
+- Never commit secrets (`secrets/` folders, `.env`, keys, wallet files, credentials). Scan the staged diff before every commit.
+
 ## Canonical path vs older checkout
 
 This repo is the canonical project home: `/workspace/projects/trusted-agents/`.
