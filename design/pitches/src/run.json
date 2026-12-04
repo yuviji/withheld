@@ -1,0 +1,15 @@
+{
+  "status": "DRAFT-PLACEHOLDER",
+  "note": "None of this is from one real run. Replace every value from one accept, revoke, refuse run, set status to REAL-RUN, then run design/build-from-run.sh. See 'How to fill from Bob's run' in design/pitches/hero-brief.md.",
+  "agentName": "Murmeli",
+  "badgeShort": "JyP9XfKzdaEXy9pwJCxzN",
+  "currency": "VCHF",
+  "amount": "250.00",
+  "revokedAtLocal": "13:08 CET",
+  "acceptHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "acceptedPaymentSigHex": "13579bdf02468ace13579bdf02468ace13579bdf02468ace13579bdf02468ace13579bdf02468ace13579bdf02468ace13579bdf02468ace13579bdf02468ace",
+  "refusedPaymentSigHex": "eca86420fdb97531eca86420fdb97531eca86420fdb97531eca86420fdb97531eca86420fdb97531eca86420fdb97531eca86420fdb97531eca86420fdb97531",
+  "brokerSigHex": "8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff8899aabbccddeeff",
+  "agentKeyHex": "1122334455667788990011aabbccddee1122334455667788990011aabbccddee",
+  "brokerKeyHex": "12345678901234567890abcdefabcdef12345678901234567890abcdefabcdef"
+}
