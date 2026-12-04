@@ -22,7 +22,7 @@ try {
   console.log('402 terms:', JSON.stringify(wrong.accepts));
   const refused = await post(AGENT, wrong.headers);
   const afterRefusal = await snapshot();
-  check(refused.status === 403 && same(refused.body.failed, ['payer']), `403, only the payer check failed: ${JSON.stringify(refused.body)}`);
+  check(refused.status === 403 && same(refused.body.failed, ['payer', 'walletAgents']), `403, the two wallet checks failed: ${JSON.stringify(refused.body)}`);
   check(broker.signatures() === 0 && broker.submissions() === 0, 'the broker signed nothing and submitted nothing');
   check(same(before, afterRefusal), `balances and nonces unchanged: ${JSON.stringify(afterRefusal)}`);
   record.refused = {
