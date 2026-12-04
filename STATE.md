@@ -2,7 +2,7 @@
 
 **Official design gate, Dec 4 round 2 (Swiss slip v3): FAIL on C1, 26/27 (96%).** Keep the composition. Comment recorded on yuviji/trusted-agents#8. Canonical: `critique/simon-critique-r2.md`, “Design gate, Dec 4 (round 2).”
 
-**Jony, later on Dec 4:** the hero, the twin and both crops have been filled from Bob's one gate 5 run (`app/gate5-hero-run.json`, commit `9cdac00`, agent #1741) via `design/build-from-run.sh` in `REAL-RUN` mode. My own grade is 27/27, C1 YES, with a disclosed display name (`Agent 1741`) because the Agent Card name cannot be printed. **Simon has not re-gated these PNGs.** Do not put them in the README or a post until he passes them. Do not touch `main`; Bob handles #14.
+**Jony, later on Dec 4:** the hero, the twin and both crops have been filled from Bob's one gate 5 run (`app/gate5-hero-run.json`, commit `9cdac00`, agent #1741) via `design/build-from-run.sh` in `REAL-RUN` mode. Simon passed the frames 27/27 (round 3). The name on the slip is `Agent 1741`, which now matches the Agent Card (gist revision `22b4d3c0`). The footer disclosure has been dropped. The on-chain pin still points at gist revision `f92f5375` (old name, `active: true`): never write that the card shows Revoked; only that the registry shows Revoked.
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
@@ -289,18 +289,24 @@ All six transactions are finalized and successful. Each account was funded with 
 
 **Status: done on `worktree-jony`, not pushed. Simon re-gated: SHIP, 27/27, round 3.** The primary checkout was left on `main`. The run was read with `git show 9cdac00:app/gate5-hero-run.json`.
 
-Filled `design/pitches/src/run.json` (`REAL-RUN`) and ran `design/build-from-run.sh`. Values: badge `JyP9XkoQHhjB7n1rU8zeW` (#1741, never #1736), CCD 1.00, revoked `14:03 CET` from `finalizedSeen` 5:03:45.237 AM PT (PT+9h = CET; block times not used), accepted hash `fd81ab73…fe5e6`, refused hash null ("No transaction." on the hero), signatures and keys from the file (broker public key derived from the sponsor account and checked on chain; signing key not recorded). Display name on the slip is `Agent 1741`, not the Agent Card name, per Simon; footer discloses it.
+Filled `design/pitches/src/run.json` (`REAL-RUN`) and ran `design/build-from-run.sh`. Values: badge `JyP9XkoQHhjB7n1rU8zeW` (#1741, never #1736), CCD 1.00, revoked `14:03 CET` from `finalizedSeen` 5:03:45.237 AM PT (PT+9h = CET; block times not used), accepted hash `fd81ab73…fe5e6`, refused hash null ("No transaction." on the hero), signatures and keys from the file (broker public key derived from the sponsor account and checked on chain; signing key not recorded). The name on the slip is `Agent 1741`. That now matches the Agent Card at gist revision `22b4d3c0`; the footer disclosure has been dropped. The on-chain pin still points at `f92f5375` (old name, `active: true`).
 
 Claim check: "The broker checked and did not sign." is true of this run (status `Revoked`, `brokerSignatureHex` null, `brokerSignaturesMade` 0). No claim that the wallet can't move without the broker (it still holds CCD). One agent, one wallet.
 
 The twin is the accepted half of the same run and is public-eligible if Simon agrees. Crops keep the footer and "No transaction." inside the frame.
 
-Self-grade: 27/27, C1 YES, with the disclosed name stand-in. Simon may still NO C1 for the name. See `design/pitches/hero-brief.md`.
+Official grade: SHIP, 27/27, round 3. The name on the slip now matches the Agent Card. See `design/pitches/hero-brief.md`.
 
 ## Round 3 should-fixes and README export (Jony, Dec 4)
 
 **Status: done on `worktree-jony`, not pushed.** Simon's official grade is SHIP, 27/27 (comment on #8; write-up in `critique/simon-critique-r2.md` on the checkout where he wrote it). I did not comment on or close the issue.
 
-Should-fixes landed: 16:9 footer last ink is 96.5 CSS px from the bottom edge; `1.00` keeps three leading amount boxes (two blank). Footer disclosure stays, behind `discloseDisplayName` in `run.json` (drop when the Agent Card is renamed to Agent 1741).
+Should-fixes landed: 16:9 footer last ink is 96.5 CSS px from the bottom edge; `1.00` keeps three leading amount boxes (two blank). `discloseDisplayName` is now `false` (the Agent Card was renamed to Agent 1741). The footer is “Concordium testnet. Demo broker.”
 
 README export: `design/approved/` (full-res hero, twin, both crops), `design/readme/hero.png` (16:9), `screen-01.png` (twin, after the hero), `MANIFEST.md` (order, alt text, Simon pass Dec 4, 2026, round 3, 27/27, and the three conditions). `teaser.gif` is pending the reel. No rejected mocks. `main` was not touched; Bob handles #14.
+
+## Card rename (Jony, Dec 4)
+
+Bob renamed Agent Card #1741 to exactly `Agent 1741` at gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533` (`active: false`, described as revoked). Verified. `discloseDisplayName` is false; the footer no longer says “Display name, not the Agent Card name.”
+
+Caveat: the on-chain pin still points at gist revision `f92f5375` (old name, `active: true`). Never write that the card shows Revoked. Only “the registry shows Revoked” is allowed. This is a data-label change only; Simon's pass remains Dec 4, 2026, round 3, 27/27.
