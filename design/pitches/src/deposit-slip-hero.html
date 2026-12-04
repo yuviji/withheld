@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Every run value on this slip (display name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
+  Every run value on this slip (name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
   If run.json says "status": "DRAFT-PLACEHOLDER", the values are not from a real run and the render is internal only.
   If it says "REAL-RUN", they come from one accept, revoke, refuse run; see design/pitches/hero-brief.md.
   To fill it: replace every value in run.json, then run design/build-from-run.sh.
@@ -45,18 +45,18 @@ const wide = {
 const frames = {
   '#1600x1000': {
     ...wide, height: 1000,
-    headline: [200, 334], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
+    headline: [213, 347], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
   },
   '#1600x900': {
-    ...wide, height: 900,
-    headline: [160, 290], caption: 338, boxes: 350, label: 450, signLine: 678, mark: 200, under: [722, 752], hash: [754, 778], noTx: 776, footer: 800,
+    ...wide, height: 900, titleRule: 60, currency: [150, 60],
+    headline: [206, 336], caption: 374, boxes: 386, label: 478, signLine: 684, mark: 200, under: [728, 756], hash: [758, 780], noTx: 778, footer: 800,
   },
   '#1200x630': {
     width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
     stub: 28, stubEnd: 204, tear: 232, left: 260, right: 732, column: 440,
     currency: [108, 42], digit: 32, amountGap: 18, stubCurrency: [60, 34], stubDigit: 17, stubGap: 5, circle: 70,
     title: 34, titleRule: 48, paidBy: { caption: 76, value: 110, rule: 118 }, paidTo: { caption: 146, value: 180, rule: 188 },
-    headline: [135, 231], caption: 262, boxes: 271, label: 350, signLine: 506, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
+    headline: [154, 250], caption: 282, boxes: 291, label: 356, signLine: 498, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
   },
 };
 // The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
@@ -99,6 +99,47 @@ const sign = (x, keyHex, paymentSigHex) => {
   return `<path class="ink" d="${d}"/>`;
 };
 
+const NAME_CLEAR = 12;
+
+function textInk(el) {
+  const cs = getComputedStyle(el);
+  const ctx = (textInk.ctx || (textInk.ctx = document.createElement('canvas').getContext('2d')));
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = ctx.measureText(el.textContent);
+  const baseline = +el.getAttribute('y');
+  return { el, x: +el.getAttribute('x'), y: baseline - m.actualBoundingBoxAscent, y2: baseline + m.actualBoundingBoxDescent, baseline };
+}
+
+// A mark may cross its sign line slightly, but must stay NAME_CLEAR above the name (or "Deposit received.") below it.
+function fitSignatures(svg) {
+  const paths = [...svg.querySelectorAll('path.ink')];
+  if (!paths.length) return;
+  const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim()).map(textInk);
+  const lines = [...svg.querySelectorAll('path.sign')];
+  for (const path of paths) {
+    const pb = path.getBBox();
+    const mid = pb.x + pb.width / 2;
+    const line = lines.find(l => {
+      const b = l.getBBox();
+      return mid >= b.x - 1 && mid <= b.x + b.width + 1;
+    });
+    const ruleY = line ? line.getBBox().y : signLine;
+    const below = texts
+      .filter(t => t.y >= ruleY - 4 && t.x < pb.x + pb.width && t.x + 40 > pb.x)
+      .sort((a, b) => a.y - b.y)[0];
+    if (!below) continue;
+    const limit = below.y - NAME_CLEAR;
+    const bottom = pb.y + pb.height;
+    if (bottom <= limit) continue;
+    if (limit > ruleY) {
+      const s = (limit - ruleY) / (bottom - ruleY);
+      path.setAttribute('transform', `translate(0 ${ruleY}) scale(1 ${s}) translate(0 ${-ruleY})`);
+    } else {
+      path.setAttribute('transform', `translate(0 ${limit - bottom})`);
+    }
+  }
+}
+
 function draw(run) {
   const svg = document.querySelector('svg');
   svg.setAttribute('width', at.width);
@@ -108,7 +149,10 @@ function draw(run) {
   const [currencyWidth, boxHeight] = at.currency;
   const [stubCurrencyWidth, stubBoxHeight] = at.stubCurrency;
   const amountX = left + currencyWidth + at.amountGap;
-  const badgeX = (stub + stubEnd) / 2, badgeY = signLine - at.circle;
+  // Circle sits on the sign line, but never closer to "Badge" than "Currency and amount" is to its boxes.
+  const badgeX = (stub + stubEnd) / 2;
+  const fieldGap = at.boxes - at.caption + 4;
+  const badgeY = Math.max(signLine - at.circle, at.label + fieldGap + at.circle);
   const stop = '<tspan dx="-0.121em">.</tspan>';
 
   svg.innerHTML = [
@@ -161,6 +205,7 @@ function draw(run) {
       ? 'Concordium testnet. Demo broker.'
       : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
   ].join('');
+  fitSignatures(svg);
 }
 
 fetch('run.json').then(r => r.json()).then(draw).catch(error => {
