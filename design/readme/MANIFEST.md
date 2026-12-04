@@ -1,6 +1,6 @@
 # README visual set
 
-Simon pass: Dec 4, 2026 (round 3, 27/27). The Agent Card rename (`Agent 1741`, footer disclosure dropped) is a data-label change only. After that, a spacing fix: the title rule clears the headline by at least 0.35em of the headline size, and the Badge label uses the same label-to-field gap as “Currency and amount.” Copy, run data, and `discloseDisplayName=false` are unchanged.
+Simon pass: Dec 4, 2026 (round 3, 27/27). The Agent Card rename (`Agent 1741`, footer disclosure dropped) is a data-label change only. After that, a spacing fix: the title rule clears the headline by at least 0.35em of the headline size, and the Badge label uses the same label-to-field gap as “Currency and amount.” A later pass keeps the signature’s descender from reaching the name: the mark may cross its line slightly but stays at least 12 CSS px above “Agent 1741,” and the headline baseline-to-Currency/Amount gap is at least twice the label-to-box gap. Copy, run data, and `discloseDisplayName=false` are unchanged.
 
 These are the only images for the README. Rejected mocks (the v1 dashboard, the parked kill-switch, placeholder slips, the signature test sheet) are not in this folder and must not be added.
 
