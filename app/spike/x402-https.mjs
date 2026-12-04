@@ -4,10 +4,9 @@ import { createHash } from 'node:crypto';
 import { ExactConcordiumScheme } from '@x402/concordium/exact/client';
 import { AccountAddress, buildBasicAccountSigner, CcdAmount, SequenceNumber } from '@concordium/web-sdk';
 import { Transaction } from '@concordium/web-sdk/transactions';
-import { ConcordiumHdWallet } from '@concordium/web-sdk/wasm';
-import {
-  CRED_NUMBER, IDENTITY_INDEX, IP_IDENTITY, proxy, proxyOk, readSecret, waitFinalized,
-} from './lib.mjs';
+import { ed25519 } from '@noble/curves/ed25519';
+import { proxy, proxyOk, waitFinalized } from './lib.mjs';
+import { accountSigningKey, addressOf } from './registry.mjs';
 
 export const NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
 export const FACILITATOR_PORT = 4402;
@@ -17,13 +16,11 @@ const pltNotImplemented = async () => {
 };
 
 export function loadAccount(role) {
-  const { address, seedHex } = readSecret(`${role}.json`);
-  const wallet = ConcordiumHdWallet.fromHex(seedHex, 'Testnet');
-  const path = [IP_IDENTITY, IDENTITY_INDEX, CRED_NUMBER];
+  const signingKey = accountSigningKey(role);
   return {
-    address,
-    publicKey: wallet.getAccountPublicKey(...path).toString('hex'),
-    signer: buildBasicAccountSigner(wallet.getAccountSigningKey(...path).toString('hex')),
+    address: addressOf(role),
+    publicKey: Buffer.from(ed25519.getPublicKey(signingKey)).toString('hex'),
+    signer: buildBasicAccountSigner(signingKey),
   };
 }
 

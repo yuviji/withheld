@@ -250,5 +250,20 @@
     "tokenId": 1735,
     "agentWallet": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
     "walletNonce": 2
+  },
+  "fund-owner-wallet": {
+    "hash": "4bb66ac396348546d430246d6850551df80ba9fff764a8cce27c9206be350f28",
+    "sender": "owner",
+    "to": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+    "microCcd": "20000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "b615411a1aafd94439ceb2813425f6484c966cd2753d683093c7a492964b10a1"
+    ],
+    "costCcd": 4.198978,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=4bb66ac396348546d430246d6850551df80ba9fff764a8cce27c9206be350f28",
+    "balanceAfter": "20000000"
   }
 }
