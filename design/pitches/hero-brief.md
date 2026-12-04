@@ -332,7 +332,8 @@ Recorded here and in `design/readme/MANIFEST.md`.
 - Locks, escrow or spending limits.
 - FINMA-approved, compliant or regulated, or "Swiss-regulated franc".
 - Any customer, partner or endorsement.
-- Any number of seconds from revoke to refusal. This run's gap was about five seconds from revoke submitted to the 403; that number does not belong on the slip or in a pitch line.
+- Any latency number on the slip frames or in their alt text. In the README and other current copy, the only revoke-to-refusal figure allowed is exactly this: "about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs)". Source: `app/spike/RESULTS-retiming.md`. It comes from later runs on the current broker, not from the #1741 run on the slip. Don't quote that run's own timing.
+- That the revoke, the refusal or the broker is "instant".
 - "First VCHF payment over x402", or any VCHF payment. This run sent CCD.
 - "The payment was never sent." The agent sends it to the broker. The refused slip says "No transaction." because nothing was submitted to the chain.
 - That a revoke freezes the wallet, or that this wallet can't move without the broker. The wallet still holds CCD.
