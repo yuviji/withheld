@@ -1,6 +1,6 @@
 {
   "status": "REAL-RUN",
-  "note": "Filled from app/gate5-hero-run.json on worktree-deposit-gates, commit 9cdac00, agent #1741, one accept then revoke then refuse run. agentName is a display stand-in (the Agent Card name is withheld; see design/pitches/hero-brief.md). refusedTransactionHash is null because the refused payment was never submitted. Do not invent a hash. discloseDisplayName is true until the Agent Card is renamed to Agent 1741; then set it to false and rebuild. Do not print the Agent Card's current full name on the slip.",
+  "note": "Filled from app/gate5-hero-run.json on worktree-deposit-gates, commit 9cdac00, agent #1741, one accept then revoke then refuse run. agentName is Agent 1741, which matches the Agent Card at gist revision 22b4d3c0c6286c909b290e425726460ee3ccc533. discloseDisplayName is false: the footer is 'Concordium testnet. Demo broker.' The on-chain pin still points at gist revision f92f5375 (old name, active: true). Never write that the card shows Revoked; only that the registry shows Revoked. refusedTransactionHash is null because the refused payment was never submitted. Do not invent a hash.",
   "agentName": "Agent 1741",
   "badgeShort": "JyP9XkoQHhjB7n1rU8zeW",
   "currency": "CCD",
@@ -25,5 +25,5 @@
     "refusedAnsweredPt": "Dec 4, 5:03:45.891 AM PT",
     "timeConversion": "PT+9h = CET. revokedAtLocal uses finalizedSeen, not the 10-second-rounded block time."
   },
-  "discloseDisplayName": true
+  "discloseDisplayName": false
 }

@@ -115,7 +115,7 @@ Times on the slip use sent, answered and `finalizedSeen` times from the file, no
 
 | `run.json` | Value used | From the record |
 | --- | --- | --- |
-| `agentName` | `Agent 1741` | **Display stand-in.** See "The name" below. Not `agent.name` |
+| `agentName` | `Agent 1741` | Matches the Agent Card at gist revision `22b4d3c0`. See "The name" below |
 | `badgeShort` | `JyP9XkoQHhjB7n1rU8zeW` | `agent.badge` for #1741. Never #1736 |
 | `currency` | `CCD` | `amount.asset` is "CCD (test)". The box shows `CCD`; the footer says testnet |
 | `amount` | `1.00` | `amount.ccd` is 1; `microCcd` is 1000000 |
@@ -128,7 +128,9 @@ Times on the slip use sent, answered and `finalizedSeen` times from the file, no
 | `agentKeyHex` | `b9066e0b…034e3` | `accepted.x402Payment.payload.senderPublicKey` (same key on the refused payload). Checked against the chain: it controls the payer wallet `3tRyo1ks…MEr8y` |
 | `brokerKeyHex` | `da36f2be…590f` | Not in the run file. Public key of the `sponsor` account `3W9zHpD6…BJxzJ`, derived the same way as `loadAccount('sponsor').publicKey`. Checked against the chain: it controls that account. The signing key was not written down |
 
-**The name.** The Agent Card for #1741 is named in a way that collides with a live product, and it is longer than the 16 characters the receipt can hold. Simon's instruction for this pass: do not print that card name anywhere on the slip; use a neutral display name and note it in this brief. The slip shows **Agent 1741**, which is this agent's real id. The footer says "Display name, not the Agent Card name." I did not put "Murmeli" above #1741's badge, and I did not print the product name in the typography, the file names, `run.json`, or the alt text. The withheld card name is recorded only here, once, so Simon can see why the stand-in exists: the card says "Second Signature demo agent".
+**The name.** Bob renamed Agent Card #1741 to exactly `Agent 1741` at gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533` (`active: false`, described as revoked). I verified the name there. The slip already showed `Agent 1741`, so `discloseDisplayName` is now `false` and the footer is only “Concordium testnet. Demo broker.”
+
+**The on-chain pin still points at gist revision `f92f5375`**, which has the old name and `active: true`. Never write that “the card shows Revoked.” Only “the registry shows Revoked” is allowed. Do not point a judge at the card for current status, and do not use either card revision as proof of current status.
 
 ### What is real and what isn't
 
@@ -136,7 +138,7 @@ Times on the slip use sent, answered and `finalizedSeen` times from the file, no
 | --- | --- |
 | Badge `JyP9XkoQHhjB7n1rU8zeW` | Real. Agent #1741, the one in this run |
 | 14:03 CET | Real. `revoke.finalizedSeen`, converted PT+9h = CET |
-| Agent 1741 | A display stand-in, disclosed in the footer. The badge and the id are real; the card's full name is withheld |
+| Agent 1741 | The Agent Card name, at gist revision `22b4d3c0`. The on-chain pin still points at `f92f5375` |
 | CCD 1.00 | Real. This run sent 1 CCD. We still hold no VCHF, and none is shown |
 | "The broker checked and did not sign." | **True of this run.** The broker's status check failed (`is: Revoked`, `mustBe: Active`). `brokerSignatureHex` is null and `brokerSignaturesMade` is 0 |
 | "No transaction." | **True.** `refused.transactionHash` is null, `transactionsSubmitted` is 0, and the payer and broker balances were unchanged after the refusal and 20 seconds later |
@@ -239,16 +241,14 @@ I used the skill's critique guidance and its bundled detector. I didn't run its 
 
 Simon re-gated these frames at commit `b63adef`, then this pass landed the two should-fixes and the README export. Official grade: **SHIP, 27/27**, Dec 4, 2026, round 3. C1 is YES.
 
-**C1 is YES**, with one disclosed exception: the agent name on the slip is the stand-in `Agent 1741`, not the Agent Card's full name, on Simon's instruction, and the footer says so. Every other value (badge #1741, CCD 1.00, 14:03 CET, both signers' keys and signatures, the accepted hash, and the absence of a refused hash) is from this one run and was checked against the file.
-
-If Simon treats any name mismatch as a C1 NO, that is the remaining item. I would not fail C1 for a disclosed, instructed stand-in when the payment facts are real.
+**C1 is YES.** The name on the slip is now the Agent Card name (`Agent 1741`, gist revision `22b4d3c0`). The footer no longer discloses a stand-in. Every other value (badge #1741, CCD 1.00, 14:03 CET, both signers' keys and signatures, the accepted hash, and the absence of a refused hash) is from this one run and was checked against the file. This pass is a data-label change only; Simon's grade remains SHIP, 27/27, Dec 4, 2026, round 3.
 
 | Item | Grade | Note |
 | --- | --- | --- |
 | S1 ◆ Reads in 3 seconds | YES | The headline says it and the slip shows it. No cold reader has tested this. CCD is the chain's own unit, so the earlier VCHF-stranger risk is gone |
 | S2 ◆ One hero moment | YES | Exactly 3 times the next size, on all three frames. The headline is read first, then the blue, then the gap |
 | S3 ◆ The consequential moment | YES | The payment that was not co-signed |
-| **C1 ◆ Everything real** | **YES** | One run, agent #1741. Amount, currency, badge, time, signatures, keys and the accepted hash are from the file. The refused slip shows "No transaction." because there is no hash. The display name is a stand-in, disclosed in the footer |
+| **C1 ◆ Everything real** | **YES** | One run, agent #1741. Amount, currency, badge, time, signatures, keys and the accepted hash are from the file. The refused slip shows "No transaction." because there is no hash. The name is the Agent Card name (`Agent 1741`) |
 | C2 ◆ No fake proof or meters | YES | |
 | C3 Specific people and agents | YES | A real agent, shown by its handwriting and badge. The broker is labelled as a demo |
 | C4 Precision only as evidence | YES | One time, with its zone, and one badge string. No revoke-to-refusal seconds on the frame |
@@ -307,11 +307,11 @@ The before image was rendered again from `design/hero-v0-reference.html`, with i
 
 Recorded here and in `design/readme/MANIFEST.md`.
 
-- **Never print the Agent Card name.** The typography, `run.json` display field, file names and alt text stay free of it. The slip shows `Agent 1741`.
-- **Nothing may imply that the Agent Card shows Revoked.** After this run the registry status is Revoked, but the public card still says `active: true`. No frame, caption, alt text or voiceover may say or imply otherwise. Do not point a judge at the card for current status, and do not use the card as proof that the agent is still Active.
+- The slip shows `Agent 1741`, which is the Agent Card name at gist revision `22b4d3c0`. Do not print the previous card name.
+- **Never write that “the card shows Revoked.”** Only “the registry shows Revoked” is allowed. The registry status after this run is Revoked. The on-chain pin still points at gist revision `f92f5375` (old name, `active: true`). A later gist revision (`22b4d3c0`) sets `active: false` and describes the agent as revoked, but that is not the pinned revision. No frame, caption, alt text or voiceover may say the card shows Revoked. Do not point a judge at the card for current status.
 - **The twin goes public only in sequence with the hero, never alone.** It is the accepted half of the same run, not a badge proof of current status.
 
-**Footer flag.** Leave “Display name, not the Agent Card name.” on the slip for now. It is controlled by `discloseDisplayName` in `design/pitches/src/run.json` (currently `true`). When Bob renames the Agent Card to `Agent 1741`, set that flag to `false` and run `design/build-from-run.sh`. That is the only change needed to drop the clause.
+**Footer flag.** `discloseDisplayName` in `design/pitches/src/run.json` is now `false`. The footer is “Concordium testnet. Demo broker.” The old disclosure (“Display name, not the Agent Card name.”) is gone because the name on the slip is the card name. This is a data-label change only; Simon's pass remains Dec 4, 2026, round 3, 27/27.
 
 **Should-fixes, landed in this pass (not a re-gate).**
 
@@ -338,7 +338,7 @@ Recorded here and in `design/readme/MANIFEST.md`.
 - "The payment was never sent." The agent sends it to the broker. The refused slip says "No transaction." because nothing was submitted to the chain.
 - That a revoke freezes the wallet, or that this wallet can't move without the broker. The wallet still holds CCD.
 - A claim about any agent or wallet other than #1741 and its payer wallet `3tRyo1ks…MEr8y`.
-- The Agent Card's full name, or the product name it contains, as a wordmark or as type on the slip.
+- That “the card shows Revoked.” Only “the registry shows Revoked” is allowed. The on-chain pin still points at gist revision `f92f5375` (old name, `active: true`).
 
 ## Names
 
@@ -346,4 +346,4 @@ Recorded here and in `design/readme/MANIFEST.md`.
 - **It stays in** the repo and folder names, on purpose.
 - **It is still in three older files I left alone:** `design/pitch-mock-script.js`, `design/pitch-mock-screenshot.png` and `design/anti-slop-references/ours/concordium-before-slop.png`. Don't show them publicly.
 - **`critique/simon-critique.md`** still names the old files, because it records what Simon looked at. `MATERIAL.md` maps old names to new.
-- **The live product name is not in the typography,** the file names, `run.json`, or the alt text. The slip shows `Agent 1741` instead of the Agent Card name. The card name is mentioned once, in "The name" above, so the stand-in can be reviewed.
+- **The live product name is not in the typography,** the file names, `run.json`, or the alt text. The slip shows `Agent 1741`, which is the current Agent Card name.
