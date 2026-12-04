@@ -25,9 +25,16 @@ export function loadAccount(role) {
 }
 
 export class HttpsConcordiumScheme extends ExactConcordiumScheme {
-  constructor({ address, publicKey, signer }) {
+  // `memoFor(requirements)` returns the memo to sign into a CCD payment. Without it the payment has none.
+  constructor({ address, publicKey, signer }, memoFor) {
     super({ accountAddress: AccountAddress.fromBase58(address), signer });
     this.publicKey = publicKey;
+    this.memoFor = memoFor;
+  }
+
+  buildCcdTransfer(payTo, amount) {
+    if (!this.memo) return super.buildCcdTransfer(payTo, amount);
+    return Transaction.transfer({ toAddress: AccountAddress.fromBase58(payTo), amount: CcdAmount.fromMicroCcd(amount) }, this.memo);
   }
 
   createGrpcClient() {
@@ -41,8 +48,9 @@ export class HttpsConcordiumScheme extends ExactConcordiumScheme {
   }
 
   // The wallet proxy can look up accounts by key but not keys by account, so the payer has to state its key.
-  async createPaymentPayload(...args) {
-    const result = await super.createPaymentPayload(...args);
+  async createPaymentPayload(x402Version, requirements) {
+    this.memo = this.memoFor?.(requirements);
+    const result = await super.createPaymentPayload(x402Version, requirements);
     return { ...result, payload: { ...result.payload, senderPublicKey: this.publicKey } };
   }
 }

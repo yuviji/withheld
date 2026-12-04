@@ -8,12 +8,12 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-04 5:43 AM PT (America/Los_Angeles) by Bob (readme-visuals, pending PR)
-Last updated previously: 2026-12-04 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md)
-Last sessions kept from both sides:
+Last updated: 2026-12-04 5:45 AM PT (America/Los_Angeles) by Bob (merging PR #30 `worktree-wallet-binding` into `main`)
+Last updated previously: 2026-12-04 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
+Last sessions kept from all sides:
 - Jony, 5:15 AM PT, `slip-c1-pass` on `worktree-jony` (later: hero-run fill, round 3 should-fixes, README export at `3bc017e`).
 - Bob, 5:20 AM PT, `deposit-gates` gate 5 hero run on `worktree-deposit-gates`, now on `main` via PR #28. One fresh agent (#1741) with its own wallet made a deposit, was revoked, and had its next signed deposit refused. Values: `app/gate5-hero-run.md`. Gates 1 to 5 were already green, so it is still **GO** by Simon's rule ("gates 2, 4 and 5 green, in any asset").
-
+- Bob, 5:30–5:37 AM PT, `wallet-binding` on `worktree-wallet-binding`, PR #30. The shared-wallet hole is closed: **our broker** now refuses a wallet that two Active agents share, and a payment whose signed memo names another agent. Proven live on testnet, see `app/spike/RESULTS-wallet-binding.md`. The registry and the contract still allow a shared wallet.
 
 ## Project status
 
@@ -23,35 +23,34 @@ Last sessions kept from both sides:
 - **Pitch:** Let a Swiss broker take deposits from a client's AI agent, by proving the wallet is still the client's before every payment.
 - **On-screen line:** The AI signed. The broker didn't.
 - **Deadline:** **Wed Dec 9, 2026, 3:59 PM PT.** The event requires a public repo at submission.
-- **Go/no-go: GO.** Gates 2, 4 and 5 were the drop-the-event checks for midnight tonight, and all three are green. They are on `main` via PR #28.
-- **Code:** spike scripts only, in `app/spike/` and `app/agent-card/`. The whole loop now works on our own agents: deposit, four checks, broker co-signs, owner revokes, next deposit refused. There is no app or UI yet.
-- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch; this merge brings Jony's README set onto `main` directly from `worktree-jony` at `3bc017e`.
+- **Go/no-go: GO.** Gates 2, 4 and 5 were the drop-the-event checks for midnight tonight, and all three are green. They are on `main` via PR #28. Simon passed PR #30 (15/15 broker tests).
+- **Code:** spike scripts only, in `app/spike/` and `app/agent-card/`. The whole loop now works on our own agents: deposit, six checks, **our broker** co-signs, owner revokes, next deposit refused. There is no app or UI yet.
+- **Branches:** PR #28 is on `main`. It already contained the code from PRs #22 to #26 (those branches only add later handoff edits in `STATE.md` and one line in `HOSTING-PLAN.md`). The standing git rule from #21 and the archive of the older `concordium-trusted-agents` checkout from #27 are on `main`. PR #29 brought Jony's branch onto `main` (merge resolved at `ac1e39b` / `ae5d707`). PR #31 (`89bc12f`) put the README visual set on `main` (`design/readme/hero.png`, `screen-01.png`, `MANIFEST.md`). `worktree-wallet-binding` (PR #30) is the newest broker code, rebased onto `6244974` and now being merged. `worktree-merge-spikes` (local only, not pushed) earlier joined the spikes and Jony's branch.
 - **Design:** the slip hero, its twin and two crops are filled from the gate 5 run (agent #1741, CCD 1.00, 14:03 CET). Simon's official grade is SHIP, 27/27, round 3 (Dec 4). The README export is in `design/readme/` (`hero.png`, then `screen-01.png`, `MANIFEST.md`); full-res frames are in `design/approved/`. Spec: `design/pitches/hero-brief.md` and `critique/jony-hero-brief.md`.
 - **Canonical path:** `/workspace/projects/trusted-agents/` (branch `main`). `origin` is `https://github.com/yuviji/trusted-agents.git`. Keep it private until Yuvraj approves making it public. PR #27 archived the older `concordium-trusted-agents` checkout under `archive/` on `main`.
-
 
 ## Jobs
 
 | Job | Bot | Status | Notes |
 | --- | --- | --- | --- |
 | scaffold | Bob | done | Folders, brief, worktrees, material. |
-| readme | Bob | done, on main | Kill-switch pitch, superseded by readme-visuals. |
-| **readme-visuals** | Bob | **written, pending PR** | Root README now uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. `teaser.gif` still TODO. |
-
+| readme | Bob | done, on main, then rewritten | First rewrite was the kill-switch pitch, superseded. A later rewrite on `worktree-wallet-binding` used the broker pitch without images. PR #31 then put the deposit-check pitch plus `design/readme/` images on `main`. This merge keeps #31's images and structure, and folds in #30's wording that **our broker** refuses a shared wallet. |
+| **readme-visuals** | Bob | **done, on main via PR #31** | Root README uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. `teaser.gif` still TODO. |
 | spike-identity | Bob | done, merged | Three funded testnet accounts. Commit `a629e91`. |
 | spike-x402 | Bob | done, merged | Sponsored x402 payment, registry gate, ZK proof. Commit `3e29450`. |
 | spike-registry | Bob | done, merged | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
 | **gate1-wallet** | Bob | **done** | Issue #16. Branch `worktree-gate1-wallet`, on top of `8ae5ca1`. |
 | **gate2-card** | Bob | **done** | Branch `worktree-gate2-card`, on top of `3e29450`. Pin commit `a0c4cc8`. |
 | **deposit-gates** | Bob | **done, on main** | Gates 4 and 5, then the hero run on #1741. Issue #18. Branch `worktree-deposit-gates`, PR #28 merged. |
+| **wallet-binding** | Bob | **done, PR #30** | **Our broker** refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment. The registry and the contract still allow a shared wallet. Issue #18. Branch `worktree-wallet-binding`, rebased onto `main` and pushed. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
 | hero-killswitch | Jony | superseded, parked | Do not render or ship it. Its last full handoff is `STATE.md` at `1652c22`. |
-| hero-slip | Jony | done, then reworked | Refs #8. First draft failed the gate on C1; continued by slip-c1-pass, then the hero-run fill. |
-| **swiss-slip-v3-gate** | Simon | **done** | First official grade: FAIL on C1 only, 26/27. Keep the composition. Re-gate in round 3: SHIP, 27/27. |
+| hero-slip | Jony | done, then reworked | Refs #8. First draft failed the gate on C1; continued by slip-c1-pass, then the hero-run fill. (An earlier handoff still said "draft done, merged" and "needs Simon's grade"; those values are now in and Simon's official grade is SHIP, 27/27.) |
+| **swiss-slip-v3-gate** | Simon | **done** | First official grade: FAIL on C1 only, 26/27. Keep the composition. Re-gate in round 3: SHIP, 27/27. (An earlier row said this job had only started at 4:43 AM PT.) |
 | **slip-c1-pass** | Jony | **done** | Refs #8. Structure and crops, then real values in a later session. |
-| **slip-fill / README export** | Jony | **done, this merge** | Real run values, Simon SHIP 27/27 (round 3). `design/readme/` and `design/approved/` at `3bc017e`. |
+| **slip-fill / README export** | Jony | **done, on main** | Real run values, Simon SHIP 27/27 (round 3). `design/readme/` and `design/approved/` at `3bc017e`. |
 | flow screens | Jony | not started | Hero has now passed. Teaser reel still pending. |
 
 ## Handoff: r2-critique (Simon)
@@ -72,7 +71,7 @@ Last sessions kept from both sides:
 
 **Bob: fix these before joining the pieces**
 1. **Done in gate 1.** #1735's wallet is now an account from the **owner's** identity (credNumber 1).
-2. **No longer true.** The wallet held 0 CCD after gate 1. The gate 4 CCD fallback needed it funded, so it now holds 16 CCD. Never use the faucet on it.
+2. **No longer true.** The wallet held 0 CCD after gate 1. The gate 4 CCD fallback funded it to 16 CCD; after the wallet-binding happy path it holds **15 CCD**. Never use the faucet on it.
 3. The x402 adapter is CCD only. Add token (PLT) support, because a wallet with 0 CCD can only pay in a token.
 4. After a revoke, the registry still returns the agent's wallet. Always check `status` first.
 
@@ -95,7 +94,7 @@ Last sessions kept from both sides:
 
 **Done this session:** opened the wallet, pointed #1735 at it, read it back from the registry, tested the identity link, checked the three new explorer pages by eye, and scanned the committed files for secrets (none found).
 
-- **Superseded in gate 4:** the wallet now holds 16 CCD. The 0 CCD statements below describe it when gate 1 finished.
+- **Superseded in gate 4:** the wallet now holds 15 CCD. The 0 CCD statements below describe it when gate 1 finished.
 - **Payment wallet:** [`4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH), 0 CCD, never used the faucet.
 - **Deployed from the owner's identity, credNumber 1:** [`8ba1eb75dba4a25b50d836699a0d9847aaecda5ffa4a2b99bfa332863ce009f1`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8ba1eb75dba4a25b50d836699a0d9847aaecda5ffa4a2b99bfa332863ce009f1), cost 0.
 - **Set as #1735's wallet:** [`8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8835fa2351fbc7fc088b08b832111898be19cb3986b0d094424a687ad8a88eb7), cost 18.773874 CCD, paid by the owner. Both registry reads return the new wallet and status Active.
@@ -140,6 +139,59 @@ Last sessions kept from both sides:
 - **For the merge:** on `worktree-gate2-card` the card scripts import `callRegistry` from `../spike/registry.mjs`. After the merge it lives in `../spike/registry-call.mjs`. `worktree-deposit-gates` (`9f1818a`) already has that import fixed.
 - **To re-check,** after `npm ci` in `app/spike/`, from `app/agent-card/`: `node pin-card.mjs "$(cat published/agent-uri.txt)" "$(sha256sum published/agent-card.json | cut -d' ' -f1)"`
 
+## Handoff: wallet-binding (Bob)
+
+**Status: done. Nothing is blocking, and nothing is half-finished.** The only step left is the PR (next step 2). Full record: `app/spike/RESULTS-wallet-binding.md` and `wallet-binding-run.json`. Commits: `7af4129` (checks), `88a0bf7` (live run).
+
+**The hole:** a payment named only the wallet, so a payment meant for one agent could be sent in the name of another agent with the same wallet.
+
+**The fix:** the broker runs two more checks, on request and again just before signing.
+- **`walletAgents`:** the paying wallet must belong to exactly one Active agent, the named one. Read live from the hosted indexer. Revoked agents are ignored.
+- **`memo`:** the wallet signs `agent <id> deposit <one-time reference>` into the payment, and the broker checks both. This catches a payment signed for agent B and sent as #1735 after B is revoked, which the wallet check can't.
+- **Helpers:** `06-register-agent.mjs` and `07-agent-wallet.mjs` refuse a wallet that another Active agent has.
+
+**Live run** (5:25 to 5:27 AM PT, one run, first attempt). Agent B is #1743, given #1735's wallet on purpose, with `badge_valid: true`.
+
+| Signed 1 CCD deposit | Answer | Failed check |
+| --- | --- | --- |
+| Both Active, names #1743 | 403 | `walletAgents` |
+| Both Active, names #1735 | 403 | `walletAgents` |
+| #1743 revoked, its payment sent as #1735 | 403 | `memo` |
+| #1743 revoked, #1735's own | **200**, [`6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc) | none |
+
+- **Refusals:** no broker signature and nothing submitted. The wallet stayed at nonce 5 and 16 CCD, read before, right after and 20 s later.
+- **Accepted:** the wallet paid 1 CCD and no fee (now nonce 6, 15 CCD). The broker paid the 5.789903 CCD fee.
+- **#1743:** registered `5ee87d41656dca76e9e6a9400daaf98c650e89bb51a4d40134408229e5e02bc0`, wallet set `9cc56d2b429c8d9a9cad5a6ff59e92b8cf9236aa72238562b0c335a8a2f23b90`, card pinned `38db7d97de924ec14f3459767cbf1e5eec0b3c64acf8a385194b1172a806f9cd`, revoked `7b14b3dd1761e000513c0f8d5d9c8e2a3f14b1b2c00a822f4ed000e56b5b32c5`. These cost the owner 69.58 CCD.
+- **#1735 is still Active** with `badge_valid: true`, and is the only Active agent of its wallet.
+- **Tests:** `node --test 20-broker.test.mjs`, 15 of 15. They alter registry answers, so they are not gate evidence.
+
+**Key files** (in `app/spike/`)
+- New: `wallet-binding.mjs` (live wallet lookup, also a read-only command), `deposit-memo.mjs`, `24-wallet-binding.mjs <label>` (the run).
+- Changed: `deposit-checks.mjs`, `20-broker.mjs`, `20-broker.test.mjs`, `deposit-harness.mjs`, `x402-https.mjs` (optional memo), `06` and `07` (refuse a shared wallet), `21` and `23` (expected failures).
+- Card: `app/agent-card/published/agent-card-1743.json` and `pin-agent-1743.log`.
+
+**Decisions**
+- The check reads every agent from the indexer, after waiting for it to reach the node's latest block. An incomplete list is a refusal.
+- It compares accounts, not address text, because one Concordium account has many valid addresses.
+- A reference works for one paid attempt, whatever the answer. References live in the broker's memory, so a restart voids them.
+- `07-agent-wallet.mjs --shared-wallet-test` skips the guard. It exists only to set up the bad case for the test.
+
+**Follow-up, same day**
+- **x402 description:** `20-broker.mjs` now says "1 CCD, paid to the broker's account" (the amount comes from the setting). It wrongly said "Deposit to the client account". The run records keep the old text, because that is what was sent.
+- **Tests:** 15 of 15 on the second run. The first run had 14, because the hosted registry timed out (about 30 s) and the broker refused with `registry` instead of the expected check. Re-run before suspecting the code.
+- **`README.md`:** new pitch, how the loop works, what is proven, and the limits. The product name is unchanged.
+- **`app/spike/NOTES-1741-card.md`:** #1741's card edit, with both hashes and URLs. Don't edit the gist again.
+
+**Open questions and blockers:** none for this job.
+
+**Watch out**
+- **The broker is slower now.** Refusals took 3.4 to 3.7 s and the deposit 12.9 s (before: about 0.65 s, and 7 to 9 s). The hero run's timings are from the older broker. Don't claim them for the new one without a new run.
+- **Cheap speed-up, not done:** skip the indexer read when another check has already failed. That should bring a revoked agent's refusal back near its old time.
+- **The indexer ignores a wallet filter** and defaults to devnet. Always pass `network=testnet` and filter the rows yourself.
+- **A standard x402 client is refused,** because it signs no memo. `deposit-harness.mjs` shows how to sign it.
+- **The memo is public,** so anyone can see which agent made a deposit.
+- `21`, `22` and `23` have not been re-run with the new broker.
+
 ## Handoff: deposit-gates (Bob)
 
 **Status: done. Gates 4 and 5 are green, and so is the hero run. Nothing is blocking, and nothing is half-finished.** Gates: `app/spike/RESULTS-gates45.md`. Hero run: `app/gate5-hero-run.md` and `.json`.
@@ -148,7 +200,7 @@ Last sessions kept from both sides:
 
 | | |
 | --- | --- |
-| Agent | "Second Signature demo agent", #1741, badge `JyP9XkoQHhjB7n1rU8zeW`, now revoked |
+| Agent | "Second Signature demo agent" on the pinned card, since renamed "Agent 1741" in the gist, #1741, badge `JyP9XkoQHhjB7n1rU8zeW`, now revoked |
 | Payer wallet | `3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y`, opened from the owner's identity (credNumber 2). None of our other agents uses it |
 | Amount | 1 CCD |
 | Accepted | 200, `fd81ab73fcd3a413fdc12a388f88aad6b2a58987b2da38422926dce8627fe5e6` |
@@ -179,9 +231,9 @@ Last sessions kept from both sides:
 Each time: no broker signature, nothing submitted, and the wallet's `accNonce` and balance unchanged 20 s later. #1735 is still Active with `badge_valid: true`.
 
 **Key files** (in `app/spike/`)
-- `20-broker.mjs`: the broker. All four checks run on request, and again inside the function that holds its key. `deposit-checks.mjs` has the checks.
+- `20-broker.mjs`: the broker. All checks (four then, six now) run on request, and again inside the function that holds its key. `deposit-checks.mjs` has the checks.
 - `21-gate4.mjs`, `22-gate5.mjs <label>`, `23-hero-run.mjs <label> <walletRole>`: the runs. `gate4-run.json`, `gate5-runs.json`, `../gate5-hero-run.json`: raw records. `deposit-harness.mjs`: shared helpers. `isPayable` moved there from `22-gate5.mjs`, which has not been re-run since.
-- `20-broker.test.mjs`: 6 refusal tests that alter one registry answer. Not gate evidence.
+- `20-broker.test.mjs`: refusal tests that alter one registry answer (6 then, 15 now). Not gate evidence.
 - `17-fund-wallet.mjs`; `07-agent-wallet.mjs` now takes an agent label; `registry-call.mjs` is the x402 branch's old `registry.mjs`.
 - `app/agent-card/card.mjs` takes `AGENT_TOKEN_ID`, `AGENT_BADGE` and `AGENT_NAME`. #1741's card and pin log are in `published/`. It is not in `test-agents.json`. `pin-test-agents.mjs` pins the cards listed in `published/test-agents.json`.
 
@@ -192,10 +244,10 @@ Each time: no broker signature, nothing submitted, and the wallet's `accNonce` a
 - **New secret:** `hero-wallet.json` in the secrets directory. It holds only that wallet's own key.
 
 **Watch out**
-- **The payment doesn't name the agent.** With a shared wallet, a payment refused for a revoked agent should still pass if sent as another Active agent with that wallet. Not tried. The hero run avoids this, because #1741 has its own wallet. Do the same for every new demo agent.
-- **Don't say "the wallet can't move without a sponsor".** #1735's wallet holds 16 CCD and #1741's holds 19 CCD. Before using that line, pay in a token from a wallet with 0 CCD.
-- **No spare agents are left.** #1741 is revoked for good. Every video take of a revoke needs a newly registered agent with its own card. Each cost the owner about 54 CCD to set up and 16 CCD to revoke, plus whatever it puts in the wallet.
-- **For another take with its own wallet** (next label H, next credNumber 3), from `app/spike/`: `node 03-deploy-account.mjs hero-wallet-2 owner 3`, `node 17-fund-wallet.mjs hero-wallet-2 20`, `node 06-register-agent.mjs H`, `node 07-agent-wallet.mjs hero-wallet-2 H`. Then build, upload and pin its card, and save the step as `pinCardH` in `registry-record.json` with the same fields as `pinCardG`. Copy `gate5-hero-run.json` first, because `node 23-hero-run.mjs H hero-wallet-2` overwrites it.
+- **Fixed for our broker in wallet-binding:** our broker now refuses a wallet that two Active agents share, and a payment whose signed memo names another agent. The registry and the contract still allow a shared wallet. Still give every new demo agent its own wallet. Record: `app/spike/RESULTS-wallet-binding.md`. (Main still had the older note that a shared-wallet payment "should still pass if sent as another Active agent" and "not tried"; that hole is what PR #30 closed, for our broker only.)
+- **Don't say "the wallet can't move without a sponsor".** #1735's wallet holds 15 CCD (it was 16 CCD before the wallet-binding deposit) and #1741's holds 19 CCD. Before using that line, pay in a token from a wallet with 0 CCD.
+- **No spare agents are left.** #1741 and #1743 are revoked for good. Every video take of a revoke needs a newly registered agent with its own card. Each cost the owner about 54 CCD to set up and 16 CCD to revoke, plus whatever it puts in the wallet.
+- **For another take with its own wallet:** the deposit-gates handoff on main named the next label **H** and credNumber 3. The wallet-binding handoff, after #1743, named the next label **I** and credNumber 3. Confirm the next unused label and credNumber before registering. From `app/spike/`: `node 03-deploy-account.mjs hero-wallet-2 owner 3`, `node 17-fund-wallet.mjs hero-wallet-2 20`, `node 06-register-agent.mjs <label>`, `node 07-agent-wallet.mjs hero-wallet-2 <label>`. Then build, upload and pin its card, and save the pin step in `registry-record.json` with the same fields as `pinCardG`. Copy `gate5-hero-run.json` first, because `node 23-hero-run.mjs` overwrites it.
 ## Handoff: spike-registry (Bob)
 
 **Status: done, merged.** Commit `8ae5ca1`. Costs, raw errors and read-backs: `app/spike/RESULTS.md`, section "Agent Registry and revoke". That section is older than gates 1 and 2, so its record of #1735's wallet and its `badge_valid: false` are out of date.
@@ -231,7 +283,6 @@ The second row was replaced by gate 1. These seven cost the owner 130.12 CCD in 
 
 **Status: done, merged.** Spike code is commit `a629e91`. Full detail and lessons: `app/spike/RESULTS.md`.
 
-
 **Done this session:** fetched the owner's issued identity; wrote a browserless Test IDP flow and used it for agent and sponsor; deployed and funded all three accounts; checked balances, keys and explorer links; scanned the committed files for secrets (none found).
 
 | Role | Address | Deployment tx | Faucet tx |
@@ -239,7 +290,6 @@ The second row was replaced by gate 1. These seven cost the owner 130.12 CCD in 
 | owner | [`462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ) | [`765bcac25780f13dafaa07d5bf084ae731488d1052cf6c3d11488d724198581f`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=765bcac25780f13dafaa07d5bf084ae731488d1052cf6c3d11488d724198581f) | [`4575cf6ab15701fc44635e481b61b5f50ef787e93df7f8c7a3f3c580de9f8daa`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=4575cf6ab15701fc44635e481b61b5f50ef787e93df7f8c7a3f3c580de9f8daa) |
 | agent | [`3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4) | [`3e4c46ee623afab241d6d4249feecf38951ee9ae1d1061c28f8673028e76e973`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=3e4c46ee623afab241d6d4249feecf38951ee9ae1d1061c28f8673028e76e973) | [`d6a0eaad8107f4d91460c621f78b40df00aadbb484312bbc6f8f4fc61e614f5a`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d6a0eaad8107f4d91460c621f78b40df00aadbb484312bbc6f8f4fc61e614f5a) |
 | sponsor | [`3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ) | [`46080541669f9a69832ac55c64339c34e855260657b17d5262f04f4f0d53556d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=46080541669f9a69832ac55c64339c34e855260657b17d5262f04f4f0d53556d) | [`ca9120ab459d48444878e02f4c089f37684819c3ecf8fe41a9ca5c2c28088af8`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=ca9120ab459d48444878e02f4c089f37684819c3ecf8fe41a9ca5c2c28088af8) |
-
 
 All six transactions are finalized and successful. Each account was funded with 20,000 test CCD. The owner has since paid registry fees (listed under spike-registry, gate 1 and gate 2).
 
@@ -249,32 +299,27 @@ All six transactions are finalized and successful. Each account was funded with 
 - **To re-check the accounts:** run `npm install` in `app/spike/`, then `node 05-status.mjs` (read-only).
 - **Explorer links:** use the query-string format in the table. `testnet.ccdscan.io/transactions/<hash>` returns 404.
 - **Session permissions:** they come from the worktree's untracked `.claude/settings.json`, and only applied once the workspace was trusted. A new worktree needs both.
-
 - **Constraint:** gRPC port 20000 is blocked on this box (TLS cut), and `@x402/concordium` uses gRPC by default. The x402 spike below works around it over HTTPS with `submitRawTransaction`. The proxy's other route for sponsored transactions, `submitExtended`, exists on testnet but we have never sent anything through it.
 
 ## Handoff: spike-x402 (Bob)
 
 **Status: done, merged.** Commit `3e29450`. Full results, raw errors and limits: `app/spike/RESULTS-x402.md`.
 
-
 - **x402 payment: works.** The agent paid the owner 0.01 CCD and the sponsor paid the fee (5.320197 CCD). Three runs returned 200 in 6 to 9 seconds, all finalized: [`457fc9617545dff6d2c6059ceac95abd59dd30ccc537e0d5fba5d25a404346fb`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=457fc9617545dff6d2c6059ceac95abd59dd30ccc537e0d5fba5d25a404346fb), [`d6c666a17997c5e2c812dfee20905488b9c0811c77bde5198dddaa604a58604d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d6c666a17997c5e2c812dfee20905488b9c0811c77bde5198dddaa604a58604d), [`c28fec7de2221728098dd52b047f61ac7d8e8493317330637c580f502e7583a5`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=c28fec7de2221728098dd52b047f61ac7d8e8493317330637c580f502e7583a5).
 - **No host with port 20000 is needed.** The wallet proxy's `submitRawTransaction` accepts V1 sponsored transactions.
 - **Registry gate: works.** Revoked agent 15 gets 403, even with a valid signed payment attached, and nothing is taken. The same payment sent to the server for Active agent 1726 gets 200. Unknown agents and an unreachable registry also get 403.
 - **ZK proof: works.** "18 or older, EU nationality" from the owner's identity was accepted by Concordium's hosted testnet verifier. A swapped challenge and a false age claim were refused.
 - **PLT:** VCHF exists on testnet. None of our accounts holds any PLT, and none was requested.
-
 - **Key files:** `x402-https.mjs` (HTTPS adapter), `registry-call.mjs` (`callRegistry`; it was `registry.mjs` on the spike branch, renamed in the merge), `10-facilitator.mjs`, `11-resource-server.mjs` (gate), `12-pay.mjs` (runs the whole payment and gate test), `13-grpc-evidence.mjs`, `14-zk-proof.mjs`, `15-plt.mjs`.
 - **To re-run:** `npm ci` in `app/spike/`, then `node 12-pay.mjs` (spends 0.01 test CCD plus the sponsor's fee) or `node 14-zk-proof.mjs`.
-- **Not done yet:** the payer is not tied to the agent id, which comes from `AGENT_TOKEN_ID`. Agents 15 and 1726 belong to other people. The server must compare the payer with the registry's `agent_wallet`.
+- **Fixed in `20-broker.mjs`, not in this spike's server:** the payer is not tied to the agent id, which comes from `AGENT_TOKEN_ID`. Agents 15 and 1726 belong to other people. The server must compare the payer with the registry's `agent_wallet`.
 - **Adapter limits:** CCD only, single-key accounts only, and the client must send an extra `senderPublicKey` field that standard x402 clients do not send.
 - **Wording:** the proof hides name and birth date, but it names the owner's on-chain credential, so the same account can be recognised across services. Do not claim it is unlinkable.
-
 - **Still to decide for the app:** whether the ZK check uses the hosted verifier (works now) or Verify & Access (reachable, untested).
 
 ## Handoff: hero-slip (Jony)
 
 **Status: draft done, merged, not shippable yet.** Last commit `305edaf`. Simon hasn't graded it.
-
 
 **What's there:** the v3 hero (a Swiss pay-in slip, signed by the AI agent, with an empty broker line) and its accepted twin.
 
@@ -286,17 +331,15 @@ All six transactions are finalized and successful. Each account was funded with 
 
 **Grade (mine, on the PNG): 26 of 27, 96%. One hard fail is open.** C1 (everything real) is NO until the placeholders are replaced, so the rubric says it can't ship.
 
-
 **Bob's values are ready, all from one run with one agent (#1741).** They go in `slip` at the top of the script in `trusted-agents.html`.
 
 | Field | Now | Needed |
 | --- | --- | --- |
-| `agent` | "Murmeli", a placeholder | "Second Signature demo agent", the name on #1741's card (open question 7) |
+| `agent` | "Murmeli", a placeholder | "Agent 1741", the name on #1741's updated card (open question 7) |
 | `badge`, `revokedAt` | Real values for #1736 (12:08:48 UTC, shown as 13:08 in Zurich) | `JyP9XkoQHhjB7n1rU8zeW`, 13:03:42 UTC (14:03 in Zurich) |
 | `currency`, `amount` | VCHF 250.00, a placeholder | CCD 1.00 |
 | `agentSignature` | A payment hash | `8b5ef519…6805`, in full in the deposit-gates handoff |
 | `brokerSignature`, `txHash` (twin only) | Hashes of two 0.01 CCD payments | `f12e983d…fe0a` and `fd81ab73…e5e6`, in full in the deposit-gates handoff |
-
 
 Then run `design/render.sh` on both HTML files, look at both PNGs, and remove the DRAFT comments.
 
@@ -309,25 +352,26 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 **Watch out**
 - Don't show the twin outside the team yet. It puts the official badge beside #1736, which is revoked, and its hash paid 0.01 CCD.
 - The kill-switch version is parked in `hero-brief-killswitch-parked.md` and `src/trusted-agents-killswitch-wip.html`. The second one contains CipherHouse's badge string, so don't export it, and remove the string before the repo goes public.
-
 - `critique/jony-hero-brief.md` and `simon-critique-r2.md` were only in the main checkout when I worked from them. They are now committed (`eb25cd1`).
 
 ## Handoff: swiss-slip-v3-gate (Simon)
 
-**Status: done. FAIL on C1 only, 26/27 (96%).** The official grade is in `critique/simon-critique-r2.md`. An earlier draft (`critique/design-gate-dec4-v3-draft.md`, main checkout, uncommitted) said 24/27; Simon dropped its extra NOs on T2 and N3.
+**Current official grade: SHIP, 27/27, round 3 (Dec 4).** The notes below are the earlier official grade and Jony's C1-pass session, kept so nothing is dropped.
 
-| Required before a re-gate | Status |
+**Earlier status (kept):** FAIL on C1 only, 26/27 (96%). The official grade at that time is in `critique/simon-critique-r2.md`. An earlier draft (`critique/design-gate-dec4-v3-draft.md`, main checkout, uncommitted) said 24/27; Simon dropped its extra NOs on T2 and N3.
+
+| Required before a re-gate | Status now |
 | --- | --- |
-| 1. Real values, one run, one agent, both frames | **Open.** Bob's run exists. Its agent has the wrong name |
-| 2. The name on the slip matches the card | **Open.** Yuvraj decides (open question 7) |
-| 3. Loosen "didn't", then re-run `impeccable` and `deslop` | Done. Run both skills again after the real values go in |
+| 1. Real values, one run, one agent, both frames | **Done** in later sessions (filled from the #1741 hero run). |
+| 2. The name on the slip matches the card | Still open as a product-name decision, but the slip uses the display name "Agent 1741" and discloses that it is not the Agent Card name (MANIFEST). The hosted card was later renamed to "Agent 1741"; the on-chain pin was not updated. |
+| 3. Loosen "didn't", then re-run `impeccable` and `deslop` | Done. Run both skills again after the real values go in (done in later sessions). |
 | 4. One hand per signer | Done |
 
-**Approved:** the composition, and the twin's headline "So did the broker." **Not done:** a cold human read, and the rival re-check due Tue Dec 8.
+**Approved:** the composition, and the twin's headline "So did the broker." Rival re-check is still due Tue Dec 8.
 
 ## Handoff: slip-c1-pass (Jony)
 
-**Status: done. C1 is still NO, on purpose.** No real run value was rendered. Committed on `worktree-jony`, not pushed. No issue was closed or commented on.
+**Status: done.** Later sessions filled the real run and Simon re-graded SHIP, 27/27. The session notes below are kept.
 
 **Done this session**
 - **Names:** the failed name is off every slip frame, the before image, and their file names and page titles. Old to new names are in `MATERIAL.md`.
@@ -347,8 +391,8 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 - `design/build-from-run.sh`: checks `run.json`, then renders all four frames.
 - `hero-brief.md`: the copy candidates and their evidence, the field-by-field source table, measurements, grade and the "Do not claim" list.
 
-**To finish C1**
-1. **Get the name right first.** Bob's hero run (`app/gate5-hero-run.json` on `worktree-deposit-gates`, agent #1741) has every other value, but its card says "Second Signature demo agent". Simon has rejected that name, and it doesn't fit the receipt. A new agent whose card says "Murmeli" needs the same run.
+**To finish C1** (later done: values filled, README export on `main` via PR #31)
+1. **Get the name right first.** Bob's hero run (`app/gate5-hero-run.json` on `worktree-deposit-gates`, agent #1741) has every other value, but its card at the time said "Second Signature demo agent". Simon has rejected that name, and it doesn't fit the receipt. The slip later used the display name "Agent 1741" and disclosed that it is not the Agent Card name. The hosted card was later renamed to "Agent 1741"; the on-chain pin was not updated. Until it is re-pinned, no public asset should show the card name or hash.
 2. Fill `run.json` using the table in `hero-brief.md`, "How to fill from Bob's run". Set `status` to `REAL-RUN`. `brokerKeyHex` isn't in Bob's record: it is the public key of the `sponsor` account.
 3. Run `design/build-from-run.sh design/pitches/src/run.json`, look at all four PNGs, run `impeccable` and `deslop`, then send them to Simon.
 
@@ -360,41 +404,38 @@ Then run `design/render.sh` on both HTML files, look at both PNGs, and remove th
 **Watch out**
 - **The amount.** Bob's run sent 1.00 CCD. The layout handles it (tested with made-up values), but the slip then says `CCD 1.00`, not `VCHF 250.00`.
 - **The letters will change** with the real keys. The draft's M and G come from keys I chose.
-- **README on `main`,** line 6, still names `design/pitches/trusted-agents.png` in a comment. There is no README on this branch, so fix it after the merge (issue #14).
+- **README** later used `design/readme/hero.png` and `screen-01.png` (PR #31).
 - **Outside this repo,** these still use the old file names. I didn't edit them: `/workspace/design-assets/pitches/README.md:20`, `/workspace/design-kb/anti-slop.md:131` and its copies in `/workspace/projects/{codegeist,twilio,pico}/inputs/anti-slop.md:131`, `/workspace/projects/concordium-trusted-agents/CLAUDE.md:44` and `:47`, and `/workspace/projects/pitch-videos/CLAUDE.md:61`.
 - **`/workspace/design-assets/pitches/concordium`** links to the main checkout's `design/pitches/`. It shows the old files until this branch is merged there, and then the old paths stop working.
 - `src/killswitch-wip.html` contains CipherHouse's badge string. Don't export it, and remove the string before the repo goes public.
-
 ## Standing decisions
 
 - The check works only where a broker or service runs it. It does not freeze the wallet or cap spending.
 - README images come only from `design/approved/`, after a recorded PASS from Simon, with relative paths.
-
-- Never show another team's badge. `JyP9XUPBKKFFfuT9d642p` is CipherHouse's. Ours are `JyP9XeEWhYjc92bBNKjMS` (#1735, active), and the revoked `JyP9XfKzdaEXy9pwJCxzN` (#1736), `JyP9XgRUZbjToH4jT4L6h` (#1737), `JyP9XhWxVdEPdQJT8Y7C5` (#1738), `JyP9XicSRejKTXYJTJY8D` (#1739) and `JyP9XkoQHhjB7n1rU8zeW` (#1741).
+- Never show another team's badge. `JyP9XUPBKKFFfuT9d642p` is CipherHouse's. Ours are `JyP9XeEWhYjc92bBNKjMS` (#1735, active), and the revoked `JyP9XfKzdaEXy9pwJCxzN` (#1736), `JyP9XgRUZbjToH4jT4L6h` (#1737), `JyP9XhWxVdEPdQJT8Y7C5` (#1738), `JyP9XicSRejKTXYJTJY8D` (#1739), `JyP9XkoQHhjB7n1rU8zeW` (#1741) and `JyP9XnzN9kj2n2VRFEmPK` (#1743).
 - Never say "FINMA-approved", "compliant" or "Swiss-regulated franc", and never imply a broker is a customer.
-- From the readme job, before the pivot: the one-liner was "Pull the badge, and every service stops taking your agent's money", and the project name stayed Trusted Agents. The one-liner is stale. The name is open question 6.
+- From the readme job, before the pivot: the one-liner was "Pull the badge, and every service stops taking your agent's money", and the project name stayed Trusted Agents. That one-liner is dropped. The README now leads with the deposit-check pitch and, in "What it does", the line: "The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet." The name is still open question 6.
 
 ## Open questions
 
 1. **Yuvraj: confirm the pivot.**
 2. **Yuvraj: apply on Encode and create the project today.** It is still unclear whether missing Checkpoint 1 (Nov 22) blocks entry.
 3. **Yuvraj: ask for VCHF** at Concordium office hours, 7:00 AM PT today, or approve someone asking. The wallet address to give is `4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH`. Ask for VCHF only, not CCD.
-
 4. **Gist email check.** Yuvraj OK'd adding the test-agent cards to the secret gist, which links the GitHub name `yuviji` to our testnet accounts. Nobody has checked whether its Git history shows a private email: clone it and run `git log --format='%an %ae'`.
 5. Yuvraj: does the xAI agreement allow him to own this side project?
 6. Project name. Simon now rejects "Second Signature" (a live Monad product has that name), "Countersign" and "Trusted Agents". Top pick: "Same Hands", then "The Slip". See `critique/naming.md`. Yuvraj to decide.
-7. Agent name: leave it until after the morning pitch. #1735's card says "Second Signature test agent", #1741's (the hero run) says "Second Signature demo agent". The slip uses the display name "Agent 1741" and discloses that it is not the Agent Card name (MANIFEST condition). #1741 is revoked, so its run can't be renamed after the fact. The card still says `active: true`; do not use the card as proof of current status.
-8. **Answered: how fast is a refusal after a revoke?** Over four runs, 0.61 to 0.67 s after we saw the revoke finalized, and 5.0 to 6.5 s after the owner sent it. If we publish one, say "5 to 6.5 seconds from revoke to refusal, four testnet runs".
-9. **One wallet per agent, or several?** The payment doesn't name the agent, so agents that share a wallet weaken a revoke (see the deposit-gates handoff). Bob recommends one wallet per agent for the demo and the product. The hero run already does this. A follow-up job (`wallet-binding`) is closing the shared-wallet hole.
+7. Agent name: leave the final product-name choice until after the morning pitch. The slip uses the display name "Agent 1741" and discloses that it is not the Agent Card name (MANIFEST condition). #1741's **hosted** card now says **"Agent 1741"** and `active: false` (gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533`; SHA-256 `016e90fb8ec768cc768955fa07cad850473a729acc94702eeb2531ef5585861e`). The **on-chain pin** still matches the old card, which says "Second Signature demo agent" and `active: true` (hash `a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0`). #1735's card says "Second Signature test agent". Jony's earlier hero used "Murmeli". #1741 is revoked, so its run can't be renamed after the fact. Until #1741 is re-pinned, no public asset should show the card name or hash (the slip's display name is fine). Do not use the pinned card as proof of current status.
+8. **Answered, but re-measure before publishing:** over four runs on the **old** broker, 0.61 to 0.67 s after we saw the revoke finalized, and 5.0 to 6.5 s after the owner sent it. The current broker is slower (Simon's rough numbers: accepts about 13 s, refusals about 3.5 s). A retiming job of 3 fresh-agent runs is next; do not publish a number until that lands in `app/spike/RESULTS-retiming.md`.
+9. **Answered: one wallet per agent, for our broker.** Our broker now refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment (see the wallet-binding handoff and `app/spike/RESULTS-wallet-binding.md`). The registry and the contract still allow a shared wallet.
 
 ## Next steps
 
-1. Yuvraj: answer open questions 1, 2, 3, 5, 6 and 7. Gate 6 (VCHF / a test PLT) waits on Yuvraj; CCD stays the fallback. Do not contact Concordium or VNX.
-2. Done: PR #28 (`worktree-deposit-gates`) is on `main`. Do not close issue #18 until the shared-wallet follow-up lands. Close PRs #22 to #26 if they are still open and their commits are in `main`.
-3. Bob: finish the `wallet-binding` job (one payment wallet per Active agent), rebase it onto `main`, and open a PR. Gate 6 stays blocked on tokens.
-4. Done on the design side: Jony filled the slip from the #1741 hero run; Simon's round 3 grade is SHIP, 27/27. Rival re-check is still due Tue Dec 8.
-5. Bob (this work, #14): merge the README visual set, then rewrite the root `README.md` to the deposit-check pitch, using `design/readme/` in MANIFEST order. Leave a teaser slot; `teaser.gif` is pending.
-6. After that: Bob does gates 6 and 7, then the one-page app.
+1. Yuvraj: answer open questions 1, 2, 3, 5, 6 and 7. Leave the final agent/product name until after the morning pitch. Gate 6 (VCHF / a test PLT) waits on Yuvraj; CCD stays the fallback. Do not contact Concordium or VNX.
+2. This merge: PR #30 (`worktree-wallet-binding`) into `main`. Then close issue #18 with the merge SHA. PRs #22 to #26 should already be closed or merged.
+3. Bob: re-measure revoke-to-refusal on the new broker (3 runs, fresh agents, each with its own wallet, CCD) and commit `app/spike/RESULTS-retiming.md`. Before any new video take, do the speed-up in the wallet-binding handoff if it is still needed, and use the new timings.
+4. Done on the design side: Jony filled the slip from the #1741 hero run; Simon's round 3 grade is SHIP, 27/27. PR #31 put the README visual set on `main`. Rival re-check is still due Tue Dec 8.
+5. Gate 6 stays blocked on tokens. When it starts: token (PLT) support in `x402-https.mjs`, with the same memo inside the token transfer or our broker will refuse it, and a new agent with its own wallet that holds 0 CCD.
+6. After that: Bob does gates 6 and 7, then the one-page app. Then update the README's status, which says the app isn't built.
 7. Submit by Wed Dec 9, 12:00 PM PT.
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
