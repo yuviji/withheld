@@ -45,18 +45,18 @@ const wide = {
 const frames = {
   '#1600x1000': {
     ...wide, height: 1000,
-    headline: [200, 334], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
+    headline: [213, 347], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
   },
   '#1600x900': {
-    ...wide, height: 900,
-    headline: [160, 290], caption: 338, boxes: 350, label: 450, signLine: 678, mark: 200, under: [722, 752], hash: [754, 778], noTx: 776, footer: 800,
+    ...wide, height: 900, titleRule: 60, currency: [150, 60],
+    headline: [206, 336], caption: 374, boxes: 386, label: 478, signLine: 700, mark: 200, under: [728, 756], hash: [758, 780], noTx: 778, footer: 800,
   },
   '#1200x630': {
     width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
     stub: 28, stubEnd: 204, tear: 232, left: 260, right: 732, column: 440,
     currency: [108, 42], digit: 32, amountGap: 18, stubCurrency: [60, 34], stubDigit: 17, stubGap: 5, circle: 70,
     title: 34, titleRule: 48, paidBy: { caption: 76, value: 110, rule: 118 }, paidTo: { caption: 146, value: 180, rule: 188 },
-    headline: [135, 231], caption: 262, boxes: 271, label: 350, signLine: 506, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
+    headline: [154, 250], caption: 268, boxes: 277, label: 350, signLine: 506, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
   },
 };
 // The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
@@ -108,7 +108,10 @@ function draw(run) {
   const [currencyWidth, boxHeight] = at.currency;
   const [stubCurrencyWidth, stubBoxHeight] = at.stubCurrency;
   const amountX = left + currencyWidth + at.amountGap;
-  const badgeX = (stub + stubEnd) / 2, badgeY = signLine - at.circle;
+  // Circle sits on the sign line, but never closer to "Badge" than "Currency and amount" is to its boxes.
+  const badgeX = (stub + stubEnd) / 2;
+  const fieldGap = at.boxes - at.caption + 4;
+  const badgeY = Math.max(signLine - at.circle, at.label + fieldGap + at.circle);
   const stop = '<tspan dx="-0.121em">.</tspan>';
 
   svg.innerHTML = [

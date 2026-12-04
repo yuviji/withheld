@@ -1,6 +1,6 @@
 # README visual set
 
-Simon pass: Dec 4, 2026 (round 3, 27/27). This export is a data-label change only: the Agent Card was renamed to `Agent 1741`, so the footer disclosure was dropped. The composition is unchanged.
+Simon pass: Dec 4, 2026 (round 3, 27/27). The Agent Card rename (`Agent 1741`, footer disclosure dropped) is a data-label change only. After that, a spacing fix: the title rule clears the headline by at least 0.35em of the headline size, and the Badge label uses the same label-to-field gap as “Currency and amount.” Copy, run data, and `discloseDisplayName=false` are unchanged.
 
 These are the only images for the README. Rejected mocks (the v1 dashboard, the parked kill-switch, placeholder slips, the signature test sheet) are not in this folder and must not be added.
 
