@@ -49,7 +49,7 @@ const frames = {
   },
   '#1600x900': {
     ...wide, height: 900,
-    headline: [190, 320], caption: 372, boxes: 384, label: 498, signLine: 742, mark: 200, under: [788, 818], hash: [820, 844], noTx: 848, footer: 872,
+    headline: [160, 290], caption: 338, boxes: 350, label: 450, signLine: 678, mark: 200, under: [722, 752], hash: [754, 778], noTx: 776, footer: 800,
   },
   '#1200x630': {
     width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
@@ -71,15 +71,21 @@ const box = (x, y, w, h, cls, s) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`
   + text(x + w / 2, y + h / 2 + 0.36 * (cls === 'amount' ? type.amount : type.text), cls, s);
 
-// One box per digit, with the decimal point printed on the paper between them.
+// A printed form keeps a fixed number of amount boxes. The integer side is
+// always three boxes; leading ones stay blank when the amount is small (1.00).
 function digitBoxes(x, y, w, h, cls, value) {
+  const [whole, frac] = String(value).split('.');
+  const padded = whole.padStart(3, ' ') + (frac == null ? '' : '.' + frac);
   let out = '';
-  for (const c of value) {
-    if (c === '.') {
+  for (const ch of padded) {
+    if (ch === '.') {
       out += `<circle cx="${x + w * 0.2}" cy="${y + h - 4}" r="${w * 0.075}" fill="var(--black)"/>`;
       x += w * 0.46;
+    } else if (ch === ' ') {
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`;
+      x += w + 4;
     } else {
-      out += box(x, y, w, h, cls, c);
+      out += box(x, y, w, h, cls, ch);
       x += w + 4;
     }
   }
@@ -151,7 +157,9 @@ function draw(run) {
     `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
     accepted ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
 
-    text(left, at.footer, 'small', 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
+    text(left, at.footer, 'small', run.discloseDisplayName === false
+      ? 'Concordium testnet. Demo broker.'
+      : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
   ].join('');
 }
 

@@ -287,7 +287,7 @@ All six transactions are finalized and successful. Each account was funded with 
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
 
-**Status: done on `worktree-jony`, not pushed. Waiting on Simon to re-gate C1.** The primary checkout was left on `main`. The run was read with `git show 9cdac00:app/gate5-hero-run.json`.
+**Status: done on `worktree-jony`, not pushed. Simon re-gated: SHIP, 27/27, round 3.** The primary checkout was left on `main`. The run was read with `git show 9cdac00:app/gate5-hero-run.json`.
 
 Filled `design/pitches/src/run.json` (`REAL-RUN`) and ran `design/build-from-run.sh`. Values: badge `JyP9XkoQHhjB7n1rU8zeW` (#1741, never #1736), CCD 1.00, revoked `14:03 CET` from `finalizedSeen` 5:03:45.237 AM PT (PT+9h = CET; block times not used), accepted hash `fd81ab73…fe5e6`, refused hash null ("No transaction." on the hero), signatures and keys from the file (broker public key derived from the sponsor account and checked on chain; signing key not recorded). Display name on the slip is `Agent 1741`, not the Agent Card name, per Simon; footer discloses it.
 
@@ -296,3 +296,11 @@ Claim check: "The broker checked and did not sign." is true of this run (status 
 The twin is the accepted half of the same run and is public-eligible if Simon agrees. Crops keep the footer and "No transaction." inside the frame.
 
 Self-grade: 27/27, C1 YES, with the disclosed name stand-in. Simon may still NO C1 for the name. See `design/pitches/hero-brief.md`.
+
+## Round 3 should-fixes and README export (Jony, Dec 4)
+
+**Status: done on `worktree-jony`, not pushed.** Simon's official grade is SHIP, 27/27 (comment on #8; write-up in `critique/simon-critique-r2.md` on the checkout where he wrote it). I did not comment on or close the issue.
+
+Should-fixes landed: 16:9 footer last ink is 96.5 CSS px from the bottom edge; `1.00` keeps three leading amount boxes (two blank). Footer disclosure stays, behind `discloseDisplayName` in `run.json` (drop when the Agent Card is renamed to Agent 1741).
+
+README export: `design/approved/` (full-res hero, twin, both crops), `design/readme/hero.png` (16:9), `screen-01.png` (twin, after the hero), `MANIFEST.md` (order, alt text, Simon pass Dec 4, 2026, round 3, 27/27, and the three conditions). `teaser.gif` is pending the reel. No rejected mocks. `main` was not touched; Bob handles #14.
