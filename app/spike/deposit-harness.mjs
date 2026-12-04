@@ -3,8 +3,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import readline from 'node:readline';
 import { x402Client, x402HTTPClient } from '@x402/core/client';
+import { x402Facilitator } from '@x402/core/facilitator';
+import { decodePaymentSignatureHeader } from '@x402/core/http';
+import { ExactConcordiumScheme as ExactFacilitator } from '@x402/concordium/exact/facilitator';
 import { proxyOk } from './lib.mjs';
-import { HttpsConcordiumScheme, loadAccount, NETWORK } from './x402-https.mjs';
+import { addressOf } from './registry.mjs';
+import { httpsFacilitatorSigner, HttpsConcordiumScheme, loadAccount, NETWORK } from './x402-https.mjs';
 
 export const PORT = 4410;
 const URL_DEPOSITS = `http://127.0.0.1:${PORT}/deposits`;
@@ -65,4 +69,13 @@ export async function signDeposit(agentId, walletRole, maxMicroCcd) {
   const payment = await client.createPaymentPayload(required);
   const { header, signatures } = payment.payload.signedTransaction;
   return { accepts: required.accepts, header, signatures, headers: client.encodePaymentSignatureHeader(payment) };
+}
+
+// Read-only: would this payment pass every x402 check? This copy has no key to sign with.
+export async function isPayable(paymentHeader, requirements) {
+  const signer = httpsFacilitatorSigner({ address: addressOf('sponsor') });
+  const facilitator = new x402Facilitator().register(NETWORK, new ExactFacilitator({ signer }));
+  const payment = decodePaymentSignatureHeader(paymentHeader);
+  await signer.confirmSenderKey(payment.payload.signedTransaction.header.sender, payment.payload.senderPublicKey);
+  return facilitator.verify(payment, requirements);
 }
