@@ -479,5 +479,40 @@
     "tokenId": 1741,
     "agentWallet": "3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y",
     "walletNonce": 1
+  },
+  "pinCardG": {
+    "hash": "a02bf7b3f690cf2558dfcf550f3f4df68ba54c304d517ed83177b9b706dd03d6",
+    "sender": "owner",
+    "receiveName": "CIS-8004.setAgentURI",
+    "tokenId": 1741,
+    "name": "Second Signature demo agent",
+    "agentUri": "https://gist.githubusercontent.com/yuviji/2654ca3ef764a2734fd05014b120ed51/raw/f92f5375e716c64a0b19d2c2227dc285568c70b1/agent-card-1741.json",
+    "sha256": "a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0",
+    "outcome": "success",
+    "blocks": [
+      "9b091e5769f421726c54aad0254eb75120a9033c584604c6ed6cb01b795a213e"
+    ],
+    "costCcd": 18.06102,
+    "events": [
+      "f108cd06000000000000018c00000068747470733a2f2f676973742e67697468756275736572636f6e74656e742e636f6d2f797576696a692f32363534636133656637363461323733346664303530313462313230656435312f7261772f663932663533373565373136633634613062313964326332323237646332383535363863373062312f6167656e742d636172642d313734312e6a736f6e01a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0ddd62541a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a02bf7b3f690cf2558dfcf550f3f4df68ba54c304d517ed83177b9b706dd03d6"
+  },
+  "revokeG": {
+    "hash": "22526a69d090668dab5e758e0a3908b9b5a25af73780c6d8037ae9cfe72a65f8",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08cd06000000000000010b00000064656d6f207265766f6b65",
+    "tokenId": 1741,
+    "badge": "JyP9XkoQHhjB7n1rU8zeW",
+    "outcome": "success",
+    "blocks": [
+      "41f857ecd9673c763b81810e7f84d037848ce0a8da5db9e25541b36d1b35b7f5"
+    ],
+    "costCcd": 15.81283,
+    "events": [
+      "f408cd0600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000064656d6f207265766f6b650d462741a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=22526a69d090668dab5e758e0a3908b9b5a25af73780c6d8037ae9cfe72a65f8"
   }
 }

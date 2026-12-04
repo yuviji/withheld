@@ -2,14 +2,10 @@
 // The second payment is signed while the agent is still Active, so the revoke is the only thing that can change the broker's answer.
 // Revoking is permanent. Never touches #1735. Writes gate5-runs.json (public data only).
 import fs from 'node:fs';
-import { x402Facilitator } from '@x402/core/facilitator';
-import { decodePaymentSignatureHeader } from '@x402/core/http';
-import { ExactConcordiumScheme as ExactFacilitator } from '@x402/concordium/exact/facilitator';
-import { account, check, post, pt, signDeposit, startBroker } from './deposit-harness.mjs';
+import { account, check, isPayable, post, pt, signDeposit, startBroker } from './deposit-harness.mjs';
 import { proxy, proxyOk, sleep } from './lib.mjs';
 import { checkBadge, mcp } from './mcp.mjs';
 import { addressOf, CIS8004, readRecord, recordFinal, saveRecord, signUpdate, submitRaw } from './registry.mjs';
-import { httpsFacilitatorSigner, loadAccount, NETWORK } from './x402-https.mjs';
 
 const AMOUNT = '1000000';
 const POLL_MS = 200;
@@ -27,15 +23,6 @@ const run = { agentId: tokenId, badge, amountMicroCcd: AMOUNT };
 runs[label] = run;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const snapshot = async () => ({ wallet: await account(addressOf('owner-wallet')), broker: await account(addressOf('sponsor')) });
-
-// Read-only: would this payment pass every x402 check? This copy has no key to sign with.
-async function isPayable(paymentHeader, requirements) {
-  const signer = httpsFacilitatorSigner({ address: addressOf('sponsor') });
-  const facilitator = new x402Facilitator().register(NETWORK, new ExactFacilitator({ signer }));
-  const payment = decodePaymentSignatureHeader(paymentHeader);
-  await signer.confirmSenderKey(payment.payload.signedTransaction.header.sender, payment.payload.senderPublicKey);
-  return facilitator.verify(payment, requirements);
-}
 
 const broker = await startBroker(AMOUNT);
 try {
