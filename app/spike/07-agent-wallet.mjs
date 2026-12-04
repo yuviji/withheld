@@ -1,4 +1,4 @@
-// Point agent A's payment wallet at another account: node 07-agent-wallet.mjs [walletRole], default `agent`.
+// Point an agent's payment wallet at another account: node 07-agent-wallet.mjs [walletRole] [agentLabel], default `agent` and `A`.
 // Two authorisations: the new wallet's key signs the 162-byte proof, the owner signs the transaction.
 import { AccountAddress, getSignature } from '@concordium/web-sdk';
 import { mcp } from './mcp.mjs';
@@ -6,8 +6,9 @@ import { accountSigningKey, addressOf, CIS8004, readRecord, saveRecord, sendOnce
 
 const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
 const walletRole = process.argv[2] ?? 'agent';
-const step = walletRole === 'agent' ? 'setAgentWalletA' : `setAgentWalletA-${walletRole}`;
-const { tokenId } = readRecord().registerA;
+const label = process.argv[3] ?? 'A';
+const step = walletRole === 'agent' ? `setAgentWallet${label}` : `setAgentWallet${label}-${walletRole}`;
+const { tokenId } = readRecord()[`register${label}`];
 const owner = addressOf('owner');
 const newWallet = addressOf(walletRole);
 const u64 = (n) => {

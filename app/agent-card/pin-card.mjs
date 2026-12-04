@@ -1,4 +1,4 @@
-// Pin the hosted Agent Card on chain for agent #1735, then wait until the public badge check accepts it.
+// Pin the hosted Agent Card on chain for one agent (#1735 by default), then wait until the public badge check accepts it.
 // Usage: node pin-card.mjs <agent-uri> <sha256> [--submit]
 // Without --submit it checks the served card and the payload, then stops: no key is read and nothing is sent.
 // --submit needs Yuvraj's approval: the URL goes on a public chain for good.
