@@ -794,5 +794,56 @@
       "f108d406000000000000018c00000068747470733a2f2f676973742e67697468756275736572636f6e74656e742e636f6d2f797576696a692f32363534636133656637363461323733346664303530313462313230656435312f7261772f613331396636653964643234373861623438383131356464326433353138323865353666353138382f6167656e742d636172642d313734382e6a736f6e01cbfe72110842e28b20a00fb2c0d0baabfe34545519750da2532f93b7105b3df60daf5441a2010000"
     ],
     "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=4544d44a7ed968c9d24a9c4326ee691ffbe62f1e3ee3ba1c0a71951ff16f2c87"
+  },
+  "revokeI": {
+    "hash": "f6b4086f9a78aa399ea472c15ff0f90ebfde8a6033dc82ce9f55125124a56640",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08d206000000000000010b00000074696d696e672074657374",
+    "tokenId": 1746,
+    "badge": "JyP9XrGowqDpGQCjxDtr9",
+    "outcome": "success",
+    "blocks": [
+      "403349f09e70a50bed840db1b57f74de9e6db82c3b4bd9b0fc05ebd6082831fc"
+    ],
+    "costCcd": 15.821789,
+    "events": [
+      "f408d20600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000074696d696e6720746573746d105741a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f6b4086f9a78aa399ea472c15ff0f90ebfde8a6033dc82ce9f55125124a56640"
+  },
+  "revokeJ": {
+    "hash": "842919b44f8d725c88bd97271b6b86c42f74e32076243aea7cbb58aaf8b50c40",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08d306000000000000010b00000074696d696e672074657374",
+    "tokenId": 1747,
+    "badge": "JyP9XsNHsrik6XSVVLhuY",
+    "outcome": "success",
+    "blocks": [
+      "032969336998c496d23d7fed7629a36a0f3147186bd3c8d42e1747d9ef565ded"
+    ],
+    "costCcd": 15.821789,
+    "events": [
+      "f408d30600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000074696d696e6720746573743d125841a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=842919b44f8d725c88bd97271b6b86c42f74e32076243aea7cbb58aaf8b50c40"
+  },
+  "revokeK": {
+    "hash": "732f4f8fc59370c213e6eef603aa8959421ecc64b48efbe8f169f8607d1b71c2",
+    "sender": "owner",
+    "receiveName": "CIS-8004.revoke",
+    "parameterHex": "08d406000000000000010b00000074696d696e672074657374",
+    "tokenId": 1748,
+    "badge": "JyP9XtTmotDfvegFx7Xu3",
+    "outcome": "success",
+    "blocks": [
+      "eeeb64d3180deb2baa9592ead26fa2920eb818d5e6422828717eb1b1ac2ce9b1"
+    ],
+    "costCcd": 15.821789,
+    "events": [
+      "f408d40600000000000096826d776e8f5c98ca2a24a554241e4eba24cfab5519b7a28f5f3418d7a1fa5c010b00000074696d696e6720746573749dfc5841a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=732f4f8fc59370c213e6eef603aa8959421ecc64b48efbe8f169f8607d1b71c2"
   }
 }
