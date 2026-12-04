@@ -1,0 +1,186 @@
+{
+  "agentId": 1735,
+  "amountMicroCcd": "1000000",
+  "refused": {
+    "sentAt": "Dec 4, 4:48:14.693 AM",
+    "answeredAt": "Dec 4, 4:48:14.925 AM",
+    "status": 403,
+    "body": {
+      "deposit": "refused",
+      "agentId": "1735",
+      "stage": "on-request",
+      "failed": [
+        "payer"
+      ],
+      "brokerSignature": null,
+      "checks": {
+        "status": {
+          "ok": true,
+          "is": "Active",
+          "mustBe": "Active"
+        },
+        "payer": {
+          "ok": false,
+          "is": "3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4",
+          "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+        },
+        "owner": {
+          "ok": true,
+          "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+          "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+        },
+        "card": {
+          "ok": true,
+          "is": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c",
+          "mustBe": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c"
+        }
+      }
+    },
+    "agentSignature": {
+      "sender": {
+        "0": {
+          "0": "9e2c05c5a6e3fd577a8ee98c40a28c05671be1a0c9b61b88d76bdb21a92a95b823c6b7770a14d0fcd3464020f86ddcb83c16a4f8873441650559c7188f7aff06"
+        }
+      }
+    },
+    "brokerSignatures": 0,
+    "submissions": 0,
+    "before": {
+      "wallet": {
+        "microCcd": "20000000",
+        "accNonce": 1,
+        "allFinal": true
+      },
+      "other": {
+        "microCcd": "19999970000",
+        "accNonce": 4,
+        "allFinal": true
+      },
+      "broker": {
+        "microCcd": "19984039409",
+        "accNonce": 1,
+        "allFinal": true
+      }
+    },
+    "after": {
+      "wallet": {
+        "microCcd": "20000000",
+        "accNonce": 1,
+        "allFinal": true
+      },
+      "other": {
+        "microCcd": "19999970000",
+        "accNonce": 4,
+        "allFinal": true
+      },
+      "broker": {
+        "microCcd": "19984039409",
+        "accNonce": 1,
+        "allFinal": true
+      }
+    }
+  },
+  "accepted": {
+    "sentAt": "Dec 4, 4:48:15.978 AM",
+    "answeredAt": "Dec 4, 4:48:25.190 AM",
+    "ms": 9212,
+    "status": 200,
+    "body": {
+      "deposit": "accepted",
+      "agentId": "1735",
+      "amountMicroCcd": "1000000",
+      "payer": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+      "transaction": "641a4bdd24b65f7bf29a1572ffdf4f151d10574ceb3565dce9e80efaebbefce9",
+      "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=641a4bdd24b65f7bf29a1572ffdf4f151d10574ceb3565dce9e80efaebbefce9",
+      "brokerSignature": {
+        "0": {
+          "0": "b034a2ba8415dd9c58249c924a61785a8c384b026c878e8e599b4838b3e217397bff0567094c649bd4a70464c7cea47c2a7f5e892089245f9bc5dd5e9f2a7705"
+        }
+      },
+      "checks": {
+        "ok": true,
+        "failed": [],
+        "checks": {
+          "status": {
+            "ok": true,
+            "is": "Active",
+            "mustBe": "Active"
+          },
+          "payer": {
+            "ok": true,
+            "is": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+            "mustBe": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH"
+          },
+          "owner": {
+            "ok": true,
+            "is": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+            "mustBe": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+          },
+          "card": {
+            "ok": true,
+            "is": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c",
+            "mustBe": "1e078f148970588f4ecb87925d7990bcd8261978ddd79f7d02cdd8b4faae2f0c"
+          }
+        },
+        "checkedAt": "2026-12-04T12:48:18.287Z"
+      }
+    },
+    "agentSignature": {
+      "sender": {
+        "0": {
+          "0": "23d1f1fad873b27358ecd12bcfb4ee524a8e6298ab506f6e96ce3f25382f97bf4421ec6ba9c803465e3f9af3369cf231d0ef698813d5b5d89a06dbaaeb788a08"
+        }
+      }
+    },
+    "before": {
+      "wallet": {
+        "microCcd": "20000000",
+        "accNonce": 1,
+        "allFinal": true
+      },
+      "other": {
+        "microCcd": "19999970000",
+        "accNonce": 4,
+        "allFinal": true
+      },
+      "broker": {
+        "microCcd": "19984039409",
+        "accNonce": 1,
+        "allFinal": true
+      }
+    },
+    "after": {
+      "wallet": {
+        "microCcd": "19000000",
+        "accNonce": 2,
+        "allFinal": true
+      },
+      "other": {
+        "microCcd": "19999970000",
+        "accNonce": 4,
+        "allFinal": true
+      },
+      "broker": {
+        "microCcd": "19979717351",
+        "accNonce": 1,
+        "allFinal": true
+      }
+    },
+    "chain": {
+      "amount": "1000000",
+      "blockHashes": [
+        "98e1a5657f9eb6c296880b87c3a1f704463c1de783d52480315bd052e7dcbdb9"
+      ],
+      "cost": "0",
+      "outcome": "success",
+      "sender": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+      "sponsor": {
+        "cost": "5322058",
+        "sponsor": "3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ"
+      },
+      "status": "finalized",
+      "to": "3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ",
+      "transactionHash": "641a4bdd24b65f7bf29a1572ffdf4f151d10574ceb3565dce9e80efaebbefce9"
+    }
+  }
+}
