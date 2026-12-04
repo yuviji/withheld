@@ -2,7 +2,8 @@
 // CLI for ad-hoc reads: node mcp.mjs <tool> ['{"json":"args"}']
 import { pathToFileURL } from 'node:url';
 
-export const REGISTRY = 'https://agent-registry-mcp.concordium.com';
+// REGISTRY_URL is only for 20-broker.test.mjs, which relays to the real registry and alters single answers.
+export const REGISTRY = process.env.REGISTRY_URL ?? 'https://agent-registry-mcp.concordium.com';
 
 async function rpc(name, args) {
   const res = await fetch(`${REGISTRY}/mcp`, {
