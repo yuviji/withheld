@@ -34,17 +34,36 @@ cd ../web && node server.mjs    # http://127.0.0.1:4420
 
 The type is Plus Jakarta Sans, Inter and Geist Mono, installed on the machine, the same as `design/render.sh`. A machine without those fonts falls back to other fonts, and the slip will not match.
 
-**To try the revoke**, start the server with a newly registered agent that has its own wallet. The steps are in the deposit-gates handoff in `STATE.md`: about 54 CCD to set up, plus a card pin. Then: sign a deposit → owner revokes → send the signed deposit. Our broker refuses it, and the page shows the hero slip.
+**To try the revoke**, use the filming agent below, which is still Active: `AGENT_ID=1799 WALLET_ROLE=hero-wallet-5 node server.mjs`. Then: sign a deposit → owner revokes → send the signed deposit. Our broker refuses it, and the page shows the hero slip. The revoke is permanent, so it is one take. After that, a new agent is needed (see the deposit-gates handoff in `STATE.md`).
+
+## Filming agent (#1799)
+
+Set up on Dec 5, 2026, 3:42 to 3:44 PM PT, for the live revoke take. **Still Active. Not revoked.** It is the only Active agent besides #1735.
+
+| What | Value |
+| --- | --- |
+| Label | **filming agent** (registry label `L`) |
+| Agent | #1799, badge `JyP9U26JEmrW2MmEkefbm`, owner `462jsV8i…AZ` |
+| Card name | `Agent 1799`, matching the slip's name field |
+| Wallet | [`4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg`](https://testnet.ccdscan.io/?dcount=1&dentity=account&daddress=4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg), opened from the owner's identity (credNumber 6), secrets role `hero-wallet-5`. No other agent uses it. |
+| Wallet deployed | [`f11ff07e…ab3a`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f11ff07eb51c14cbe0405ac6e1853ae7ca62181212911608007422922063ab3a), cost 0 |
+| Funded, 54 CCD from the owner | [`7e782789…d04d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=7e7827896de947527a47e8a5c3d6004cca8f66b7bfe94ea6cabc6d51d556d04d), fee 5.269331 CCD |
+| Registered | [`937e7e99…6137`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=937e7e99705f123986137327a96b70cfa3a5a783096648cd22591cd526a96137), 22.917905 CCD |
+| Wallet set on the agent | [`fed21542…c99e`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=fed215426cf80e7e2adee776a75aaabdf1f295cd49a957998d34749a5292c99e), 21.887178 CCD |
+| Card pinned | [`a948f0d0…7d2e`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a948f0d0fbdcc22ff1d165c9d2f6b67ddb620e2ece35955bc1dfd716d60c7d2e), 22.739106 CCD. Read back: the on-chain hash equals the card's SHA-256, `badge_valid: true`, no issues. |
+| Smoke deposit, 1 CCD | [`38050793…279f`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=38050793df7542797894f8251ffe55eaf38fd97e6a6f007bc6b788ba7074279f), see below |
+
+All of these are finalized and successful on the wallet proxy. The CCDScan pages were not opened here; open them once before filming.
 
 ## Tests
 
 ```
-cd app/web && node --test                       # 15 route, page and slip tests, stand-ins for the testnet, spend nothing
+cd app/web && node --test                       # 16 route, page and slip tests, stand-ins for the testnet, spend nothing
 cd app/spike && node --test 20-broker.test.mjs  # 15, relays to the real registry, nothing co-signed or sent
 cd app/agent-card && node --test serve.test.mjs # 7
 ```
 
-All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7. The web tests don't prove anything about the chain.
+All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7 (app/web is 16 since the badge fix below). The web tests don't prove anything about the chain.
 
 **Slip match.** The app's slip routes were fed the #1741 hero run values and rendered at 3200×2000 with the same Chrome flags as `design/render.sh`. Both frames match `design/approved/deposit-slip-hero.png` and `01-deposit-received.png` exactly: zero pixels differ. This was a one-off check, not an automated test.
 
@@ -55,7 +74,9 @@ All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7. The 
 | Status read, #1735 (3:09 PM PT) | Active, `badge_valid: true`, badge `JyP9XeEWhYjc92bBNKjMS`, registered wallet `4hijZx9h…oQH` = paying wallet, 15 CCD. All six reads answered, in about 1.9 s. |
 | Deposit, #1735, 1 CCD (signed 3:10:26 PM PT) | **Accepted.** All six checks passed and our broker co-signed: [`12b52b8c1bc2b20aaf428a4ecd38e80d15da072ebf535c398c0ad6b022192781`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=12b52b8c1bc2b20aaf428a4ecd38e80d15da072ebf535c398c0ad6b022192781). The wallet proxy reports it finalized, outcome success, sender `4hijZx9h…oQH`, recipient the broker `3W9zHpD6…zJ`, amount 1,000,000 µCCD, sender cost 0. The wallet then held 14 CCD. The memo was `agent 1735 deposit d1bc28a7…b408`. The page showed the accepted slip, drawn from this deposit. The CCDScan page was not opened here. |
 | Status read and deposit attempt, #1741 (revoked), its own wallet (3:11 PM PT) | The registry shows Revoked (`revoked_at` 13:03:42 UTC Dec 4), `badge_valid: false`. **Refused at the terms step:** 403 on the unpaid request, only `status` failed. Our broker gave no terms, so the agent signed nothing, no broker signature was made and nothing was sent. The page showed no slip, by design. |
-| Revoke through the app | **Not run.** #1735 must never be revoked, and no unrevoked spare agent exists. The route is covered only by the stand-in tests. |
+| Status read, #1799, filming agent (3:44 PM PT) | Active, `badge_valid: true`, registered wallet `4RdnPhrZ…doBg` = paying wallet, 54 CCD. |
+| Deposit, #1799, 1 CCD (signed 3:44:29 PM PT) | **Accepted.** All six checks passed and our broker co-signed: [`38050793df7542797894f8251ffe55eaf38fd97e6a6f007bc6b788ba7074279f`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=38050793df7542797894f8251ffe55eaf38fd97e6a6f007bc6b788ba7074279f). Finalized, outcome success, sender cost 0, sponsor fee 7.257162 CCD paid by the broker. Memo `agent 1799 deposit 031c3bad…af2a`. The wallet then held 53 CCD. **The page drew no slip:** `slip.mjs` accepted only badges starting `JyP9X`, and #1799's starts `JyP9U`. Fixed after the run (any 21-character Base58 badge), with a test, and checked against this run's logged values; the slip was not re-rendered in the browser, because that needs a new deposit. |
+| Revoke through the app | **Not run.** #1735 must never be revoked. #1799 is kept Active for the filmed take. The route is covered only by the stand-in tests. |
 
 ## Files
 

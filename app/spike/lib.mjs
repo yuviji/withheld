@@ -3,7 +3,8 @@ import fs from 'node:fs';
 
 export const WALLET_PROXY = 'https://wallet-proxy.testnet.concordium.com';
 export const explorerTx = (hash) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`;
-export const SECRETS = '/workspace/trusted-agents-spike-secrets';
+// Seeds and keys live outside the repo. SPIKE_SECRETS points elsewhere on another machine.
+export const SECRETS = process.env.SPIKE_SECRETS ?? '/workspace/trusted-agents-spike-secrets';
 
 export const IP_IDENTITY = 0; // "Test IDP (Personal)"
 export const IDENTITY_INDEX = 0;

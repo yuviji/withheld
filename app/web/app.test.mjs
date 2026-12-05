@@ -273,4 +273,13 @@ test('no slip without the values it needs', () => {
   assert.equal(slipFor({ ...base, brokerSignatureHex: null }).slip, null);
   assert.equal(slipFor({ ...base, brokerSignatureHex: RUN.brokerSigHex, badge: null }).slip, null);
   assert.equal(slipFor({ ...base, kind: 'refused', failed: ['status'], registryStatus: 'Revoked', revokedAt: null }).slip, null);
+  assert.equal(slipFor({ ...base, brokerSignatureHex: RUN.brokerSigHex, badge: 'JyP9U26JEmrW2MmEkefb0' }).slip, null);
+});
+
+test('a badge that does not start JyP9X still gets a slip (#1799, the filming agent)', () => {
+  const base = { kind: 'accepted', agentId: '1799', badge: 'JyP9U26JEmrW2MmEkefbm', amountMicroCcd: '1000000', agentKeyHex: RUN.agentKeyHex, brokerKeyHex: RUN.brokerKeyHex, agentSignatureHex: RUN.acceptedPaymentSigHex, transaction: RUN.acceptHash, brokerSignatureHex: RUN.brokerSigHex };
+  const drawn = slipFor(base);
+  assert.equal(drawn.hash, '#accepted');
+  assert.equal(drawn.slip.badgeShort, 'JyP9U26JEmrW2MmEkefbm');
+  assert.equal(drawn.slip.agentName, 'Agent 1799');
 });
