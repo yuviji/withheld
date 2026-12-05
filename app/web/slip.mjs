@@ -32,7 +32,8 @@ export function slipFor(outcome) {
     agentKeyHex: outcome.agentKeyHex,
     discloseDisplayName: false,
   };
-  if (!/^JyP9X\w{16}$/.test(outcome.badge ?? '') || !HEX64.test(outcome.agentKeyHex ?? '')) {
+  // Short Base58Check badge string; not every badge starts JyP9X (#1799's is JyP9U…). The slip is laid out for 21 characters.
+  if (!/^[1-9A-HJ-NP-Za-km-z]{21}$/.test(outcome.badge ?? '') || !HEX64.test(outcome.agentKeyHex ?? '')) {
     return { slip: null, reason: 'The badge or the agent key could not be read live.' };
   }
   if (outcome.kind === 'accepted') {
