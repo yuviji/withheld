@@ -12,6 +12,7 @@ addEventListener('resize', fit);
 fit();
 
 let state = {};
+let status = {};
 let ticking;
 
 async function api(method, path, body) {
@@ -40,10 +41,13 @@ function done(message = '') {
 }
 
 function paintStatus(s) {
+  status = s;
   $('agent').textContent = `Agent ${s.agentId}`;
   $('badge').textContent = or(s.badge);
-  $('registry-status').textContent = s.registryStatus == null ? 'unavailable' : `The registry shows ${s.registryStatus}`;
-  $('registry-read').textContent = `is_active, read at ${time(s.readAt)}`;
+  $('registry-status').textContent = or(s.registryStatus);
+  $('registry-read').textContent = s.registryStatus == null
+    ? `is_active could not be read at ${time(s.readAt)}.`
+    : `The registry shows ${s.registryStatus}. Read from is_active at ${time(s.readAt)}.`;
   $('badge-valid').textContent = s.badgeValid == null
     ? 'check-badge: unavailable'
     : `check-badge: badge_valid ${s.badgeValid}. Status comes from is_active, because check-badge answers 200 for a revoked agent too.`;
@@ -107,7 +111,7 @@ function paintButtons() {
   $('sign').disabled = Boolean(held);
   $('send').disabled = !held;
   $('refresh').disabled = false;
-  $('revoke').disabled = !state.canRevoke;
+  $('revoke').disabled = !state.canRevoke || status.registryStatus !== 'Active';
   if (!state.canRevoke) $('owner-explain').textContent = `Agent ${state.agentId} is the project’s standing Active agent, so this app never revokes it. Start the app with a newly registered agent to try the revoke.`;
 }
 
@@ -132,6 +136,7 @@ async function refresh() {
   try {
     paintStatus(await api('GET', '/api/status'));
   } catch (err) {
+    status = {};
     message = `Registry read failed: ${err.message}`;
   }
   done(message);

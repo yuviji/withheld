@@ -17,6 +17,7 @@ p { margin: 0; }
     ". stub . owner owner owner"
     ". stub . busy busy busy"
     ". stub . footer footer footer";
+  grid-template-rows: auto auto auto auto 1fr;
   row-gap: 40px;
 }
 .form::before { content: ''; position: absolute; left: 297.5px; top: 0; bottom: 0; border-left: 5px dotted var(--red); }
@@ -31,6 +32,7 @@ p { margin: 0; }
 .col, .owner { display: flex; flex-direction: column; gap: 14px; }
 .busy { grid-area: busy; min-height: 25px; }
 .footer { grid-area: footer; }
+.slip:not([hidden]) ~ .form .footer { display: none; } /* the slip already carries it */
 
 .strong { font-weight: 600; }
 .label { font-size: 28px; }
