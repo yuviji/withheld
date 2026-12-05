@@ -8,7 +8,7 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-05 4:10 PM PT (America/Los_Angeles) by Bob (`filming-agent-and-prep`; see its handoff below)
+Last updated: 2026-12-05 4:15 PM PT (America/Los_Angeles) by Bob (`filming-agent-and-prep` closing handoff; PR #39 on `main` at `48babf7`)
 Last updated previously: 2026-12-05 3:50 PM PT by Bob (`same-hands-name` closing handoff; PR #36 on `main` at `1de3462`); 2026-12-05 3:20 PM PT by Bob (`one-page-app`, PR #35, now on `main` at `85bcea7`); 2026-12-04 6:09 AM PT by Bob (`timing-copy`, PR #34, now on `main`); 2026-12-04 6:06 AM PT by Bob (Jony's hero fixes, PR #33, now on `main`; Simon passed `d2f1b99` at 27/27 SHIP, no re-gate); 6:03 AM PT by Bob (`retiming` on `worktree-retiming`, PR #32, now on `main`); 5:45 AM PT by Bob (merging PR #30 `worktree-wallet-binding` into `main`); 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
 Last sessions kept from all sides:
 - Jony, 5:15 AM PT, `slip-c1-pass` on `worktree-jony` (later: hero-run fill, round 3 should-fixes, README export at `3bc017e`; then footer/label drop `ac8a186`, spacing `9c89b39`, signature clearance `d2f1b99`).
@@ -54,7 +54,7 @@ Last sessions kept from all sides:
 | **timing-copy** | Bob | **done, on main via PR #34** | Docs only. One allowed timing sentence, no "instant", demo video notes, nothing public without Yuvraj's OK. Branch `worktree-timing-copy`. |
 | **one-page-app** | Bob | **milestone 1 done, on main via PR #35** | `app/web/`. Live status, real deposit and co-sign, refusal, owner revoke route, approved slip drawn from live values. Merged at `85bcea7` (tests 14/14, 15/15, 7/7 before merge). Branch `worktree-one-page-app` kept: its worktree is locked. |
 | **same-hands-name** | Bob | **done, on main via PR #36 (`1de3462`)** | Product name Same Hands in README, CLAUDE.md, STATE.md, app/web page title and header, app/web README. Commit `91d2ccf`. Tests 15/15, 15/15, 7/7. |
-| **filming-agent-and-prep** | Bob | **done, PR #39** | Filming agent #1799 (label L, `hero-wallet-5`, credNumber 6), card pinned, smoke deposit co-signed. Slip badge fix. Secret scan `app/SECRET-SCAN-2026-12-05.md`. README submission pass. Deadline lines. |
+| **filming-agent-and-prep** | Bob | **done, on main via PR #39 (`48babf7`)** | Filming agent #1799 (label L, `hero-wallet-5`, credNumber 6), card pinned, smoke deposit co-signed. Slip badge fix. Secret scan `app/SECRET-SCAN-2026-12-05.md`. README submission pass. Deadline lines. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
@@ -67,7 +67,7 @@ Last sessions kept from all sides:
 
 ## Handoff: filming-agent-and-prep (Bob, Dec 5)
 
-**Status: done, PR #39.** See "PR and SHAs" below. Nothing half-finished. **#1799 is still Active and was not revoked: the live revoke is Simon's filming take.** #1735 and #1741 were not touched (no revoke, no re-pin, no card change).
+**Status: done, on `main` via PR #39 (merge `48babf7b9da4251f3ede85a1eb3d8d1be108e2da`).** See "PR and SHAs" below. Nothing half-finished. **#1799 is still Active and was not revoked: the live revoke is Simon's filming take.** #1735 and #1741 were not touched (no revoke, no re-pin, no card change).
 
 **Filming agent: #1799** (label `L`, labelled "filming agent" in `app/web/README.md`). All finalized and successful on the wallet proxy (CCDScan pages not opened here; open them once before filming).
 
@@ -102,7 +102,7 @@ Last sessions kept from all sides:
 
 ### PR and SHAs
 
-Commits on `worktree-filming-agent-and-prep`: `779ddbb` (agent and pin records), `f5d109b` (slip fix and run log), `a103ac3` (app/web README), `1a7d9c6` (`SPIKE_SECRETS`), `71051fc` (secret scan), `473475c` (README), `dc72655` (STATE). PR #39: https://github.com/yuviji/trusted-agents/pull/39 (tests passed on its head before merge: 16/16, 15/15, 7/7). It merges cleanly over PR #38 (Simon's critique restore, `critique/` only).
+Commits on `worktree-filming-agent-and-prep`: `779ddbb` (agent and pin records), `f5d109b` (slip fix and run log), `a103ac3` (app/web README), `1a7d9c6` (`SPIKE_SECRETS`), `71051fc` (secret scan), `473475c` (README), `dc72655` (STATE). PR #39: https://github.com/yuviji/trusted-agents/pull/39 (tests passed on its head before merge: 16/16, 15/15, 7/7). Merged over PR #38 (Simon's critique restore, `critique/` only) at `48babf7b9da4251f3ede85a1eb3d8d1be108e2da`; this closing note follows in a small PR. The branch `worktree-filming-agent-and-prep` was **not deleted**: this session's worktree is locked. Delete it (local and remote) and remove `.claude/worktrees/filming-agent-and-prep` once the session ends.
 
 ## Before making this repo public (Yuvraj)
 
