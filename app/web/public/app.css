@@ -4,6 +4,8 @@ html, body { margin: 0; background: var(--pink); color: var(--black); }
 body { font: 400 18px/1.4 'Inter', sans-serif; letter-spacing: -0.01em; }
 p { margin: 0; }
 .sheet { width: 1600px; margin: 0 auto; zoom: var(--z); }
+.masthead { padding: 32px 48px 24px 348px; border-bottom: 2px solid var(--red); }
+.masthead h1 { margin: 0 0 6px; font: 800 44px/1.1 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
 .slip iframe { display: block; border: 0; width: 1600px; height: 1000px; }
 .slip-none { padding: 46px 0 46px 348px; font-size: 28px; }
 

@@ -1,4 +1,4 @@
-# Trusted Agents
+# Same Hands
 
 **A deposit check for brokers whose clients pay through AI agents.**
 
@@ -14,9 +14,9 @@ Both slips come from one completed testnet run on December 4, 2026. The refused 
 
 ## What it does
 
-When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Trusted Agents checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
+When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Same Hands checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
-> **Status: the loop works on Concordium testnet, run by scripts. There is no app or UI yet.** This repo is private and stays private until Yuvraj approves making it public. The Devpost submission, any post on X and the demo video need Yuvraj's OK too, before anything goes out.
+> **Status: the loop works on Concordium testnet. A local one-page app in [`app/web/`](app/web/) shows the agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is not deployed. Through the app, one deposit was accepted on testnet and an agent that was already revoked was refused. The revoke step has not been run live in the app yet.** This repo is private and stays private until Yuvraj approves making it public. The Devpost submission, any post on X and the demo video need Yuvraj's OK too, before anything goes out.
 
 ## How a deposit works
 
@@ -52,7 +52,7 @@ The accepted deposit in the later shared-wallet test writes the agent id in the 
 
 | Folder | What it holds |
 | --- | --- |
-| [`app/`](app/) | The testnet scripts, including the demo broker, and the records of each run. No app yet. |
+| [`app/`](app/) | The testnet scripts, including the demo broker, the records of each run, and the local one-page app in [`app/web/`](app/web/) (not deployed) |
 | [`design/readme/`](design/readme/) | The two images above, with their [order, alt text and conditions of use](design/readme/MANIFEST.md) |
 | [`design/approved/`](design/approved/) | The same slips at full resolution, plus two crops of the refused one. All passed design review on December 4, 2026. |
 | [`design/`](design/) | Design sources, Concordium's brand kit, references and rejected mocks. Only the two folders above hold approved images. |
