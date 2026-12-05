@@ -48,7 +48,7 @@ Last sessions kept from all sides:
 | **wallet-binding** | Bob | **done, on main via PR #30** | **Our broker** refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment. The registry and the contract still allow a shared wallet. Issue #18, closed with merge SHA `1de4a7885dcbf752365804c8c66103e37eba942b` (Fri Dec 4, 5:46 AM PT). Branch `worktree-wallet-binding`. |
 | **retiming** | Bob | **done, on main via PR #32** | Revoke-to-refusal on the current broker, 3 of 3 runs on #1746, #1747 and #1748. Table: `app/spike/RESULTS-retiming.md`. Branch `worktree-retiming`, merged at `55824e2`. |
 | **timing-copy** | Bob | **done, on main via PR #34** | Docs only. One allowed timing sentence, no "instant", demo video notes, nothing public without Yuvraj's OK. Branch `worktree-timing-copy`. |
-| **one-page-app** | Bob | **milestone 1 done, PR open, not merged** | `app/web/`. Live status, real deposit and co-sign, refusal, owner revoke route, approved slip drawn from live values. Branch `worktree-one-page-app`. See handoff. |
+| **one-page-app** | Bob | **milestone 1 done, PR #35 open, not merged** | `app/web/`. Live status, real deposit and co-sign, refusal, owner revoke route, approved slip drawn from live values. Branch `worktree-one-page-app`. See handoff. |
 | **merge-spikes** | Bob | done | The four merges above. Not pushed. |
 | **r2-critique** | Simon | **done** | Verdict PIVOT, go/no-go list, hero brief. |
 | hero-rerender | Jony | superseded | Replaced by hero-killswitch, then by hero-slip. |
@@ -147,7 +147,7 @@ Last sessions kept from all sides:
 
 ## Handoff: one-page-app (Bob)
 
-**Status: milestone 1 done. PR open into `main`, not merged; Bob merges after checking the tests.** Nothing is half-finished. Full detail: `app/web/README.md`.
+**Status: milestone 1 done. PR #35 (https://github.com/yuviji/trusted-agents/pull/35) open into `main`, not merged; Bob merges after checking the tests.** Nothing is half-finished. Full detail: `app/web/README.md`.
 
 **What it is:** a local page at `http://127.0.0.1:4420`. Run it with `cd app/spike && npm ci`, then `cd ../web && node server.mjs`. It uses CCD only, because gate 6 is blocked. `AGENT_ID` (default 1735) and `WALLET_ROLE` (default `owner-wallet`) pick the agent. The server starts `20-broker.mjs` on 4410 itself, through `startBroker`.
 - **Registry part:** the status comes from `is_active` (check-badge is shown, but its HTTP code is never used). It also shows the badge, the registered wallet against the paying wallet, and the balance. A read that fails shows as "unavailable".
