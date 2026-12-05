@@ -253,6 +253,14 @@ test('the slip is Jony’s source file, byte for byte, plus the badge SVGs; noth
   app.close();
 });
 
+test('the page is titled Same Hands', async () => {
+  const app = await serve(fakes().deps);
+  const page = (await app.call('GET', '/')).text;
+  assert.match(page, /<title>Same Hands: /);
+  assert.match(page, /<h1>Same Hands<\/h1>/);
+  app.close();
+});
+
 test('the page never gets an Agent Card hash', () => {
   const rows = publicChecks({ checks: brokerChecks('Active'), failed: [] });
   assert.ok(!JSON.stringify(rows).includes(CARD_HASH));

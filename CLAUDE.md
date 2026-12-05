@@ -1,10 +1,11 @@
-# Trusted Agents — Concordium Trusted Agents Hackathon (Encode Club)
+# Same Hands — Concordium Trusted Agents Hackathon (Encode Club)
 
 Persistent project brief. Every session must read this at start, then `STATE.md`. Do not dump session diary here.
 
 ## Brief
 
-- **What we're building:** Trusted Agents — an agent passport. A person verifies once with a Concordium Identity Provider; their AI agent then carries a "Verified by Concordium" badge that services and other agents can check. It proves an accountable person stands behind the agent, never *who*. The agent record lives in the Agent Registry (ERC-8004 Agent Card), pays via x402 with sponsored fees, and runs on Concordium testnet.
+- **Product name:** **Same Hands**, picked by Yuvraj on Dec 5, 2026. "Trusted Agents" is the event's name and the repo's name, not the product's. The product name doesn't rename agents: the slip keeps "Agent 1741".
+- **What we're building (original brief; scope since pivoted to a broker deposit check, see `STATE.md`):** an agent passport. A person verifies once with a Concordium Identity Provider; their AI agent then carries a "Verified by Concordium" badge that services and other agents can check. It proves an accountable person stands behind the agent, never *who*. The agent record lives in the Agent Registry (ERC-8004 Agent Card), pays via x402 with sponsored fees, and runs on Concordium testnet.
 - **Who it's for:** People who run AI agents, and the services that need to know a verified human is accountable for one. Judges: Encode + Concordium.
 - **Why it wins:** Depth of use of Concordium identity, the Agent Registry, and agent payments; a believable path to mainnet and real users; a core flow that works end to end; a real problem (accountability for agents, without revealing identity).
 - **Prizes:** 1M CCD to each of the top 3 (about $2,575 each at CoinGecko's CCD price on Dec 4, 2026 — CCD is illiquid). Winners can pitch Concordium's 75M CCD grants programme.

@@ -1,4 +1,4 @@
-# One-page app (local, Concordium testnet)
+# Same Hands: one-page app (local, Concordium testnet)
 
 One page with three parts: the agent's live registry status, a real CCD deposit through x402 and our broker, and the owner's revoke. After a deposit, the page shows Jony's approved slip, drawn from that deposit's real values.
 
@@ -39,12 +39,12 @@ The type is Plus Jakarta Sans, Inter and Geist Mono, installed on the machine, t
 ## Tests
 
 ```
-cd app/web && node --test                       # 14 route and slip tests, stand-ins for the testnet, spend nothing
+cd app/web && node --test                       # 15 route, page and slip tests, stand-ins for the testnet, spend nothing
 cd app/spike && node --test 20-broker.test.mjs  # 15, relays to the real registry, nothing co-signed or sent
 cd app/agent-card && node --test serve.test.mjs # 7
 ```
 
-All three passed on Dec 5, 2026, at about 3:15 PM PT: 14/14, 15/15 and 7/7. The web tests don't prove anything about the chain.
+All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7. The web tests don't prove anything about the chain.
 
 **Slip match.** The app's slip routes were fed the #1741 hero run values and rendered at 3200×2000 with the same Chrome flags as `design/render.sh`. Both frames match `design/approved/deposit-slip-hero.png` and `01-deposit-received.png` exactly: zero pixels differ. This was a one-off check, not an automated test.
 
