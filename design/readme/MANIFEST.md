@@ -9,7 +9,7 @@ These are the only images for the README. Rejected mocks (the v1 dashboard, the 
 1. `hero.png` — 16:9 of the refused deposit slip. Headline: “The AI signed. The broker didn't.” This is the README hero.
 2. `screen-01.png` — the accepted twin of the same run (“So did the broker.”), sequenced after the hero. Never used alone.
 
-3. `teaser.gif` — 8.5 s, 4:5, 540×675, 15 fps cut of the 9:16 reel (`/workspace/pitch-videos/concordium/trusted-agents.mp4`, Dec 5, 2026): the refused slip first, then the twin one payment earlier. Same run #1741 data and the same pen as the approved frames; the slip is re-set for 9:16 and the product name is not shown (no pick yet). Hero before twin, as above.
+3. `teaser.gif` — 8.5 s, 4:5, 540×675, 15 fps cut of the 9:16 reel (`/workspace/pitch-videos/concordium/same-hands.mp4`, Dec 5, 2026): the refused slip first, then the twin one payment earlier. Same run #1741 data and the same pen as the approved frames; the slip is re-set for 9:16. Product name is **Same Hands** (Yuvraj, Dec 5); it appears on the end card of the reel, not in this GIF. Hero before twin, as above. Slip agent remains Agent 1741.
 
 ## Alt text
 
