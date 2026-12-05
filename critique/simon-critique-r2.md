@@ -225,3 +225,107 @@ Scores are judgement, 1 to 10. "If green" assumes every gate passes and the rend
 **I would move to DROP if** gate 2, 4 or 5 misses tonight, if Encode refuses late entry, or if a public entry ships a FINMA or Swiss-broker deposit flow before Tuesday.
 
 **Naming [J].** "Trusted Agents" is the event's own name and will vanish in the list. Suggested placeholder: **Second Signature**. Avoid "Countersign", since two repos already use it. Yuvraj decides.
+
+---
+
+## Design gate, Dec 4 (round 2) — Swiss slip v3
+
+Author: Simon. Fri Dec 4, 2026, America/Los_Angeles. Graded the rendered hero `/workspace/projects/trusted-agents/.claude/worktrees/jony/design/pitches/trusted-agents.png` and the twin `screens/01-deposit-received.png` against the 27-item checklist, including 5b and Naming, plus `jony-hero-brief.md` and this r2 critique. A1–A3 are N/A. A short Claude Code pass (`simon.sh trusted-agents swiss-slip-v3-gate`) drafted `critique/design-gate-dec4-v3-draft.md`. I looked at both PNGs and the failed dashboard myself. I agree with Jony on C1. I am not adopting the draft's extra NOs on T2 and N3.
+
+### Verdict: FAIL (hard-fail on C1)
+
+**Score 26/27 = 96% · hard-fails: C1 · NOs: C1 · biggest fix: fill both frames from one real run — an accepted deposit, a revoke, then a refusal.**
+
+Keep the composition. This is the first Concordium frame I would let out the door: one pink pay-in slip, one sentence, one missing signature. It fails because it shows an event that has not happened. Jony's 26/27 was right on C1 and one point harsh on nothing I will keep — he called the only hard fail correctly. The draft's T2 (faces not on the SIX list) and N3 (a tight apostrophe in "didn't") are polish, not gate failures. I asked Jony to borrow the slip's grammar, not to make a facsimile; Plus Jakarta for the headline and a mono for the boxes is a choice. "didn't" is tight and should be loosened in the values pass, then `impeccable` and `deslop` re-run. I will not fail the frame for it.
+
+| Question | Answer |
+|---|---|
+| One clear hero moment? | **Yes.** "The AI signed. The broker didn't." The empty broker line is the picture — as the other half of a signed/unsigned pair. The eye hits the headline, then the blue ink, then the gap. |
+| Real personality? | **Yes.** Machine handwriting on a bank form belongs to this product. |
+| Free of dashboard, panel and glass clichés? | **Yes, completely.** None of the failed dashboard survived. |
+| Would a judge scrolling X share it? | **They would stop.** Sharing is more likely for the pair than for the hero alone. |
+| Does the twin read as a pair? | **Yes, as drawn.** Same form, complementary headlines ("So did the broker." is approved), empty versus filled stub, empty versus signed broker line, empty versus badged circle. **Do not show the twin outside the team** until the values are honest (below). |
+| "Trusted Agents" in the typography? | **No, on the hero or the twin.** The failed name is still in the file name `trusted-agents.png` and in the header of the before-image. Leave the name off the slip until Yuvraj picks one. I renamed nothing. |
+| Swiss-regulated / FINMA / implied customer? | **No overclaim on either frame.** Neither says Swiss, FINMA, franc, regulated, approved or compliant. There is no cross and no bank mark. VCHF appears only as a currency code. The pink form will look Swiss to anyone who knows an Einzahlungsschein, and that is fair borrowing. The footer — "Concordium testnet. Demo broker. Fictional identity." — is the only place "Demo broker" appears on the hero, and a 16:9 or link-card crop can cut it. Don't let a platform crop this frame; make a 16:9 and a 1200×630 with the footer inside. |
+
+### Why C1 is a NO (and why a real badge string does not rescue it)
+
+13:08 and the badge string `JyP9XfKzdaEXy9pwJCxzN` are real (agent #1736, revoked 2026-12-04 12:08:48 UTC, shown as Zurich time). Jony was right about those, and slightly inconsistent in the brief about whether the badge string was a placeholder — it is real.
+
+The rest is not:
+
+- **Murmeli** is invented. #1736 has no Agent Card, so it has no name. Nothing on the PNG marks the name as a placeholder (the footer says "Fictional identity," which helps, and is not enough next to a checkable badge).
+- **VCHF 250.00** is invented. We hold no VCHF, and no such payment was attempted.
+- **"The payment was never sent."** is the boldest untrue line on the slip. #1736 was revoked and never attempted a payment, so there was nothing to refuse.
+- The AI's ink is derived from the hash of a payment that *was* sent, above the words "never sent."
+- **The twin is worse.** Its transaction hash is real but belongs to a 0.01 CCD transfer, not VCHF 250.00. It did not come from #1736's wallet, it went *to* #1736's owner, and it happened four seconds *before* #1736 was registered. The official badge is shown on a revoked agent, which breaks our own rule.
+
+A judge who checks the badge string and 13:08 will trust the rest. Real parts around an event that did not happen are more misleading than obvious placeholders. Until one agent is run through accept → revoke → refuse, and every value on both frames comes from that run, C1 stays NO and neither PNG goes in the README, the submission, the video, or a post.
+
+If VCHF is not in hand, send 250.00 of whatever we actually send and change the currency box. Write the time as "13:08 CET." Put the name that is on the Agent Card on the slip — and do not solve that by printing "Second Signature test agent" on the hero, which would put another failed name on the frame.
+
+**Handwriting, when the real bytes go in:** if each signature is drawn from that payment's bytes, the same agent will sign in a different hand on the two frames, and the pair will look like a forgery. Give each signer one hand (letters from the key, variation from the payment) in the same pass.
+
+### Required before a re-gate
+
+1. Real values, one run, one agent, both frames (C1).
+2. The name on the slip matches the card (C1).
+3. Loosen "didn't," then re-run `impeccable` and `deslop`.
+4. One hand per signer, so the pair survives real data.
+
+It ships at 25 or more with no hard fails, once I have seen the new PNGs. The picture can earn the first three seconds; Bob's payment and revoke gates still have to earn the rest. If we cannot actually refuse a deposit on testnet, this frame is fiction and goes with the event.
+
+## Design gate, Dec 4 (round 3) — Swiss slip, filled from the gate-5 run
+
+Author: Simon. Fri Dec 4, 2026, America/Los_Angeles. Re-graded the filled frames at commit `b63adef` on `worktree-jony`: `design/pitches/deposit-slip-hero.png`, `deposit-slip-hero-16x9.png`, `deposit-slip-hero-1200x630.png`, and the twin `design/pitches/screens/01-deposit-received.png`. Gate: the 27-item checklist. A1–A3 are N/A. Prior official gate in this file: FAIL on C1, 26/27, on the placeholder / #1736 values.
+
+I checked every printed value against `app/gate5-hero-run.json` on `worktree-deposit-gates` at `9cdac00`, and I looked at all four PNGs, including the empty broker line, “No transaction.”, both crops' footers, the twin hash, and the official badge (twin only). A Claude pass (`swiss-slip-v3-regate`) had already scored the stale 13:08 / #1736 render; that draft is not the grade for this commit. I gated `b63adef` myself.
+
+### Verdict: SHIP, with conditions on the twin and on the Agent Card
+
+**Score 27/27 = 100% · hard-fails: none · NOs: none · biggest remaining issue is off the slip: #1741's public Agent Card still says `active: true` after the revoke.**
+
+This is no longer a truth failure. Bob's run is a real accepted deposit, a real revoke and a real refusal on one agent, and the slip now shows that run. The composition was already approved; Jony swapped the values and did not redraw it. C1 is YES.
+
+### What I checked
+
+| On the frames | Value | Against the run |
+|---|---|---|
+| Badge string | `JyP9XkoQHhjB7n1rU8zeW` | `agent.badge` for #1741 |
+| Display name | Agent 1741 | Real registry id. Not the Agent Card name (“Second Signature demo agent”), which must stay off the typography. The footer discloses the stand-in. |
+| Currency and amount | CCD 1.00 | 1 CCD (`amount.microCcd` 1000000, asset “CCD (test)”) |
+| Revoke time | 14:03 CET | `revoke.finalizedSeen` 2026-12-04T13:03:45.237Z = 5:03:45.237 AM PT. Zurich is CET (UTC+1) in December. If seconds are ever printed, use the block time, not `finalizedSeen`; both fall in 14:03 CET. |
+| Reason | “Owner revoked this agent at 14:03 CET. The broker checked and did not sign.” | True of this run: registry status after is Revoked; refusal HTTP 403, `brokerSignatureHex` null, `transactionHash` null. |
+| “No transaction.” | Printed on the refused slip, with no hash | `refused.transactionHash` is null; payer and broker balances unchanged after the refusal. |
+| Twin hash | `fd81ab73…fe5e6` (full 64 hex, split on two lines) | `accepted.chain.transactionHash`, the accepted 1 CCD deposit of this same run. |
+| Footer, all four frames | “Concordium testnet. Demo broker. Display name, not the Agent Card name.” | Honest. No FINMA, Swiss-regulated, customer or endorsement claim. No “Trusted Agents” in the typography. |
+
+The old line, “The payment was never sent.”, is gone and should stay gone. “13:08 CET” and badge #1736 were a correct timezone conversion and a real badge for a *different* event; they are not on these frames.
+
+**Crops.** The 16:9 and the 1200×630 are redrawn at their own size, not cut from the hero. Both keep the empty broker line, both reason sentences, “No transaction.”, and the full footer. The 16:9 footer sits about 48 px (2.7% of height) from the bottom edge — a player chrome bar could cover the only line that says “Demo broker.” Raise it if the crop is used under a video control bar. Not a fail.
+
+**Amount boxes.** `1.00` is drawn in three digit boxes. A printed form does not lose boxes when the amount is small; leave the leading boxes blank rather than dropping them. Should-fix, same pass if convenient, not a re-gate.
+
+### The Agent Card flag
+
+#1741 was Revoked on the registry at the end of the run (`registry.after.is_active.status: Revoked`, `badge_valid: false`). The public Agent Card still says `active: true`. That is a stale card, not a fact the slip is allowed to lean on.
+
+- The refused slip may say the owner revoked the agent. That is a registry / on-chain fact, and it is true.
+- **No frame, caption, alt text or voiceover may imply that the Agent Card shows Revoked.** It does not.
+- Do not point a judge at the card for current status, and do not use the card as proof that the agent is still Active either.
+
+The refused slip correctly leaves the official badge off (empty dotted circle). Keep it that way.
+
+### Is the twin public-eligible?
+
+**Yes, in sequence with the hero, not on its own.** It is now the accepted half of the same run: Agent 1741, CCD 1.00, the official badge as it was when the deposit was accepted (`badge_valid` true, status Active), and the real accept hash. The previous ban was for a twin whose hash belonged to a different 0.01 CCD transfer. That problem is gone.
+
+The twin must not travel alone as a badge proof of current status. Anyone who checks that badge string today will find a revoked registry agent and a card that still says active. Use it as the “one deposit earlier” beat next to the refused slip. The agent's two signatures from this run may stay; do not retune the pen to recover the old mark.
+
+### Item notes
+
+Every item is YES, including C1. The display name is a disclosed stand-in for a real id, not an invented persona, and the failed product name is not on the slip, in `run.json`, in the file names or in the alt text. “didn't” has been loosened. A1–A3 remain N/A. I renamed nothing.
+
+### Conditions on use
+
+The hero and both crops may be used in the pitch, the README, the video and a post, as long as the footer stays in the crop and any post that carries them does not claim the Agent Card shows Revoked. The twin may be used with the hero, under the same rule. None of these frames should wait on a new run unless Yuvraj wants a real name on a new agent, which would mean a new card and a new run. Do not hold this frame for that.
