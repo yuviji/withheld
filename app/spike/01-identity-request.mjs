@@ -3,7 +3,7 @@ import { generateMnemonic, mnemonicToSeedSync } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createIdentityRequest } from '@concordium/web-sdk/wasm';
 import fs from 'node:fs';
-const SECRETS = '/workspace/trusted-agents-spike-secrets';
+import { SECRETS } from './lib.mjs';
 const name = process.argv[2] || 'owner';
 const f = `${SECRETS}/${name}.json`;
 let s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {};
