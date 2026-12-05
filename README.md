@@ -16,7 +16,7 @@ Both slips come from one completed testnet run on December 4, 2026. The refused 
 
 When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Same Hands checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
-> **Status: the loop works on Concordium testnet. A local one-page app in [`app/web/`](app/web/) shows the agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is not deployed. Through the app, one deposit was accepted on testnet and an agent that was already revoked was refused. The revoke step has not been run live in the app yet.** This repo is private and stays private until Yuvraj approves making it public. The Devpost submission, any post on X and the demo video need Yuvraj's OK too, before anything goes out.
+> **Status (Dec 5, 2026):** the whole loop works on Concordium testnet with real transactions. A local one-page app in [`app/web/`](app/web/) shows an agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is **not deployed**. Through the app, deposits from two agents were accepted and co-signed on testnet, and an agent that was already revoked was refused. **The owner's revoke step has not yet been run live in the app.** It is kept for the filmed take with agent #1799, which the registry shows as Active today. The revoke-then-refuse sequence itself has run on testnet many times through the scripts in `app/spike/`, as listed below.
 
 ## How a deposit works
 
@@ -39,20 +39,78 @@ In an [earlier test](app/spike/RESULTS-gates45.md), a different wallet tried to 
 
 We timed the refusal in three later runs, on the current broker and with three new agents. It took about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs). Every time is in [`RESULTS-retiming.md`](app/spike/RESULTS-retiming.md).
 
-The accepted deposit in the later shared-wallet test writes the agent id in the on-chain memo (transaction [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc)). Capture that memo once in the video from the CCDScan transaction page, or from the wallet-proxy status. The slip frames above are from an earlier run that did not include this memo.
+Since the shared-wallet fix, every accepted deposit carries the agent id and a one-time reference in its on-chain memo, for example [`6203aa1e…d0dc`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6203aa1e7f7c67e48a7b1076c84d36292c72bf68c011cd24e11da7c042e6d0dc) (agent 1735) and [`38050793…279f`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=38050793df7542797894f8251ffe55eaf38fd97e6a6f007bc6b788ba7074279f) (agent 1799, sent through the one-page app). The slips above come from an earlier run, before the memo existed.
 
 **Limits**
 
 - The check protects only a broker that runs it. It doesn't freeze the agent's wallet, which can still send its CCD elsewhere.
 - The deposit lands in the broker's account. Crediting a client isn't built.
 - Our broker refuses a payment wallet that more than one Active agent shares. The registry and the contract still allow it. Record: [`RESULTS-wallet-binding.md`](app/spike/RESULTS-wallet-binding.md).
-- All payments so far are in test CCD.
+- All payments so far are in test CCD. Token payments are not built yet.
+- Our broker is a local demo process. It is not a hosted service, and no real broker runs it.
+
+## Concordium pieces it uses
+
+| Piece | How it is used |
+| --- | --- |
+| Concordium identity | The owner, agent and broker accounts come from identities issued by Concordium's Test Identity Provider (fictional attributes, nothing revealed on chain). The agents' payment wallets are further accounts opened from the owner's own identity. |
+| Agent Registry (CIS-8004) | Agents are registered, given a payment wallet and revoked on the testnet registry. Our broker reads status, owner and wallet live through Concordium's hosted registry MCP server before every co-signature. |
+| ERC-8004 Agent Card and the Verified by Concordium badge | Our agents have hosted Agent Cards whose SHA-256 is pinned on chain. Our broker checks that the card still matches its pin, and the public badge check reports `badge_valid: true` for the Active agents. |
+| x402 with a sponsored fee | The agent signs an x402 payment. Our broker adds the sponsor signature and pays the network fee, so the agent's wallet pays only the deposit. |
+| CIS-8 | A throwaway Ethereum key is linked to the owner account and attached to agent 1735. |
+
+## Check it yourself, without keys
+
+Agent status comes from the hosted registry, so anyone can read it:
+
+```
+curl https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XeEWhYjc92bBNKjMS   # agent 1735: Active, badge_valid true
+curl https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9U26JEmrW2MmEkefbm   # agent 1799: Active and badge_valid true on Dec 5, before the filmed revoke
+curl https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XkoQHhjB7n1rU8zeW   # agent 1741: the registry shows Revoked
+```
+
+Gate on `on_chain.status` (or `checks.status_active`): the check answers HTTP 200 for a revoked agent too. Every transaction above links to CCDScan on testnet.
+
+## Run it
+
+You need Node 24 and npm. From a clean clone, without any keys:
+
+```
+git clone https://github.com/yuviji/trusted-agents.git
+cd trusted-agents/app/spike && npm ci
+cd ../web && node --test                         # 16 route, page and slip tests; stand-ins for the testnet, spends nothing
+cd ../agent-card && node --test serve.test.mjs   # 7 Agent Card tests
+```
+
+Both suites passed from a fresh clone on Dec 5, 2026.
+
+**Live on testnet** you need testnet accounts whose keys stay outside the repo, in a folder named by `SPIKE_SECRETS` (default `/workspace/trusted-agents-spike-secrets`). With our accounts in that folder:
+
+```
+cd app/spike && node --test 20-broker.test.mjs              # 15 broker refusal tests; reads the real registry, signs and sends nothing
+cd ../web && AGENT_ID=1799 WALLET_ROLE=hero-wallet-5 node server.mjs   # http://127.0.0.1:4420
+```
+
+The page starts our broker on port 4410 itself. Its controls and records are described in [`app/web/README.md`](app/web/README.md).
+
+To use your own accounts instead, the spike scripts create them, one step each: `01-identity-request.mjs`, `01b-issue-identity.mjs`, `02-fetch-identity.mjs`, `03-deploy-account.mjs` and `04-faucet.mjs` for the `owner` and `sponsor` roles; then a wallet from the owner's identity (`03-deploy-account.mjs <wallet> owner <n>`, `17-fund-wallet.mjs`), an agent (`06-register-agent.mjs`, `07-agent-wallet.mjs`), and a hosted, pinned card (`app/agent-card/HOSTING-PLAN.md`). `app/agent-card/card.mjs` names our owner account, so change `OWNER` there first. We have not run this from-scratch path on another machine.
+
+## Path to production
+
+- **Pay in a token, not CCD.** Add token payments to the x402 adapter (`app/spike/x402-https.mjs`), with the same memo inside the transfer, and use a wallet that holds no CCD.
+- **Prove the owner to the broker.** Today the broker compares the owner account with its client on file. A zero-knowledge proof from the owner's identity would let it confirm the client without seeing more than it needs.
+- **Run the broker as a service.** Hosted, with the sponsor key in managed key storage, the checks next to the key as they are now, and crediting a client account after each deposit.
+- **Mainnet.** The same calls against the mainnet registry and an identity provider with real checks.
+
+## How it was built
+
+Claude Code and Grok Bot agents were used for implementation assistance, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
 
 ## What's in the repo
 
 | Folder | What it holds |
 | --- | --- |
-| [`app/`](app/) | The testnet scripts, including the demo broker, the records of each run, and the local one-page app in [`app/web/`](app/web/) (not deployed) |
+| [`app/`](app/) | The testnet scripts, including the demo broker, the records of each run, the local one-page app in [`app/web/`](app/web/) (not deployed), and a [secret scan](app/SECRET-SCAN-2026-12-05.md) of the full history |
 | [`design/readme/`](design/readme/) | The two images above, with their [order, alt text and conditions of use](design/readme/MANIFEST.md) |
 | [`design/approved/`](design/approved/) | The same slips at full resolution, plus two crops of the refused one. All passed design review on December 4, 2026. |
 | [`design/`](design/) | Design sources, Concordium's brand kit, references and rejected mocks. Only the two folders above hold approved images. |
