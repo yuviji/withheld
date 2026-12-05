@@ -1,0 +1,59 @@
+/* Same paper, rules and type as the slip (design/pitches/src/deposit-slip-hero.html). Blue is never used here: blue means a signature. */
+:root { --pink: #F4D6D4; --red: #C9565B; --white: #FFFFFF; --black: #1B2735; --z: 1; }
+html, body { margin: 0; background: var(--pink); color: var(--black); }
+body { font: 400 18px/1.4 'Inter', sans-serif; letter-spacing: -0.01em; }
+p { margin: 0; }
+.sheet { width: 1600px; margin: 0 auto; zoom: var(--z); }
+.slip iframe { display: block; border: 0; width: 1600px; height: 1000px; }
+.slip-none { padding: 46px 0 46px 348px; font-size: 28px; }
+
+/* The second part of the form: the stub keeps the slip's 300 px tear line; the two columns sit under "AI agent" and "Broker". */
+.form {
+  position: relative; display: grid; padding: 0 48px 48px 0;
+  grid-template-columns: 36px 228px 84px 570px 64px 570px;
+  grid-template-areas:
+    ". titles titles titles titles titles"
+    ". stub . agent . broker"
+    ". stub . owner owner owner"
+    ". stub . busy busy busy"
+    ". stub . footer footer footer";
+  grid-template-rows: auto auto auto auto 1fr;
+  row-gap: 40px;
+}
+.form::before { content: ''; position: absolute; left: 297.5px; top: 0; bottom: 0; border-left: 5px dotted var(--red); }
+.slip:not([hidden]) + .slip-none + .form, .slip:not([hidden]) ~ .form { border-top: 2px solid var(--red); }
+.titles { grid-area: titles; display: grid; grid-template-columns: 312px 1fr; padding: 22px 0 14px; border-bottom: 2px solid var(--red); font-size: 28px; }
+.titles .main-col { padding-left: 0; }
+.stub { grid-area: stub; display: flex; flex-direction: column; gap: 6px; }
+.stub .caption:not(:first-child) { margin-top: 18px; }
+.agent-col { grid-area: agent; }
+.broker-col { grid-area: broker; }
+.owner { grid-area: owner; border-top: 2px solid var(--red); padding-top: 28px; }
+.col, .owner { display: flex; flex-direction: column; gap: 14px; }
+.busy { grid-area: busy; min-height: 25px; }
+.footer { grid-area: footer; }
+.slip:not([hidden]) ~ .form .footer { display: none; } /* the slip already carries it */
+
+.strong { font-weight: 600; }
+.label { font-size: 28px; }
+.caption { font-weight: 600; letter-spacing: 0; }
+.value { font-size: 28px; overflow-wrap: anywhere; }
+.mono { font-family: 'Geist Mono', monospace; letter-spacing: 0; overflow-wrap: anywhere; }
+.note { max-width: 570px; }
+.result:empty { display: none; }
+.result { display: flex; flex-direction: column; gap: 10px; }
+.result .say { font-size: 28px; font-weight: 600; }
+.result a { color: var(--black); text-decoration: none; border-bottom: 2px solid var(--red); align-self: flex-start; }
+
+button {
+  align-self: flex-start; font: 600 18px 'Inter', sans-serif; color: var(--black);
+  background: var(--white); border: 2px solid var(--red); border-radius: 0; padding: 12px 20px; cursor: pointer;
+}
+button:hover:not(:disabled) { outline: 2px solid var(--red); outline-offset: 2px; }
+button:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+button:disabled { background: transparent; border-style: dotted; cursor: not-allowed; opacity: 0.7; }
+
+.checks { border-collapse: collapse; width: 100%; }
+.checks td { padding: 6px 12px 6px 0; border-bottom: 2px dotted var(--red); vertical-align: top; }
+.checks td:last-child { font-weight: 600; padding-right: 0; white-space: nowrap; }
+.checks .is { font-family: 'Geist Mono', monospace; letter-spacing: 0; overflow-wrap: anywhere; }
