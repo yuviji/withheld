@@ -1,0 +1,199 @@
+// The one-page app's HTTP routes. Every testnet action comes in through `deps` (see live.mjs), so tests can run without funds.
+// Nothing here ever holds a key: deps return public values only.
+import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { publicChecks, slipFor } from './slip.mjs';
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const DESIGN = path.resolve(HERE, '../../design');
+const SLIP_FILES = {
+  'deposit-slip-hero.html': path.join(DESIGN, 'pitches/src/deposit-slip-hero.html'),
+  'sig-path.js': path.join(DESIGN, 'pitches/src/sig-path.js'),
+};
+const BADGE_DIR = path.join(DESIGN, 'brand/badge/svg');
+const PUBLIC = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/app.css': ['app.css', 'text/css; charset=utf-8'],
+};
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
+export const HOLD_MS = 5 * 60_000 - 15_000; // the broker forgets a deposit reference after 5 minutes
+const MAX_BODY = 1024;
+
+export function createApp(deps) {
+  const { agentId, amountMicroCcd, neverRevoke = [] } = deps.config;
+  const now = deps.now ?? Date.now;
+  const outcomes = new Map();
+  let held; // the deposit the agent has signed and not yet sent
+  let last; // id of the latest outcome
+  let busy = null;
+  let revoked = null; // the last revoke this app sent
+
+  // One testnet action at a time: two signers on one account would collide on the nonce.
+  async function exclusive(name, work) {
+    if (busy) return { status: 409, body: { error: `Busy: ${busy}. Wait for it to finish.` } };
+    busy = name;
+    try {
+      return await work();
+    } catch (err) {
+      return { status: 502, body: { error: err.message } };
+    } finally {
+      busy = null;
+    }
+  }
+
+  const heldView = () => held && {
+    agentId: held.agentId, signedAt: new Date(held.signedAt).toISOString(), expiresAt: new Date(held.expiresAt).toISOString(),
+    agentSignatureHex: held.agentSignatureHex, expired: held.expiresAt <= now(),
+  };
+
+  function keep(outcome) {
+    const id = randomBytes(8).toString('hex');
+    const drawn = slipFor(outcome);
+    const kept = { id, ...outcome, slip: drawn.slip, slipHash: drawn.hash ?? null, slipUnavailable: drawn.slip ? null : drawn.reason };
+    outcomes.set(id, kept);
+    last = id;
+    deps.log?.({ event: `deposit-${outcome.kind}`, ...outcome });
+    return kept;
+  }
+
+  const outcomeView = (o) => o && {
+    id: o.id, kind: o.kind, stage: o.stage, agentId: o.agentId, at: o.at, httpStatus: o.httpStatus,
+    transaction: o.transaction, explorer: o.explorer, brokerSigned: Boolean(o.brokerSignatureHex), brokerSignatureHex: o.brokerSignatureHex,
+    agentSignatureHex: o.agentSignatureHex, checks: o.checks, failed: o.failed, registryStatus: o.registryStatus,
+    slipUrl: o.slip ? `/slip/${o.id}/deposit-slip-hero.html${o.slipHash}` : null, slipUnavailable: o.slipUnavailable,
+  };
+
+  async function sign() {
+    if (held && held.expiresAt > now()) return { status: 409, body: { error: 'The agent already holds a signed deposit. Send it first.', held: heldView() } };
+    const terms = await deps.requestTerms(agentId);
+    if (terms.status === 403) {
+      // Our broker gave no payment terms, so the agent had nothing to sign.
+      const kept = keep({
+        kind: 'refused', stage: 'terms', agentId, at: new Date(now()).toISOString(), httpStatus: 403, amountMicroCcd,
+        failed: terms.body?.failed ?? [], checks: publicChecks(terms.body), registryStatus: terms.body?.checks?.status?.is ?? null,
+        transaction: null, explorer: null, brokerSignatureHex: null, agentSignatureHex: null,
+      });
+      return { status: 200, body: { refused: outcomeView(kept) } };
+    }
+    if (terms.status !== 402) return { status: 502, body: { error: `Our broker answered ${terms.status} to a request for terms.` } };
+    const signed = await deps.signDeposit(agentId);
+    held = { agentId, headers: signed.headers, agentSignatureHex: signed.agentSignatureHex, signedAt: now(), expiresAt: now() + HOLD_MS };
+    deps.log?.({ event: 'agent-signed', agentId, agentSignatureHex: signed.agentSignatureHex });
+    return { status: 200, body: { held: heldView() } };
+  }
+
+  async function send() {
+    if (!held) return { status: 409, body: { error: 'The agent has not signed a deposit yet.' } };
+    if (held.expiresAt <= now()) {
+      held = undefined;
+      return { status: 409, body: { error: 'The signed deposit expired before it was sent. Sign a new one.' } };
+    }
+    const sending = held;
+    held = undefined; // our broker takes a reference once, whatever the answer
+    const reply = await deps.sendDeposit(sending.agentId, sending.headers);
+    const common = {
+      agentId: sending.agentId, at: new Date(now()).toISOString(), httpStatus: reply.status, amountMicroCcd,
+      agentSignatureHex: sending.agentSignatureHex, agentKeyHex: deps.agentKeyHex, brokerKeyHex: deps.brokerKeyHex,
+    };
+    let outcome;
+    if (reply.status === 200 && reply.body?.deposit === 'accepted') {
+      outcome = {
+        ...common, kind: 'accepted', stage: 'settled', transaction: reply.body.transaction, explorer: reply.body.explorer,
+        brokerSignatureHex: reply.body.brokerSignature?.[0]?.[0] ?? null,
+        failed: [], checks: publicChecks(reply.body.checks), registryStatus: reply.body.checks?.checks?.status?.is ?? null,
+      };
+    } else if (reply.status === 403) {
+      outcome = {
+        ...common, kind: 'refused', stage: reply.body?.stage ?? null, transaction: null, explorer: null, brokerSignatureHex: null,
+        failed: reply.body?.failed ?? [], checks: publicChecks(reply.body), registryStatus: reply.body?.checks?.status?.is ?? null,
+      };
+    } else {
+      return { status: 502, body: { error: `Our broker answered ${reply.status}: ${JSON.stringify(reply.body).slice(0, 300)}` } };
+    }
+    const status = await deps.readStatus(agentId).catch(() => null);
+    Object.assign(outcome, { badge: status?.badge ?? null, revokedAt: status?.revokedAt ?? null });
+    return { status: 200, body: { outcome: outcomeView(keep(outcome)) } };
+  }
+
+  async function revoke(body) {
+    if (neverRevoke.includes(String(agentId))) {
+      return { status: 403, body: { error: `Agent ${agentId} is the project’s standing Active agent. This app never revokes it.` } };
+    }
+    if (String(body?.confirm) !== String(agentId)) return { status: 400, body: { error: `Send {"confirm": "${agentId}"} to revoke.` } };
+    const done = await deps.revoke(agentId);
+    revoked = done;
+    deps.log?.({ event: 'owner-revoked', agentId, ...done });
+    return { status: 200, body: { revoke: done } };
+  }
+
+  const routes = {
+    'GET /api/status': async () => ({ status: 200, body: await deps.readStatus(agentId) }),
+    'GET /api/state': async () => ({
+      status: 200,
+      body: { agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)), busy, held: heldView() ?? null, last: outcomeView(outcomes.get(last)) ?? null, revoked },
+    }),
+    'POST /api/sign': () => exclusive('the agent is signing a deposit', sign),
+    'POST /api/send': () => exclusive('our broker is checking a deposit', send),
+    'POST /api/revoke': (body) => exclusive('the owner is revoking the agent', () => revoke(body)),
+  };
+
+  return async function handle(req, res) {
+    const url = new URL(req.url, 'http://localhost');
+    let reply;
+    try {
+      const route = routes[`${req.method} ${url.pathname}`];
+      if (route) {
+        const body = req.method === 'POST' ? await readJson(req) : undefined;
+        reply = body === null ? { status: 400, body: { error: 'malformed JSON body' } } : await route(body);
+      } else if (req.method === 'GET') {
+        reply = serveFile(url.pathname, outcomes);
+      }
+    } catch (err) {
+      reply = { status: 500, body: { error: err.message } };
+    }
+    reply ??= { status: 404, body: { error: 'not found' } };
+    if (reply.file) {
+      res.writeHead(200, { 'content-type': reply.type, 'cache-control': 'no-store' }).end(reply.file);
+    } else {
+      res.writeHead(reply.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        .end(JSON.stringify(reply.body));
+    }
+  };
+}
+
+async function readJson(req) {
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > MAX_BODY) return null;
+  }
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+// Only named files: the page, Jony's slip source as is, its run.json from a live outcome, and the official badge SVGs.
+function serveFile(pathname, outcomes) {
+  if (PUBLIC[pathname]) {
+    const [name, type] = PUBLIC[pathname];
+    return { file: fs.readFileSync(path.join(HERE, 'public', name)), type };
+  }
+  const slip = /^\/slip\/([0-9a-f]{16})\/([\w.-]+)$/.exec(pathname);
+  if (slip) {
+    const outcome = outcomes.get(slip[1]);
+    if (!outcome?.slip) return undefined;
+    if (slip[2] === 'run.json') return { file: JSON.stringify(outcome.slip), type: 'application/json; charset=utf-8' };
+    const file = SLIP_FILES[slip[2]];
+    return file && { file: fs.readFileSync(file), type: TYPES[path.extname(file)] };
+  }
+  const badge = /^\/brand\/badge\/svg\/([\w.-]+\.svg)$/.exec(pathname);
+  if (badge && fs.readdirSync(BADGE_DIR).includes(badge[1])) {
+    return { file: fs.readFileSync(path.join(BADGE_DIR, badge[1])), type: TYPES['.svg'] };
+  }
+  return undefined;
+}

@@ -1,0 +1,11 @@
+{
+  "name": "trusted-agents-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local one-page app on Concordium testnet. No dependencies of its own: it imports app/spike (run npm ci there first).",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}
