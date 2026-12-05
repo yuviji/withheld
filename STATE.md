@@ -149,6 +149,12 @@ Last sessions kept from all sides:
 
 **Status: milestone 1 done. PR #35 (https://github.com/yuviji/trusted-agents/pull/35) open into `main`, not merged; Bob merges after checking the tests.** Nothing is half-finished. Full detail: `app/web/README.md`.
 
+**Project status, in short:** GO, deadline Wed Dec 9, 3:59 PM PT (submit by 12:00 PM PT). The spike loop and the approved slip (Simon 27/27) are on `main`. The one-page app now runs the real testnet flow locally. Gate 6 (VCHF) and the pivot, the name and the submission all wait on Yuvraj. CCD stays the asset.
+
+**This session (Dec 5, about 2:55 to 3:20 PM PT):** built `app/web/` and its tests, checked the slip pixel for pixel, ran the live smoke run below, wrote the README, pushed `worktree-one-page-app` (commits `0137fdb`, `906baa6`, plus STATE commits) and opened PR #35. At closing, an automated copy of the old Dec 4 STATE.md (under a heading "Handoff from worktree `one-page-app`") had been inserted into the working copy. It was a stale duplicate of what is in git history, so it was removed.
+
+**Key files** (all new, in `app/web/`): `server.mjs` (entry point, starts our broker), `live.mjs` (testnet calls through `app/spike`), `app.mjs` (routes, one action at a time), `slip.mjs` (live outcome → slip `run.json`, public check list), `public/index.html`, `public/app.js`, `public/app.css`, `app.test.mjs`, `package.json` (no dependencies), `README.md`, `runs.jsonl`. Also `STATE.md`. No spike or design file was changed.
+
 **What it is:** a local page at `http://127.0.0.1:4420`. Run it with `cd app/spike && npm ci`, then `cd ../web && node server.mjs`. It uses CCD only, because gate 6 is blocked. `AGENT_ID` (default 1735) and `WALLET_ROLE` (default `owner-wallet`) pick the agent. The server starts `20-broker.mjs` on 4410 itself, through `startBroker`.
 - **Registry part:** the status comes from `is_active` (check-badge is shown, but its HTTP code is never used). It also shows the badge, the registered wallet against the paying wallet, and the balance. A read that fails shows as "unavailable".
 - **AI agent part:** asks our broker for terms, then signs the deposit with the memo. The server holds the signed payment for up to about 5 minutes.
@@ -171,7 +177,8 @@ Last sessions kept from all sides:
 - A refused slip needs a real agent signature. So the revoke story is: sign while Active, then the owner revokes, then send. That is the same order as the hero run.
 - `app/web/runs.jsonl` holds public values only and is committed with the smoke run.
 
-**Open questions**
+**Open questions and blockers**
+- Blocker for a live revoke: no spare Active agent. A new one costs about 54 CCD plus a card pin, which needs Yuvraj's OK for the gist.
 - For #1735, the slip says "Agent 1735" but its card says "Second Signature test agent". Either re-pin #1735's card, or use a new agent for the film.
 - Should the root README's "the app isn't built" line change now or after the merge? The approved timing line must stay untouched.
 
