@@ -78,12 +78,14 @@ const LABELS = {
   payer: 'Paid from the agent’s registered wallet',
   owner: 'Agent belongs to our broker’s client',
   card: 'Agent Card matches its on-chain pin',
-  walletAgents: 'No other Active agent uses this wallet',
+  // The broker's rule: the wallet's Active agents are exactly this one. True as worded for a shared wallet (another agent),
+  // a revoked agent (none Active) and a wrong wallet (none), so the row never reads as a contradiction.
+  walletAgents: 'Agent is the only Active agent on this wallet',
   memo: 'Signed memo names this agent and a fresh reference',
   registry: 'Agent Registry could be read',
 };
 
-const agentList = (ids) => (ids.length ? `${ids.length === 1 ? 'Agent' : 'Agents'} ${ids.join(', ')}` : 'no Active agent');
+const agentList = (ids) => (ids.length ? `${ids.length === 1 ? 'Agent' : 'Agents'} ${ids.join(', ')}` : 'none');
 
 function shown(name, c) {
   if (name === 'card') return c.ok ? 'matches' : 'does not match'; // no card hash is shown until #1741 is re-pinned
