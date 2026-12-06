@@ -178,6 +178,8 @@ test('wrong wallet and bad memo each get their reason on the slip', () => {
   const down = slipFor({ ...common, registryStatus: null, failed: ['registry'], reasons: refusalReasons({ failed: ['registry'], checks: {} }, '1799') });
   assert.equal(down.hash, '#refused');
   assert.equal(down.slip.reason, 'The broker couldn’t read the registry.');
+  assert.equal(down.slip.reasonTail, 'The broker did not sign.');
+  assert.equal(wallet.slip.reasonTail, 'The broker checked and did not sign.');
   assert.equal(down.slip.refusedPaymentSigHex, RUN.refusedPaymentSigHex);
   // At the terms step nothing was signed, so there is no slip to draw.
   assert.equal(slipFor({ ...common, stage: 'terms', failed: ['registry'], reasons: ['x'] }).slip, null);

@@ -257,7 +257,7 @@ function draw(run) {
         + (state === 'held' ? text(right, at.noTx, 'small', `Signed at ${run.signedAtLocal}. Not sent yet.`) : '')
     : state === 'refused'
       ? text(right, at.under[0], 'strong', run.reason)
-        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.')
+        + text(right, at.under[1], 'strong', run.reasonTail ?? 'The broker checked and did not sign.')
         + text(right, at.noTx, 'small', 'No transaction.')
     : state === 'unsigned'
       ? text(right, at.under[0], 'strong', run.reason)
