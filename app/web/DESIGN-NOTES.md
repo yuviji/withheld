@@ -28,7 +28,7 @@ Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, 
 
 **Layout.**
 
-- 1440×900: slip on the left, about 1040×650, flush with the page (same paper). A 400 px column on the right: product name, two-sentence explanation, then the three actions in run order: AI agent (Sign), Broker (Send), Owner (Revoke). Under the slip, the Agent Registry read (status, official badge while Active, paying wallet, balance, "Read again" as a text link). The six checks sit below the fold in a disclosure.
+- 1440×900: slip on the left, about 1040×650, flush with the page (same paper). A 400 px column on the right: product name, two-sentence explanation, then the three actions in run order: AI agent (Sign), Broker (Send), Owner (Revoke). Under the slip, the Agent Registry read (status, official badge while Active, paying wallet, balance, "Read again" as a text link). The broker's checks sit below the fold in a disclosure ("Our broker's checks for the last deposit"; a seventh row appears only when the registry couldn't be read).
 - 768: name and explanation, the slip full width, then the AI agent and Broker actions side by side, Owner under them, then the registry and the checks.
 - 390: name and explanation, the slip full width as a figure, then each action stacked. Every result the slip shows is also written at full size in the step's own text, since the slip's small lines are too small to read at this width.
 
@@ -38,14 +38,14 @@ Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, 
 | --- | --- | --- |
 | Pre-deposit, Active | `#blank`: "The AI signs. / The broker checks." Both lines empty, name and badge string under the AI line, the broker's rule under the broker line, official badge in the stub circle | Sign |
 | Pre-deposit, Revoked | `#blank`, empty circle | Sign (to show the refusal at the terms step) |
-| Signed and held | `#held`: "The AI signed. / Over to the broker." Blue signature on the AI line, broker line empty with the rule under it, "Signed at 14:03 CET. Not sent yet." Badge in the circle while Active | Send |
+| Signed and held | `#held`: "The AI signed. / Over to the broker." Blue signature on the AI line, broker line empty with the rule under it, "Signed at 14:03 CET. Not sent yet." Badge in the circle while Active | Send ("Discard" text link beside Sign drops it) |
 | Signed, then owner revoked | `#held`, empty circle (the badge leaves the slip the moment the registry shows Revoked) | Send |
 | Accepted | `#accepted` (approved twin) | Sign another |
-| Refused after a revoke | no hash (approved hero) | Sign another |
-| Refused: wrong wallet, shared wallet, bad memo (and owner, card) | `#refused`: hero headline, AI signature drawn, broker line empty, empty circle, one reason line + "The broker checked and did not sign." | Sign another |
-| Refused at the terms step (revoked first) | `#unsigned`: "No one signed. / The broker said no." Both lines empty, empty circle, "The registry shows Revoked. / The broker gave no payment terms.", "Nothing to sign. No transaction." | Sign |
-| Registry unreadable on send | no slip; a plain error in the Broker step | Sign |
-| Registry read failed on load | no slip (no badge to print); a plain error | Read again |
+| Refused after a revoke | no hash (approved hero) | none filled: "Try another deposit", outlined |
+| Refused: wrong wallet, shared wallet, bad memo (and owner, card), registry unreadable on send | `#refused`: hero headline, AI signature drawn, broker line empty, empty circle, one reason line + "The broker checked and did not sign." ("The broker couldn't read the registry.", 492 px, for the registry) | Sign another (filled while the registry shows Active; "Try another deposit", outlined, once it shows Revoked) |
+| Refused at the terms step (revoked first) | `#unsigned`: "No one signed. / The broker said no." Both lines empty, empty circle, "The registry shows Revoked. / The broker gave no payment terms.", "Nothing to sign. No transaction." | none filled: "Try another deposit", outlined |
+| Registry unreadable at the terms step | the slip stays as it was (nothing was signed); an error box beside Sign | Sign |
+| Registry read failed on load | no slip (no badge to print): the slip's space closes up, one sentence in the slip's white field box | Read again |
 
 **Rules kept.** Official badge only for an Active agent and on the accepted twin; never on a refused or revoked slip. No timing figure on the slip or in any result. One clock, CET. No field names on the page.
 
@@ -54,7 +54,7 @@ Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, 
 - **Slip states** (`design/pitches/src/deposit-slip-hero.html`, new hashes only): `#blank`, `#held`, `#refused`, `#unsigned`, `#settled` (the accepted twin without the badge, once the registry shows the agent Revoked). The four approved frames render with 0 differing pixels against `design/approved/` after every change (checked with `design/render.sh` flags into `/tmp`).
 - **Reason lines** (`slip.mjs`): one sentence per failed check, used on both the slip and the page, each measured to fit the slip's 570 px column at Inter 600 28 px: "Paid from a wallet that isn't Agent 1799's." (542 px), "Another Active agent uses this wallet." (499), "The memo doesn't match this deposit." (505), "Agent 1799 isn't our client's agent.", "Its Agent Card doesn't match its pin.", "The registry shows Revoked." I shortened the suggested memo line ("…doesn't name this agent with a fresh reference.", 581 px) because it ran past the column.
 - **Server** (`app.mjs`): `/api/state` returns the one slip to show now (held deposit, else last answer, else blank). The badge circle follows the latest registry read, so the badge leaves the slip the moment the registry shows Revoked, even mid-run.
-- **Page**: the slip first and largest (about 1040×650 at 1440×900); the name, a two-sentence explanation and the three actions in a 400 px column beside it; the registry read under it on the slip's own columns; the six checks in a disclosure that opens itself after a refusal. One filled print-black button for the next step. Revoke has a form-red outline, then an inline confirmation with a form-red fill. "Read again" and "Cancel" are text links. Tablet and phone are stacked layouts, with no zoom.
+- **Page**: the slip first and largest (about 1040×650 at 1440×900); the name, a two-sentence explanation and the three actions in a 400 px column beside it; the registry read under it on the slip's own columns; the broker's checks in a disclosure that opens itself after a refusal; "fails" is bold in the slip's white field box. One filled print-black button for the next step. Revoke has a form-red outline, then an inline confirmation with a form-red fill. "Read again" and "Cancel" are text links. Tablet and phone are stacked layouts, with no zoom.
 
 ## impeccable pass (critique on the rendered states, then fixes)
 
@@ -64,7 +64,7 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 | --- | --- | --- |
 | After a revoke, an accepted deposit's slip reset to the blank slip, erasing proof that the deposit happened | P1 | New `#settled` frame: both signatures and the hash stay, the badge circle empties |
 | Wrong wallet, shared wallet and bad memo: "Verified by Concordium" in the registry block next to a refused deposit reads as a contradiction | P1 | It is true and it is the pitch. The Broker result now says so: "The registry still shows Agent 1741 Active and verified. Our broker refused on the check above." |
-| No way to drop a held deposit before it expires (demo retakes) | P1 | **Not fixed.** It needs a new server route, beyond this front-end pass. Flagged to the lead |
+| No way to drop a held deposit before it expires (demo retakes) | P1 | Fixed after critic r1: `POST /api/discard` and a "Discard" text link beside Sign |
 | Disabled buttons in dotted form red read as "danger" | P2 | Disabled is now a dotted print-black outline at reduced opacity; red means only rules and Revoke |
 | White on form red is 4.25:1, below AA for an 18 px semibold label | P2 | The confirm label is 20 px bold (large text, where 3:1 is the bar) |
 | Revoke question repeated "can't be undone" and didn't say what happens to a signed deposit | P2 | "Revoke Agent 1741 on testnet? Our broker then refuses its deposits, the signed one too. It can't be undone." The explanation hides while the question shows, so the armed state fits the 900 px frame |
@@ -81,7 +81,7 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 - Synonym cycling: "There is no undo" / "It can't be undone" → "It can't be undone." everywhere.
 - Mannered line: "Our broker checks more than the badge." → "Our broker refused on the check above."
 - Kept on purpose: typographic apostrophes (they match the approved slip's "didn't"), and verbatim error details after a colon ("The revoke didn't go through: …").
-- Copy rules re-checked on the page source and every state's text: no "instant", no timing figure in any result (only the "N s" progress count while a call runs), no "The payment was never sent", "the registry shows Revoked" only, no FINMA, partner or regulated claims, no field names.
+- Copy rules re-checked on the page source and every state's text: no "instant", no timing figure anywhere (after critic r1 the running "N s" count is gone; a call in flight shows one sentence, no number), no "The payment was never sent", "the registry shows Revoked" only, no FINMA, partner or regulated claims, no field names.
 
 ## Measured (stand-in, `/tmp` only)
 
