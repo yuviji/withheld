@@ -45,7 +45,7 @@ The 2025 Concordium winners (Proctora, VeriLoan, BlockBet) each paired verified 
 
 ## 3. The field (Dec 5)
 
-155 Concordium repos pushed since Dec 1 [V-sweep]. The critic re-checked every named rival against the READMEs [V-crit]. **The field has moved since Dec 4.**
+151 Concordium repos pushed since Dec 1, and 156 READMEs grepped [V-sweep, count per V-crit]. The critic re-checked every named rival against the READMEs [V-crit]. **The field has moved since Dec 4.**
 
 **Hosted facilitators and multi-merchant doors exist.** A shared co-signer is not new:
 
