@@ -1,0 +1,78 @@
+# Deploying the judge path to Vercel
+
+For the person deploying from the private GitHub repo `yuviji/trusted-agents` (branch `main` once `lead/judge` is merged) to Yuvraj's Vercel account. Free Hobby plan, `*.vercel.app` only, no custom domain. The repo stays private.
+
+## Project settings
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `app/judge` |
+| Include files outside the Root Directory in the Build Step | **Enabled** (Vercel's default). Required: the functions import `app/cosigner` and `app/spike`, and the packages live in `app/spike/node_modules`. |
+| Framework Preset | Other |
+| Install Command | `npm ci --prefix ../spike --ignore-scripts` (set in `app/judge/vercel.json`) |
+| Build Command | none (empty, set in `vercel.json`) |
+| Output Directory | `public` (the page, served as static files) |
+| Node.js Version | 22.x (`engines` in `app/judge/package.json`) |
+| Functions | `api/state.mjs` (GET `/api/state`) and `api/run.mjs` (POST `/api/run`, streamed). `maxDuration: 300` for both (`vercel.json`). Fluid compute on (the default for new projects). A run takes about 3 s refused and about 11 s accepted from our machine, most of it waiting for finalization. |
+| Deployment Protection | Leave the **production** `*.vercel.app` URL public, so judges can open it without a Vercel login. Preview URLs can stay protected. |
+
+`app/judge/vercel.json` holds the install, build, output and function settings, so the dashboard only needs the Root Directory.
+
+## Environment variables (Production)
+
+Five secrets, all testnet. Their values come from `scripts/env-bundle.mjs` (below); none is in the repo. Total **971 bytes** of Vercel's 64 KB limit (measured Dec 6, 2026 with `--sizes`).
+
+| Name | Holds | Value size |
+| --- | --- | --- |
+| `SH_OWNER_PROOF` | Agent 1799's owner (fictional test identity): JSON with the public credential ID, the attribute values the demo shops ask about (`dob`, `countryOfResidence`) and the commitment randomness for those two. Enough to make a Concordium ID proof about those attributes; **it can't sign a transaction** (no seed, no account key). | 350 bytes |
+| `SH_OWNER2_PROOF` | The same for the second owner (fictional, born 2008), owner of Agent 1849. | 350 bytes |
+| `SH_AGENT_1799_KEY` | Signing key (hex) of Agent 1799's registered wallet `4RdnPhrZ…wdoBg`. It signs the x402 payment; it can spend that wallet's test CCD. | 64 bytes |
+| `SH_AGENT_1849_KEY` | Signing key of Agent 1849's registered wallet `3NQq1rF1…eckyM`. | 64 bytes |
+| `SH_SHOP_WINE_KEY` | Signing key of the Demo wine shop's own sponsor account `2zJA3Lpa…GWJyw`. It co-signs and pays the fee, and only after every check passed. | 64 bytes |
+
+Optional, for one run at a time across every function instance (see "Lock"):
+
+| Name | Holds |
+| --- | --- |
+| `KV_REST_API_URL` and `KV_REST_API_TOKEN` | Set automatically when an Upstash Redis store is connected through the Vercel Marketplace. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` work too. |
+
+Neither the owners' seeds nor the owner accounts' keys go to Vercel: the deployed page can't revoke an agent, change consent or move the owners' CCD.
+
+### Printing the values
+
+On the machine that holds `/workspace/trusted-agents-spike-secrets/` (outside the repo):
+
+```
+cd app/spike && npm ci                               # once
+node ../judge/scripts/env-bundle.mjs --sizes         # names and sizes only, no values
+node ../judge/scripts/env-bundle.mjs                 # NAME=value lines to paste into Vercel; stdout only, writes no file
+```
+
+Paste each value into Vercel's Environment Variables (Production, marked Sensitive), then clear the terminal. Never paste them into an issue, a PR, a chat or a file in the repo.
+
+## Lock and rate limit
+
+- **With a Redis REST store** (env above): one run at a time for the whole deployment (`SET NX` with a 240 s expiry, released when the run ends), 6 runs per IP per 10 minutes and 40 per hour in all.
+- **Without one:** the same limits per function instance, in memory. Two runs that land on different instances at the same moment both reach the chain; the agent wallet's second payment then reuses a nonce, the chain refuses it, and that run ends with "Another run is using this agent’s wallet right now. Try again in a minute." Nothing is double-spent.
+- Connecting Upstash through the Marketplace means accepting Upstash's terms on Yuvraj's account: **Yuvraj's call.** The page works without it.
+
+## Funds (test CCD, free)
+
+| Account | Balance (Dec 6, 2026, ~3:30 PM PT) | Spent per accepted run |
+| --- | --- | --- |
+| Agent 1799's wallet `4RdnPhrZ…` | 302 CCD | 1 CCD (the price; it pays no fee) |
+| Wine shop sponsor `2zJA3Lpa…` | 993.6 CCD | about 7.4 CCD fee, gets the 1 CCD back |
+| Agent 1849's wallet `3NQq1rF1…` | 10 CCD | nothing: its runs are refused before anything is sent |
+
+Top up from the main owner when low (our machine only): `node app/judge/scripts/top-up.mjs agent1799 40 200` (sends 200 CCD if the balance is under 40), same for `shopWine`.
+
+## After deploying
+
+1. `GET https://<project>.vercel.app/api/state` should show `"live": true`, both agents `"Active"`, and the recorded runs. `"live": false` with `liveReason` means an env var is missing or malformed (the page then shows recorded runs only).
+2. Press the second owner's button first: it spends nothing and should end "Can’t prove 21 or older. The shop didn’t sign."
+3. Then Agent 1799's: it should end accepted, with a CCDScan and a CCDExplorer link. If the owner check says "The shop couldn’t look up Agent 1799’s owner.", both the gRPC node and the HTTPS fallback (wallet proxy and CCDScan) failed from Vercel; nothing is signed in that case.
+
+## Checked before handing over
+
+- `vercel build` needs a Vercel login here, so it was **not** run. Instead the function bundle was traced with `@vercel/nft` (the tracer Vercel uses): 720 files, including both Concordium WASM binaries, `recorded-runs.json` and the co-signer's fixture. That traced bundle ran on its own from `/tmp`, with the five env vars and no secrets folder: `/api/state` answered `live: true`, and `/api/run` for the second owner streamed `asked proved signed checked done` and was refused at the verifier.
+- Unit tests: `cd app/judge && node --test` (20, no network).
