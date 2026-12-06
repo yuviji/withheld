@@ -1,9 +1,9 @@
 // The one-page app's HTTP routes. Every testnet action comes in through `deps` (see live.mjs), so tests can run without funds.
 // Nothing here ever holds a key: deps return public values only.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { publicChecks, refusalReasons, slipFor, termsNote } from './slip.mjs';
+import { liveSlip, publicChecks, refusalReasons, slipFor, TERMS_NOTE } from './slip.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const DESIGN = path.resolve(HERE, '../../design');
@@ -30,6 +30,39 @@ export function createApp(deps) {
   let last; // id of the latest outcome
   let busy = null;
   let revoked = null; // the last revoke this app sent
+  let lastStatus = null; // the latest registry read: { badge, active, stale }
+  const liveSlips = new Map(); // slips drawn before our broker answered, by content hash
+
+  // Every registry read goes through here, so the slip's badge circle follows the latest read.
+  async function readStatus() {
+    try {
+      const s = await deps.readStatus(agentId);
+      lastStatus = { badge: s.badge ?? lastStatus?.badge ?? null, active: s.registryStatus === 'Active', stale: s.registryStatus == null };
+      return s;
+    } catch (err) {
+      lastStatus = lastStatus && { ...lastStatus, active: false, stale: true };
+      throw err;
+    }
+  }
+
+  // The slip the page shows now: the held deposit, else the last answer (an accepted twin only while the agent is
+  // still Active, so the official badge never sits on a revoked agent), else the blank slip.
+  function currentSlip() {
+    const heldNow = held && held.expiresAt > now() ? heldView() : null;
+    const o = outcomes.get(last);
+    if (!heldNow && o && (o.kind !== 'accepted' || lastStatus?.active)) {
+      return { url: o.slip ? `/slip/${o.id}/deposit-slip-hero.html${o.slipHash}` : null, state: o.slipState, unavailable: o.slipUnavailable };
+    }
+    const drawn = liveSlip({
+      agentId, amountMicroCcd, badge: lastStatus?.badge, verified: Boolean(lastStatus?.active && !lastStatus.stale),
+      agentKeyHex: deps.agentKeyHex, held: heldNow,
+    });
+    const state = heldNow ? 'held' : 'blank';
+    if (!drawn.slip) return { url: null, state, unavailable: drawn.reason };
+    const id = createHash('sha256').update(JSON.stringify(drawn.slip)).digest('hex').slice(0, 16);
+    liveSlips.set(id, drawn.slip);
+    return { url: `/slip/${id}/deposit-slip-hero.html${drawn.hash}`, state, unavailable: null };
+  }
 
   // One testnet action at a time: two signers on one account would collide on the nonce.
   async function exclusive(name, work, failed) {
@@ -53,7 +86,8 @@ export function createApp(deps) {
   function keep(outcome) {
     const id = randomBytes(8).toString('hex');
     const drawn = slipFor(outcome);
-    const kept = { id, ...outcome, slip: drawn.slip, slipHash: drawn.hash ?? null, slipUnavailable: drawn.slip ? null : drawn.reason };
+    const slipState = { '#accepted': 'accepted', '': 'revoked', '#refused': 'refused', '#unsigned': 'unsigned' }[drawn.hash] ?? null;
+    const kept = { id, ...outcome, slip: drawn.slip, slipHash: drawn.hash ?? null, slipState, slipUnavailable: drawn.slip ? null : drawn.reason };
     outcomes.set(id, kept);
     last = id;
     deps.log?.({ event: `deposit-${outcome.kind}`, ...outcome });
@@ -77,10 +111,11 @@ export function createApp(deps) {
     if (terms.status === 403) {
       // Our broker gave no payment terms, so the agent had nothing to sign.
       const registryStatus = terms.body?.checks?.status?.is ?? null;
+      const status = await readStatus().catch(() => null);
       const kept = keep({
         kind: 'refused', stage: 'terms', agentId, at: new Date(now()).toISOString(), httpStatus: 403, amountMicroCcd,
         failed: terms.body?.failed ?? [], checks: publicChecks(terms.body, { paid: false }), registryStatus,
-        reasons: refusalReasons(terms.body ?? {}, agentId), note: termsNote(registryStatus),
+        reasons: refusalReasons(terms.body ?? {}, agentId), note: TERMS_NOTE, badge: status?.badge ?? null, revokedAt: status?.revokedAt ?? null,
         transaction: null, explorer: null, brokerSignatureHex: null, agentSignatureHex: null,
       });
       return { status: 200, body: { refused: outcomeView(kept) } };
@@ -133,7 +168,7 @@ export function createApp(deps) {
         reasons: refusalReasons(reply.body ?? {}, sending.agentId),
       };
     }
-    const status = await deps.readStatus(agentId).catch(() => null);
+    const status = await readStatus().catch(() => null);
     Object.assign(outcome, { badge: status?.badge ?? null, revokedAt: status?.revokedAt ?? null });
     return { status: 200, body: { outcome: outcomeView(keep(outcome)) } };
   }
@@ -156,10 +191,13 @@ export function createApp(deps) {
   }
 
   const routes = {
-    'GET /api/status': async () => ({ status: 200, body: await deps.readStatus(agentId) }),
+    'GET /api/status': async () => ({ status: 200, body: await readStatus() }),
     'GET /api/state': async () => ({
       status: 200,
-      body: { agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)), busy, held: heldView() ?? null, last: outcomeView(outcomes.get(last)) ?? null, revoked },
+      body: {
+        agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)), busy, held: heldView() ?? null,
+        last: outcomeView(outcomes.get(last)) ?? null, revoked, slip: currentSlip(),
+      },
     }),
     'POST /api/sign': () => exclusive('the agent is signing a deposit', sign, 'The agent couldn’t sign a deposit'),
     'POST /api/send': () => exclusive('our broker is checking a deposit', send, 'The deposit couldn’t be sent'),
@@ -175,7 +213,7 @@ export function createApp(deps) {
         const body = req.method === 'POST' ? await readJson(req) : undefined;
         reply = body === null ? { status: 400, body: { error: 'malformed JSON body' } } : await route(body);
       } else if (req.method === 'GET') {
-        reply = serveFile(url.pathname, outcomes);
+        reply = serveFile(url.pathname, (id) => outcomes.get(id)?.slip ?? liveSlips.get(id));
       }
     } catch (err) {
       reply = { status: 500, body: { error: err.message } };
@@ -205,16 +243,16 @@ async function readJson(req) {
 }
 
 // Only named files: the page, Jony's slip source as is, its run.json from a live outcome, and the official badge SVGs.
-function serveFile(pathname, outcomes) {
+function serveFile(pathname, slipById) {
   if (PUBLIC[pathname]) {
     const [name, type] = PUBLIC[pathname];
     return { file: fs.readFileSync(path.join(HERE, 'public', name)), type };
   }
   const slip = /^\/slip\/([0-9a-f]{16})\/([\w.-]+)$/.exec(pathname);
   if (slip) {
-    const outcome = outcomes.get(slip[1]);
-    if (!outcome?.slip) return undefined;
-    if (slip[2] === 'run.json') return { file: JSON.stringify(outcome.slip), type: 'application/json; charset=utf-8' };
+    const run = slipById(slip[1]);
+    if (!run) return undefined;
+    if (slip[2] === 'run.json') return { file: JSON.stringify(run), type: 'application/json; charset=utf-8' };
     const file = SLIP_FILES[slip[2]];
     return file && { file: fs.readFileSync(file), type: TYPES[path.extname(file)] };
   }
