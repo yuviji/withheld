@@ -1,16 +1,16 @@
 # Same Hands v3: market, law, Concordium and rival research for "what the identity proof unlocks"
 
-Researched Dec 5-6, 2026. Read-only. Supporting files in this folder:
+Researched Dec 5-6, 2026. Read-only. Supporting files are in `raw/` next to this file (text notes and rival READMEs; the full spec clones `dl-*` were not kept). Other people's email addresses are scrubbed.
 
 | File | Contents |
 |---|---|
-| `partA-protocols.md` | Full protocol notes, with spec clones under `dl-*` |
+| `partA-protocols.md` | Full protocol notes, (spec clones were not kept) |
 | `partB-legal.md` | Full legal quotes |
 | `partC-market.md` | Full market numbers |
 | `readmes/` | Fresh rival READMEs (Dec 6) |
 | `fizzl-facilitator-README.md`, `fizzl-spec.md`, `ccd-x402-integration.rst` | Raw sources |
 
-The earlier sweep is in `/tmp/rivals/readmes/` (156 READMEs, Dec 5).
+The earlier sweep (156 READMEs, Dec 5) was in `/tmp/rivals/readmes/` and is not kept.
 
 Notation:
 - "Opened" means the primary page was fetched and read.
@@ -291,7 +291,7 @@ Code search was rate-limited on Dec 6, so new repos since the Dec 5 sweep came f
 1. One agent errand across **several merchants with different policies, on one screen**, each answered with only its own fact, plus an **owner-side live feed** of every payment and its reason. Nobody shows the owner what was disclosed to whom.
 2. A **21+** US threshold. Every rival uses 18+; Ikaraja uses 20+.
 3. **Combining the registry lifecycle with attributes at the co-sign moment:** agent Active, payTo equals `agentWallet`, owner equals the proof's account, attribute true. Then show that one revoke shuts every merchant at once. Fizzl verifies payer facts but is a facilitator, not agent-registry-centric. Veriflow comes closest on the per-payment re-check.
-4. **"Existing customer of this broker"** as a merchant-issued Web3 ID (CIS-4) credential next to identity-provider attributes. Fizzl uses CIS-4 only for spending mandates.
+4. **"Existing customer of this broker"** as a merchant-issued Web3 ID (CIS-4) credential next to identity-provider attributes. Correction (critic, Dec 6): Fizzl's mandate is a CIS-4 credential held by the agent's own key; the agent proves it per payment with the owner's one-time adult proof, and it "also covers a seller's `extra.buyerProof`" (`raw/crit-v3-fizzl-readme.md`, `raw/crit-v3-fizzl-mandate.md`). A broker-issued customer credential is still not in any README we read.
 
 ---
 

@@ -1,6 +1,6 @@
 # Scope v3: show what the identity proof unlocks
 
-Claude Code lead, Sun Dec 6, 2026, 12:00 to 1:00 AM PT. Asked for by Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT: CHANGES). This is a proposal: per the approval-reel rule, nothing past a skeleton gets built until Yuvraj approves the ~2-minute concept reel of the option picked here. Critic verdict: `critique/verdicts/2026-12-06-scope-v3.md`.
+Claude Code lead, Sun Dec 6, 2026, 12:00 to 1:30 AM PT. Revised after the critic's REVISE (all 15 must-fixes applied). Asked for by Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT: CHANGES). This is a proposal: per the approval-reel rule, nothing past a skeleton gets built until Yuvraj approves the ~2-minute concept reel of the option picked here. Critic verdict: `critique/verdicts/2026-12-06-scope-v3.md`.
 
 Labels: **[V]** checked live on testnet or opened at the source tonight (raw notes in `research/scope-v3-sources/`). **[G]** proven by our own gate run (`app/spike/RESULTS-gate0.md`, `RESULTS-gate0b.md`). **[J]** judgement.
 
@@ -10,26 +10,26 @@ Labels: **[V]** checked live on testnet or opened at the source tonight (raw not
 | --- | --- |
 | **What Yuvraj said** | "It just seems like you hit pause and the agent can't transact because some flag is off. To an external person that looks dumb." The name Same Hands is "boring". |
 | **The turn** | Stop leading with what the check blocks. Lead with what the proof **unlocks**: an AI agent buying what only a verified person may buy. |
-| **Hook** | "Your AI agent can't buy a bottle of wine." Today's agent checkouts ban it (OpenAI's commerce policy lists "Alcoholic beverages (over 0.5% ABV)") or hand it back to a person (Google's UCP: "Orders containing alcohol require ID verification before checkout") [V]. |
-| **Pitch (both options)** | **Lend your AI agent one fact about you, never your identity.** Each shop gets a Concordium zero-knowledge proof of the one thing it must know (21 or older, lives in the EU, already a customer) and learns nothing else. You can take any fact back, or end the agent everywhere at once. |
-| **Option A, "Four doors"** | One agent, one errand, four demo merchants with four different identity rules, one co-signer. The owner proves each shop's fact once, from the phone; on every payment the shop's own sponsor key co-signs only after the proof, the agent's registry entry and the owner's grant all check out live. A feed shows the owner what each shop learned and what it didn't. |
-| **Option B, "Lend the fact"** | Everything in A, but the fact moves into the agent: the owner's proof is turned into an on-chain Web3 ID credential (CIS-4) held by the agent, so the agent proves "my owner is 21 or older" itself, per payment, with no tap from the owner. The owner revokes one fact on chain. A working testnet version of the "AI Agent IDP" on Concordium's roadmap. |
-| **Critic's pick** | See §9 (filled from the verdict). |
-| **Kept** | Everything proven on testnet: real agents with their own wallets, x402 with sponsored fees, live registry checks, owner-only pause key (gate 0), the revoke → refused run, and the slip (27/27). The slip stays the hero. |
-| **Cut** | Pause as a headline (it becomes "take one fact back"), spending caps and allow-lists, the "data API" merchant, A2A, npm publishing, VCHF, dashboards of metrics. |
-| **Name** | Same Hands no longer tells this story. Shortlist in §8 (lead pick: **Name Withheld**). Yuvraj picks; we rename nothing until he does. |
+| **Hook** | **"ChatGPT's checkout won't sell your agent wine."** OpenAI's commerce policy (updated Sep 29, 2026) prohibits "Alcoholic beverages (over 0.5% ABV)"; Google's UCP hands alcohol back to a person: "Orders containing alcohol require ID verification before checkout" [V]. On Concordium today the owner confirms with one tap ("That works today", Concordium, Nov 25). Option A takes that tap across shops with different rules. |
+| **Pitch** | **Lend your AI agent one fact about you. Each shop learns that, and nothing else.** Each shop gets a Concordium zero-knowledge proof of the one thing it must know (21 or older, lives in the EU/EEA, already a customer). The owner can take one fact back from one shop, or end the agent at every shop with one revoke. |
+| **Option A, three shops** | One agent, one errand, three demo shops with three different identity rules, one co-signer. The owner proves each shop's fact once; on every payment the shop's own sponsor key co-signs only after the proof, the agent's registry entry and the owner's grant all check out live. The owner sees one ledger: what each shop learned and what it didn't. |
+| **Option B, "Lend the fact"** | Everything in A, but the fact moves into the agent's own Web3 ID credential (CIS-4), tied to its registry owner, so the agent proves "my owner is 21 or older" itself per payment. Our testnet take on the idea Concordium's roadmap calls "AI Agent IDP"; unlike that item, shops trust our issuer, not the chain's ID layer. Nearest prior work: Fizzl's agent-held mandate credential (§2). |
+| **Critic's pick** | **A, trimmed to three shops, with B's agent-held credential only as a gated upgrade** (§9). Contest verdict PLACE. The concept reel shows A and doesn't promise B. |
+| **Kept** | Everything proven on testnet: real agents with their own wallets, x402 with sponsored fees, live registry checks, the owner-only registry key (gate 0), the revoke → refused run. The slip grammar stays. **The new hero is the accepted slip whose shop line reads "21 or older. Name withheld."** The refused slip becomes the revoke beat, last. |
+| **Cut** | Pause as a headline (it becomes "take one fact back from one shop"), a fourth shop (a "listed country" rule brushes our no-sanctions-claim rule), spending caps and allow-lists, the data API, A2A, an npm package (the self-host hook stays a README snippet), VCHF, any multi-shop screen except the owner's ledger, dashboards. |
+| **Name** | Same Hands no longer tells this story; the critic says retire it. Only **Name Withheld** passes the name gate (narrowly, §8). Yuvraj picks; we rename nothing until he does. |
 | **Mainnet** | The Agent Registry is live on mainnet (5,763 agents) [V]. A full mainnet payment run costs under $1 but needs a real, KYC'd Concordium identity and bought CCD: Yuvraj's call (§7). Free option: the co-signer also reads real mainnet agents' status live. |
 
 ## 1. The real problem
 
-1. **Agent checkouts can't sell regulated goods.** None of the eight agent-commerce protocols we read carries a verifiable fact about the owner to the merchant [V, `scope-v3-sources/market.md` §1]:
+1. **Agent checkouts can't sell regulated goods.** None of the eight agent-commerce protocols we read carries one verifiable fact about the owner without the rest of the identity (Skyfire KYAPay sends a verified identity, with names and email) [V, `scope-v3-sources/market.md` §1]:
    - OpenAI's commerce policy (updated Sep 29, 2026) prohibits alcohol, tobacco, nicotine, gambling and self-defence weapons outright. Its feed spec: "Warning and age-restriction fields do not establish purchase restrictions."
    - ACP (OpenAI and Stripe) has `age_verification_required` and `region_restricted` errors, and no way to answer them. Its buyer object has no age or country field.
    - Google's UCP hands alcohol back to a person; its buyer eligibility claims "are claims, not verified facts". AP2's selective disclosure covers card data only.
-   - Visa TAP passes masked email and phone and an unverified country code. Skyfire KYAPay lists which screens were run, not their result, and has no age claim. Coinbase's x402 facilitator screens wallet addresses; the merchant learns nothing about the owner.
+   - Visa TAP passes masked email and phone and an unverified country code. Skyfire KYAPay's `hid` carries a whole verified identity (`verified` "MUST be `true`", names, email) and lists which screens were run, not their result; no age claim. Coinbase's x402 facilitator screens wallet addresses; the merchant learns nothing about the owner.
 2. **The law asks for exactly one fact, at the moment of sale.** California wine delivery: "SIGNATURE OF PERSON AGE 21 YEARS OR OLDER REQUIRED FOR DELIVERY" (B&P 23661.3). The EU's DSA guidelines name alcohol, tobacco and gambling and call zero-knowledge proofs "a suitable basis" for age assurance; the EU age app proves "over 18 without sharing any other personal information". The EU transfer-of-funds rule asks for an ownership check above EUR 1,000 to a self-hosted address [V, `market.md` §2]. Background for copy only; we claim no compliance.
-3. **Concordium names the gap itself.** Its Nov 25 article: "the agent presents the proof for you and the errand never stops. That is on the roadmap as the Concordium Agent ID Service… Until it ships, an age-restricted purchase takes one tap from you." Its roadmap lists "AI Agent IDP": "Give your agent a selected attribute of your ID so it can verify your details without requesting or interrupting you." [V]
-4. **Agents are already shopping.** Salesforce: "$77.5 billion of a record $352 billion in global Cyber Week sales" driven by AI shoppers and retailers (Dec 3, 2026). Akamai: agent payment requests up 145.5% on Black Friday. Checkout.com: 75% of merchants call real-time revocation critical (the survey Concordium's article cites, never our figure). x402 itself is early: about $52.7M across 198.9M transactions (TRM Labs) [V]. We frame x402 as early infrastructure, not traction.
+3. **Concordium names the gap itself.** Its Nov 25 article says the one-tap flow "works today" ("you confirm you are over eighteen… That works today"), and then: "the agent presents the proof for you and the errand never stops. That is on the roadmap as the Concordium Agent ID Service… Until it ships, an age-restricted purchase takes one tap from you." Its roadmap lists "AI Agent IDP": "Give your agent a selected attribute of your ID so it can verify your details without requesting or interrupting you." [V]
+4. **Agents are already shopping.** Salesforce: "AI-powered shoppers and retailers drove $77.5 billion of a record $352 billion in global Cyber Week sales" (Dec 3, 2026; people using AI, not only agents). Akamai: agent payment requests up 145.5% on Black Friday. Checkout.com: 75% of merchants call real-time revocation critical (the survey Concordium's article cites, never our figure). x402 itself is early: about $52.7M across 198.9M transactions (TRM Labs) [V]. We frame x402 as early infrastructure, not traction.
 
 **Who has the problem:** merchants who must know one thing about a buyer (wine and spirits, vapes, betting, EU-only services, brokers that must know their client), and people who want their agent to finish an errand without handing it their passport.
 
@@ -39,18 +39,19 @@ About 15 public entries already prove a fact about the owner [V, `market.md` §5
 
 | Entry | What it already does |
 | --- | --- |
-| **Fizzl** (live facilitator, testnet + mainnet) | Sellers list the facts they need (`adult`, `eu-residence`, `outside-embargo`…); its facilitator enforces them and remembers the buyer's proof for 30 days, bound to the **paying wallet** and seller. Mandate credential with limits. The closest rival. |
+| **Fizzl** (live facilitator, testnet + mainnet) | Sellers list the facts they need (`adult`, `eu-residence`, `outside-embargo`…) in `extra.buyerProof`; its facilitator enforces them and remembers the buyer's proof for 30 days (up to 90) across its sellers. v1 binds the proof to the paying account; v2 to one seller origin and the payer address. It reports the buyer agent's registry relation (`owner` / `agent-wallet` / `mismatch`) but never refuses on it. The closest rival. |
+| **Fizzl mandate** | A CIS-4 Web3 ID credential the owner gives the agent's own key; "The agent proves, itself, for each payment", with the owner's one-time adult proof; it "also covers a seller's `extra.buyerProof`"; kill switch `revokeCredentialIssuer`. Issuance needed Rust compiled to WASM (the JS SDK can't issue). This is the nearest prior work to Option B. |
 | **Veriflow** (live) | 18+ and residence outside a country list, re-checked at every payment, inside one seller package. |
 | **Ikaraja** (live) | 18+ or 20+ per product under Finnish law, consent signed per order. |
 | Kuasa, QHands, Decline Receipts, HumanLink, Countersign | 18+ and EU residence, mostly one rule per app; HumanLink uses signed statements, not real proofs. |
 
 **So "prove an attribute per seller" is not new.** What no entry we read does [V, `market.md` §5]:
-1. One agent, one errand, several merchants with **different** rules, on one screen, with an owner feed of what each merchant learned **and what it did not**.
-2. Binding the proof to the agent's **registry owner** (the CIS-8004 owner of agent #N), checked together with registry status and the agent's wallet at the moment the merchant's own key co-signs. Fizzl binds to the payer wallet.
+1. One agent, one errand, several shops with **different** rules, shown one at a time, and one owner ledger of what each shop learned **and what it did not**.
+2. **Refusing unless the proof's credential belongs to the agent's registry owner** (the CIS-8004 owner of agent #N), checked together with registry status and the agent's wallet at the moment the shop's own key co-signs. Fizzl reports the buyer agent's registry relation but never refuses on it.
 3. An owner who can take **one fact back from one merchant** on chain, without stopping the agent elsewhere, and one revoke that ends it at every merchant.
 4. A broker's "existing customer" rule beside the identity-provider facts.
-5. A 21+ threshold (everyone else uses 18+ or 20+). Small, but it is the US wine rule.
-6. The agent holding the fact itself (Option B): no entry does this; Concordium lists it as a roadmap item.
+5. (Internal only, never in copy: no rival we read uses a 21+ threshold. Not a differentiator.)
+6. Option B's increment over Fizzl's mandate is narrow: the age fact itself moves into the agent's own credential, tied to its registry owner. Not a first.
 
 ## 3. What is already proven
 
@@ -61,45 +62,45 @@ About 15 public entries already prove a fact about the owner [V, `market.md` §5
 | An owner-only registry key (the agent, an outsider and an approved operator were all rejected with `-7201`) | `RESULTS-gate0.md` [G] |
 | 21+, EU/EEA residence, "not on a demo country list", a one-attribute reveal, and all three in one presentation, each accepted by Concordium's hosted verifier, 5/5 runs; proof 0.2–0.9 s, verify about 0.25 s | `RESULTS-gate0b.md` (`8a124a1`) [G] |
 | Proofs bound to merchant + agent + nonce: a replay to another merchant is refused; an 18+ proof is refused at the 21+ shop | `RESULTS-gate0b.md` §e, §f [G] |
-| The slip: hero 27/27 SHIP, the refusal family approved | `critique/simon-critique-r2.md` |
+| The slip grammar: hero 27/27 SHIP, the refusal family approved | `critique/simon-critique-r2.md` |
 
 Two gaps from gate 0b: our Test IDP identities differ only in `lastName` (none can fail an age or residence rule without a new test identity), and there is no document number, so a broker match by reveal would use a name. §5 handles both.
 
 ## 4. The two options
 
-Both share one demo shape and one hero. **The errand:** the owner tells agent 1799 "restock the weekend: a case of wine, the EU rail pass, top up my broker account." Three or four merchants, each printing its own slip.
+Both share one demo shape and one hero. **The errand:** the owner tells Agent 1799 "restock the weekend: a case of wine, the EU rail pass, top up my broker account." Three shops, **shown one at a time**, each printing its own slip. They appear together only as prose lines in the owner's ledger ("Learned / Didn't learn").
 
 | Merchant (all "Demo …", fictional) | Rule | What it learns | Proof |
 | --- | --- | --- | --- |
-| Demo wine shop (US rule) | 21 or older | "21 or older". Not the birth date, name or address | `addMinimumAge(21)` [G] |
+| Demo wine shop, sells to 21 or older | 21 or older | "21 or older". Not the birth date, name or address | `addMinimumAge(21)` [G] |
 | Demo rail pass (EU-only fare) | Lives in the EU/EEA | "lives in the EU/EEA". Not which country | membership on `countryOfResidence` [G] |
 | Demo broker | An existing customer | "the same person who opened account X", by matching the owner's credential to its client file; no new attribute | credential match after a one-time onboarding reveal [G for the reveal] |
-| (optional fourth) Demo exchange | Not resident in a listed country (a demo list, not a sanctions screen) | "not in the list" | non-membership [G] |
 
 **Every payment, before the merchant's own key co-signs:** the agent is Active in the registry, the payer is its registered wallet, the proof is valid at Concordium's verifier for this merchant's challenge and statement, the proof's credential belongs to the agent's registry owner, and the owner hasn't taken this fact back. Any "no" leaves the merchant's line empty with one reason.
 
-**Slips:** the merchant's line carries what it learned. Accepted: "21 or older. Name withheld." Refused: "Owner took back '21 or older' at HH:MM CET." / "Not a customer of this broker." / "Owner revoked this agent at HH:MM CET." One reason per slip, same family as the approved hero.
+**Slips:** the shop's line carries what it learned. **Accepted (the new hero): "21 or older. Name withheld."** Refused: "Owner took back '21 or older' at HH:MM CET." / "Not a customer of this broker." / "Owner revoked this agent at HH:MM CET." One reason per slip, same family as the approved hero. B′'s slip conditions carry over: four slip sizes plus one UI size, a 390 px redraw, shortened hashes, no badge on any refused slip, "Demo …" names.
 
-**The owner's phone page:** the feed of slips (newest first) and, per merchant, the one fact it holds with a "Take back" action. Revoke is the last, permanent action.
+**The owner's phone page:** the hero is the latest slip. Under it, one ledger object, one line per shop: "Learned: 21 or older. Didn't learn: name, birth date, address." with a "Take back" action. No timeline chrome, no counts. Revoke is the last, permanent action.
 
-### Option A, "Four doors" (the co-signer)
+### Option A, three shops (the co-signer) — the critic's pick
 
 - **How the fact gets there:** the first time a merchant asks, the owner's phone shows "Demo wine shop asks: are you 21 or older?" One tap proves it, bound to that merchant and agent #1799. The co-signer keeps that proof as the owner's grant and re-checks it on every payment (signature at the verifier, credential → registry owner, grant still on). "Take back" writes an owner-only registry key per merchant (gate 0's mechanism), so it holds on chain, not in our database.
-- **Honest limit:** the proof is made once per merchant, not per payment, as Fizzl does. On the public demo the owner's proof is made from a disclosed testnet seed on our server; the real path is Concordium Wallet for Web's `requestVerifiablePresentation` or the ID app over WalletConnect (stretch, and a wallet set-up may count as a sign-up: escalate).
-- **Build (work hours):** co-signer with merchant policies, one sponsor account per merchant, proof check + credential→owner link (needs gRPC; blocked on this box, works from Node on Vercel, gate first) 12 h; three merchants on stock `@x402/core` 5 h; grants and take-back as registry keys 4 h; the errand runner (agent 1799 paying three merchants) 4 h; owner phone page with feed and take-back 10 h (designer 6, builder 4); refusal and accepted slips with "what it learned" 5 h (designer); public judge run on Vercel with one writer per account 8 h; the self-host package (same check as an `onBeforeSettle` hook) 3 h; filming + 3-min cut + README 14 h. **Builder ≈ 40 h, designer ≈ 25 h.**
-- **Risks:** the credential→owner link over gRPC (fallback: the owner signs the merchant's challenge with the registry owner account, labelled); the Vercel login; serverless finalisation waits (14–17 s per payment, gate 0).
+- **Honest limit:** this is Concordium's own one-tap flow, which its article says "works today". Our additions are the different rules per shop, the registry-owner binding, take-back per shop and the ledger. The proof is made once per shop, not per payment, as Fizzl does. On the public demo the owner's proof is made from a disclosed testnet seed on our server; the real path is Concordium Wallet for Web's `requestVerifiablePresentation` or the ID app over WalletConnect (the biggest gap against Fizzl, Veriflow and QHands, who use the real wallet; a wallet set-up may count as a sign-up, so it is escalated to Yuvraj with this doc).
+- **Build (work hours):** co-signer with merchant policies, one sponsor account per merchant, proof check + credential→owner link (needs gRPC; blocked on this box; that it works from Node on Vercel is untested [J], so it is gated first) 12 h; a 1 h check of Verify & Access V1 with on-chain request/audit anchors (each proof gets its own CCDExplorer link, as rivals have; if it doesn't fit, the proofs use the hosted web3id verifier and we say so); three shops on stock `@x402/core` 5 h; grants and take-back as registry keys 4 h; the errand runner (agent 1799 paying three merchants) 4 h; owner phone page with feed and take-back 10 h (designer 6, builder 4); refusal and accepted slips with "what it learned" 5 h (designer); public judge run on Vercel with one writer per account 8 h; the self-host hook as a README snippet 1 h; filming + 3-min cut + README 14 h. **Builder ≈ 40 h, designer ≈ 25 h.**
+- **Risks:** the credential→owner link over gRPC (fallback if gRPC fails: the owner signs the shop's challenge with the registry owner account, labelled as such); the Vercel login; serverless finalisation waits (14–17 s per payment, gate 0).
 
-### Option B, "Lend the fact" (the agent carries it)
+### Option B, "Lend the fact" (the agent carries it) — gated upgrade only
 
 - **Everything in A, plus:** a Same Hands issuer contract (CIS-4, Concordium's Web3 ID credential registry). When the owner proves "21 or older" once, the issuer checks the proof and the registry ownership, then issues agent #1799 its own Web3 ID credential: "this agent's owner is 21 or older", with the agent's key as the holder. At each merchant the **agent** makes a fresh presentation from that credential, bound to this payment, and the merchant checks it at the verifier. No owner tap per merchant, no seed on our server after onboarding. "Take back" = the owner revokes that one credential on chain (CIS-4 revocation), visible to every merchant at its next check.
-- **Why it's bigger:** it is the thing Concordium says is missing ("Until it ships, an age-restricted purchase takes one tap from you") built on testnet with Concordium's own primitives: Concordium ID → CIS-4 Web3 ID → Agent Registry → x402 co-signature. It answers "what does identity unlock" literally: the errand never stops.
-- **Honest limits:** merchants trust our issuer's check of the owner's proof (an issuer, like any IdP-backed credential; the issuer's checks are open source and each issuance is on chain). Not unlinkable. Not Concordium's Agent ID Service, and never said to be.
-- **Extra build:** gate 0c first (2 h, Sunday morning, before any B work): deploy a CIS-4 registry on testnet, issue one Web3 ID credential to an agent key, prove one attribute from it, verify at the hosted verifier, revoke, verify again → refused. Then the issuer service 8 h and agent-side presentations 6 h. **Builder ≈ 56 h, designer ≈ 27 h.** If gate 0c fails by Sun 2 PM PT, B falls back to A with no lost design work (same slips, same feed).
+- **Why it would be bigger:** it removes the tap Concordium says is still there ("Until it ships, an age-restricted purchase takes one tap from you") with Concordium's own primitives: Concordium ID → CIS-4 Web3 ID → Agent Registry → x402 co-signature. **But it is not new:** Fizzl's mandate already lets an agent prove per payment from its own CIS-4 credential, covering a seller's buyer-proof. B's increment is that the age fact itself sits in the agent's credential, tied to its registry owner.
+- **Honest limits:** merchants trust our issuer's check of the owner's proof (an issuer, like any IdP-backed credential; the issuer's checks are open source and each issuance is on chain). Not unlinkable. Our take on the roadmap idea, not Concordium's Agent ID Service, and never said to be.
+- **Extra build:** gate 0c, a **3 h hard timebox**: deploy a CIS-4 registry on testnet, issue one Web3 ID credential to an agent key, prove one attribute from it, verify at the hosted verifier, revoke, verify again → refused. The JS SDK cannot issue Web3 ID credentials (Fizzl's `mandate/README.md`), so issuance uses Concordium's own code (`concordium_base`, Concordium's issuer tooling), **never a rival's WASM**. Then the issuer service 8 h and agent-side presentations 6 h. **Builder ≈ 56 h, designer ≈ 27 h.**
+- **Two gates, both required:** (1) gate 0c passes by **Sun 2 PM PT**; (2) A's deployed judge run passes the critic at 1440×900 and 390 px by **Mon 8 PM PT**. If either fails, B becomes one README line under "Next", quoting Concordium's roadmap as theirs. No lost design work: same slips, same ledger.
 - **Risks:** everything in A, plus CIS-4 tooling in the web SDK, whether the hosted verifier accepts Web3 ID credentials from our issuer, and two more on-chain writes per onboarding.
 
 ### Scope check (Yuvraj's rule: could a solo dev with Claude one-shot this in a day?)
 
-No for both. Each needs several live, gated chain integrations working together (Concordium ID proofs bound to the registry owner, owner-only registry keys, per-merchant sponsor accounts, x402 settlement with refusal, and in B a CIS-4 issuer), a deployed multi-merchant demo a judge can press, and a designed slip family and phone feed. A one-day build would be one seller gating 18+, which is what the field already has. [J]
+Critic's answer, adopted: **A passes narrowly, and only on its owner-side parts.** The per-shop proof logic is a one-day job (our gate 0b did it in one evening; Fizzl's `extra.buyerProof` does it per seller). What is not a one-day job, and so is the headline: refusing unless the proof comes from the agent's registry owner (gRPC, gated); taking one fact back from one shop on chain (owner-only registry keys, gate 0); the broker's own-customer match; the owner's learned/didn't-learn ledger; a deployed multi-shop judge run with one writer per account; the designed slip family. **B passes** (issuance needs Rust compiled to WASM).
 
 ## 5. Handling the gaps from gate 0b
 
@@ -120,31 +121,48 @@ No for both. Each needs several live, gated chain integrations working together 
 - **Blocker:** a mainnet account needs a real identity from Notabene or DTS (ID documents and a selfie; "up to seven days"), plus buying CCD. Only Yuvraj can do either.
 - **Recommendation:** ship testnet, and have the co-signer also check a real mainnet agent's registry status live (free, read-only). If Yuvraj already has a mainnet Concordium account, one real mainnet run under $1 is worth doing on Tuesday.
 
-## 8. Name shortlist (Yuvraj picks)
+## 8. Names (Yuvraj picks)
 
-Checked against GitHub (with and without "concordium"), npm and the web; X handles not checked (no access) [V, `scope-v3-sources/names.md`].
+Checked against GitHub (with and without "concordium"), npm and the web; X handles not checked (no access) [V, `scope-v3-sources/names.md`]. The critic applied the 11-question name gate (`critique/anti-slop.md`, Naming): "fewer great candidates beat five okay ones".
 
-| Name | Mood | Story | Collisions |
-| --- | --- | --- | --- |
-| **Name Withheld** (lead pick) | classic | The wine shop's line reads "21 or older. Name withheld." Every merchant gets its one fact, never who. | Clear |
-| Need to Know | tough | Each merchant learns exactly what it needs to know. | Soft (unrelated repos) |
-| On Good Authority | classic | The shop never sees your ID; it has it on good authority. | Soft |
-| Good For It | tough | A verified person is good for every payment the agent makes. | Clear/soft |
-| Spoken For | aesthetic | Every agent is spoken for, and says only what's asked. | Clear |
-| Same Hands (fallback) | tough | Fits revoke, not the one-fact idea. | Clear |
+| Name | Gate | Story / reason |
+| --- | --- | --- |
+| **Name Withheld** | **Passes, narrowly. The only pass.** | Printed on the hero: the wine shop's line reads "21 or older. Name withheld." Clear of collisions. Risks: (1) a common phrase, so it's soft to search and own; (2) "withheld" can read as concealment to a judge grading accountability. Rule: never show "Name withheld." without the proven fact before it. |
+| Need to Know | fails | Unownable stock phrase; security jargon. |
+| On Good Authority | fails | Three words; not repeated the next day. |
+| Good For It | fails | Reads as a credit check, not one fact. |
+| Spoken For | fails | Romantic; silent on disclosure. |
+| Same Hands | retire | Says revoke, which is now one beat; Yuvraj called it boring. |
 
-Dropped for collisions: Undersigned (an AI-agent approvals repo), Says Who (a rival's tagline), Say No More, Vouch, Witness, Notary, Good Hands, Dotted Line.
+Dropped earlier for collisions: Undersigned (an AI-agent approvals repo), Says Who (a rival's tagline), Say No More, Vouch, Witness, Notary, Good Hands, Dotted Line. If Name Withheld doesn't land, ask for another round rather than settle.
 
 ## 9. Critic's scores and pick
 
-(Filled from `critique/verdicts/2026-12-06-scope-v3.md`.)
+From `critique/verdicts/2026-12-06-scope-v3.md` (Claude critic, Sun Dec 6, ~12:15 AM PT; REVISE on copy, all 15 must-fixes applied in this version; pending Simon). 1–10, judgement.
+
+| | A | B | **Pick: A trimmed, B gated** |
+| --- | --- | --- | --- |
+| Depth of integration | 8 | 9 | 8 (9 if B lands) |
+| Credible path to production | 6 | 5 | 6 |
+| It works (polished, deployed, by Wed noon) | 5 | 3 | 5 |
+| Usefulness | 6 | 7 | 6 |
+| Novelty vs this field | 4 | 5 | 4–5 |
+| Reads big in 3 s | 6 | 6 | 6 |
+| Feasible by Wed noon PT | 5 | 2 | 6 with the cuts |
+| **Contest** | PLACE, long shot | LOSE expected | **PLACE** |
+
+Predicted anti-slop for A's screens: 25/27 with these fixes (NOs: N1, the owner's tap is a disclosed test key; N3, nothing rendered). Neither option is a WIN: Fizzl out-ships us on infrastructure (live mainnet facilitator, real wallet taps, a `/judge` page). We can beat it on the clearest single picture (the accepted slip, "21 or older. Name withheld."), on the owner's ledger of what each shop learned and didn't, on per-shop take-back, and on the broker's own-customer rule.
+
+**What would raise the odds (critic):** the owner's tap in a real Concordium wallet (escalated); the ledger as the second hero image; per-shop take-back timed over three testnet runs before any figure goes in copy; a failing owner from a second Test IDP identity; the deployed judge run by Mon 8 PM.
+
+**Reel framing (critic):** hook "ChatGPT's checkout won't sell your agent wine." plus a source card (OpenAI, UCP); premise "The shop needs one fact. Not your name."; pitch "Lend your AI agent one fact about you. Each shop learns that, and nothing else."; how, one shop at a time: one errand, three rules → the shop asks, the owner taps once, the shop's own key co-signs after four checks, accepted slip "21 or older. Name withheld." → same agent, next door, the ledger → take one fact back (wine refused, rail pass still pays), then revoke last. Honest limit: "Today the owner taps once per shop. Letting the agent carry the fact itself is on Concordium's roadmap, not built here." Why it wins, on screen with no rival named: "One agent. A different rule at every shop. You see what each one learned, and take it back one shop at a time." Rival comparison in the voiceover only, factual.
 
 ## 10. Order
 
 | When (PT) | What | Gate |
 | --- | --- | --- |
 | Sun Dec 6, early morning | This doc, critic pick, then the ~2-min concept reel of the picked option (hackathon → prizes → brief → problem → premise → what → how → why it wins → end card) with voiceover and short captions | critic (structure, text density, scope), then a milestone to Farmer |
-| Until Yuvraj approves | Only work that survives any answer: gate 0c (if B), the second test identity, the credential→owner link over gRPC, app-e2e fixes, email rewrite, card re-host | — |
+| Until Yuvraj approves | Only work that survives any answer, in this order: the credential→owner link over gRPC (first; fallback named in §4), the second test identity, the Verify & Access V1 check, app-e2e fixes, email rewrite, card re-host. Gate 0c only if Yuvraj wants B | — |
 | After approval (Sun → Mon) | Co-signer and merchants, grants and take-back, errand runner, owner phone page, slip family, Vercel judge run | Mon night: deployed flow at 1440×900 and 390 px |
 | Tue Dec 8 | Filmed runs (revoke last), 3-min cut, README with real screenshots, voiceover script for Yuvraj, rival re-check | Simon's final gate via Farmer |
 | Wed Dec 9, to noon | Buffer, Yuvraj's voice, submission readiness | — |
@@ -152,15 +170,18 @@ Dropped for collisions: Undersigned (an AI-agent approvals repo), Says Who (a ri
 ## 11. Copy rules (added to STATE.md's)
 
 - Never "compliant", "age-verified under law", "sanctions screening" or "KYC'd". The country list is "a demo list".
-- "Name withheld" only where the merchant really received no name (never on the broker onboarding slip).
-- Never say Concordium runs, endorses, or built Same Hands, or that Option B is the Agent ID Service.
+- "Name withheld" only where the shop really received no name (never on the broker onboarding slip), and never without the proven fact before it ("21 or older. Name withheld.").
+- Never "at once"; say "with one revoke". Never say our flow removes the owner's tap unless B ships.
+- Never name a rival in public copy (rival comparisons live in research and notes only).
+- Never say Concordium runs, endorses, or built Same Hands, or that Option B is the Agent ID Service or a version of "AI Agent IDP".
 - Never "first", "only", "instant". Never "unlinkable"; say "private".
 - Quote Concordium's roadmap and articles as theirs, with dates. The 75% figure is Checkout.com's survey.
 - Fictional identities and "Demo" merchants, said on screen.
 
 ## 12. Questions for Yuvraj
 
-1. Approve the picked option and the pitch ("Lend your AI agent one fact about you, never your identity."), after the reel.
-2. Pick a name from §8, or ask for another round.
-3. Mainnet: do you already have a mainnet Concordium account? If yes, OK to spend under $1 of CCD on one real run?
-4. Still open from #49: `vercel login` and testnet-only keys in Vercel env.
+1. Approve A (three shops; B only as a gated upgrade) and the pitch ("Lend your AI agent one fact about you. Each shop learns that, and nothing else."), after the reel.
+2. The name: Name Withheld (the only one that passes the gate), or another round.
+3. **The owner's tap in a real Concordium wallet** (Concordium Wallet for Web, or the ID app over WalletConnect). Rivals do it for real; setting up a wallet identity may count as a sign-up, so it's yours to OK or do.
+4. Mainnet: do you already have a mainnet Concordium account? If yes, OK to spend under $1 of CCD on one real run?
+5. Still open from #49: `vercel login` and testnet-only keys in Vercel env.
