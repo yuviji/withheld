@@ -1186,5 +1186,87 @@
         "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247"
       }
     ]
+  },
+  "fund-shop-wine": {
+    "hash": "77b13178693b730ce15372c2f86d0e3bf7237ac3c02827a5b9f7e0738ac60c21",
+    "sender": "owner",
+    "to": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+    "microCcd": "1000000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "14acbb9fbe3b729f6061ad73d0d75ac34996195b8cb92ea695808f4c9bdfd1d8"
+    ],
+    "costCcd": 5.404444,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=77b13178693b730ce15372c2f86d0e3bf7237ac3c02827a5b9f7e0738ac60c21",
+    "balanceAfter": "1000000000"
+  },
+  "fund-owner2": {
+    "hash": "6c75add14574d3f58c6f5fe59aff0385db870f11fbdc1fc5b6c1dae3644a0d6b",
+    "sender": "owner",
+    "to": "3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na",
+    "microCcd": "700000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "02bc16f188e95aeea5d28093884e3280682490418ae867de5fb526db9da822c7"
+    ],
+    "costCcd": 5.404444,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=6c75add14574d3f58c6f5fe59aff0385db870f11fbdc1fc5b6c1dae3644a0d6b",
+    "balanceAfter": "700000000"
+  },
+  "fund-owner2-wallet": {
+    "hash": "0dcd74837aae5fd1397c7846544fe9690c6a087dfca2bb3fa0cbcd6e834b24d3",
+    "sender": "owner",
+    "to": "3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM",
+    "microCcd": "10000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "b634d61fd88431b8d25aab7e392ad835dd5e33daef7e6e673b2615e4dc06dd41"
+    ],
+    "costCcd": 5.404444,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=0dcd74837aae5fd1397c7846544fe9690c6a087dfca2bb3fa0cbcd6e834b24d3",
+    "balanceAfter": "10000000"
+  },
+  "registerN": {
+    "hash": "68f3feb3b60951c0b2231999582ad840fa39c584c3da0b6c37c5af8774963400",
+    "sender": "owner2",
+    "receiveName": "CIS-8004.register",
+    "parameterHex": "00000000000000",
+    "outcome": "success",
+    "blocks": [
+      "d8c8c3e3b69e1a2fd21b1ca81b41d4f0c4707e551597d6ee344d4bb538a95a2e"
+    ],
+    "costCcd": 23.505553,
+    "events": [
+      "fe083907000000000000010082c0c4063c182f4ca9cbcaa3076faaee23ba7133603922c3a55d19e71282ef4d",
+      "f008390700000000000082c0c4063c182f4ca9cbcaa3076faaee23ba7133603922c3a55d19e71282ef4d000000694ba34da2010000",
+      "f50839070000000000000182c0c4063c182f4ca9cbcaa3076faaee23ba7133603922c3a55d19e71282ef4d694ba34da2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=68f3feb3b60951c0b2231999582ad840fa39c584c3da0b6c37c5af8774963400",
+    "tokenId": 1849,
+    "badge": "JyP9UxpNp4nuWbeM6VbBa"
+  },
+  "setAgentWalletN-owner2-wallet": {
+    "hash": "35589da13b683d9a7971bb2e60a6e6f2f3594197b510883c198e7a45b742b02b",
+    "sender": "owner2",
+    "receiveName": "CIS-8004.setAgentWallet",
+    "parameterHex": "0839070000000000003802120766aa67f9831c3d827d96bf2cb6df0604fda5ac11d43f064d7850214b8aa5ac4da2010000450000000100010000edd46e4dab03cdecc4597db595dede2e75456b3c9244a25be040957dff9de4eb52cf53674eaea53f6b27052da787dc9bb3566ef0d803c89630a98871d7520d05",
+    "outcome": "success",
+    "blocks": [
+      "e58d81249307f134e1470aca426b1dafab9425f291142971c8b773554b59970b"
+    ],
+    "costCcd": 22.448397,
+    "events": [
+      "f5083907000000000000013802120766aa67f9831c3d827d96bf2cb6df0604fda5ac11d43f064d7850214be989a34da2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=35589da13b683d9a7971bb2e60a6e6f2f3594197b510883c198e7a45b742b02b",
+    "tokenId": 1849,
+    "agentWallet": "3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM",
+    "walletNonce": 1
   }
 }
