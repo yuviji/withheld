@@ -8,7 +8,9 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: 2026-12-05 4:15 PM PT (America/Los_Angeles) by Bob (`filming-agent-and-prep` closing handoff; PR #39 on `main` at `48babf7`)
+Last updated: Sat Dec 5, 2026, ~5:30 PM PT (America/Los_Angeles) by the Claude Code lead (session 1: README teaser r3, PR `lead/teaser`)
+Last updated previously by Jony: Sat Dec 5, 2026, 4:10 PM PT (Dec 5 handoff; merged `origin/main` into `worktree-jony`)
+Last updated previously by Bob: 2026-12-05 4:15 PM PT (`filming-agent-and-prep` closing handoff; PR #39 on `main` at `48babf7`)
 Last updated previously: 2026-12-05 3:50 PM PT by Bob (`same-hands-name` closing handoff; PR #36 on `main` at `1de3462`); 2026-12-05 3:20 PM PT by Bob (`one-page-app`, PR #35, now on `main` at `85bcea7`); 2026-12-04 6:09 AM PT by Bob (`timing-copy`, PR #34, now on `main`); 2026-12-04 6:06 AM PT by Bob (Jony's hero fixes, PR #33, now on `main`; Simon passed `d2f1b99` at 27/27 SHIP, no re-gate); 6:03 AM PT by Bob (`retiming` on `worktree-retiming`, PR #32, now on `main`); 5:45 AM PT by Bob (merging PR #30 `worktree-wallet-binding` into `main`); 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
 Last sessions kept from all sides:
 - Jony, 5:15 AM PT, `slip-c1-pass` on `worktree-jony` (later: hero-run fill, round 3 should-fixes, README export at `3bc017e`; then footer/label drop `ac8a186`, spacing `9c89b39`, signature clearance `d2f1b99`).
@@ -19,6 +21,60 @@ Last sessions kept from all sides:
 - Bob, Dec 5, 3:20 PM PT, `one-page-app` on `worktree-one-page-app`. Milestone 1 of the local one-page app in `app/web/`. One real deposit was accepted on testnet, and a revoked agent was refused live. See the one-page-app handoff. Merged to `main` via PR #35 (`85bcea7`).
 - Bob, Dec 5, 3:45 PM PT, `same-hands-name` on `worktree-same-hands-name`. Merged PR #35, then named the product **Same Hands** (PR #36, on `main` at `1de3462`). See the same-hands-name handoff.
 - Bob, Dec 5, 3:40 to 4:10 PM PT, `filming-agent-and-prep` on `worktree-filming-agent-and-prep`. Filming agent **#1799** (Active, own wallet, card pinned), one co-signed smoke deposit, a slip fix, a full-history secret scan, a submission-ready README and the deadline lines. See the filming-agent-and-prep handoff.
+- Jony, Dec 5, 4:10 PM PT, handoff on `worktree-jony`. Merged `origin/main`. README `teaser.gif` from the Same Hands reel (`6aa002a`, `9d3a2c7`, Refs #14). See Jony handoff (Dec 5, 2026).
+- Lead session 1, Dec 5, 4:11 PM PT on. Teaser r3 (crop fix plus Simon's reel notes) merged with Jony's branch by PR. See "Lead session 1 (Dec 5)" below.
+
+
+## Lead session 1 (Dec 5)
+
+**Done: README teaser r3, critic PASS, merged by PR.**
+- Jony's `worktree-jony` (`a799fd7`, teaser commits `aa537ca`, `6aa002a`, `9d3a2c7`) merged into `lead/teaser`, plus the r3 fix: `a2a538c` (GIF), `801607e` (README image tag after `screen-01.png`, MANIFEST teaser line, new teaser alt text).
+- **Reel r3** (Simon's notes from `reel-verdict-r2.md`): the event label above the headline is gone (N-1), "Badge" now reads "Concordium badge", slip text collapsed to 30 px (N-2: four sizes per slip frame, five on the registry), and the review overlay draws the Reels chrome box (N-7). pitch-videos `master` merge `5a6f38d` (commits `0ef238f`, `0053fa6`, `e0bf28d`, `e7aef5a`; local repo, no remote). `npm run check` exits 0, with the ink gaps re-proven (`/workspace/pitch-videos/concordium/critique/npm-check-r3.log`). impeccable/deslop log: `critique/impeccable-deslop-r3.md` in the same folder. The r2 version Simon passed is backed up in `/workspace/pitch-videos/concordium/drafts/r2-ship/`. Simon's SHIP 26/27 stands; per Farmer, no re-gate.
+- **GIF:** crop source y=252–1602 (the window Simon set for "label dropped"; Farmer's 222–1572 assumed the label stayed). Ink y 288–1567 across all 128 frames, 36 px clear above and 35 px below. 540x675, 15 fps, 8.54 s, 947 KB. Copies: `design/readme/teaser.gif` and `/workspace/pitch-videos/concordium/same-hands-teaser.gif` (byte-identical).
+- **Critic frame check: PASS** (`/workspace/pitch-videos/concordium/critique/teaser-gif-check-r3.md`). Non-blocking notes: (1) the accepted slip holds only ~0.75 s before the loop; if the GIF is reopened, hold the last frame 1.5 s (`gifsicle teaser.gif "#0-126" -d150 "#127"`) and don't cut past 8.67 s; (2) the margins are 29 px left and 90 px right, acceptable as a left-aligned form; (3) the "Concordium badge" label could be centred over the circle; (4) the MANIFEST cites a local `/workspace/...` path; replace it before going public; (5) Jony's four merged commits use the GitHub noreply address, like 91 others on main; that is fine and not part of the email rewrite.
+- Reel should-fixes left untouched on purpose (no copy or timing changes): N-5 (the event card's terms sentence on a dark card) and N-8 (the end-card glyph's rounded corners and sine line).
+- Simon's docs PRs: #43 (critique kit for the critic) and #44 (app-e2e verdict) were merged after this PR by the lead.
+
+**Next:** Lead plan step 1, the app-e2e fixes (see Next steps 9).
+
+## Jony handoff (Dec 5, 2026)
+
+Claude Code leads take over design work from here. No new Jony renders in this pass. The approved hero is already on `main` via PR #33. What is still unmerged is the README teaser GIF from the Same Hands reel.
+
+### What's done
+
+- Hero, twin and crops from Bob's gate 5 run (`app/gate5-hero-run.json`, agent #1741), Simon SHIP 27/27 (round 3). Spacing and signature-clearance fixes `9c89b39` / `d2f1b99` also passed at 27/27 SHIP, no re-gate. Those frames are on `main` via PR #33.
+- Slip name is **Agent 1741**, matching the hosted Agent Card at gist revision `22b4d3c0` (`active: false`, described as revoked). Footer disclosure dropped (`discloseDisplayName` false). Footer is "Concordium testnet. Demo broker."
+- Product name **Same Hands** (Yuvraj, Dec 5) is on `main` via PR #36. It belongs on the reel end card and in product copy, not on the slip.
+- (Now merged by the lead, see "Lead session 1". The GIF was re-cut in r3.) Jony's commits `aa537ca`, `6aa002a`, `9d3a2c7` — `design/readme/teaser.gif` cut from `/workspace/pitch-videos/concordium/same-hands.mp4` (0–8.5 s, hook then twin, 540×675, 15 fps), plus the MANIFEST teaser line (Refs #14). Signatures are drawn smaller (AI agent 78%, broker 70%) so ink stays at least 16 px off the Currency/Amount boxes and 12 px off any text.
+- The Same Hands reel passed (Simon SHIP 26/27, `/workspace/pitch-videos/concordium/critique/reel-verdict-r2.md`). The README image tag is now in (lead session 1).
+
+### What's next
+
+1. Done by lead session 1 (teaser r3 merged, README tag in).
+2. Keep `design/export-backup/` untracked (local review stills only).
+3. Filming and public-flip work stays with Bob's lead handoff below. Rival re-check is due Tue Dec 8.
+
+### Design intent
+
+- Agent on the slip is **Agent 1741** only. Never "payment was never sent". The true refused line is "The broker checked and did not sign. No transaction."
+- Say **"the registry shows Revoked"** only. Never write that the card shows Revoked. The on-chain pin still points at gist revision `f92f5375` (old name "Second Signature demo agent", `active: true`). The hosted card is the newer revision; until #1741 is re-pinned, the pinned card is not proof of current status.
+- Twin (accepted slip, "Deposit received.", hash `fd81ab73…fe5e6`) only after the refused hero, never alone.
+- No "instant", no official/FINMA/compliant claims, no timing claim on the slip or in alt text. Timing copy has its own approved sentence (timing-copy handoff).
+- README image order is in `design/readme/MANIFEST.md`: hero, then screen-01 (twin), then teaser. Images come from `design/approved/` after a recorded PASS, with relative paths.
+
+### Where the sources are
+
+- Slip: `design/pitches/src/deposit-slip-hero.html`, `deposit-received.html`, `run.json`, `sig-path.js`, `design/build-from-run.sh`, `design/pitches/hero-brief.md`.
+- README assets: `design/readme/hero.png`, `screen-01.png`, `teaser.gif`, `MANIFEST.md`; full-res in `design/approved/`.
+- Reel and GIF source: `/workspace/projects/pitch-videos/` (Remotion) and `/workspace/pitch-videos/concordium/same-hands.mp4`.
+- Run data: `app/gate5-hero-run.json`. Critiques: `critique/simon-critique-r2.md`, `/workspace/design-kb/anti-slop.md`.
+
+### Open decisions and owners
+
+- Re-pin of #1741 (on-chain pin still at `f92f5375`): **Bob / Yuvraj**. We did not re-pin, because #1741 is revoked.
+- Anything public (Devpost, X, repo visibility): **Yuvraj**. See "Before making this repo public".
+- Filming take with #1799: **Simon / Bob**, per Bob's lead handoff.
 
 ## Project status
 
@@ -42,7 +98,7 @@ Last sessions kept from all sides:
 | --- | --- | --- | --- |
 | scaffold | Bob | done | Folders, brief, worktrees, material. |
 | readme | Bob | done, on main, then rewritten | First rewrite was the kill-switch pitch, superseded. A later rewrite on `worktree-wallet-binding` used the broker pitch without images. PR #31 then put the deposit-check pitch plus `design/readme/` images on `main`. This merge keeps #31's images and structure, and folds in #30's wording that **our broker** refuses a shared wallet. |
-| **readme-visuals** | Bob | **done, on main via PR #31; hero fixes via PR #33** | Root README on `main` uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. PR #33 updated those frames and the hero alt text (footer disclosure dropped). Simon passed the changed visuals at `d2f1b99`: still 27/27 SHIP, no re-gate. `teaser.gif` still TODO. |
+| **readme-visuals** | Bob | **done, on main via PR #31; hero fixes via PR #33** | Root README on `main` uses `design/readme/hero.png` then `screen-01.png` (Simon pass, round 3, 27/27) and the deposit-check pitch. PR #33 updated those frames and the hero alt text (footer disclosure dropped). Simon passed the changed visuals at `d2f1b99`: still 27/27 SHIP, no re-gate. `teaser.gif` r3 is in the README after `screen-01.png` (lead session 1; Jony's `6aa002a`, `9d3a2c7` plus the r3 re-cut, Refs #14). |
 | spike-identity | Bob | done, merged | Three funded testnet accounts. Commit `a629e91`. |
 | spike-x402 | Bob | done, merged | Sponsored x402 payment, registry gate, ZK proof. Commit `3e29450`. |
 | spike-registry | Bob | done, merged | Agents #1735 (active) and #1736 (revoked). Commit `8ae5ca1`. |
@@ -135,14 +191,15 @@ Commits on `worktree-filming-agent-and-prep`: `779ddbb` (agent and pin records),
 Bob never changes the visibility. Work through these, then flip it yourself.
 
 1. **Read `app/SECRET-SCAN-2026-12-05.md`.** No secret was found, so nothing needs rotating.
-2. **Work email in two merge commits.** `a82e2b2` (PR #21) and `6415653` (PR #27) are authored with your `x.ai` address; it shows in `git log` once public. Removing it needs a history rewrite, which our rules forbid. Decide whether that is acceptable, together with the xAI agreement question (open question 5).
-3. **Work email in the Agent Card gist.** All gist revisions show the same address, and the gist URL is on chain, so it is readable now. Options: accept it, or host new cards under a neutral identity and re-pin the Active agents (#1735; #1799 if it is still Active). Deleting the gist breaks the badges.
+2. **Work email in two merge commits.** `a82e2b2` (PR #21) and `6415653` (PR #27) are authored with your `x.ai` address; it shows in `git log` once public. **Yuvraj approved a one-time email-only rewrite (Dec 5, 4:05 PM PT)**; it is Lead plan step 2 in CLAUDE.md (mailmap to `11yuviji@gmail.com`, mirror backup first). Old `refs/pull/*` on GitHub keep the old commits. The xAI agreement question (open question 5) is still open.
+3. **Work email in the Agent Card gist.** All gist revisions show the same address, and the gist URL is on chain, so it is readable now. **Approved:** re-host the cards in a new secret gist committed as `11yuviji@gmail.com` and re-pin the Active agents (#1735, #1799): Lead plan step 3. Deleting the old gist is Yuvraj's call (it breaks the old pins).
 4. **Third-party content under `design/` and `research/`.** `design/anti-slop-references/_src/*.html` are saved copies of other sites (two contain other people's email addresses); `design/anti-slop-references/shots/` and `research/references/img/` are screenshots of other products. Decide with Jony whether to remove them from the tree (history keeps them).
-5. **Rival badge.** Remove CipherHouse's badge string from `design/pitches/src/killswitch-wip.html` (or the file), as earlier handoffs ask.
-6. **Branches and issues go public too.** 16 branches are on `origin` (scanned, no secrets), with old drafts on them. Delete merged ones you don't want shown (never unmerged work). Check GitHub Issues hold nothing private.
-7. **`DISCLOSURE.md`**: fill in the prior-work list it asks for, and confirm the AI-tools line (the README repeats it).
-8. **After Simon's take:** update the #1799 lines in `README.md` (status block, `check-badge` comment) and `app/web/README.md`.
-9. Then: `gh repo edit yuviji/trusted-agents --visibility public --accept-visibility-change-consequences`, yourself.
+5. **Local paths in public docs.** `design/readme/MANIFEST.md` cites `/workspace/pitch-videos/...`; replace it with a public link or the repo path of the reel.
+6. **Rival badge.** Remove CipherHouse's badge string from `design/pitches/src/killswitch-wip.html` (or the file), as earlier handoffs ask.
+7. **Branches and issues go public too.** 16 branches are on `origin` (scanned, no secrets), with old drafts on them. Delete merged ones you don't want shown (never unmerged work). Check GitHub Issues hold nothing private.
+8. **`DISCLOSURE.md`**: fill in the prior-work list it asks for, and confirm the AI-tools line (the README repeats it).
+9. **After the #1799 take:** update the #1799 lines in `README.md` (status block, `check-badge` comment) and `app/web/README.md`.
+10. Then: `gh repo edit yuviji/trusted-agents --visibility public --accept-visibility-change-consequences`, yourself.
 
 ## Handoff: r2-critique (Simon)
 
@@ -655,6 +712,8 @@ PR #35 merged first: https://github.com/yuviji/trusted-agents/pull/35, merge `85
 5. Gate 6 stays blocked on tokens. When it starts: token (PLT) support in `x402-https.mjs`, with the same memo inside the token transfer or our broker will refuse it, and a new agent with its own wallet that holds 0 CCD.
 6. One-page app milestone 1 is on `main` (PR #35, `85bcea7`); the product name Same Hands is in via PR #36. Filming agent #1799 is ready (see the filming-agent-and-prep handoff). Next: Simon's live revoke take with #1799, then update the README's status line and the #1799 rows in `README.md` and `app/web/README.md`. Gates 6 and 7 still wait on Yuvraj and tokens.
 7. Submit by the internal target in Project status, once Yuvraj has approved the Devpost text, the video and any X post, and has worked through "Before making this repo public".
+8. Done (lead session 1): README teaser r3 is on `main` with its image tag and alt text.
+9. **Next for the lead: Lead plan step 1, Simon's app-e2e verdict** (`critique/app-e2e-fe9cb51.md`, FAIL 17/27, hard-fails S1, S2, S3, C1). Builder: fixes 2, 3 and 5 (no "passes" for checks that never ran; surface every failure; strip the developer voice, name the Concordium parts, one clock). Designer: fix 1 (the slip is the first screen, with the controls in the same 1440x900 viewport). Fix 4 (a slip moment for the wallet refusals) is Yuvraj's scope call, per Simon's open item; the lead's default is to build it, because it is the pitch's angle. The critic re-gates the app before the #1799 take (Lead plan step 4).
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
 
@@ -674,7 +733,7 @@ Official grade: SHIP, 27/27, round 3. The name on the slip now matches the Agent
 
 Should-fixes landed: 16:9 footer last ink is 96.5 CSS px from the bottom edge; `1.00` keeps three leading amount boxes (two blank). `discloseDisplayName` is now `false` (the Agent Card was renamed to Agent 1741). The footer is “Concordium testnet. Demo broker.”
 
-README export: `design/approved/` (full-res hero, twin, both crops), `design/readme/hero.png` (16:9), `screen-01.png` (twin, after the hero), `MANIFEST.md` (order, alt text, Simon pass Dec 4, 2026, round 3, 27/27, and the three conditions). `teaser.gif` is pending the reel. No rejected mocks. This worktree was not used to touch the primary checkout; Bob handles #14 on `main`.
+README export: `design/approved/` (full-res hero, twin, both crops), `design/readme/hero.png` (16:9), `screen-01.png` (twin, after the hero), `MANIFEST.md` (order, alt text, Simon pass Dec 4, 2026, round 3, 27/27, and the three conditions). `teaser.gif` (`6aa002a`, `9d3a2c7`, Refs #14, re-cut in r3 by lead session 1) is cut from the Same Hands reel and sits in the root README after `screen-01.png`. No rejected mocks. The hero frames themselves are already on `main` via PR #33.
 
 ## Card rename (Jony, Dec 4)
 

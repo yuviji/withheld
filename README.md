@@ -8,9 +8,7 @@
 
 Both slips come from one completed testnet run on December 4, 2026. The refused deposit is shown first. The accepted one came one payment earlier, before the owner revoked the agent. The registry shows Revoked for Agent 1741, so the second slip records a past payment, not the agent's current status.
 
-<!-- TODO(teaser): design/readme/teaser.gif is pending the reel and is not in the repo yet.
-     Add it here, after screen-01.png, once it has passed design review and is listed with alt text in design/readme/MANIFEST.md.
-     Use a relative path. Do not add an image tag before the file is committed. -->
+![An animated pink deposit slip for CCD 1.00, headed “The AI signed. The broker didn't.” Blue ink writes the AI agent's signature above Agent 1741, beside an empty dotted circle labelled “Concordium badge”. The broker's line stays empty, and three lines appear under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” The view slides to the same slip one payment earlier, headed “One payment earlier, both signed.” The AI agent signs, then the broker signs, the official badge fills the circle, “Deposit received.” and the transaction hash appear, and the receipt fills in with Agent 1741 and Demo broker.](design/readme/teaser.gif)
 
 ## What it does
 
