@@ -66,7 +66,14 @@ About 15 public entries already prove a fact about the owner [V, `market.md` §5
 | Proofs bound to merchant + agent + nonce: a replay to another merchant is refused by our merchant check; an 18+ proof is refused at the 21+ shop | `RESULTS-gate0b.md` §e, §f [G] |
 | The slip grammar: hero 27/27 SHIP, the refusal family approved | `critique/simon-critique-r2.md` |
 
-**What gate 0b does not prove (Simon, checked in the script):** it is proofs against Concordium's hosted verifier only. No registry read, no payment, no wallet tap (every proof is made server-side from a seed), and every identity we held passed every rule. The credential → registry owner link is untested, and gRPC fails from this box. Gate 0c (below) closes the two cheapest gaps first: a failing owner, and the owner lookup from a normal cloud runner.
+**What gate 0b does not prove (Simon, checked in the script):** it is proofs against Concordium's hosted verifier only. No registry read, no payment, no wallet tap (every proof is made server-side from a seed), and every identity we held passed every rule. The credential → registry owner link was untested, and gRPC fails from this box.
+
+**Gate 0c (Sun Dec 6, 1:00–1:13 AM PT) closes both cheapest gaps:**
+
+| Piece | Evidence |
+| --- | --- |
+| A second fictional owner (18, not 21, EU resident) really fails "21 or older": the SDK's own pre-check says no proof can be made; a forced 21+ proof gets 400 `"Invalid cryptographic proofs: The credential was not valid.."` from Concordium's hosted verifier, 5/5; the same owner proves 18+ and EU/EEA residence; the main owner still proves 21+. The refusal never states the age. Account creation cost 0 CCD. | `RESULTS-gate0c-owner2.md` (`720f4d1`, `afe98d6`) [G] |
+| The owner lookup works over gRPC from a normal cloud runner (GitHub Actions, read-only, no secrets): #1799's registry owner holds the credential used in our owner proofs; owner2's, the agent's and the owner identity's **second account's** credentials do not (the check is per account, so the owner proves from the registry owner account's own credential). Most reads 150–200 ms, 4 of 18 took 1.8–4.2 s: keep the channel open and fail closed. Still fails from this box; untested from Vercel. | `RESULTS-gate0c-grpc.md` (`be78025`), Actions run 47631603321 [G] |
 
 ## 4. Option A, re-cut
 
@@ -100,7 +107,7 @@ B′'s slip conditions carry over: four slip sizes plus one UI size, a 390 px re
 
 | Work | Builder h | Designer h |
 | --- | --- | --- |
-| Gate 0c: second test owner (failing 21+), owner lookup over gRPC on a cloud runner | 3 | — |
+| Gate 0c: second test owner (failing 21+), owner lookup over gRPC on a cloud runner (done Dec 6, 1:13 AM) | 3 | — |
 | Co-signer with shop policies, one sponsor account per shop, proof check + credential → owner link (fallback: the owner signs the shop's challenge with the registry owner account, labelled) | 12 | — |
 | One shop template, three configs, on stock `@x402/core` | 5 | — |
 | Consent per shop as owner-only registry keys | 4 | — |
@@ -117,7 +124,7 @@ B′'s slip conditions carry over: four slip sizes plus one UI size, a 390 px re
 
 **The public run's shape (Simon change 8; decided today):** a **reversible run** a judge can press: Agent 1799 pays the wine shop (accepted slip) → the judge taps "Stop lending '21 or older' to this shop" → the next payment is refused → the judge restores consent → paid. The second owner's can't-prove attempt is one button. Revoke is permanent, so it is not on the public button: it is filmed on #1799 and linked on CCDExplorer. One writer at a time (a lock), rate-limited. It needs `vercel login` plus a lock store (Vercel KV/Upstash on Yuvraj's account). **If neither lands by Sun Dec 6, 6 PM PT,** re-plan to a filmed run plus a static deployed page, and the README says so.
 
-**Risks:** the credential → owner link over gRPC (gate 0c; fallback named above); the Vercel login and lock store; serverless finalisation waits (14–17 s per payment, gate 0).
+**Risks:** gRPC from Vercel (works from a GitHub runner, gate 0c; fallback named above); the Vercel login and lock store; serverless finalisation waits (14–17 s per payment, gate 0).
 
 ### Scope check (Yuvraj's rule: could a solo dev with Claude one-shot this in a day?)
 
@@ -125,8 +132,8 @@ Simon: A re-cut passes the one-shot test narrowly on the concept, not on the dep
 
 ## 5. Gaps
 
-- **A failing owner: gate 0c.** One Test IDP registration of a second fictional owner born in 2008 (18 on Dec 6–9, not 21), via `app/spike/01b-issue-identity.mjs`, which takes chosen values. The same wine shop asks; no 21+ proof can be made. Status and evidence: STATE.md and the gate 0c results file.
-- **The owner lookup:** run once as a read-only GitHub Actions job (no secrets) or on the first Vercel preview. Until it passes, the fallback (the owner signs the shop's challenge with the registry owner account) is the plan, labelled as such.
+- **A failing owner: done (gate 0c, §3).** Slip line, true for both failure modes: "Can't prove 21 or older. The shop didn't sign." Never "Under 21", "Too young" or any age.
+- **The owner lookup: done from a cloud runner (gate 0c, §3).** Re-check it on the first Vercel preview; if gRPC fails there, the fallback (the owner signs the shop's challenge with the registry owner account) is used and labelled.
 - **The broker's match:** onboarding is one reveal (the name, the only key the Test IDP gives) to the broker alone; after that, payments match the owner's credential to the client file with no new reveal. With a real identity provider the broker would ask for `idDocNo`; untested, so we don't claim it.
 
 ## 6. Architecture questions Yuvraj asked (Dec 5, 10:38 PM)
@@ -176,7 +183,7 @@ Claude critic at plan stage: PASS (`critique/verdicts/2026-12-06-scope-v3.md`), 
 
 | When (PT) | What | Gate |
 | --- | --- | --- |
-| Sun Dec 6, morning | This revision; gate 0c (failing owner, gRPC owner lookup); the ~2-min concept reel of A re-cut | Claude critic, then **Simon's gate via Farmer**, then Yuvraj |
+| Sun Dec 6, morning | This revision; gate 0c (done: failing owner, gRPC owner lookup); the ~2-min concept reel of A re-cut | Claude critic, then **Simon's gate via Farmer**, then Yuvraj |
 | Sun Dec 6, by 6 PM | Yuvraj: approve A re-cut, wallet restore OK, `vercel login` + lock store, name, mainnet | If no Vercel by 6 PM: filmed run + static page |
 | Until Yuvraj approves | Only work that survives any answer: gate 0c, `lead/app-e2e`, email rewrite, card re-host, pre-public cleanup | — |
 | After approval (Sun → Mon) | Co-signer and shops, consent per shop, agent runner, owner page, slip family, Vercel judge run | Mon night: deployed flow at 1440×900 and 390 px |
