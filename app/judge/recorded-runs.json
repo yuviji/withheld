@@ -2,6 +2,79 @@
   "note": "Real Concordium testnet runs of the judge path. Public values only.",
   "runs": [
     {
+      "id": "run-20261206232255-1f0cad",
+      "recorded": true,
+      "at": "2026-12-06T23:22:55.610Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "refused",
+      "slipLine": "Owner stopped lending ‘21 or older’ to this shop.",
+      "reason": "Owner stopped lending ‘21 or older’ to this shop.",
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": false,
+          "reason": "the owner stopped lending it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "7c33e4af756c657495fc65758f80e88c09d525bf9d66ffa947fd526f5fd920ed22df2d0d1e1946a41940ae6b00c1843ad729c5177315ad6750023f6cc85f150e",
+      "shopPublicKey": null,
+      "shopSigHex": null,
+      "tx": null,
+      "finalizedAt": null,
+      "ranFrom": "our development machine"
+    },
+    {
       "id": "run-20261206232027-4760e3",
       "recorded": true,
       "at": "2026-12-06T23:20:27.710Z",
