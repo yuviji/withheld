@@ -5,15 +5,10 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { AttributesKeys, TransactionExpiry } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
 import { IdStatementBuilder } from '@concordium/web-sdk/id';
-import {
-  createAccountCommitmentInputWithHdWallet, createAccountDID, Web3StatementBuilder,
-} from '@concordium/web-sdk/web3-id';
-import {
-  ConcordiumHdWallet, createCredentialPayload, getIdProof, getVerifiablePresentation, verifyPresentation,
-} from '@concordium/web-sdk/wasm';
+import { createCredentialPayload, getIdProof, verifyPresentation } from '@concordium/web-sdk/wasm';
 import { CRED_NUMBER, IDENTITY_INDEX, IP_IDENTITY, proxyOk, readSecret } from './lib.mjs';
+import { errorOf, hostedVerify, prover } from './zk.mjs';
 
-const VERIFIER = 'https://web3id-verifier.testnet.concordium.com/v0/verify'; // Concordium's hosted testnet verifier
 const OUT_DIR = process.env.OUT_DIR ?? fs.mkdtempSync(`${tmpdir()}/zk-proof-`);
 
 const { seedHex, credId } = readSecret('owner.json');
@@ -27,20 +22,6 @@ function check(ok, label) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`);
   if (!ok) process.exitCode = 1;
 }
-const errorOf = (fn) => {
-  try {
-    fn();
-    return undefined;
-  } catch (err) {
-    return String(err.message ?? err);
-  }
-};
-async function hostedVerify(presentation) {
-  const res = await fetch(VERIFIER, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: presentation, signal: AbortSignal.timeout(30_000),
-  });
-  return { status: res.status, text: await res.text() };
-}
 
 // 1. ID proof (the older wallet `getIdProof` format).
 const idStatement = new IdStatementBuilder().addMinimumAge(18).addEUNationality().getStatement();
@@ -50,17 +31,8 @@ fs.writeFileSync(`${OUT_DIR}/id-proof.json`, JSON.stringify({ challenge, stateme
 check(idProof.credential === credId, `getIdProof made ${idProof.proof.value.proofs.length} proofs for the owner's on-chain credential`);
 
 // 2. The same statement as a verifiable presentation, which is the format the SDK and the hosted verifier can check.
-const wallet = ConcordiumHdWallet.fromHex(seedHex, 'Testnet');
-function present(build) {
-  const [{ statement }] = new Web3StatementBuilder().addForIdentityCredentials([IP_IDENTITY], build).getStatements();
-  return getVerifiablePresentation({
-    request: { challenge, credentialStatements: [{ id: createAccountDID('Testnet', credId), statement }] },
-    globalContext,
-    commitmentInputs: [createAccountCommitmentInputWithHdWallet(
-      statement, IP_IDENTITY, idObject.attributeList, wallet, IDENTITY_INDEX, CRED_NUMBER,
-    )],
-  });
-}
+const prove = prover({ seedHex, idObject, credId, credNumber: CRED_NUMBER, globalContext });
+const present = (build) => prove(challenge, build);
 const presentation = present((b) => b.addMinimumAge(18).addEUNationality());
 const json = presentation.toString();
 fs.writeFileSync(`${OUT_DIR}/presentation.json`, json);
