@@ -1,0 +1,54 @@
+{
+  "status": "DRAFT-PLACEHOLDER",
+  "note": "Internal only, for rendering the judge-page slip states from a file. Agent 1799 key, name and badge are real; its payment signature is from its Dec 5 broker deposit (app/web/runs.jsonl), not a shop payment. The shop key and co-sign, the tx hash and the second owner's agent (name, badge, key) are placeholders until the judge API records a real run. The judge page never reads this file: it draws the run it receives.",
+  "blank": {
+    "agentName": "Agent 1799",
+    "badgeShort": "JyP9U26JEmrW2MmEkefbm",
+    "verified": true,
+    "currency": "CCD",
+    "amount": "1.00",
+    "shopName": "Demo wine shop",
+    "asks": "21 or older",
+    "agentKeyHex": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+    "paymentSigHex": null
+  },
+  "held": {
+    "agentName": "Agent 1799",
+    "badgeShort": "JyP9U26JEmrW2MmEkefbm",
+    "verified": true,
+    "currency": "CCD",
+    "amount": "1.00",
+    "shopName": "Demo wine shop",
+    "asks": "21 or older",
+    "agentKeyHex": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+    "paymentSigHex": "62f61e21b734ebf730c5ddc296d7013b36877d4d55dd2085ecf6789bdee77f9dd67d237338fda60601547f3d1cf0dee14d15cd42b417b450039f999295a22706",
+    "signedAtLocal": "14:03 CET"
+  },
+  "accepted": {
+    "agentName": "Agent 1799",
+    "badgeShort": "JyP9U26JEmrW2MmEkefbm",
+    "verified": true,
+    "currency": "CCD",
+    "amount": "1.00",
+    "shopName": "Demo wine shop",
+    "asks": "21 or older",
+    "agentKeyHex": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+    "paymentSigHex": "62f61e21b734ebf730c5ddc296d7013b36877d4d55dd2085ecf6789bdee77f9dd67d237338fda60601547f3d1cf0dee14d15cd42b417b450039f999295a22706",
+    "shopKeyHex": "4e4a394de64bc7463fa019d7e99e809ec6cf942ccf299894cb9c31795e9d09b8",
+    "shopSigHex": "6016fe82be57ddaaa250e53cdc2ca40bd060f42b4da9d3fca5350275455281839ce136eb81e0618b4526c581c70de04cdccd884f393f6ec7879424bc4b1748e5",
+    "txHash": "6b191e87725285c3a768ecbbaa9fe03ed321713e5394eac573b07eec8ffd8b12",
+    "slipLine": "21 or older. Name withheld."
+  },
+  "refused": {
+    "agentName": "Agent NNNN",
+    "badgeShort": "JyP9Uxxxxxxxxxxxxxxxx",
+    "verified": true,
+    "currency": "CCD",
+    "amount": "1.00",
+    "shopName": "Demo wine shop",
+    "asks": "21 or older",
+    "agentKeyHex": "80ac04e5d00ffe097ff3cb3e52fe855bb1cfc4cfacb977a621541766bf6b1e7b",
+    "paymentSigHex": "5db5751e447ccd8a1880cad54f8d71ac489511332070091f51b17d05074dc1f184315cffca605e3abe1702460be46617990ffaa9faf77d9bf178d120e16dfb0d",
+    "slipLine": "Can't prove 21 or older. The shop didn't sign."
+  }
+}
