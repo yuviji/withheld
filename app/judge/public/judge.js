@@ -15,7 +15,7 @@ let api = { live: false, busy: false, agents: [], shop: null, recorded: [] };
 let slip = { state: 'blank', run: null }; // what the slip shows now
 let selected = 'owner';
 let running = false;
-let lastRun = null; // the owner key of the last finished run, so the primary moves to the other one
+let lastRun = null, lastOutcome = null, lastError = null; // the last finished run, for the next-step line and the retry label
 let poll;
 
 // ---- Layout: the wide slip only while it can stay legible (its 24 px small type at >= 14 px) ----
@@ -60,6 +60,7 @@ function says() {
     held: `${r.agentName} signed. The ${r.shopName} line is empty: it is checking.`,
     accepted: `${r.agentName} signed. So did the ${r.shopName}. Under its signature: ${curly(r.slipLine)}`,
     refused: `${r.paymentSigHex ? `${r.agentName} signed.` : 'No one signed.'} The ${r.shopName} line is empty: ${curly(r.slipLine)}`,
+    stopped: `${r.agentName} signed. The run stopped before the ${r.shopName} answered: ${curly(r.reason)}`,
   }[slip.state];
   return line ?? '';
 }
@@ -87,24 +88,29 @@ function paintRuns() {
     const agent = agentFor(key);
     const name = agent?.name ?? (key === 'owner' ? 'Agent 1799' : 'The second owner’s agent');
     document.querySelector(`[data-agent="${key}"]`).textContent = name;
-    document.querySelector(`[data-owner="${key}"]`).textContent = `Owner: ${(agent?.ownerLabel ?? (key === 'owner' ? 'Fictional test identity' : 'Fictional test identity, born 2008')).replace(/^F/, 'f')}`;
+    const label = (agent?.ownerLabel ?? (key === 'owner' ? 'Fictional test identity' : 'Fictional test identity, born 2008')).replace(/^F/, 'f');
+    document.querySelector(`[data-owner="${key}"]`).textContent = `Owner: ${label}.${/born/.test(label) ? ' The shop never sees the birth date.' : ''}`;
     const button = document.querySelector(`[data-run="${key}"]`);
     const recorded = recordedFor(key);
-    button.textContent = api.live
-      ? `${name} pays ${api.shop?.amount ?? '1.00'} ${api.shop?.currency ?? 'CCD'}`
-      : `Show ${name}’s recorded run`;
+    button.textContent = !api.live ? `Show ${name}’s recorded run`
+      : lastError === key ? `Try ${name} again`
+      : `${name} pays ${api.shop?.amount ?? '1.00'} ${api.shop?.currency ?? 'CCD'}`;
     button.disabled = running || (api.live ? api.busy : !recorded);
-    // One filled button: the run not yet seen.
-    button.classList.toggle('primary', lastRun ? key !== lastRun : key === 'owner');
+    button.classList.toggle('primary', key === 'owner'); // the hero run keeps the fill
   }
+  $('next').hidden = !(lastRun === 'owner' && lastOutcome === 'accepted');
   const off = $('live-off');
   off.hidden = api.live;
-  off.textContent = api.live ? '' : `Live runs are off. ${api.liveReason ?? 'The server has no testnet keys right now.'} These are recorded runs from Concordium testnet.`;
+  off.textContent = api.live ? '' : `These are recorded runs on Concordium testnet, each linked to CCDScan and CCDExplorer. Live runs are off: ${(api.liveReason ?? 'the testnet keys aren’t on this server.').replace(/^./, (c) => c.toLowerCase())}`;
   if (api.live && api.busy && !running) say('Someone else is running the demo. Try again in a minute.');
   else if (!running && $('working').dataset.kind === 'busy') say('');
 }
 
-function recordedFor(key) { return api.recorded.find((r) => r.owner === key) ?? null; }
+// The recorded run a button shows: Agent 1799's accepted run first (the hero), else that owner's newest.
+function recordedFor(key) {
+  const mine = api.recorded.filter((r) => r.owner === key);
+  return mine.find((r) => r.outcome === 'accepted') ?? mine[0] ?? null;
+}
 
 function say(text, kind = '') {
   $('working').textContent = text;
@@ -130,9 +136,9 @@ function showResult(r) {
   const run = runFromResult(r);
   if (r.outcome === 'accepted') paintSlip('accepted', run);
   else if (r.outcome === 'refused') paintSlip('refused', run);
-  else paintSlip(run.paymentSigHex ? 'held' : 'blank', { ...run, note: 'Not sent. The run stopped.' });
+  else paintSlip(run.paymentSigHex ? 'stopped' : 'blank', { ...run, reason: r.reason, note: run.paymentSigHex ? undefined : 'Nothing was signed. The run stopped.' });
   $('recorded').hidden = !r.recorded;
-  if (r.recorded) $('recorded').textContent = `Recorded run · testnet · ${day(r.at)}, ${clock(r.at)}`;
+  if (r.recorded) $('recorded').textContent = `Recorded run · testnet · ${day(r.at)}, ${clock(r.at)}${r.ranFrom ? ` · ran from ${r.ranFrom}` : ''}`;
   paintChecks(r.checks);
   paintResult(r);
 }
@@ -141,11 +147,11 @@ function paintResult(r) {
   const el = $('result');
   if (!r) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  const fee = r.tx?.senderFeeCcd === '0' ? ` and paid the fee, so ${esc(r.agentName)} paid none` : '';
+  const fee = r.tx?.senderFeeCcd === '0' ? ` ${esc(r.agentName)} paid only the ${esc(r.amount)} ${esc(r.currency)}.` : '';
   if (r.outcome === 'accepted' && r.tx) {
     el.innerHTML = `<p class="say">Paid. The shop learned: ${esc(curly(r.slipLine).replace(/\.$/, ''))}.</p>
-      <p>The shop’s key co-signed as sponsor${fee}.${r.finalizedAt ? ` Finalized on testnet at ${esc(clock(r.finalizedAt, true))}.` : ''}</p>
-      <p class="links"><span class="mono hash">${esc(short(r.tx.hash, 10, 8))}</span>
+      <p>The shop’s key co-signed as sponsor and paid the network fee.${fee}${r.finalizedAt ? ` Finalized on testnet at ${esc(clock(r.finalizedAt, true))}.` : ''}</p>
+      <p class="links"><span class="mono hash">${esc(short(r.tx.hash))}</span>
         <a href="${esc(r.tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
         <a href="${esc(r.tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
   } else if (r.outcome === 'refused') {
@@ -161,9 +167,9 @@ function paintChecks(checks) {
   $('checks-wrap').hidden = !checks?.length;
   $('checks').innerHTML = (checks ?? []).map((c) => {
     const ok = c.ok === true ? 'true' : c.ok === false ? 'false' : 'null'; // anything but true or false is "not checked"
-    const why = ok === 'true' ? '' : esc(curly(c.reason ?? ''));
+    const why = ok === 'true' ? '' : esc(curly(c.reason ?? '').replace(/^not checked:?\s*/i, '').replace(/^./, (x) => x.toUpperCase()));
     return `<tr class="${ok === 'null' ? 'not-checked' : ok === 'false' ? 'failed' : 'passed'}">
-      <td>${esc(curly(c.label))}</td><td class="verdict">${VERDICT[ok]}</td><td class="why">${why}</td></tr>`;
+      <td class="label">${esc(curly(c.label))}</td><td class="verdict">${VERDICT[ok]}</td><td class="why">${why}</td></tr>`;
   }).join('');
 }
 
@@ -181,7 +187,7 @@ async function run(key) {
   fail('');
   if (!api.live) {
     const r = recordedFor(key);
-    if (r) { selected = key; showResult(r); lastRun = key; paintRuns(); }
+    if (r) { selected = key; showResult(r); lastRun = key; lastOutcome = r.outcome; paintRuns(); }
     return;
   }
   running = true;
@@ -202,7 +208,9 @@ async function run(key) {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shop: api.shop?.id ?? 'wine', owner: key }),
     });
     if (res.status === 409) throw new Error('Someone else is running the demo. Try again in a minute.');
-    if (res.status === 429) throw new Error('Too many runs from here. Wait a minute, then try again.');
+    if (res.status === 429) throw new Error('Too many runs from here. Wait a few minutes, then try again.');
+    if (res.status === 503) throw new Error('Live runs just went off on the server. Showing the recorded runs instead.');
+    if (res.status === 400 || res.status === 405) throw new Error('The demo server didn’t accept that run. Reload the page and try again.');
     if (!res.ok || !res.body) throw new Error('The demo server didn’t answer. Try again in a minute.');
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
@@ -223,14 +231,18 @@ async function run(key) {
     }
     if (!done) throw new Error('The run ended without an answer. Nothing more will be sent.');
     showResult(done);
-    lastRun = key;
+    lastRun = key; lastOutcome = done.outcome; lastError = done.outcome === 'error' ? key : null;
   } catch (err) {
     fail(err.message);
-    if (current.paymentSigHex) paintSlip('held', { ...current, note: 'Not sent.' });
+    lastError = key;
+    if (current.paymentSigHex) paintSlip('stopped', { ...current, reason: err.message });
   } finally {
     running = false;
     say('');
-    loadState().then(paintRuns, () => paintRuns());
+    loadState().then(() => {
+      paintRuns();
+      if (!api.live && !done && api.recorded.length) showResult(recordedFor(key) ?? api.recorded[0]);
+    }, () => paintRuns());
   }
 }
 
@@ -259,8 +271,7 @@ function step(e, current, name) {
         slipLine: `${curly(api.shop?.asks ?? '21 or older').replace(/^./, (c) => c.toUpperCase())}. Name withheld.` };
       paintSlip('accepted', current);
       break;
-    case 'error': // the final result says it, under the slip; keep the run going to its done line
-      current = { ...current, note: 'Not sent. The run stopped.' };
+    case 'error': // the done line that follows draws the stopped slip and says why, once
       break;
     default:
   }
