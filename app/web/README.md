@@ -14,7 +14,7 @@ It runs on localhost only. Nothing is deployed.
 | Owner | Revokes the agent with a real transaction: built by the hosted registry, signed by the owner account, sent through the wallet proxy, then waits for finalization. Same steps as `09-revoke.mjs`. **It never revokes #1735.** It needs the agent id as confirmation. | `registry.mjs` (`signUpdate`, `submitRaw`), `lib.mjs` (`waitFinalized`) |
 | Slip | `design/pitches/src/deposit-slip-hero.html` and `sig-path.js` are served byte for byte. Their `run.json` comes from the live outcome: `#accepted` for a co-signed deposit, and the hero frame for a deposit refused after a revoke. No other refusal gets a slip, and neither does a refusal where a needed value could not be read. | design files, unchanged |
 
-**Keys stay server-side.** The spike modules read them from `/workspace/trusted-agents-spike-secrets/`. The browser only ever gets public values: addresses, public keys, signatures and hashes. `runs.jsonl` logs the public values of every action.
+**Keys stay server-side.** The spike modules read them from the folder named by `SPIKE_SECRETS`, outside the repo (see `app/spike/lib.mjs`). The browser only ever gets public values: addresses, public keys, signatures and hashes. `runs.jsonl` logs the public values of every action.
 
 **What the page leaves out on purpose:** Agent Card names and hashes (the card check shows only "matches" or "does not match"), the word "instant", and any timing figure.
 
