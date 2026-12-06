@@ -1,11 +1,14 @@
 // Submit <role>.idreq.json to the Concordium Test IDP without a browser, and save the resulting code_uri.
 // Attributes are fictional. The Test IDP does no KYC; it exists for testnet only.
+// A role's own attributes override COMMON.
 import { proxyOk, readSecret, roleArg, writeSecret, IP_IDENTITY } from './lib.mjs';
 
 const ATTRIBUTES = {
   agent: { firstName: 'Testy', lastName: 'Agent' },
   sponsor: { firstName: 'Testy', lastName: 'Sponsor' },
   owner: { firstName: 'Testy', lastName: 'Owner' },
+  // 18 but not 21 during the event (Dec 2026): passes an 18+ rule, cannot prove 21+.
+  owner2: { firstName: 'Testy', lastName: 'Younger', dob: '20080315' },
 };
 const COMMON = { dob: '19900101', countryOfResidence: 'DE', nationality: 'DE', expiry: '2036-12' };
 const REDIRECT_URI = 'http://localhost/cb';
