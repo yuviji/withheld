@@ -37,6 +37,8 @@ Last sessions kept from all sides:
 
 **Next:** Lead plan step 1, the app-e2e fixes (see Next steps 9).
 
+**Main checkout gotcha:** after #43 merged, `git pull --ff-only` in `/workspace/projects/trusted-agents` aborts, because Simon's untracked `critique/design-gate-dec4-{r3,v3}-draft.md` are in the way. They are byte-identical to the copies now on `main` (checked with `cmp`), so deleting the untracked copies loses nothing. Left alone per the lead rules (not our files). Whoever owns them (Simon or Yuvraj) can delete them and pull. The checkout is at `0009839` until then; always read from `origin/main`.
+
 ## Jony handoff (Dec 5, 2026)
 
 Claude Code leads take over design work from here. No new Jony renders in this pass. The approved hero is already on `main` via PR #33. What is still unmerged is the README teaser GIF from the Same Hands reel.
