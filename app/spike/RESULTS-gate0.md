@@ -1,4 +1,4 @@
-# Gate 0 for scope B′ (Dec 5, 2026, about 9:28 to 9:50 PM PT)
+# Gate 0 for scope B′ (Dec 5, 2026, 9:29 to 10:05 PM PT)
 
 All on Concordium testnet with the hosted Agent Registry MCP (`https://agent-registry-mcp.concordium.com`), CIS-8004 contract `<12802,0>`. Nothing is mocked. Scripts: `30-gate0-metadata.mjs` (writes) and `31-gate0-reads.mjs` (read timing). Every step and its outcome are recorded in `registry-record.json` (keys `registerM`, `setAgentWalletM-gate0-wallet`, `gate0-*`).
 
@@ -104,7 +104,9 @@ From Vercel's docs ([duration](https://vercel.com/docs/functions/configuring-fun
 
 ## Cost
 
-Network fees on gate 0: **159.79 CCD** in total (four transfers at 5.29 each, register 23.00, set wallet 21.97, then the seven metadata and operator calls, 93.66). The main owner sent 1,100 CCD to the two gate-0 accounts, and 1,039 CCD of it is still there (`gate0-owner` 688.34, `gate0-wallet` 351.04). The owner now holds 17,847.79 CCD and `sponsor` 19,912.74. #1799 is still Active, with no `sameHands.paused` key (`get_metadata` → `null`).
+Network fees on gate 0: **186.76 CCD** in total. That is four transfers at 5.29 each, register 23.00, set wallet 21.97, the seven metadata and operator calls (93.66), and 26.97 for three duplicate rejected writes (below). The main owner sent 1,100 CCD to the two gate-0 accounts, and 1,030 CCD of it is still there (`gate0-owner` 688.34, `gate0-wallet` 342.08). The owner now holds 17,847.79 CCD and `sponsor` 19,885.77. #1799 is still Active, with no `sameHands.paused` key (`get_metadata` → `null`).
+
+**Duplicate writes.** The first version of `30-gate0-metadata.mjs` skipped only the steps that had succeeded (as `sendOnce` does). Re-running it to check a tidy-up resent the rejected writes. Three extra transactions went out, all rejected with `-7201` and no state change: [`012b3161…dcc7df`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df) from the agent wallet, and [`00a4e627…485aa7`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7) and [`a2795e79…6f98247`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247) from `sponsor`. The last one went out **after** the operator approval had been removed, so it is not operator evidence. Only `eafb2180…` is. They are logged under `gate0-rerun-duplicates` in `registry-record.json`. The script now skips any step that has a recorded outcome: a further re-run sent nothing, and the account nonces stayed the same.
 
 ## Summary
 
