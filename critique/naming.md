@@ -4,6 +4,8 @@ Copy of this project's section from `/workspace/design-kb/naming.md` (Simon, 4 D
 
 The name is the whole hook. Gate, collision marks, and method are in the canonical file and in the Naming section of `/workspace/design-kb/anti-slop.md`.
 
+Method update, 5 December 2026: Yuvraj's standing rule is no custom domains; everything deploys on his free Vercel account. Domain availability is not a gate. Collisions with live products and handles still count. Historical shortlists below may still mention `.app` RDAP from earlier passes; that is historical, not a current requirement.
+
 ## 2. Trusted Agents — Concordium (due Wed 9 December 2026, 3:59 PM PT)
 
 Round 2 pivot (see `simon-critique-r2.md`): a FINMA-supervised Swiss broker takes a deposit from a client's AI agent only if the wallet still belongs to the client. Hero: a pay-in slip. On-screen line: **"The AI signed. The broker didn't."** Xorv and others already own the kill-switch hero, so that angle is demoted. Working title from the team: **Second Signature**. Vibe: tough or classic. The slip and the empty signature line are the metaphor.
