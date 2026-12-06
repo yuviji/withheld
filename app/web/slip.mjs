@@ -13,22 +13,32 @@ export const zurichTime = (iso) => zurichClock(iso);
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX128 = /^[0-9a-f]{128}$/;
 
-// `outcome` is what the server kept from one real send to our broker (public values only).
-export function slipFor(outcome) {
-  if (outcome.stage === 'terms') return { slip: null, reason: 'Our broker gave the agent no payment terms, so the agent signed nothing.' };
-  const base = {
+const BADGE = /^[1-9A-HJ-NP-Za-km-z]{21}$/; // short Base58Check badge; not every badge starts JyP9X (#1799's is JyP9U…)
+
+function base(o) {
+  return {
     status: 'LIVE',
-    agentName: agentLabel(outcome.agentId),
-    badgeShort: outcome.badge,
+    agentName: agentLabel(o.agentId),
+    badgeShort: o.badge,
     currency: 'CCD',
-    amount: amountText(outcome.amountMicroCcd),
-    agentKeyHex: outcome.agentKeyHex,
+    amount: amountText(o.amountMicroCcd),
+    agentKeyHex: o.agentKeyHex ?? null,
     discloseDisplayName: false,
   };
-  // Short Base58Check badge string; not every badge starts JyP9X (#1799's is JyP9U…). The slip is laid out for 21 characters.
-  if (!/^[1-9A-HJ-NP-Za-km-z]{21}$/.test(outcome.badge ?? '') || !HEX64.test(outcome.agentKeyHex ?? '')) {
-    return { slip: null, reason: 'The badge or the agent key could not be read live.' };
+}
+
+// `outcome` is what the server kept from one real answer by our broker (public values only).
+// The slip frame: '#accepted' (approved twin), '' (approved hero: refused after a revoke), '#refused' (refused for
+// another reason) or '#unsigned' (refused at the terms step, so the agent signed nothing).
+export function slipFor(outcome) {
+  if (outcome.failed?.includes('registry')) return { slip: null, reason: 'Our broker couldn’t read the Agent Registry, so there is no slip for this answer.' };
+  if (!BADGE.test(outcome.badge ?? '')) return { slip: null, reason: 'The badge could not be read live.' };
+  if (outcome.stage === 'terms') {
+    const [reason] = outcome.reasons ?? []; // from refusalReasons, on the broker's own check map
+    if (!reason) return { slip: null, reason: 'Our broker gave no reason this page can name.' };
+    return { hash: '#unsigned', slip: { ...base(outcome), reason, verified: false } };
   }
+  if (!HEX64.test(outcome.agentKeyHex ?? '')) return { slip: null, reason: 'The agent key could not be read live.' };
   if (outcome.kind === 'accepted') {
     if (!HEX64.test(outcome.transaction ?? '') || !HEX128.test(outcome.brokerSignatureHex ?? '')
       || !HEX128.test(outcome.agentSignatureHex ?? '') || !HEX64.test(outcome.brokerKeyHex ?? '')) {
@@ -37,7 +47,7 @@ export function slipFor(outcome) {
     return {
       hash: '#accepted',
       slip: {
-        ...base,
+        ...base(outcome),
         acceptHash: outcome.transaction,
         acceptedPaymentSigHex: outcome.agentSignatureHex,
         brokerSigHex: outcome.brokerSignatureHex,
@@ -48,26 +58,38 @@ export function slipFor(outcome) {
       },
     };
   }
-  // The refused slip says the owner revoked the agent, so it is drawn only for that refusal.
-  if (!outcome.failed?.includes('status') || outcome.registryStatus !== 'Revoked') {
-    return { slip: null, reason: 'Our broker refused for a reason other than a revoke, so the revoke slip does not apply.' };
-  }
-  const revokedAtLocal = outcome.revokedAt && zurichTime(outcome.revokedAt);
-  if (!revokedAtLocal) return { slip: null, reason: 'The revoke time could not be read from the registry.' };
   if (!HEX128.test(outcome.agentSignatureHex ?? '')) return { slip: null, reason: 'The agent signature is missing.' };
-  return {
-    hash: '',
-    slip: {
-      ...base,
-      revokedAtLocal,
-      refusedPaymentSigHex: outcome.agentSignatureHex,
-      refusedTransactionHash: null,
-      acceptHash: null,
-      acceptedPaymentSigHex: null,
-      brokerSigHex: null,
-      brokerKeyHex: outcome.brokerKeyHex ?? null,
-    },
+  const refused = {
+    ...base(outcome),
+    refusedPaymentSigHex: outcome.agentSignatureHex,
+    refusedTransactionHash: null,
+    acceptHash: null,
+    acceptedPaymentSigHex: null,
+    brokerSigHex: null,
+    brokerKeyHex: outcome.brokerKeyHex ?? null,
   };
+  // The approved hero says the owner revoked the agent, so it is drawn only for that refusal, with the registry's time.
+  if (outcome.failed?.includes('status') && outcome.registryStatus === 'Revoked') {
+    const revokedAtLocal = outcome.revokedAt && zurichTime(outcome.revokedAt);
+    if (!revokedAtLocal) return { slip: null, reason: 'The revoke time could not be read from the registry.' };
+    return { hash: '', slip: { ...refused, revokedAtLocal } };
+  }
+  const [reason] = outcome.reasons ?? []; // from refusalReasons, on the broker's own check map
+  if (!reason) return { slip: null, reason: 'Our broker gave no reason this page can name.' };
+  return { hash: '#refused', slip: { ...refused, revokedAtLocal: null, reason } };
+}
+
+// The slip before our broker has answered: '#blank' (nothing signed yet) or '#held' (the agent signed, not sent).
+// `verified` is true only when the latest registry read answered Active; it puts the official badge in the stub.
+export function liveSlip({ agentId, amountMicroCcd, badge, verified, agentKeyHex, held }) {
+  if (!BADGE.test(badge ?? '')) return { slip: null, reason: 'Couldn’t read the agent’s badge from the Agent Registry.' };
+  const slip = { ...base({ agentId, amountMicroCcd, badge, agentKeyHex }), verified: verified === true };
+  if (!held) return { hash: '#blank', slip };
+  const signedAtLocal = zurichTime(held.signedAt);
+  if (!HEX64.test(agentKeyHex ?? '') || !HEX128.test(held.agentSignatureHex ?? '') || !signedAtLocal) {
+    return { slip: null, reason: 'The agent signature could not be read.' };
+  }
+  return { hash: '#held', slip: { ...slip, heldPaymentSigHex: held.agentSignatureHex, signedAtLocal } };
 }
 
 // The broker's six checks, in the order it lists them. `registry` is the refusal when the registry could not be read at all.
@@ -113,7 +135,8 @@ export function publicChecks(result, { paid = true } = {}) {
   return rows;
 }
 
-// Why our broker refused, one plain sentence per failed check. `checks` is the broker's own check map.
+// Why our broker refused, one plain sentence per failed check, most important first. `checks` is the broker's own check map.
+// The first sentence is also the slip's reason line, so each one fits the slip's 570 px column at 28 px.
 export function refusalReasons({ failed = [], checks = {} }, agentId) {
   const agent = `Agent ${agentId}`;
   const reasons = failed.map((name) => {
@@ -121,29 +144,24 @@ export function refusalReasons({ failed = [], checks = {} }, agentId) {
     switch (name) {
       case 'status':
         if (c?.is === 'not registered') return `The Agent Registry has no ${agent}.`;
-        return typeof c?.is === 'string' ? `The registry shows ${c.is}.` : `The registry doesn’t show ${agent} as Active.`;
+        return typeof c?.is === 'string' ? `The registry shows ${c.is}.` : `The registry doesn’t show ${agent} Active.`;
       case 'payer': return `Paid from a wallet that isn’t ${agent}’s.`;
-      case 'owner': return `${agent} doesn’t belong to our broker’s client.`;
-      case 'card': return `${agent}’s Agent Card doesn’t match its on-chain pin.`;
+      case 'owner': return `${agent} isn’t our client’s agent.`;
+      case 'card': return 'Its Agent Card doesn’t match its pin.';
       case 'walletAgents': {
         const others = Array.isArray(c?.is) ? c.is.filter((id) => String(id) !== String(agentId)) : [];
-        if (others.length) return 'Another Active agent uses this wallet, so our broker refuses it.';
+        if (others.length) return 'Another Active agent uses this wallet.';
         // A revoked agent's wallet belongs to no Active agent: the status sentence already says why.
         if (failed.includes('status') || failed.includes('payer')) return null;
-        return 'No Active agent is registered to this wallet.';
+        return 'No Active agent uses this wallet.';
       }
-      case 'memo': return 'The memo doesn’t name this agent and a fresh reference.';
+      case 'memo': return 'The memo doesn’t match this deposit.';
       case 'registry': return 'Couldn’t read the Agent Registry.';
-      default: return 'Our broker refused for a reason this page can’t name.';
+      default: return 'Refused for a reason this page can’t name.';
     }
   });
   return [...new Set(reasons.filter(Boolean))];
 }
 
 // Shown under a refusal at the request for terms, where the agent never signed anything.
-export function termsNote(registryStatus) {
-  const nothing = 'Our broker sent no payment terms, so the agent had nothing to sign.';
-  return registryStatus === 'Revoked'
-    ? `${nothing} To see our broker refuse a signed deposit, use an Active agent: sign, revoke, then send.`
-    : nothing;
-}
+export const TERMS_NOTE = 'Our broker gave no payment terms, so the agent had nothing to sign.';

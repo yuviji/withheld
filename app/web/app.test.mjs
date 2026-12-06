@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { createApp, HOLD_MS } from './app.mjs';
 import { LIVE_1741_TERMS_REFUSAL } from './dev/fixtures.mjs';
 import { zurichClock } from './public/clock.js';
-import { publicChecks, refusalReasons, slipFor, zurichTime } from './slip.mjs';
+import { liveSlip, publicChecks, refusalReasons, slipFor, zurichTime } from './slip.mjs';
 
 const RUN = JSON.parse(fs.readFileSync(new URL('../../design/pitches/src/run.json', import.meta.url), 'utf8'));
 const CARD_HASH = 'a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0';
@@ -146,29 +146,54 @@ test('after a revoke the next deposit is refused: no broker signature, no transa
   app.close();
 });
 
-test('a refusal for another reason gets no revoke slip', async () => {
+test('a refusal for another reason gets its own slip: the AI signature, an empty broker line and the reason, never the revoke line', async () => {
+  const shared = { ...brokerChecks('Active'), walletAgents: { ok: false, is: ['1741', '1742'], mustBe: ['1741'] } };
   const { deps } = fakes({
-    sendDeposit: async () => ({ status: 403, body: { deposit: 'refused', stage: 'before-signing', failed: ['walletAgents'], brokerSignature: null, checks: brokerChecks('Active') } }),
+    sendDeposit: async () => ({ status: 403, body: { deposit: 'refused', stage: 'before-signing', failed: ['walletAgents'], brokerSignature: null, checks: shared } }),
   });
   const app = await serve(deps);
   await app.call('POST', '/api/sign');
   const o = (await app.call('POST', '/api/send')).json.outcome;
+  const run = (await app.call('GET', `/slip/${o.id}/run.json`)).json;
+  const state = (await app.call('GET', '/api/state')).json;
   app.close();
   assert.equal(o.kind, 'refused');
-  assert.equal(o.slipUrl, null);
-  assert.match(o.slipUnavailable, /other than a revoke/);
+  assert.equal(o.slipUrl, `/slip/${o.id}/deposit-slip-hero.html#refused`);
+  assert.equal(state.slip.state, 'refused');
+  assert.equal(run.reason, 'Another Active agent uses this wallet.');
+  assert.equal(run.refusedPaymentSigHex, RUN.acceptedPaymentSigHex, 'the signature the agent really made');
+  assert.equal(run.brokerSigHex, null);
+  assert.equal(run.revokedAtLocal, null, 'no revoke line on a slip that was not refused for a revoke');
+  assert.notEqual(run.verified, true, 'no official badge on a refused slip');
 });
 
-test('a revoked agent gets no terms: nothing signed, nothing held, no slip', async () => {
+test('wrong wallet and bad memo each get their reason on the slip', () => {
+  const common = { kind: 'refused', stage: 'on-request', agentId: '1799', badge: 'JyP9U26JEmrW2MmEkefbm', amountMicroCcd: '1000000', agentKeyHex: RUN.agentKeyHex, agentSignatureHex: RUN.refusedPaymentSigHex, registryStatus: 'Active' };
+  const wallet = slipFor({ ...common, failed: ['payer', 'walletAgents'], reasons: refusalReasons({ failed: ['payer', 'walletAgents'], checks: { walletAgents: { ok: false, is: [] } } }, '1799') });
+  assert.equal(wallet.hash, '#refused');
+  assert.equal(wallet.slip.reason, 'Paid from a wallet that isn’t Agent 1799’s.');
+  const memo = slipFor({ ...common, failed: ['memo'], reasons: refusalReasons({ failed: ['memo'], checks: {} }, '1799') });
+  assert.equal(memo.slip.reason, 'The memo doesn’t match this deposit.');
+  // A refusal where the registry could not be read gets no slip at all.
+  assert.equal(slipFor({ ...common, failed: ['registry'], reasons: ['Couldn’t read the Agent Registry.'] }).slip, null);
+});
+
+test('a revoked agent gets no terms: nothing signed, nothing held, and a slip with both lines empty', async () => {
   const { deps, calls } = fakes({
     requestTerms: async () => ({ status: 403, body: { deposit: 'refused', stage: 'on-request', failed: ['status'], checks: { status: { ok: false, is: 'Revoked', mustBe: 'Active' } } } }),
+    readStatus: async () => ({ registryStatus: 'Revoked', badge: RUN.badgeShort, revokedAt: '2026-12-04T13:03:42.605+00:00' }),
   });
   const app = await serve(deps);
   const { json } = await app.call('POST', '/api/sign');
   const state = (await app.call('GET', '/api/state')).json;
+  const run = (await app.call('GET', `/slip/${json.refused.id}/run.json`)).json;
   app.close();
   assert.equal(json.refused.stage, 'terms');
-  assert.equal(json.refused.slipUrl, null);
+  assert.equal(json.refused.slipUrl, `/slip/${json.refused.id}/deposit-slip-hero.html#unsigned`);
+  assert.equal(state.slip.state, 'unsigned');
+  assert.equal(run.reason, 'The registry shows Revoked.');
+  for (const sig of ['refusedPaymentSigHex', 'acceptedPaymentSigHex', 'heldPaymentSigHex', 'brokerSigHex']) assert.ok(!run[sig], `${sig}: the agent signed nothing`);
+  assert.equal(run.verified, false);
   assert.equal(state.held, null);
   assert.ok(!calls.includes('sign'));
 });
@@ -243,7 +268,7 @@ test('a 403 from our broker uses up the held deposit', async () => {
   const state = (await app.call('GET', '/api/state')).json;
   app.close();
   assert.equal(state.held, null);
-  assert.deepEqual(o.reasons, ['The memo doesn’t name this agent and a fresh reference.']);
+  assert.deepEqual(o.reasons, ['The memo doesn’t match this deposit.']);
 });
 
 test('the held deposit reports how long it has left, so the page can turn Send off on time', async () => {
@@ -390,8 +415,7 @@ test('the live #1741 terms refusal: wallet, shared-wallet and memo say "not chec
   assert.equal(row('walletAgents').label, 'Agent is the only Active agent on this wallet');
   assert.ok(!JSON.stringify(o).includes('no payment attached yet'));
   assert.deepEqual(o.reasons, ['The registry shows Revoked.']);
-  assert.match(o.note, /no payment terms, so the agent had nothing to sign/);
-  assert.match(o.note, /sign, revoke, then send/);
+  assert.equal(o.note, 'Our broker gave no payment terms, so the agent had nothing to sign.');
   assert.ok(!calls.includes('sign'));
 });
 
@@ -399,14 +423,18 @@ test('every refusal key gets a plain reason', () => {
   const checks = (over) => ({ ...brokerChecks('Active'), ...over });
   const reason = (failed, over = {}) => refusalReasons({ failed, checks: checks(over) }, '1799');
   assert.deepEqual(reason(['payer'], { payer: { ok: false, is: '4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH' } }), ['Paid from a wallet that isn’t Agent 1799’s.']);
-  assert.deepEqual(reason(['walletAgents'], { walletAgents: { ok: false, is: ['1799', '1742'] } }), ['Another Active agent uses this wallet, so our broker refuses it.']);
-  assert.deepEqual(reason(['memo']), ['The memo doesn’t name this agent and a fresh reference.']);
-  assert.deepEqual(reason(['owner']), ['Agent 1799 doesn’t belong to our broker’s client.']);
-  assert.deepEqual(reason(['card']), ['Agent 1799’s Agent Card doesn’t match its on-chain pin.']);
+  assert.deepEqual(reason(['walletAgents'], { walletAgents: { ok: false, is: ['1799', '1742'] } }), ['Another Active agent uses this wallet.']);
+  assert.deepEqual(reason(['memo']), ['The memo doesn’t match this deposit.']);
+  assert.deepEqual(reason(['owner']), ['Agent 1799 isn’t our client’s agent.']);
+  assert.deepEqual(reason(['card']), ['Its Agent Card doesn’t match its pin.']);
   assert.deepEqual(reason(['status'], { status: { ok: false, is: 'not registered' } }), ['The Agent Registry has no Agent 1799.']);
   // A revoked agent's wallet belongs to no Active agent; that is the revoke, said once.
   assert.deepEqual(reason(['status', 'walletAgents'], { status: { ok: false, is: 'Revoked' }, walletAgents: { ok: false, is: [] } }), ['The registry shows Revoked.']);
-  assert.deepEqual(reason(['something-new']), ['Our broker refused for a reason this page can’t name.']);
+  assert.deepEqual(reason(['something-new']), ['Refused for a reason this page can’t name.']);
+  // Each reason is also the slip's reason line: 570 px at Inter 28 px holds about 44 characters (measured in Chrome).
+  const all = [['payer'], ['walletAgents'], ['memo'], ['owner'], ['card'], ['status'], ['registry'], ['something-new']]
+    .flatMap((f) => reason(f, { walletAgents: { ok: false, is: ['1799', '1742'] }, status: { ok: false, is: 'not registered' } }));
+  for (const r of all) assert.ok(r.length <= 44, `too long for the slip: ${r}`);
   for (const r of [reason(['payer']), reason(['walletAgents'], { walletAgents: { ok: false, is: ['1', '2'] } }), reason(['memo'])].flat()) {
     assert.doesNotMatch(r, /walletAgents|payer|memo:|is_active/);
   }
@@ -446,4 +474,62 @@ test('the page carries no developer notes, field names, timing claims or native 
   for (const named of ['Agent Registry', 'Verified by Concordium', 'x402']) assert.ok(page.includes(named), named);
   assert.match(page, /id="slip-frame"[^>]*tabindex="-1"/);
   for (const id of ['held', 'outcome', 'revoke-result']) assert.match(page, new RegExp(`id="${id}"[^>]*aria-live="polite"`), id);
+});
+
+test('the current slip: blank before a deposit, held after signing, and the badge leaves the slip when the registry shows Revoked', async () => {
+  let status = 'Active';
+  const { deps } = fakes({ readStatus: async () => ({ registryStatus: status, badge: RUN.badgeShort, revokedAt: status === 'Revoked' ? '2026-12-04T13:03:42.605+00:00' : null }) });
+  const app = await serve(deps);
+  const runOf = async (url) => (await app.call('GET', url.replace(/deposit-slip-hero\.html.*$/, 'run.json'))).json;
+
+  await app.call('GET', '/api/status');
+  let slip = (await app.call('GET', '/api/state')).json.slip;
+  assert.equal(slip.state, 'blank');
+  assert.match(slip.url, /#blank$/);
+  let run = await runOf(slip.url);
+  assert.equal(run.verified, true, 'Active: the official badge sits in the stub');
+  assert.equal(run.agentName, 'Agent 1741');
+  assert.equal(run.amount, '1.00');
+
+  await app.call('POST', '/api/sign');
+  slip = (await app.call('GET', '/api/state')).json.slip;
+  assert.equal(slip.state, 'held');
+  run = await runOf(slip.url);
+  assert.equal(run.heldPaymentSigHex, RUN.acceptedPaymentSigHex);
+  assert.equal(run.signedAtLocal, '14:03 CET');
+  assert.equal(run.verified, true);
+
+  status = 'Revoked';
+  await app.call('GET', '/api/status');
+  slip = (await app.call('GET', '/api/state')).json.slip;
+  assert.equal(slip.state, 'held', 'still signed and held');
+  assert.equal((await runOf(slip.url)).verified, false, 'no official badge once the registry shows Revoked');
+  app.close();
+});
+
+test('an accepted slip is not shown for an agent the registry now shows Revoked', async () => {
+  let status = 'Active';
+  const { deps } = fakes({ readStatus: async () => ({ registryStatus: status, badge: RUN.badgeShort, revokedAt: null }) });
+  const app = await serve(deps);
+  await app.call('GET', '/api/status');
+  await app.call('POST', '/api/sign');
+  await app.call('POST', '/api/send');
+  assert.equal((await app.call('GET', '/api/state')).json.slip.state, 'accepted');
+  status = 'Revoked';
+  await app.call('GET', '/api/status');
+  const slip = (await app.call('GET', '/api/state')).json.slip;
+  assert.equal(slip.state, 'blank');
+  assert.equal((await app.call('GET', slip.url.replace(/deposit-slip-hero\.html.*$/, 'run.json'))).json.verified, false);
+  app.close();
+});
+
+test('no badge read, no slip: the page gets a plain reason instead', async () => {
+  const { deps } = fakes({ readStatus: async () => { throw new Error('registry down'); } });
+  const app = await serve(deps);
+  await app.call('GET', '/api/status');
+  const slip = (await app.call('GET', '/api/state')).json.slip;
+  app.close();
+  assert.equal(slip.url, null);
+  assert.match(slip.unavailable, /Agent Registry/);
+  assert.equal(liveSlip({ agentId: '1799', amountMicroCcd: '1000000', badge: 'JyP9U26JEmrW2MmEkefbm', agentKeyHex: RUN.agentKeyHex, held: { signedAt: 'x', agentSignatureHex: RUN.acceptedPaymentSigHex } }).slip, null);
 });
