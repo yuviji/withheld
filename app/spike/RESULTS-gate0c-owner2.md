@@ -1,6 +1,6 @@
 # Gate 0c: an owner who really cannot prove "21 or older"
 
-**Status (Sun Dec 6, 2026, 1:04 AM PT): 12 of 12 checks pass on Concordium testnet, 5 runs each.** A second fictional Test IDP owner, 18 but not 21 during the event, cannot get a "21 or older" proof past Concordium's hosted verifier. The same identity proves 18+ and EU/EEA residence, and the original owner still proves 21+. Nothing is mocked. Creating the account cost 0 CCD; the proofs send no transaction.
+**Status (Sun Dec 6, 2026, 1:13 AM PT): 12 of 12 checks pass on Concordium testnet, 5 runs each.** A second fictional Test IDP owner, 18 but not 21 during the event, cannot get a "21 or older" proof past Concordium's hosted verifier. The same identity proves 18+ and EU/EEA residence, and the original owner still proves 21+. Nothing is mocked. Creating the account cost 0 CCD; the proofs send no transaction.
 
 This file names attributes, never their values. The only values given are our own thresholds and the EEA list.
 
@@ -22,12 +22,12 @@ node 01-identity-request.mjs owner2    # 1:00 AM PT
 node 01b-issue-identity.mjs owner2     # 1:00:34 AM PT: identity request accepted
 node 02-fetch-identity.mjs owner2      # status done on the first poll
 node 03-deploy-account.mjs owner2      # finalized 1:00:53 AM PT
-RUNS=5 node 33-gate0c-owner2.mjs       # 1:03:30 to 1:03:58 AM PT, 12/12 PASS
+RUNS=5 node 33-gate0c-owner2.mjs       # 1:11:55 to 1:13:01 AM PT, 12/12 PASS
 ```
 
 `01b` change: a role's attributes already overrode `COMMON` (`Object.assign(fields, COMMON, ATTRIBUTES[role])`); `owner2` adds `dob` to its own entry. The other three roles are unchanged.
 
-## Results (5 runs each, 1:03:30 to 1:03:58 AM PT)
+## Results (5 runs each, 1:11:55 to 1:13:01 AM PT)
 
 Every attempt uses a fresh wine-shop challenge, `sha256([merchant, agent 1799, nonce])`, as in gate 0b.
 
@@ -35,13 +35,13 @@ Every attempt uses a fresh wine-shop challenge, `sha256([merchant, agent 1799, n
 | --- | --- | --- |
 | a1 | The SDK's own check, `canProveCredentialStatement`, for `addMinimumAge(21)` | owner2 `false`; owner `true`. This is the check a wallet runs before offering to prove. |
 | a2 | owner2 proves `addMinimumAge(21)` anyway (`getVerifiablePresentation` has no local check) | The prover **made a presentation**, 5/5. Hosted verifier: **400 `"Invalid cryptographic proofs: The credential was not valid.."`**, 5/5. Shop: refused. |
-| a3 | owner2's valid `addMinimumAge(18)` proof, offered to the 21+ wine shop | Verifier 200 (valid), 5/5. Shop: **refused: not the statement we asked for**. |
+| a3 | owner2's valid `addMinimumAge(18)` proof on the wine shop's challenge, offered to the 21+ wine shop | Verifier 200 (valid), 5/5. Shop: **refused: not the statement we asked for**. |
 | a4 | owner2's 18+ proof with its range edited to the 21+ bounds after proving | Verifier **400 `"Invalid cryptographic proofs: The credential was not valid.."`**, 5/5. Shop: refused. |
 | b | owner2, `addMinimumAge(18)` | **Accepted** 5/5; no attribute value in the presentation; the verifier names owner2's own account credential. |
 | c | owner2, `countryOfResidence` in the EU 27 + IS, LI, NO | **Accepted** 5/5; no attribute value outside the policy's own list. |
 | d | Original owner, `addMinimumAge(21)` at the wine shop | **Accepted** 5/5; no attribute value; credential `a3227b83…afa478`. |
 
-An earlier 3-run pass at 1:02:58 AM PT gave the same 12/12 with the same verbatim text.
+Earlier passes at 1:02:58 (3 runs) and 1:03:30 AM PT (5 runs) gave the same 12/12 and the same verbatim text. In those, a3 and a4 bound the 18+ proof to an 18+ shop's challenge rather than the wine shop's; the final run fixes that.
 
 ## What this means for the build
 
