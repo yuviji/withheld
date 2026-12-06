@@ -1142,7 +1142,7 @@
     }
   },
   "gate0-rerun-duplicates": {
-    "note": "Re-runs of 30-gate0-metadata.mjs before the skip fix resent the rejected writes. Not part of the operator test: the operator approval had already been removed when the third one was sent.",
+    "note": "Two re-runs of 30-gate0-metadata.mjs (05:57Z and 06:00Z), before the skip fix, resent rejected writes. All four went out 25-28 min after the operator approval was removed (gate0-operator-remove, acceb98f, 05:32:34Z), so none is evidence about operators. Only gate0-write-operator (eafb2180, 05:32:28Z, between the add at 05:32:22Z and the removal) is.",
     "txs": [
       {
         "hash": "012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df",
@@ -1151,7 +1151,19 @@
         "outcome": "reject",
         "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
         "costCcd": 8.961723,
+        "blockTime": "2026-12-06T05:57:12Z",
         "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df"
+      },
+      {
+        "hash": "f0affe93a417fb13dc5c95ea93db1dd10209da1489678b4f3c4b2ccdfde28409",
+        "sender": "sponsor",
+        "repeats": "gate0-write-unrelated",
+        "repeatsInferredFrom": "cost: same as 00a4e627 (the proxy shows no parameter for a rejected transaction)",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "blockTime": "2026-12-06T05:57:32Z",
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f0affe93a417fb13dc5c95ea93db1dd10209da1489678b4f3c4b2ccdfde28409"
       },
       {
         "hash": "00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7",
@@ -1160,6 +1172,7 @@
         "outcome": "reject",
         "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
         "costCcd": 8.961723,
+        "blockTime": "2026-12-06T06:00:00Z",
         "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7"
       },
       {
@@ -1169,6 +1182,7 @@
         "outcome": "reject",
         "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
         "costCcd": 9.046168,
+        "blockTime": "2026-12-06T06:00:08Z",
         "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247"
       }
     ]
