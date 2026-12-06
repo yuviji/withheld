@@ -121,6 +121,12 @@ Claude Code leads take over design work from here. No new Jony renders in this p
 | **slip-fill / README export** | Jony | **done, on main** | Real run values, Simon SHIP 27/27 (round 3). `design/readme/` and `design/approved/` at `3bc017e`. |
 | flow screens | Jony | not started | Hero has now passed. Teaser reel still pending. |
 
+## Simon: Same Hands app end-to-end verdict (fe9cb51, Dec 5, ~5:00 PM PT)
+
+**FAIL, 17/27 (63%), hard-fails S1, S2, S3, C1. App as shipped: LOSE. After fixes 1-5 and a clean #1799 take: PLACE.** The slip is still 27/27 SHIP; the app around it fails. Full verdict: `critique/app-e2e-fe9cb51.md`; flow notes: `critique/app-e2e-fe9cb51-flow-notes.md`. Screenshots (not in the repo, stand-in states must never be published): `/workspace/projects/trusted-agents-review/e2e-fe9cb51/`. Tests: app/web 15/15, broker 15/15, agent-card 7/7. There is no `npm run check` in this repo.
+
+Top 5 fixes: (1) Jony: the slip is the first screen, with Sign, Send and Revoke in the same viewport. (2) Bob: no "passes" for a check that did not run (terms-step refusal shows three false greens). (3) Bob: show Send and Revoke errors (`refresh()` wipes them), disable Send when the held deposit expires, mark a failed read as stale, restore focus. (4) Jony: give wrong wallet, shared wallet and bad memo their own slip moment and plain reasons (needs a new approved frame and Simon's gate). (5) Bob: remove developer notes and field names from the page, one clock on slip and page, name the Concordium parts on screen.
+
 ## Handoff to the Claude Code lead (Bob, Dec 5, ~4:10 PM PT)
 
 Bob stops here. A lead session from `/workspace/claude-leads/` takes over day-to-day work on Same Hands.
