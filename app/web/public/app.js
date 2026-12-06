@@ -7,9 +7,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const at = (iso) => zurichClock(iso, { seconds: true }) ?? 'unavailable';
 const ccd = (micro) => (micro == null ? 'unavailable' : `${(Number(micro) / 1e6).toFixed(2)} CCD`);
 const or = (v) => (v == null ? 'unavailable' : v);
+const shortHash = (h) => (h && h.length > 16 ? `${h.slice(0, 8)}…${h.slice(-4)}` : h);
 
+// The slip is a 1600×1000 figure, scaled to its column (and, on a desktop, to the window's height). Text outside it is never scaled.
 function fit() {
-  document.documentElement.style.setProperty('--z', Math.min(1, document.documentElement.clientWidth / 1600));
+  const desktop = matchMedia('(min-width: 1100px)').matches;
+  const width = desktop ? document.querySelector('.left').clientWidth : document.documentElement.clientWidth;
+  const s = desktop ? Math.min(width / 1600, innerHeight / 1000) : width / 1600;
+  document.documentElement.style.setProperty('--s', s.toFixed(4));
 }
 addEventListener('resize', fit);
 fit();
@@ -36,12 +41,13 @@ async function api(method, path, body) {
   return json;
 }
 
-// While a testnet call runs: a running count of seconds (progress only, never part of a result) and every button off.
-function working(text) {
+// While a testnet call runs: a running count of seconds beside the action (progress only, never part of a result) and every button off.
+function working(where, text) {
   inFlight = true;
   clearInterval(ticking);
+  const el = $(`busy-${where}`);
   const started = Date.now();
-  const show = () => { $('busy').textContent = `${text} ${Math.round((Date.now() - started) / 1000)} s`; };
+  const show = () => { el.textContent = `${text} ${Math.round((Date.now() - started) / 1000)} s`; };
   show();
   ticking = setInterval(show, 1000);
   for (const b of document.querySelectorAll('button')) b.disabled = true;
@@ -50,55 +56,55 @@ function working(text) {
 function idle() {
   inFlight = false;
   clearInterval(ticking);
-  $('busy').textContent = '';
+  for (const el of document.querySelectorAll('.busy')) el.textContent = '';
   paintButtons();
 }
 
+const agentName = () => `Agent ${state.agentId ?? status.agentId ?? ''}`.trim();
+
 function paintStatus(s) {
   status = s;
-  const agent = `Agent ${state.agentId ?? s.agentId}`;
-  $('agent').textContent = agent;
+  const agent = agentName();
   $('badge').textContent = or(s.badge);
   $('verified').hidden = s.registryStatus !== 'Active';
   $('registry-status').textContent = or(s.registryStatus);
   if (s.stale) {
-    $('registry-read').textContent = lastReadAt
-      ? `Last read ${at(lastReadAt)}. The latest read failed.`
-      : 'Couldn’t read the Agent Registry.';
+    $('registry-read').textContent = lastReadAt ? `Last read ${at(lastReadAt)}. The latest read failed.` : 'Couldn’t read it.';
   } else {
-    $('registry-read').textContent = s.registryStatus == null
-      ? `Couldn’t read the Agent Registry at ${at(s.readAt)}.`
-      : `Read from the Agent Registry at ${at(s.readAt)}.`;
+    $('registry-read').textContent = s.registryStatus == null ? `Couldn’t read it at ${at(s.readAt)}.` : `Read at ${at(s.readAt)}.`;
   }
   $('wallet').textContent = or(s.payingWallet);
   $('wallet-registered').textContent = s.payingWalletIsRegistered == null
-    ? 'Registered wallet: unavailable'
+    ? 'Registered wallet: unavailable.'
     : s.payingWalletIsRegistered
-      ? `The Agent Registry lists it as ${agent}’s wallet.`
-      : `Not ${agent}’s registered wallet. The registry lists ${s.registeredWallet}.`;
-  $('wallet-balance').textContent = `Balance: ${ccd(s.walletMicroCcd)}`;
+      ? `Registered to ${agent}.`
+      : `Not ${agent}’s registered wallet. The registry lists ${or(s.registeredWallet)}.`;
+  $('wallet-balance').textContent = `Balance ${ccd(s.walletMicroCcd)}`;
 }
 
 const VERDICT = { pass: 'passes', fail: 'fails' };
 
-function checksTable(rows) {
-  if (!rows?.length) return '';
-  return `<table class="checks"><tbody>${rows.map((r) => `<tr class="check-${r.state}">
+function paintChecks(rows) {
+  $('checks-wrap').hidden = !rows?.length;
+  $('checks').innerHTML = rows?.length
+    ? `<table class="checks"><tbody>${rows.map((r) => `<tr class="check-${r.state}">
     <td>${esc(r.label)}</td>
     <td class="is">${r.state === 'not_checked' ? '' : esc(r.is ?? 'unavailable')}</td>
-    <td>${r.state === 'not_checked' ? `not checked: ${esc(r.reason)}` : VERDICT[r.state]}</td></tr>`).join('')}</tbody></table>`;
+    <td>${r.state === 'not_checked' ? `not checked: ${esc(r.reason)}` : VERDICT[r.state]}</td></tr>`).join('')}</tbody></table>`
+    : '';
 }
 
 function paintHeld(held) {
   clearTimeout(expiry);
+  // Once the agent has signed anything, its step shows what it did instead of what it does.
+  $('agent-explain').hidden = Boolean(held || state.last);
   if (!held) { $('held').innerHTML = ''; return; }
   if (held.expired) {
-    $('held').innerHTML = '<p>The signed deposit expired before it was sent. Sign a new one.</p>';
+    $('held').innerHTML = '<p class="say">The signed deposit expired before it was sent. Sign a new one.</p>';
     return;
   }
   $('held').innerHTML = `<p class="say">Signed at ${at(held.signedAt)}. Not sent yet.</p>
-    <p>Our broker forgets the reference at about ${at(held.expiresAt)}.</p>
-    <p class="mono">${esc(held.agentSignatureHex)}</p>`;
+    <p>It expires at about ${at(held.expiresAt)}.</p>`;
   // Expire on the server's count, so Send turns off without a click.
   expiry = setTimeout(() => {
     state.held = { ...held, expired: true };
@@ -107,43 +113,91 @@ function paintHeld(held) {
     const hadFocus = document.activeElement === $('send');
     paintButtons();
     if (hadFocus && !inFlight) $('sign').focus();
+    if (!inFlight) loadState().catch(() => {}); // the slip drops the signature that can no longer be sent
   }, held.msLeft);
 }
 
 function paintOutcome(o) {
-  if (!o) { $('outcome').innerHTML = ''; showSlip(null); return; }
+  // A newer signed deposit replaces the last answer in the Broker step; its checks stay below.
+  const showing = o && !(state.held && !state.held.expired);
+  $('broker-explain').hidden = Boolean(showing);
+  paintChecks(o?.checks);
+  if (!showing) { $('outcome').innerHTML = ''; return; }
   let html;
   if (o.kind === 'accepted') {
-    html = `<p class="say">Our broker co-signed. Deposit received.</p>
+    html = `<p class="say">Co-signed at ${at(o.at)}. Deposit received.</p>
       <p>${o.feePaidByBroker ? 'x402 payment. Fee paid by our broker; the agent paid 0 CCD in fees.' : 'x402 payment.'}</p>
-      <p class="mono">${esc(o.transaction)}</p>
-      <a href="${esc(o.explorer)}" target="_blank" rel="noopener">Open the transaction on CCDScan</a>`;
+      <p><a href="${esc(o.explorer)}" target="_blank" rel="noopener">Open <span class="mono">${esc(shortHash(o.transaction))}</span> on CCDScan</a></p>`;
   } else {
-    html = `<p class="say">Our broker did not sign. No transaction.</p>
-      ${(o.reasons ?? []).map((r) => `<p class="reason">${esc(r)}</p>`).join('')}
+    html = `<p class="say">Refused at ${at(o.at)}. No transaction.</p>
+      ${(o.reasons ?? []).map((r) => `<p>${esc(r)}</p>`).join('')}
       ${o.note ? `<p>${esc(o.note)}</p>` : ''}`;
   }
-  $('outcome').innerHTML = `${html}<p class="note">Answered at ${at(o.at)}.</p>${checksTable(o.checks)}`;
-  showSlip(o);
+  $('outcome').innerHTML = html;
 }
 
-function showSlip(o) {
-  const url = o?.slipUrl;
-  $('slip').hidden = !url;
-  $('slip-none').hidden = Boolean(o); // only before the first answer; a refusal's reasons sit with the outcome
-  if (url && $('slip-frame').dataset.src !== url) {
-    $('slip-frame').dataset.src = url;
-    $('slip-frame').src = url;
+// What the slip says, for the figure's label (the frames themselves are hidden from assistive tech).
+function slipLabel(slip, o) {
+  const reason = o?.reasons?.[0] ?? '';
+  switch (slip?.state) {
+    case 'blank': return 'Deposit slip, nothing signed yet. The AI signs. The broker checks.';
+    case 'held': return 'Deposit slip. The AI signed. Over to the broker. Not sent yet.';
+    case 'accepted': return 'Deposit slip. The AI signed. So did the broker. Deposit received.';
+    case 'revoked': return `Deposit slip. The AI signed. The broker didn’t. ${reason}`;
+    case 'refused': return `Deposit slip. The AI signed. The broker didn’t. ${reason}`;
+    case 'unsigned': return `Deposit slip. No one signed. The broker said no. ${reason}`;
+    default: return 'No deposit slip.';
   }
+}
+
+// Two frames: the new state loads in the hidden one and replaces the shown one only once it has drawn.
+let slipToken = 0;
+function showSlip(slip) {
+  const fig = $('slip');
+  fig.setAttribute('aria-label', slipLabel(slip, state.last));
+  fig.dataset.state = slip?.state ?? 'none';
+  const frames = [$('slip-a'), $('slip-b')];
+  const shown = frames.find((f) => f.classList.contains('on'));
+  if (!slip?.url) {
+    $('slip-none').textContent = slip?.unavailable ?? 'There is no slip to draw.';
+    $('slip-none').hidden = false;
+    for (const f of frames) f.classList.remove('on');
+    fig.dataset.ready = '1';
+    return;
+  }
+  $('slip-none').hidden = true;
+  if (shown?.dataset.src === slip.url) { fig.dataset.ready = '1'; return; }
+  const next = frames.find((f) => f !== shown);
+  const token = ++slipToken;
+  if (next.dataset.src === slip.url) { // already drawn there (a same-URL src would only be a fragment jump, with no load event)
+    next.classList.add('on');
+    shown?.classList.remove('on');
+    fig.dataset.ready = '1';
+    return;
+  }
+  fig.dataset.ready = '0';
+  next.dataset.src = slip.url;
+  next.src = slip.url;
+  const started = Date.now();
+  const swap = () => {
+    if (token !== slipToken) return;
+    let drawn = false;
+    try { drawn = next.contentDocument?.querySelector('svg')?.childElementCount > 0; } catch { drawn = true; }
+    if (!drawn && Date.now() - started < 4000) { setTimeout(swap, 50); return; }
+    next.classList.add('on');
+    shown?.classList.remove('on');
+    fig.dataset.ready = '1';
+  };
+  next.onload = () => setTimeout(swap, 50);
 }
 
 // The revoke time comes from the registry, the same value the slip prints, so both read the same.
 function paintRevoke(r) {
+  $('owner-explain').hidden = Boolean(r);
   if (!r) { $('revoke-result').innerHTML = ''; return; }
   const when = status.registryStatus === 'Revoked' ? zurichClock(status.revokedAt) : null;
-  $('revoke-result').innerHTML = `<p class="say">${when ? `Owner revoked this agent at ${when}.` : 'Owner revoked this agent.'}</p>
-    <p class="mono">${esc(r.transaction)}</p>
-    <a href="${esc(r.explorer)}" target="_blank" rel="noopener">Open the revoke on CCDScan</a>`;
+  $('revoke-result').innerHTML = `<p class="say">${when ? `Owner revoked ${esc(agentName())} at ${when}.` : `Owner revoked ${esc(agentName())}.`}</p>
+    <p><a href="${esc(r.explorer)}" target="_blank" rel="noopener">Open the revoke on CCDScan</a></p>`;
 }
 
 function paintErrors() {
@@ -155,9 +209,10 @@ function paintErrors() {
 
 function disarmRevoke() {
   $('revoke-confirm').hidden = true;
-  $('revoke').hidden = !state.canRevoke;
+  $('revoke').hidden = !state.canRevoke || status.registryStatus === 'Revoked';
 }
 
+// One primary action at a time: the next step. Send while a signed deposit waits, otherwise Sign.
 function paintButtons() {
   if (inFlight) return;
   const held = state.held && !state.held.expired;
@@ -169,30 +224,45 @@ function paintButtons() {
   $('revoke-yes').disabled = !canRevoke;
   $('revoke-cancel').disabled = false;
   if (!canRevoke) disarmRevoke();
+  const next = held && !state.held.sendError ? 'send' : 'sign';
+  $('sign').classList.toggle('primary', next === 'sign');
+  $('send').classList.toggle('primary', next === 'send');
+  $('sign').textContent = state.last || state.held ? 'Sign a new deposit' : 'Sign a deposit';
 }
 
+// Focus moves to the next action without scrolling. On a narrow screen the slip is above the actions, so after an
+// action the page brings the slip back into view: the result is on the slip.
 function firstEnabled(...ids) {
   const next = ids.map($).find((b) => !b.disabled && !b.hidden);
-  next?.focus();
+  next?.focus({ preventScroll: true });
+  if (!matchMedia('(min-width: 1100px)').matches) {
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('slip').scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  }
 }
 
 async function loadState() {
   state = await api('GET', '/api/state');
-  const agent = `Agent ${state.agentId}`;
-  $('agent-explain').textContent = `Asks our broker for x402 payment terms, then signs a ${(Number(state.amountMicroCcd) / 1e6).toFixed(2)} CCD deposit from its registered wallet. The memo names the agent and a one-time reference.`;
+  const agent = agentName();
+  $('agent-explain').textContent = `Asks our broker for x402 payment terms, then signs a ${(Number(state.amountMicroCcd) / 1e6).toFixed(2)} CCD deposit from ${agent}’s registered wallet.`;
   $('revoke-question').textContent = `Revoke ${agent} on testnet? This can’t be undone.`;
-  $('revoke-yes').textContent = `Revoke ${agent}`;
-  if (!state.canRevoke) $('owner-explain').textContent = `Revoking ${agent} is switched off in this app.`;
+  $('revoke').textContent = `Revoke ${agent}`;
+  $('revoke-yes').textContent = `Yes, revoke ${agent}`;
+  $('owner-explain').textContent = !state.canRevoke
+    ? `Revoking ${agent} is switched off in this app.`
+    : status.registryStatus === 'Revoked'
+      ? `The registry shows ${agent} as Revoked. There is nothing left to revoke.`
+      : `Revokes ${agent} in the Agent Registry: a real testnet transaction. It can’t be undone.`;
   disarmRevoke();
   paintHeld(state.held);
   paintOutcome(state.last);
   paintRevoke(state.revoked);
   paintErrors();
   paintButtons();
+  showSlip(state.slip);
 }
 
-async function refresh() {
-  working('Reading the Agent Registry on testnet.');
+async function readRegistry() {
   try {
     const s = await api('GET', '/api/status');
     if (s.registryStatus != null) lastReadAt = s.readAt;
@@ -201,19 +271,26 @@ async function refresh() {
     // Never leave an old status on screen next to a failed read.
     paintStatus({ ...status, registryStatus: null, payingWalletIsRegistered: null, walletMicroCcd: null, stale: true });
   }
-  paintRevoke(state.revoked);
+}
+
+async function refresh() {
+  working('registry', 'Reading the Agent Registry on testnet.');
+  await readRegistry();
+  await loadState().catch((err) => { errors.sign = err.message; });
+  paintErrors();
   idle();
 }
 
 async function act(name, text, path, body) {
   errors[name] = '';
   paintErrors();
-  working(text);
+  working(name, text);
   try {
     await api('POST', path, body);
   } catch (err) {
     errors[name] = err.message;
   }
+  if (name !== 'sign') await readRegistry(); // a send or a revoke can change what the registry shows
   await loadState().catch(() => {});
   // A send error that kept the deposit is already on the held deposit; show it once.
   if (name === 'send' && errors.send === state.held?.sendError?.message) errors.send = '';
@@ -231,7 +308,6 @@ $('sign').onclick = async () => {
 };
 $('send').onclick = async () => {
   await act('send', 'Our broker is checking the Agent Registry. An accepted deposit waits for finalization.', '/api/send');
-  await refresh();
   firstEnabled('sign', 'send');
 };
 $('revoke').onclick = () => {
@@ -246,9 +322,9 @@ $('revoke-cancel').onclick = () => {
 $('revoke-yes').onclick = async () => {
   disarmRevoke();
   await act('revoke', 'The owner is revoking the agent. Waiting for finalization.', '/api/revoke', { confirm: state.agentId });
-  await refresh();
-  if (state.held && !state.held.expired) firstEnabled('send', 'sign');
+  if (errors.revoke) firstEnabled('revoke', 'sign'); // try again, beside the error
+  else if (state.held && !state.held.expired) firstEnabled('send', 'sign');
   else firstEnabled('sign', 'refresh');
 };
 
-loadState().catch((err) => { errors.sign = err.message; paintErrors(); }).then(refresh);
+refresh();

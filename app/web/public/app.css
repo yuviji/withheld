@@ -1,73 +1,107 @@
-/* Same paper, rules and type as the slip (design/pitches/src/deposit-slip-hero.html). Blue is never used here: blue means a signature. */
-:root { --pink: #F4D6D4; --red: #C9565B; --white: #FFFFFF; --black: #1B2735; --z: 1; }
+/* Same paper, rules and type as the slip (design/pitches/src/deposit-slip-hero.html). Blue is never used here: blue means a signature.
+   Print black fills the one primary action (the next step). Form red, besides the printed rules, marks the one destructive action. */
+:root { --pink: #F4D6D4; --red: #C9565B; --white: #FFFFFF; --black: #1B2735; --s: 0.65; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--pink); color: var(--black); }
-body { font: 400 18px/1.4 'Inter', sans-serif; letter-spacing: -0.01em; }
-p { margin: 0; }
-.sheet { width: 1600px; margin: 0 auto; zoom: var(--z); }
-.masthead { padding: 32px 48px 24px 348px; border-bottom: 2px solid var(--red); }
-.masthead h1 { margin: 0 0 6px; font: 800 44px/1.1 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
-.slip iframe { display: block; border: 0; width: 1600px; height: 1000px; }
-.slip-none { padding: 46px 0 46px 348px; font-size: 28px; }
-
-/* The second part of the form: the stub keeps the slip's 300 px tear line; the two columns sit under "AI agent" and "Broker". */
-.form {
-  position: relative; display: grid; padding: 0 48px 48px 0;
-  grid-template-columns: 36px 228px 84px 570px 64px 570px;
-  grid-template-areas:
-    ". titles titles titles titles titles"
-    ". stub . agent . broker"
-    ". stub . owner owner owner"
-    ". stub . busy busy busy"
-    ". stub . footer footer footer";
-  grid-template-rows: auto auto auto auto 1fr;
-  row-gap: 40px;
-}
-.form::before { content: ''; position: absolute; left: 297.5px; top: 0; bottom: 0; border-left: 5px dotted var(--red); }
-.slip:not([hidden]) + .slip-none + .form, .slip:not([hidden]) ~ .form { border-top: 2px solid var(--red); }
-.titles { grid-area: titles; display: grid; grid-template-columns: 312px 1fr; padding: 22px 0 14px; border-bottom: 2px solid var(--red); font-size: 28px; }
-.titles .main-col { padding-left: 0; }
-.stub { grid-area: stub; display: flex; flex-direction: column; gap: 6px; }
-.stub .caption:not(:first-child) { margin-top: 18px; }
-.agent-col { grid-area: agent; }
-.broker-col { grid-area: broker; }
-.owner { grid-area: owner; border-top: 2px solid var(--red); padding-top: 28px; }
-.col, .owner { display: flex; flex-direction: column; gap: 14px; }
-.busy { grid-area: busy; min-height: 25px; }
-.footer { grid-area: footer; }
-.slip:not([hidden]) ~ .form .footer { display: none; } /* the slip already carries it */
-
-.strong { font-weight: 600; }
-.label { font-size: 28px; }
-.caption { font-weight: 600; letter-spacing: 0; }
-.value { font-size: 28px; overflow-wrap: anywhere; }
+body { font: 400 18px/1.45 'Inter', sans-serif; letter-spacing: -0.01em; -webkit-text-size-adjust: 100%; }
+p, h1, h2, ol, figure { margin: 0; }
+h1 { font: 800 28px/1.15 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
+h2 { font: 600 18px/1.45 'Inter', sans-serif; }
 .mono { font-family: 'Geist Mono', monospace; letter-spacing: 0; overflow-wrap: anywhere; }
-.note { max-width: 570px; }
-.result:empty { display: none; }
-.result { display: flex; flex-direction: column; gap: 10px; }
-.result .say { font-size: 28px; font-weight: 600; }
-.result a { color: var(--black); text-decoration: none; border-bottom: 2px solid var(--red); align-self: flex-start; }
+a { color: var(--black); text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
 
-button {
-  align-self: flex-start; font: 600 18px 'Inter', sans-serif; color: var(--black);
-  background: var(--white); border: 2px solid var(--red); border-radius: 0; padding: 12px 20px; cursor: pointer;
+/* Desktop: the slip on the left, flush with the page (the same paper); the actions in a narrow column on the right. */
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 100vh; }
+.left { min-width: 0; }
+.right { border-left: 2px solid var(--red); padding: 28px 36px 32px; display: flex; flex-direction: column; }
+
+/* The slip: a 1600×1000 frame, scaled as a figure. Only the figure scales; the page's own type stays full size. */
+.slip-box { position: relative; width: calc(1600px * var(--s)); height: calc(1000px * var(--s)); overflow: hidden; }
+.slip-box iframe {
+  position: absolute; top: 0; left: 0; width: 1600px; height: 1000px; border: 0;
+  transform: scale(var(--s)); transform-origin: 0 0; opacity: 0; transition: opacity 180ms ease-out;
 }
-button:hover:not(:disabled) { outline: 2px solid var(--red); outline-offset: 2px; }
-button:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
-button:disabled { background: transparent; border-style: dotted; cursor: not-allowed; opacity: 0.7; }
+.slip-box iframe.on { opacity: 1; }
+.slip-none { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 calc(48px * var(--s)) 0 calc(348px * var(--s)); font-size: 28px; line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) { .slip-box iframe { transition: none; } }
 
-.checks { border-collapse: collapse; width: 100%; }
-.checks td { padding: 6px 12px 6px 0; border-bottom: 2px dotted var(--red); vertical-align: top; }
+/* The registry read, under the slip, on the slip's own columns: stub, AI agent, broker. */
+.registry {
+  margin: 0 calc(48px * var(--s)) 0 calc(36px * var(--s)); padding: 0 0 28px; border-top: 2px solid var(--red);
+  display: grid; row-gap: 8px;
+  /* Starts at the slip's own x: stub 36, AI agent 348, broker 982 (of 1600). */
+  grid-template-columns: max(150px, calc(312px * var(--s))) calc(634px * var(--s)) minmax(0, 1fr);
+  grid-template-areas: "head head head" "status badge wallet" "busy busy busy";
+}
+.registry-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding: 14px 0 8px; }
+.registry-head h2 { margin-right: 4px; }
+.status-field { grid-area: status; }
+.badge-field { grid-area: badge; }
+.wallet-field { grid-area: wallet; }
+.registry .busy { grid-area: busy; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-right: 24px; overflow-wrap: anywhere; }
+.caption { font-weight: 600; }
+.status { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.verified { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.verified img { display: block; }
+
+.checks-wrap { margin: 0 calc(48px * var(--s)) 40px calc(36px * var(--s)); border-top: 2px solid var(--red); padding-top: 4px; }
+.checks-wrap summary { cursor: pointer; font-weight: 600; padding: 10px 0; min-height: 24px; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.checks { border-collapse: collapse; width: 100%; margin-top: 6px; }
+.checks td { padding: 8px 14px 8px 0; border-bottom: 2px dotted var(--red); vertical-align: top; }
 .checks td:last-child { font-weight: 600; padding-right: 0; white-space: nowrap; }
 .checks .is { font-family: 'Geist Mono', monospace; letter-spacing: 0; overflow-wrap: anywhere; }
-
-/* Hooks for this pass; the layout redesign restyles them. */
-[hidden] { display: none !important; }
-.stub .note { overflow-wrap: anywhere; }
-.verified { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.error:empty { display: none; }
-.error { font-weight: 600; max-width: 570px; }
-/* The one destructive action: filled print black, so it never reads like "Read again". */
-button.danger:not(:disabled) { background: var(--black); color: var(--white); border-color: var(--black); }
-.revoke-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.revoke-confirm .say { flex-basis: 100%; font-size: 28px; font-weight: 600; }
 .checks tr.check-not_checked td:last-child { font-weight: 400; }
+
+/* The column of actions. */
+.lede { margin-top: 10px; }
+.steps { list-style: none; padding: 0; margin-top: 24px; }
+.step { border-top: 2px solid var(--red); padding: 12px 0 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.result:empty, .error:empty, .busy:empty { display: none; }
+.result { display: flex; flex-direction: column; gap: 4px; }
+.say { font-weight: 600; }
+.error { font-weight: 600; padding-left: 12px; border-left: 4px solid var(--red); }
+.footer { margin: 0 calc(48px * var(--s)) 32px calc(36px * var(--s)); }
+
+button {
+  font: 600 18px/1.2 'Inter', sans-serif; letter-spacing: -0.01em; color: var(--black); cursor: pointer;
+  min-height: 48px; padding: 12px 20px; border-radius: 0; background: var(--white); border: 2px solid var(--black);
+}
+button.primary:not(:disabled) { background: var(--black); color: var(--white); }
+button.danger { border-color: var(--red); }
+button.danger.confirm:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); }
+button:disabled { background: transparent; border: 2px dotted var(--red); color: rgba(27, 39, 53, 0.55); cursor: not-allowed; }
+button.link { background: none; border: 0; padding: 10px 0; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+button.link:disabled { color: rgba(27, 39, 53, 0.55); }
+button:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
+button:active:not(:disabled) { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) { button:active:not(:disabled) { transform: none; } }
+.revoke-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.revoke-confirm .say { flex-basis: 100%; }
+
+/* Tablet and phone: one column. Name, the slip, the actions, then the registry and the checks. */
+@media (max-width: 1099px) {
+  .app { display: flex; flex-direction: column; }
+  .left, .right { display: contents; }
+  .head { order: 1; padding: 24px 24px 18px; }
+  .slip { order: 2; border-top: 2px solid var(--red); border-bottom: 2px solid var(--red); }
+  .steps { order: 3; margin: 0; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .step { border-top: 0; padding-top: 18px; }
+  .owner { grid-column: 1 / -1; border-top: 2px solid var(--red); }
+  .registry { order: 4; margin: 0 24px; grid-template-columns: 1fr 1fr 1fr; }
+  .checks-wrap { order: 5; margin: 0 24px 24px; }
+  .footer { order: 6; margin: 0 24px 32px; }
+  .lede { max-width: 640px; }
+}
+@media (max-width: 639px) {
+  .head { padding: 20px 20px 16px; }
+  .steps { grid-template-columns: 1fr; padding: 0 20px; }
+  .step + .step { border-top: 2px solid var(--red); }
+  .registry { margin: 0 20px; grid-template-columns: 1fr; grid-template-areas: "head" "status" "badge" "wallet" "busy"; row-gap: 14px; }
+  .checks-wrap { margin: 0 20px 24px; }
+  .checks td:last-child { white-space: normal; }
+  .footer { margin: 0 20px 28px; }
+  .slip-none { padding: 0 20px; font-size: 18px; }
+  button:not(.link) { width: 100%; }
+}
