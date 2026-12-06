@@ -6,6 +6,7 @@ import { x402Client, x402HTTPClient } from '@x402/core/client';
 import { x402Facilitator } from '@x402/core/facilitator';
 import { decodePaymentSignatureHeader } from '@x402/core/http';
 import { ExactConcordiumScheme as ExactFacilitator } from '@x402/concordium/exact/facilitator';
+import { depositMemo } from './deposit-memo.mjs';
 import { proxyOk } from './lib.mjs';
 import { addressOf } from './registry.mjs';
 import { httpsFacilitatorSigner, HttpsConcordiumScheme, loadAccount, NETWORK } from './x402-https.mjs';
@@ -24,7 +25,8 @@ export function check(ok, label) {
 }
 
 // `events` is every structured line the broker printed. BROKER_SIGNED is printed each time its key signs.
-export async function startBroker(depositMicroCcd) {
+// `onSubmitted` gets the transaction hash as soon as the wallet proxy has taken a payment, before the broker answers.
+export async function startBroker(depositMicroCcd, onSubmitted) {
   const child = spawn(process.execPath, [new URL('./20-broker.mjs', import.meta.url).pathname], {
     env: { ...process.env, PORT: String(PORT), DEPOSIT_MICRO_CCD: depositMicroCcd }, stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -32,6 +34,8 @@ export async function startBroker(depositMicroCcd) {
   const ready = new Promise((resolve) => {
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
       console.log(`  [broker] ${line}`);
+      const submitted = /^submitRawTransaction -> 200 \{"submissionId":"([0-9a-f]{64})"/.exec(line);
+      if (submitted) onSubmitted?.(submitted[1]);
       if (!line.startsWith('{"at"')) return;
       events.push(JSON.parse(line));
       if (events.at(-1).event === 'ready') resolve();
@@ -58,9 +62,10 @@ export async function post(agentId, headers = {}) {
   return { status: res.status, body, headers: res.headers, sentAt, answeredAt: Date.now() };
 }
 
-// Asks the broker for its terms (402), then signs the payment. Sends no payment.
+// Asks the broker for its terms (402), then signs the payment, naming the agent and the reference in its memo. Sends no payment.
 export async function signDeposit(agentId, walletRole, maxMicroCcd) {
-  const core = new x402Client().register(NETWORK, new HttpsConcordiumScheme(loadAccount(walletRole)));
+  const memoFor = ({ extra }) => depositMemo(agentId, extra.depositReference);
+  const core = new x402Client().register(NETWORK, new HttpsConcordiumScheme(loadAccount(walletRole), memoFor));
   core.setSpendControls({ allowedAssets: [{ network: NETWORK, asset: 'CCD', maxAmountPerPayment: maxMicroCcd }] });
   const client = new x402HTTPClient(core);
   const unpaid = await post(agentId);

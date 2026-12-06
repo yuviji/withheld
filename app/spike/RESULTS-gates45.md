@@ -1,5 +1,7 @@
 # Results: gates 4 and 5 (issue #18)
 
+**Superseded in part:** the broker now runs six checks, and the shared-wallet limit below is closed. See `RESULTS-wallet-binding.md`. The timings here are from before that change.
+
 **Later run:** `../gate5-hero-run.md` repeats gate 5 on agent #1741, which has its own wallet. Use that one for the hero and the video.
 
 Concordium **testnet**, real transactions only. The broker and the agent run on localhost. The registry, the wallet proxy and the chain are the real hosted ones. Times are PT on Fri Dec 4, 2026.
