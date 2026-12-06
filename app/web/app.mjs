@@ -30,14 +30,16 @@ export function createApp(deps) {
   let last; // id of the latest outcome
   let busy = null;
   let revoked = null; // the last revoke this app sent
-  let lastStatus = null; // the latest registry read: { badge, active, stale }
+  let lastStatus = null; // the latest registry read: { badge, registryStatus, active, stale }
   const liveSlips = new Map(); // slips drawn before our broker answered, by content hash
 
   // Every registry read goes through here, so the slip's badge circle follows the latest read.
   async function readStatus() {
     try {
       const s = await deps.readStatus(agentId);
-      lastStatus = { badge: s.badge ?? lastStatus?.badge ?? null, active: s.registryStatus === 'Active', stale: s.registryStatus == null };
+      lastStatus = {
+        badge: s.badge ?? lastStatus?.badge ?? null, registryStatus: s.registryStatus ?? null, active: s.registryStatus === 'Active', stale: s.registryStatus == null,
+      };
       return s;
     } catch (err) {
       lastStatus = lastStatus && { ...lastStatus, active: false, stale: true };
@@ -110,6 +112,12 @@ export function createApp(deps) {
       return { status: 409, body: { error: 'The agent already holds a signed deposit. Send it first.', held: heldView() } };
     }
     const terms = await deps.requestTerms(agentId);
+    if (terms.status === 403 && terms.body?.failed?.includes('registry')) {
+      // Nothing was signed, so there is no slip to draw: an error beside Sign, and the slip stays as it was.
+      const error = 'Our broker couldn’t read the Agent Registry, so it gave no payment terms. Nothing was signed. Try again.';
+      deps.log?.({ event: 'terms-error', agentId, httpStatus: 403, failed: terms.body.failed, message: error });
+      return { status: 502, body: { error } };
+    }
     if (terms.status === 403) {
       // Our broker gave no payment terms, so the agent had nothing to sign.
       const registryStatus = terms.body?.checks?.status?.is ?? null;
@@ -171,7 +179,8 @@ export function createApp(deps) {
       };
     }
     const status = await readStatus().catch(() => null);
-    Object.assign(outcome, { badge: status?.badge ?? null, revokedAt: status?.revokedAt ?? null });
+    // The badge string names the agent and never changes, so the last one read stands in if this read failed.
+    Object.assign(outcome, { badge: status?.badge ?? lastStatus?.badge ?? null, revokedAt: status?.revokedAt ?? null });
     return { status: 200, body: { outcome: outcomeView(keep(outcome)) } };
   }
 
@@ -181,10 +190,14 @@ export function createApp(deps) {
     return { status: 502, body: { error: message, held: heldView() } };
   }
 
+  // Nothing to revoke once the latest read, or this app's own revoke, shows the agent Revoked: no fee spent on an error.
+  const alreadyRevoked = () => Boolean(revoked) || lastStatus?.registryStatus === 'Revoked';
+
   async function revoke(body) {
     if (neverRevoke.includes(String(agentId))) {
       return { status: 403, body: { error: `Agent ${agentId} is the project’s standing Active agent. This app never revokes it.` } };
     }
+    if (alreadyRevoked()) return { status: 409, body: { error: `The registry already shows Agent ${agentId} Revoked. There is nothing left to revoke.` } };
     if (String(body?.confirm) !== String(agentId)) return { status: 400, body: { error: `Send {"confirm": "${agentId}"} to revoke.` } };
     const done = await deps.revoke(agentId);
     revoked = done;
@@ -192,17 +205,27 @@ export function createApp(deps) {
     return { status: 200, body: { revoke: done } };
   }
 
+  // Drops the held deposit. It was never sent, so our broker never saw it; its reference simply expires.
+  function discard() {
+    if (busy) return { status: 409, body: { error: `Busy: ${busy}. Wait for it to finish.` } };
+    if (!held) return { status: 409, body: { error: 'There is no signed deposit to discard.' } };
+    deps.log?.({ event: 'deposit-discarded', agentId: held.agentId, agentSignatureHex: held.agentSignatureHex });
+    held = undefined;
+    return { status: 200, body: { discarded: true } };
+  }
+
   const routes = {
     'GET /api/status': async () => ({ status: 200, body: await readStatus() }),
     'GET /api/state': async () => ({
       status: 200,
       body: {
-        agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)), busy, held: heldView() ?? null,
+        agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)) && !alreadyRevoked(), busy, held: heldView() ?? null,
         last: outcomeView(outcomes.get(last)) ?? null, revoked, slip: currentSlip(),
       },
     }),
     'POST /api/sign': () => exclusive('the agent is signing a deposit', sign, 'The agent couldn’t sign a deposit'),
     'POST /api/send': () => exclusive('our broker is checking a deposit', send, 'The deposit couldn’t be sent'),
+    'POST /api/discard': async () => discard(),
     'POST /api/revoke': (body) => exclusive('the owner is revoking the agent', () => revoke(body), 'The revoke didn’t go through'),
   };
 

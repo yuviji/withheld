@@ -31,7 +31,9 @@ function base(o) {
 // The slip frame: '#accepted' (approved twin), '' (approved hero: refused after a revoke), '#refused' (refused for
 // another reason) or '#unsigned' (refused at the terms step, so the agent signed nothing).
 export function slipFor(outcome) {
-  if (outcome.failed?.includes('registry')) return { slip: null, reason: 'Our broker couldn’t read the Agent Registry, so it signed nothing and there is no slip to draw.' };
+  if (outcome.stage === 'terms' && outcome.failed?.includes('registry')) {
+    return { slip: null, reason: 'Our broker couldn’t read the Agent Registry, so it gave no payment terms and nothing was signed.' };
+  }
   if (!BADGE.test(outcome.badge ?? '')) return { slip: null, reason: 'The badge could not be read live.' };
   if (outcome.stage === 'terms') {
     const [reason] = outcome.reasons ?? []; // from refusalReasons, on the broker's own check map
@@ -92,7 +94,7 @@ export function liveSlip({ agentId, amountMicroCcd, badge, verified, agentKeyHex
   return { hash: '#held', slip: { ...slip, heldPaymentSigHex: held.agentSignatureHex, signedAtLocal } };
 }
 
-// The broker's six checks, in the order it lists them. `registry` is the refusal when the registry could not be read at all.
+// The broker's six checks, in the order it lists them. `registry` is a seventh row, the refusal when the registry could not be read at all.
 const CHECKS = ['status', 'payer', 'owner', 'card', 'walletAgents', 'memo'];
 const NEED_A_PAYMENT = new Set(['payer', 'walletAgents', 'memo']);
 const LABELS = {
@@ -125,6 +127,7 @@ export function publicChecks(result, { paid = true } = {}) {
     const c = checks[name];
     if (!paid && NEED_A_PAYMENT.has(name)) return notChecked(name, 'no payment yet');
     if (!c) return notChecked(name, failed.includes('registry') ? 'couldn’t read the Agent Registry' : 'our broker didn’t report it');
+    if (c.ok === null) return notChecked(name, 'no payment yet'); // the broker's own mark for a check that couldn't run
     return {
       name, label: LABELS[name], state: c.ok === true ? 'pass' : 'fail', is: shown(name, c), mustBe: name === 'card' ? 'matches' : c.mustBe ?? null,
     };
@@ -156,7 +159,7 @@ export function refusalReasons({ failed = [], checks = {} }, agentId) {
         return 'No Active agent uses this wallet.';
       }
       case 'memo': return 'The memo doesn’t match this deposit.';
-      case 'registry': return 'Couldn’t read the Agent Registry.';
+      case 'registry': return 'The broker couldn’t read the registry.';
       default: return 'Refused for a reason this page can’t name.';
     }
   });
