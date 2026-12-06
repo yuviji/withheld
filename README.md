@@ -82,7 +82,7 @@ cd ../agent-card && node --test serve.test.mjs   # 7 Agent Card tests
 
 Both suites passed from a fresh clone on Dec 5, 2026.
 
-**Live on testnet** you need testnet accounts whose keys stay outside the repo, in a folder named by `SPIKE_SECRETS` (default `/workspace/trusted-agents-spike-secrets`). With our accounts in that folder:
+**Live on testnet** you need testnet accounts whose keys stay outside the repo, in a folder named by `SPIKE_SECRETS` (without it, the scripts use our build machine's folder; see `app/spike/lib.mjs`). With our accounts in that folder:
 
 ```
 cd app/spike && node --test 20-broker.test.mjs              # 15 broker refusal tests; reads the real registry, signs and sends nothing
