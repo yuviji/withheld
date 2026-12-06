@@ -472,7 +472,7 @@ test('the page carries no developer notes, field names, timing claims or native 
     assert.ok(!page.includes(banned), banned);
   }
   for (const named of ['Agent Registry', 'Verified by Concordium', 'x402']) assert.ok(page.includes(named), named);
-  assert.match(page, /id="slip-frame"[^>]*tabindex="-1"/);
+  for (const id of ['slip-a', 'slip-b']) assert.match(page, new RegExp(`id="${id}"[^>]*tabindex="-1" aria-hidden="true"`), id);
   for (const id of ['held', 'outcome', 'revoke-result']) assert.match(page, new RegExp(`id="${id}"[^>]*aria-live="polite"`), id);
 });
 

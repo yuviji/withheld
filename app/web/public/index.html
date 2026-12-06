@@ -4,79 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Same Hands: deposit slip, live on Concordium testnet</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<main class="sheet">
-  <header class="masthead">
-    <h1>Same Hands</h1>
-    <p>A deposit check on Concordium testnet. Runs on this machine only.</p>
-  </header>
-  <!-- Jony's slip, drawn by design/pitches/src/deposit-slip-hero.html from one live outcome. Hidden until there is one. -->
-  <section class="slip" id="slip" hidden>
-    <iframe id="slip-frame" title="The deposit slip for the last deposit" width="1600" height="1000" tabindex="-1"></iframe>
-  </section>
-  <p class="slip-none" id="slip-none">The slip appears after the first deposit is sent to our broker.</p>
-
-  <section class="form">
-    <div class="titles">
-      <span class="strong">Agent Registry</span>
-      <span class="strong main-col">Testnet run</span>
-    </div>
-
-    <div class="stub">
-      <p class="caption">Agent</p>
-      <p class="value" id="agent">unavailable</p>
-      <p class="caption">Badge</p>
-      <p class="note mono" id="badge">unavailable</p>
-      <!-- The official badge, for an Active agent only. Never on a revoked or refused one. -->
-      <p class="verified" id="verified" hidden>
-        <img src="/brand/badge/svg/Badge_Light_Square_Logomark.svg" alt="" width="44" height="44">
-        <span>Verified by Concordium</span>
-      </p>
-      <p class="caption">Status</p>
-      <p class="value strong" id="registry-status">unavailable</p>
-      <p class="note" id="registry-read">Not read yet.</p>
-      <p class="caption">Paying wallet</p>
-      <p class="note mono" id="wallet">unavailable</p>
-      <p class="note" id="wallet-registered"></p>
-      <p class="note" id="wallet-balance"></p>
-      <button type="button" id="refresh">Read again</button>
-    </div>
-
-    <div class="col agent-col">
-      <p class="label strong">AI agent</p>
-      <p class="note" id="agent-explain">Asks our broker for x402 payment terms, then signs a deposit from its registered wallet. The memo names the agent and a one-time reference.</p>
-      <button type="button" id="sign">Sign a deposit</button>
-      <p class="error" id="sign-error" aria-live="polite"></p>
-      <div id="held" class="result" aria-live="polite"></div>
-    </div>
-
-    <div class="col broker-col">
-      <p class="label strong">Broker</p>
-      <p class="note">Our broker reads the Agent Registry and co-signs only if every check passes.</p>
-      <button type="button" id="send" disabled>Send it to our broker</button>
-      <p class="error" id="send-error" aria-live="polite"></p>
-      <div id="outcome" class="result" aria-live="polite"></div>
-    </div>
-
-    <div class="owner">
-      <p class="label strong">Owner</p>
-      <p class="note" id="owner-explain">Revoking is a real testnet transaction in the Agent Registry, signed by the owner account. It can’t be undone.</p>
-      <button type="button" id="revoke" class="danger">Revoke this agent</button>
-      <!-- Two steps: the first click only arms the revoke. -->
-      <div class="revoke-confirm" id="revoke-confirm" hidden>
-        <p class="say" id="revoke-question">Revoke this agent on testnet? This can’t be undone.</p>
-        <button type="button" id="revoke-yes" class="danger">Revoke</button>
-        <button type="button" id="revoke-cancel">Cancel</button>
+<main class="app">
+  <div class="left">
+    <!-- Jony's slip, drawn by design/pitches/src/deposit-slip-hero.html from live values. Two frames, so a new state
+         replaces the old one only once it has drawn. The figure's label says what the slip says. -->
+    <figure class="slip" id="slip" role="img" aria-label="Deposit slip">
+      <div class="slip-box" id="slip-box">
+        <iframe class="on" id="slip-a" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
+        <iframe id="slip-b" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
+        <p class="slip-none" id="slip-none" hidden></p>
       </div>
-      <p class="error" id="revoke-error" aria-live="polite"></p>
-      <div id="revoke-result" class="result" aria-live="polite"></div>
-    </div>
+    </figure>
 
-    <p class="busy" id="busy" role="status" aria-live="polite"></p>
-    <p class="footer">Concordium testnet. Demo broker.</p>
-  </section>
+    <section class="registry" aria-labelledby="registry-title">
+      <div class="registry-head">
+        <h2 id="registry-title">Agent Registry</h2>
+        <p id="registry-read">Not read yet.</p>
+        <button type="button" class="link" id="refresh">Read again</button>
+      </div>
+      <div class="field status-field">
+        <p class="caption">Status</p>
+        <p class="status" id="registry-status">unavailable</p>
+      </div>
+      <div class="field badge-field">
+        <p class="caption">Badge</p>
+        <!-- The official badge, for an Active agent only. Never on a revoked or refused one. -->
+        <p class="verified" id="verified" hidden>
+          <img src="/brand/badge/svg/Badge_Light_Square_Logomark.svg" alt="" width="44" height="44">
+          <span>Verified by Concordium</span>
+        </p>
+        <p class="mono" id="badge">unavailable</p>
+      </div>
+      <div class="field wallet-field">
+        <p class="caption">Paying wallet</p>
+        <p class="mono" id="wallet">unavailable</p>
+        <p id="wallet-registered"></p>
+        <p id="wallet-balance"></p>
+      </div>
+      <p class="busy" id="busy-registry" role="status" aria-live="polite"></p>
+    </section>
+
+    <details class="checks-wrap" id="checks-wrap" hidden>
+      <summary>Our broker’s six checks for the last deposit</summary>
+      <div id="checks"></div>
+    </details>
+    <p class="footer">Concordium testnet. Demo broker. Runs on this machine only.</p>
+  </div>
+
+  <div class="right">
+    <header class="head">
+      <h1>Same Hands</h1>
+      <p class="lede">An AI agent pays our broker over x402. Our broker reads the Concordium Agent Registry and co&#8209;signs only while the agent is Active and pays from its own registered wallet.</p>
+    </header>
+
+    <ol class="steps">
+      <li class="step" id="step-agent">
+        <h2>AI agent</h2>
+        <p id="agent-explain">Asks our broker for x402 payment terms, then signs a deposit from its registered wallet.</p>
+        <div class="result" id="held" aria-live="polite"></div>
+        <button type="button" id="sign">Sign a deposit</button>
+        <p class="error" id="sign-error" aria-live="assertive"></p>
+        <p class="busy" id="busy-sign" role="status" aria-live="polite"></p>
+      </li>
+      <li class="step" id="step-broker">
+        <h2>Broker</h2>
+        <p id="broker-explain">Reads the Agent Registry, then co-signs or refuses. The deposit moves only with both signatures.</p>
+        <div class="result" id="outcome" aria-live="polite"></div>
+        <button type="button" id="send" disabled>Send it to our broker</button>
+        <p class="error" id="send-error" aria-live="assertive"></p>
+        <p class="busy" id="busy-send" role="status" aria-live="polite"></p>
+      </li>
+      <li class="step owner" id="step-owner">
+        <h2>Owner</h2>
+        <p id="owner-explain">Revokes the agent in the Agent Registry: a real testnet transaction. It can’t be undone.</p>
+        <div class="result" id="revoke-result" aria-live="polite"></div>
+        <button type="button" id="revoke" class="danger">Revoke this agent</button>
+        <!-- Two steps: the first click only arms the revoke. -->
+        <div class="revoke-confirm" id="revoke-confirm" hidden>
+          <p class="say" id="revoke-question">Revoke this agent on testnet? This can’t be undone.</p>
+          <button type="button" id="revoke-yes" class="danger confirm">Revoke</button>
+          <button type="button" id="revoke-cancel" class="link">Cancel</button>
+        </div>
+        <p class="error" id="revoke-error" aria-live="assertive"></p>
+        <p class="busy" id="busy-revoke" role="status" aria-live="polite"></p>
+      </li>
+    </ol>
+  </div>
 </main>
 <script type="module" src="/app.js"></script>
 </body>

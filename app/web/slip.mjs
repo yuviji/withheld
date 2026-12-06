@@ -31,7 +31,7 @@ function base(o) {
 // The slip frame: '#accepted' (approved twin), '' (approved hero: refused after a revoke), '#refused' (refused for
 // another reason) or '#unsigned' (refused at the terms step, so the agent signed nothing).
 export function slipFor(outcome) {
-  if (outcome.failed?.includes('registry')) return { slip: null, reason: 'Our broker couldn’t read the Agent Registry, so there is no slip for this answer.' };
+  if (outcome.failed?.includes('registry')) return { slip: null, reason: 'Our broker couldn’t read the Agent Registry, so it signed nothing and there is no slip to draw.' };
   if (!BADGE.test(outcome.badge ?? '')) return { slip: null, reason: 'The badge could not be read live.' };
   if (outcome.stage === 'terms') {
     const [reason] = outcome.reasons ?? []; // from refusalReasons, on the broker's own check map
@@ -82,7 +82,7 @@ export function slipFor(outcome) {
 // The slip before our broker has answered: '#blank' (nothing signed yet) or '#held' (the agent signed, not sent).
 // `verified` is true only when the latest registry read answered Active; it puts the official badge in the stub.
 export function liveSlip({ agentId, amountMicroCcd, badge, verified, agentKeyHex, held }) {
-  if (!BADGE.test(badge ?? '')) return { slip: null, reason: 'Couldn’t read the agent’s badge from the Agent Registry.' };
+  if (!BADGE.test(badge ?? '')) return { slip: null, reason: 'Couldn’t read the agent’s badge from the Agent Registry, so there is no slip to draw.' };
   const slip = { ...base({ agentId, amountMicroCcd, badge, agentKeyHex }), verified: verified === true };
   if (!held) return { hash: '#blank', slip };
   const signedAtLocal = zurichTime(held.signedAt);

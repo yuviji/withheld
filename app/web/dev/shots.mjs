@@ -19,7 +19,10 @@ export const STATES = [
   ['signed-held', 'active', ['#sign']],
   ['accepted', 'active', ['#sign', '#send']],
   ['revoke-armed', 'active', ['#sign', '#revoke']],
+  ['signed-then-revoked', 'hero', ['#sign', '#revoke', '#revoke-yes']],
   ['revoked-then-refused-hero', 'hero', ['#sign', '#revoke', '#revoke-yes', '#send']],
+  ['accepted-then-revoked', 'active', ['#sign', '#send', '#revoke', '#revoke-yes']],
+  ['revoked-first-load', 'revoked', []],
   ['terms-refusal', 'revoked', ['#sign']],
   ['wrong-wallet', 'wrong-wallet', ['#sign', '#send']],
   ['shared-wallet', 'shared-wallet', ['#sign', '#send']],
@@ -45,10 +48,12 @@ async function loadChromium() {
   throw new Error('playwright-core not found. Set PLAYWRIGHT_CORE to the path of its index.mjs.');
 }
 
-// Idle: no call in flight (Read again is enabled and the progress line is empty).
+// Idle: no call in flight (Read again is enabled, every progress line is empty) and the slip has drawn.
 async function idle(page) {
   await page.waitForTimeout(250);
-  await page.waitForFunction(() => !document.getElementById('refresh').disabled && !document.getElementById('busy').textContent, null, { timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById('refresh').disabled
+    && [...document.querySelectorAll('.busy')].every((b) => !b.textContent)
+    && document.getElementById('slip').dataset.ready === '1', null, { timeout: 30_000 });
 }
 
 const filters = process.argv.slice(2);
@@ -76,8 +81,9 @@ try {
           else await page.click(step);
           await idle(page);
         }
-        if (await page.$eval('#slip', (e) => !e.hidden)) await page.waitForTimeout(1500); // the slip draws in its iframe
-        await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+        await page.waitForTimeout(400); // the slip's cross-fade
+        await page.screenshot({ path: `${OUT}/${name}.png` }); // the first screen, as a visitor sees it
+        await page.screenshot({ path: `${OUT}/${name}-full.png`, fullPage: true });
         const focus = await page.evaluate(() => `${document.activeElement.tagName.toLowerCase()}${document.activeElement.id ? `#${document.activeElement.id}` : ''}`);
         const text = await page.evaluate(() => document.body.innerText);
         fs.writeFileSync(`${OUT}/${name}.txt`, `STAND-IN, internal only. scenario=${scenario} steps=${steps.join(' ') || '(none)'} focus=${focus}\n${problems.join('\n')}\n\n${text}\n`);
