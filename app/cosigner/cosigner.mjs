@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { mcp } from '../spike/mcp.mjs';
 import { grpcHolderLookup } from '../spike/owner-lookup.mjs';
-import { challengeFor, hostedVerify, merchantDecision, statementOf } from '../spike/zk.mjs';
+import { challengeFor, hostedVerify, merchantDecision, sameStatement, statementOf } from '../spike/zk.mjs';
 import { SHOPS } from './policies.mjs';
 
 export { SHOPS };
@@ -15,117 +15,186 @@ function shopOf(key) {
   return shop;
 }
 
-// The shop's own record of what it asked for one payment: kept by the shop, never taken from the agent.
-// `hex` is what the agent's owner proves against; the statement is fixed here, so a payment that crosses midnight
-// is checked against the age threshold the shop actually asked for.
-export function issueChallenge(shopKey, agentId, nonce = randomBytes(16).toString('hex')) {
-  const shop = shopOf(shopKey);
-  return { shop: shopKey, nonce, hex: challengeFor(shop.id, agentId, nonce), statement: statementOf(shop.statement) };
+// The statement a shop asks for in a challenge issued at `at` (for the wine shop, the 21+ cutoff of that UTC day).
+export const statementFor = (shopKey, at) => statementOf((b) => shopOf(shopKey).statement(b, at));
+
+export const CHALLENGE_TTL_MS = 10 * 60_000;
+
+// The shop's open challenges: one per payment, kept by the shop, used once and expiring after `ttlMs`.
+// In memory, so a restart drops every open challenge; `now` is injectable for tests.
+export function challengeStore({ now = Date.now, ttlMs = CHALLENGE_TTL_MS } = {}) {
+  const open = new Map();
+  return {
+    // `hex` is what the agent's owner proves against. The statement is fixed here, so a payment that crosses
+    // midnight is checked against the age threshold the shop actually asked for.
+    issue(shopKey, agentId, nonce = randomBytes(16).toString('hex')) {
+      if (open.has(nonce)) throw new Error('nonce already open');
+      const issuedAt = new Date(now()).toISOString();
+      const record = {
+        shop: shopKey, agentId: String(agentId), nonce, issuedAt,
+        hex: challengeFor(shopOf(shopKey).id, agentId, nonce), statement: statementFor(shopKey, issuedAt),
+      };
+      open.set(nonce, record);
+      return record;
+    },
+    // -> { status: 'open', record } once; then { status: 'unknown' }. { status: 'expired', record } after `ttlMs`.
+    consume(nonce) {
+      const record = open.get(nonce);
+      if (!record) return { status: 'unknown' };
+      open.delete(nonce);
+      return { status: now() - Date.parse(record.issuedAt) > ttlMs ? 'expired' : 'open', record };
+    },
+  };
 }
+
+const challenges = challengeStore();
+export const issueChallenge = (shopKey, agentId, nonce) => challenges.issue(shopKey, agentId, nonce);
 
 const grpc = grpcHolderLookup();
 export const closeOwnerLookup = () => grpc.close();
 
-// TODO: read consent from an owner-only registry key per shop (gate 0's mechanism, RESULTS-gate0.md). Until then
-// every fact counts as lent; the check's reason says so.
+// TODO: read consent from an owner-only registry key per shop (gate 0's mechanism, RESULTS-gate0.md). Until then the
+// default reader reports "not checked", and a demo that wants every fact counted as lent passes `consentStub`.
+const consentNotWired = async () => {};
 export const consentStub = Object.assign(async () => true, { stub: true });
 
 const settle = (fn) => Promise.resolve().then(fn).then((value) => ({ value }), (error) => ({ error }));
-const credIdOf = (answerText) => JSON.parse(answerText).credentialStatements?.[0]?.id?.split(':').at(-1);
+// The synchronous twin: the value, or undefined if `fn` throws.
+function settleNow(fn) {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+}
+const isText =(v) => typeof v === 'string' && v !== '';
+const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+function parseRecord(text) {
+  const value = settleNow(() => JSON.parse(text));
+  return isRecord(value) ? value : undefined;
+}
 
-// payment: { shop: 'wine' | 'rail' | 'broker', agentId, payer (base58), proof (presentation JSON), challenge (issueChallenge's record) }
-// deps: { verify(presentationJson) -> { status, text }, read(tool, args) (registry MCP), holderOf(credId) -> address, consent({ shop, agentId, fact }) -> boolean }
-export async function checkPayment({ shop: shopKey, agentId, payer, proof, challenge }, deps = {}) {
+// payment: { shop: 'wine' | 'rail' | 'broker', agentId, payer (base58), proof (presentation JSON), nonce (from the shop's challenge) }
+// deps: { challenges: { consume(nonce) }, verify(presentationJson) -> { status, text }, read(tool, args) (registry MCP),
+//         holderOf(credId) -> address, consent({ shop, agentId, fact }) -> boolean }
+export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce }, deps = {}) {
   const shop = shopOf(shopKey);
-  if (challenge?.shop !== shopKey) throw new TypeError(`challenge record is for ${challenge?.shop}, not ${shopKey}`);
-  const { verify = hostedVerify, read = mcp, holderOf = grpc.holderOf, consent = consentStub } = deps;
+  const {
+    challenges: store = challenges, verify = hostedVerify, read = mcp, holderOf = grpc.holderOf, consent = consentNotWired,
+  } = deps;
   const agent = `Agent ${agentId}`;
   const token = { token_id: Number(agentId) };
   const unreadable = { ok: null, reason: 'not checked: registry unavailable', says: `The ${shop.noun} couldn’t read the registry.` };
+  const notForThisPayment = 'The proof wasn’t made for this payment.';
+  const checks = [];
+  const add = (id, result) => checks.push({ id, ...result });
+
+  // 0. The nonce is one this shop issued for this agent, still open and not expired. Consumed before any await,
+  // so two payments carrying the same nonce can't both pass.
+  const opened = settleNow(() => store.consume(nonce));
+  const challenge = opened?.status === 'open' ? opened.record : undefined;
+  if (!isRecord(opened)) {
+    add('challenge', { ok: null, reason: 'not checked: challenge store unavailable', says: `The ${shop.noun} couldn’t check its own request.` });
+  } else if (opened.status === 'expired') {
+    add('challenge', { ok: false, reason: `expired: issued ${opened.record.issuedAt}`, says: `The proof came back too late. The ${shop.noun} didn’t sign.` });
+  } else if (!challenge) add('challenge', { ok: false, reason: 'not issued by this shop, or already used', says: notForThisPayment });
+  else if (challenge.shop !== shopKey || challenge.agentId !== String(agentId)) {
+    add('challenge', { ok: false, reason: `issued for ${challenge.shop}, Agent ${challenge.agentId}`, says: notForThisPayment });
+  } else if (!sameStatement(challenge.statement, settleNow(() => statementFor(shopKey, challenge.issuedAt)))) {
+    add('challenge', { ok: false, reason: 'asks another statement than this shop’s rule', says: shop.cantProve(agent) });
+  } else add('challenge', { ok: true, reason: `issued by ${shop.id} for ${agent}, used once` });
+  const issued = checks[0].ok === true;
 
   const [verified, state, record] = await Promise.all([
     settle(() => verify(typeof proof === 'string' ? proof : JSON.stringify(proof))),
     settle(() => read('is_active', token)),
     settle(() => read('agent_of', token)),
   ]);
-  const registered = state.value?.exists === true;
-  const checks = [];
-  const add = (id, result) => checks.push({ id, ...result });
 
   // 1. The presentation is valid at Concordium's hosted verifier.
   const answer = verified.value;
-  if (verified.error || ![200, 400].includes(answer.status)) {
-    add('proof', {
-      ok: null,
-      reason: `not checked: verifier ${verified.error ? 'unavailable' : `answered ${answer.status}`}`,
-      says: `The ${shop.noun} couldn’t check the proof.`,
-    });
+  const body = answer?.status === 200 ? parseRecord(answer.text) : undefined;
+  const cantCheck = `The ${shop.noun} couldn’t check the proof.`;
+  if (verified.error || typeof answer?.status !== 'number') {
+    add('proof', { ok: null, reason: `not checked: verifier ${verified.error ? 'unavailable' : 'answer unreadable'}`, says: cantCheck });
   } else if (answer.status === 400) {
-    add('proof', { ok: false, reason: `verifier 400: ${answer.text}`, says: shop.cantProve });
-  } else {
-    add('proof', { ok: true, reason: 'valid at Concordium’s hosted verifier' });
-  }
-  const proven = checks[0].ok === true;
+    add('proof', { ok: false, reason: `verifier 400: ${answer.text}`, says: shop.cantProve(agent) });
+  } else if (answer.status !== 200) {
+    add('proof', { ok: null, reason: `not checked: verifier answered ${answer.status}`, says: cantCheck });
+  } else if (!body) add('proof', { ok: null, reason: 'not checked: verifier answer unreadable', says: cantCheck });
+  else add('proof', { ok: true, reason: 'valid at Concordium’s hosted verifier' });
+  const proven = checks.at(-1).ok === true;
   const noProof = { ok: null, reason: 'not checked: no valid proof' };
+  const credId = proven ? body.credentialStatements?.[0]?.id : undefined;
+  const credentialId = isText(credId) ? credId.split(':').at(-1) : undefined;
+  const noCredential = { ok: null, reason: 'not checked: no credential ID in the verifier’s answer' };
 
   // 2. It answers this shop's challenge for this agent and this payment, with the statement this shop asked for.
   // The verifier's 200 says only "valid": it accepts a replay to another shop and an 18+ proof sent to a 21+ shop (gate 0b).
   if (!proven) add('binding', noProof);
+  else if (!issued) add('binding', { ok: null, reason: 'not checked: no open challenge' });
   else {
     const decision = merchantDecision(answer, { challenge: challengeFor(shop.id, agentId, challenge.nonce), statement: challenge.statement });
     if (decision === 'accepted') add('binding', { ok: true, reason: `answers ${shop.id}’s challenge for ${agent} and this payment` });
     else if (decision === 'refused: challenge is not ours') {
-      add('binding', { ok: false, reason: 'challenge is not this payment’s: made for another shop, agent or payment', says: 'The proof wasn’t made for this payment.' });
-    } else add('binding', { ok: false, reason: 'proves another statement than the one this shop asked for', says: shop.cantProve });
+      add('binding', { ok: false, reason: 'challenge is not this payment’s: made for another shop, agent or payment', says: notForThisPayment });
+    } else add('binding', { ok: false, reason: 'proves another statement than the one this shop asked for', says: shop.cantProve(agent) });
   }
-  const credId = proven ? credIdOf(answer.text) : undefined;
 
   // 2b. The broker's own rule: the proving credential is in its client file.
   if (shop.clientFile) {
-    const client = shop.clientFile.find((c) => c.credId === credId);
+    const client = shop.clientFile.find((c) => c.credId === credentialId);
     if (!proven) add('customer', noProof);
+    else if (!credentialId) add('customer', noCredential);
     else if (client) add('customer', { ok: true, reason: `client ${client.clientNo}` });
     else add('customer', { ok: false, reason: 'the proving credential is not in the client file', says: 'Not a customer of this broker.' });
   }
 
   // 3. Registry status is Active (is_active, never check-badge's HTTP code: that is 200 for a revoked agent).
-  if (state.error) add('status', unreadable);
-  else if (!registered) add('status', { ok: false, reason: 'not registered', says: `The Agent Registry has no ${agent}.` });
-  else if (state.value.active === true && state.value.status === 'Active') add('status', { ok: true, reason: 'Active' });
-  else {
-    const says = state.value.status === 'Revoked' ? 'Owner revoked this agent.' : `The registry shows ${state.value.status}.`;
-    add('status', { ok: false, reason: String(state.value.status), says });
-  }
+  // Only an explicit `exists: false` means "not registered"; any other malformed answer is unreadable.
+  const exists = state.error ? undefined : state.value?.exists;
+  const status = state.value?.status;
+  const registry = exists === false ? 'missing' : exists === true && isText(status) ? 'registered' : 'unreadable';
+  const notRegistered = { ok: false, reason: 'not registered', says: `The Agent Registry has no ${agent}.` };
+  if (registry === 'unreadable') add('status', unreadable);
+  else if (registry === 'missing') add('status', notRegistered);
+  else if (state.value.active === true && status === 'Active') add('status', { ok: true, reason: 'Active' });
+  else if (status === 'Revoked') add('status', { ok: false, revoked: true, reason: status, says: 'Owner revoked this agent.' });
+  else add('status', { ok: false, reason: status, says: `The registry shows ${status}.` });
 
   // 4. The payer is the agent's own registered wallet.
-  const notRegistered = { ok: false, reason: 'not registered', says: `The Agent Registry has no ${agent}.` };
-  const wallet = record.value?.agent_wallet;
-  if (state.error) add('payer', unreadable);
-  else if (!registered) add('payer', notRegistered);
-  else if (record.error) add('payer', unreadable);
-  else if (typeof wallet === 'string' && payer === wallet) add('payer', { ok: true, reason: `the registered wallet ${wallet}` });
-  else add('payer', { ok: false, reason: `paid from ${payer}; registered wallet ${wallet ?? 'none'}`, says: `Paid from a wallet that isn’t ${agent}’s.` });
+  const card = record.error || !isRecord(record.value) ? undefined : record.value;
+  const wallet = card?.agent_wallet;
+  if (registry === 'unreadable') add('payer', unreadable);
+  else if (registry === 'missing') add('payer', notRegistered);
+  else if (!card) add('payer', unreadable);
+  else if (isText(wallet) && payer === wallet) add('payer', { ok: true, reason: `the registered wallet ${wallet}` });
+  else add('payer', { ok: false, reason: `paid from ${payer}; registered wallet ${wallet || 'none'}`, says: `Paid from a wallet that isn’t ${agent}’s.` });
 
   // 5. The proving credential belongs to the agent's registered owner account (gate 0c: one getAccountInfo(credId)).
+  // It passes only on two equal, non-empty addresses.
+  const owner = card?.owner_account;
   if (!proven) add('owner', noProof);
-  else if (state.error) add('owner', unreadable);
-  else if (!registered) add('owner', notRegistered);
-  else if (record.error) add('owner', unreadable);
+  else if (registry === 'unreadable') add('owner', unreadable);
+  else if (registry === 'missing') add('owner', notRegistered);
+  else if (!isText(owner)) add('owner', unreadable);
+  else if (!credentialId) add('owner', noCredential);
   else {
-    const holder = await settle(() => holderOf(credId));
-    const owner = record.value.owner_account;
-    if (holder.error) {
-      add('owner', { ok: null, reason: 'not checked: owner lookup unavailable', says: `The ${shop.noun} couldn’t look up ${agent}’s owner.` });
-    } else if (holder.value === owner) add('owner', { ok: true, reason: `credential held by the registry owner ${owner}` });
+    const holder = await settle(() => holderOf(credentialId));
+    const lookupFailed = `The ${shop.noun} couldn’t look up ${agent}’s owner.`;
+    if (holder.error) add('owner', { ok: null, reason: 'not checked: owner lookup unavailable', says: lookupFailed });
+    else if (!isText(holder.value)) add('owner', { ok: null, reason: 'not checked: owner lookup returned nothing', says: lookupFailed });
+    else if (holder.value === owner) add('owner', { ok: true, reason: `credential held by the registry owner ${owner}` });
     else add('owner', { ok: false, reason: `credential held by ${holder.value}; registry owner ${owner}`, says: `The proof isn’t from ${agent}’s owner.` });
   }
 
   // 6. The owner still lends this fact to this shop.
-  const lent = await settle(() => consent({ shop: shopKey, agentId, fact: shop.fact }));
-  if (lent.value === true) add('consent', { ok: true, reason: consent.stub ? 'stub: always lent; not read from chain yet' : 'the owner lends it' });
-  else if (lent.value === false) {
-    add('consent', { ok: false, reason: 'the owner stopped lending it', says: `Owner stopped lending ‘${shop.fact}’ to this ${shop.noun}.` });
-  } else add('consent', { ok: null, reason: 'not checked: consent unavailable', says: `The ${shop.noun} couldn’t read the owner’s consent.` });
+  const consentUnread = `The ${shop.noun} couldn’t read the owner’s consent.`;
+  const lent = consent === consentNotWired ? undefined : await settle(() => consent({ shop: shopKey, agentId, fact: shop.fact }));
+  if (!lent) add('consent', { ok: null, reason: 'not checked: consent not wired yet', says: consentUnread });
+  else if (lent.value === true) add('consent', { ok: true, reason: consent.stub ? 'stub: always lent; not read from chain yet' : 'the owner lends it' });
+  else if (lent.value === false) add('consent', { ok: false, withdrawn: true, reason: 'the owner stopped lending it', says: shop.stoppedLine(agent) });
+  else add('consent', { ok: null, reason: 'not checked: consent unavailable', says: consentUnread });
 
   const sign = checks.every((c) => c.ok === true);
   return {
@@ -135,6 +204,7 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, chall
     slipLine: sign ? shop.slipLine : null,
     reason: sign ? null : refusal(checks),
     checks: checks.map(({ id, ok, reason }) => ({ id, ok, reason })),
+    stubs: consent.stub ? ['consent'] : [],
     checkedAt: new Date().toISOString(),
   };
 }
@@ -143,9 +213,6 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, chall
 // then the first check that failed, in order; then the first that could not run.
 function refusal(checks) {
   const first = (pick) => checks.find(pick)?.says;
-  return first((c) => c.ok === false && c.id === 'status' && c.says === 'Owner revoked this agent.')
-    ?? first((c) => c.ok === false && c.id === 'consent')
-    ?? first((c) => c.ok === false)
-    ?? first((c) => c.ok === null)
+  return first((c) => c.revoked) ?? first((c) => c.withdrawn) ?? first((c) => c.ok === false) ?? first((c) => c.ok === null)
     ?? 'The shop didn’t sign.';
 }

@@ -24,8 +24,9 @@ const CASES = {
 };
 
 const cases = {};
-for (const [name, [who, shop, build = SHOPS[shop].statement]] of Object.entries(CASES)) {
+for (const [name, [who, shop, own]] of Object.entries(CASES)) {
   const challenge = issueChallenge(shop, AGENT);
+  const build = own ?? ((b) => SHOPS[shop].statement(b, challenge.issuedAt));
   const verified = await hostedVerify(who.prove(challenge, build));
   cases[name] = { prover: who.role, agentId: AGENT, challenge, answer: verified };
   console.log(`${name}: verifier ${verified.status}`);
