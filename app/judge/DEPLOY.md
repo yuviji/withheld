@@ -10,13 +10,13 @@ For the person deploying from the private GitHub repo `yuviji/trusted-agents` (b
 | Include files outside the Root Directory in the Build Step | **Enabled** (Vercel's default). Required: the functions import `app/cosigner` and `app/spike`, and the packages live in `app/spike/node_modules`. |
 | Framework Preset | Other |
 | Install Command | `npm ci --prefix ../spike --ignore-scripts` (set in `app/judge/vercel.json`) |
-| Build Command | none (empty, set in `vercel.json`) |
-| Output Directory | `public` (the page, served as static files) |
+| Build Command | `node scripts/build-site.mjs` (set in `vercel.json`): copies `public/` to `site/` without `public/dev/`, the designer's fixture server and screenshot script |
+| Output Directory | `site` (the page, served as static files; built, never committed) |
 | Node.js Version | 22.x (`engines` in `app/judge/package.json`) |
 | Functions | `api/state.mjs` (GET `/api/state`) and `api/run.mjs` (POST `/api/run`, streamed). `maxDuration: 300` for both (`vercel.json`). Fluid compute on (the default for new projects). A run takes about 3 s refused and about 11 s accepted from our machine, most of it waiting for finalization. |
 | Deployment Protection | Leave the **production** `*.vercel.app` URL public, so judges can open it without a Vercel login. Preview URLs can stay protected. |
 
-`app/judge/vercel.json` holds the install, build, output and function settings, so the dashboard only needs the Root Directory.
+`app/judge/vercel.json` holds the install, build, output and function settings, so the dashboard only needs the Root Directory. `app/judge/.vercelignore` also keeps `public/dev/`, the tests, fixtures and local scripts out of the upload. Vercel documents `.vercelignore` for uploads and doesn't say whether Git deployments honour it, so the build step is what guarantees `public/dev/` is never served; check `https://<project>.vercel.app/dev/fixture-server.mjs` answers 404 after the first deploy.
 
 ## Environment variables (Production)
 
@@ -75,4 +75,4 @@ Top up from the main owner when low (our machine only): `node app/judge/scripts/
 ## Checked before handing over
 
 - `vercel build` needs a Vercel login here, so it was **not** run. Instead the function bundle was traced with `@vercel/nft` (the tracer Vercel uses): 720 files, including both Concordium WASM binaries, `recorded-runs.json` and the co-signer's fixture. That traced bundle ran on its own from `/tmp`, with the five env vars and no secrets folder: `/api/state` answered `live: true`, and `/api/run` for the second owner streamed `asked proved signed checked done` and was refused at the verifier.
-- Unit tests: `cd app/judge && node --test` (20, no network).
+- Unit tests: `cd app/judge && node --test` (23, no network). They include the designer's drift check (`public/dev/sync-slip.sh -c`) and a build of `site/` that must not contain `public/dev/`.
