@@ -65,6 +65,32 @@ Last sessions kept from all sides:
 | **slip-fill / README export** | Jony | **done, on main** | Real run values, Simon SHIP 27/27 (round 3). `design/readme/` and `design/approved/` at `3bc017e`. |
 | flow screens | Jony | not started | Hero has now passed. Teaser reel still pending. |
 
+## Handoff to the Claude Code lead (Bob, Dec 5, ~4:10 PM PT)
+
+Bob stops here. A lead session from `/workspace/claude-leads/` takes over day-to-day work on Same Hands.
+
+**Done and on `main`** (all noreply merges; tests at last run: app/web 16/16, broker 15/15, agent-card 7/7)
+- Wallet binding (PR #30), retiming (#32), timing copy (#34), one-page app milestone 1 (#35), the name Same Hands (#36).
+- Filming agent **#1799** (label L, wallet `hero-wallet-5`, credNumber 6): own wallet, card "Agent 1799" pinned, hash matches, `badge_valid` true, one co-signed 1 CCD smoke deposit, **not revoked**. Details in "Handoff: filming-agent-and-prep" above (PR #39, `48babf7`; #40, `69c19d8`).
+- Secret scan of the full history: no real secret (`app/SECRET-SCAN-2026-12-05.md`). README submission pass. Deadlines recorded in Project status.
+- Simon's round 2 critique edits restored on `main` (PR #38).
+
+**Next (in order)**
+1. Simon films the live revoke on #1799 (the take). Someone should check the fixed slip renders at the start of the take (the badge-prefix fix was only unit-tested). After the take, update the #1799 lines in both READMEs (root and `app/web/`).
+2. Yuvraj's "Before making this repo public" list above (work email in two merge commits and the gist, third-party pages under `design/` and `research/`, CipherHouse badge string, branch pruning, DISCLOSURE.md prior work, he flips visibility himself).
+3. Gate 6 (VCHF or a test token) waits on Yuvraj; CCD stays the asset. Do not contact Concordium or VNX.
+4. Remaining before Dec 9: Devpost text, video and any X post, each needing Yuvraj's approval. Rival re-check due Tue Dec 8.
+
+**Gotchas**
+- `run.py` append-sync copies a job's STATE.md onto the **main checkout's** STATE.md as a dirty edit and duplicates text already on `main`. Never commit it. Stash it and `git merge --ff-only origin/main`. Always read STATE.md from a fresh `origin/main`.
+- The main checkout has 4 stashes of that kind (plus earlier copies in `/workspace/git-hygiene-notes/ta-main-dirty-dec5/`). All their content is already on `main` (#35 to #40, and Simon's critique edits in #38). They can be dropped once you've looked.
+- Untracked drafts `critique/design-gate-dec4-*-draft.md` are Simon's; leave them.
+- Seeds, keys and wallets live in `/workspace/trusted-agents-spike-secrets/` and never go into git. `SPIKE_SECRETS` points the spike scripts at another folder; the default is unchanged.
+- Never rewrite or force-push history without Yuvraj saying so (the 2 merge commits with his x.ai email are in the checklist).
+- Concordium copy rules: never "Swiss-regulated"; say "the registry shows Revoked" (never "the card shows Revoked"); shared-wallet claims say "our broker refuses"; never "instant"; the only timing line is "about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs)"; no sanctions claim, no protocol spending lock; VCHF is Bermuda-licensed; #1741's card name and hash stay out of public assets until it is re-pinned. The slip's agent name stays "Agent 1741" (hero) and "Agent 1799" for the filming agent.
+- Merge with `gh pr merge --merge --author-email 67237118+yuviji@users.noreply.github.com`; commits authored as Yuvraj Lakhotia noreply, no AI attribution.
+- Claude Code runs go through `/workspace/claude-bots/bob.sh` (sessions.json.lock stalls: find the holder via /proc/*/fd, don't bypass).
+
 ## Handoff: filming-agent-and-prep (Bob, Dec 5)
 
 **Status: done, on `main` via PR #39 (merge `48babf7b9da4251f3ede85a1eb3d8d1be108e2da`).** See "PR and SHAs" below. Nothing half-finished. **#1799 is still Active and was not revoked: the live revoke is Simon's filming take.** #1735 and #1741 were not touched (no revoke, no re-pin, no card change).
