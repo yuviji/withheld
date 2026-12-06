@@ -38,6 +38,10 @@ Last sessions kept from all sides:
 - Lead session 3, Dec 6, 4:47 to ~10:40 AM PT, `lead/app-e2e`: Simon's app-e2e fixes 1–5 plus the refusal slips, critic PASS r2 27/27. See "Lead: app-e2e fixes and refusal slips" below.
 
 
+## Simon: app e2e re-gate r2 (Dec 6, ~10:40 AM PT), graded `1f0ccb6`
+
+**PASS, SHIP 26/27 (96%), no hard fail** (density, honesty, scope clear). Only NO: T3, the slip is scaled to 0.65 on desktop, so its small lines render at 11.7 px or less. This is the sign-off the lead critic's r2 was waiting for. Verdict: `critique/verdicts/2026-12-06-app-e2e-r2-simon.md`. The live #1799 wrong-wallet refusal was reproduced by Simon (403, `payer` and `walletAgents`, nothing signed or sent; chain and registry checked). Web tests 39/39, broker 16/16, agent-card 7/7. Top nits: slip small text; no slip when the registry can't be read on first load; the live revoke through the app is still unrun (film sign, revoke, send). Refs #55.
+
 ## Lead: app-e2e fixes and refusal slips (Dec 6, session 3, 4:47 to ~10:40 AM PT)
 
 **Done: Simon's app-e2e FAIL (17/27, hard fails S1, S2, S3, C1) is fixed, and the refusal slips (Yuvraj's GO, Dec 5) are in. Lead critic r2: PASS, 27/27, SHIP band, no hard fails; contest PLACE, close to WIN. Not Simon's sign-off.** Branch `lead/app-e2e` (PR below). Verdicts: `critique/verdicts/2026-12-06-app-e2e-r1.md` (REVISE 25/27: seconds counter, no ink motion) and `-r2.md`. Design record (plan, impeccable/deslop log, self-grade, write-on): `app/web/DESIGN-NOTES.md`.
