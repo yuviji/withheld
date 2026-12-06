@@ -338,7 +338,17 @@ function twoLines(line, tail) {
 }
 const DIDNT = '<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>';
 
+// The page may size the frame after the slip loaded (or resize it later): fit the geometry to the frame now.
+function refitShop() {
+  const next = shopFrame();
+  if (next.kind === at.kind && next.width === at.width) return;
+  Object.assign(type, next.type);
+  for (const key of Object.keys(at)) delete at[key];
+  Object.assign(at, next, { type });
+}
+
 function drawShop() {
+  refitShop();
   const run = shop.run, state = shop.state, g = at, wide = g.kind === 'wide';
   const svg = document.querySelector('svg');
   svg.setAttribute('width', g.width);
@@ -351,7 +361,8 @@ function drawShop() {
   const badge = (state === 'blank' || state === 'held' || accepted) && run.verified === true;
   const name = curly(run.agentName), shopName = curly(run.shopName ?? 'Demo wine shop');
 
-  const head = [
+  // Refused before the agent signed (no ink): the headline must not say the AI signed.
+  const head = state === 'refused' && !signed ? [`No one signed${stop}`, `The shop said no${stop}`] : [
     state === 'blank' ? `The AI signs${stop}` : `The AI signed${stop}`,
     { blank: `The shop checks${stop}`, held: `Over to the shop${stop}`, accepted: `So did the shop${stop}` }[state]
       ?? `The shop didn${DIDNT}`,
@@ -533,14 +544,7 @@ async function startShop() {
     Object.assign(shop, { state, run });
     drawShop();
   });
-  addEventListener('resize', () => {
-    const next = shopFrame();
-    if (next.kind === at.kind && next.width === at.width) return;
-    Object.assign(type, next.type);
-    for (const key of Object.keys(at)) delete at[key];
-    Object.assign(at, next, { type });
-    if (shop.run) drawShop();
-  });
+  addEventListener('resize', () => { if (shop.run) drawShop(); });
   if (parent !== window) {
     parent.postMessage({ slipReady: true }, location.origin);
     return;

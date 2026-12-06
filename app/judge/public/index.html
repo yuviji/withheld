@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Hands: the shop needs one fact, not your name</title>
+<meta name="description" content="An AI agent pays a demo wine shop on Concordium testnet. The shop's own key co-signs only after the owner proves 21 or older. Press the button and watch the slip fill in.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/PlusJakartaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/judge.css">
+</head>
+<body>
+<main class="page" id="page">
+  <!-- Reading and focus order: name, hook, the runs, then the slip. judge.css puts the slip first on screen. -->
+  <div class="side">
+    <header class="head">
+      <p class="name">Same Hands</p>
+      <h1>The shop needs one fact<span class="stop">.</span> Not your name<span class="stop">.</span></h1>
+      <p class="lede">An AI agent pays a demo wine shop over x402. The shop’s own key co-signs only if the agent’s owner proves 21 or older with a Concordium ID proof, and the Agent Registry shows the agent Active, paying from its registered wallet.</p>
+    </header>
+
+    <section class="runs" aria-labelledby="runs-title">
+      <h2 id="runs-title" class="visually-hidden">Run the demo</h2>
+      <p class="off" id="live-off" hidden></p>
+      <div class="run" id="run-owner">
+        <p class="who"><span class="agent-name" data-agent="owner">Agent 1799</span></p>
+        <p class="owner" data-owner="owner">Owner: fictional test identity</p>
+        <button type="button" class="go" data-run="owner">Agent 1799 pays 1.00 CCD</button>
+      </div>
+      <div class="run" id="run-owner2">
+        <p class="who"><span class="agent-name" data-agent="owner2">The second owner’s agent</span></p>
+        <p class="owner" data-owner="owner2">Owner: fictional test identity, born 2008</p>
+        <button type="button" class="go" data-run="owner2">Its agent pays 1.00 CCD</button>
+      </div>
+      <p class="disclose">Demo: a test key proves for a fictional owner.</p>
+      <p class="working" id="working" role="status" aria-live="polite"></p>
+      <p class="error" id="error" aria-live="assertive"></p>
+    </section>
+  </div>
+
+  <div class="main">
+    <p class="recorded" id="recorded" hidden></p>
+    <!-- Jony's slip family, drawn by design/pitches/src/deposit-slip-hero.html (copied to /slip/). The page sends it each
+         step of the run; the slip redraws in place. The figure's label says what the slip says. -->
+    <figure class="slip" id="slip" aria-label="Payment slip">
+      <div class="slip-box" id="slip-box">
+        <iframe id="slip-frame" src="/slip/deposit-slip-hero.html#shop-blank" title="Payment slip" tabindex="-1" aria-hidden="true"></iframe>
+      </div>
+      <figcaption class="visually-hidden" id="slip-says" aria-live="polite"></figcaption>
+    </figure>
+
+    <section class="result" id="result" aria-live="polite" hidden></section>
+
+    <section class="checks-wrap" id="checks-wrap" aria-labelledby="checks-title" hidden>
+      <h2 id="checks-title">The shop’s checks</h2>
+      <table class="checks"><tbody id="checks"></tbody></table>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">What runs on Concordium</h2>
+      <dl>
+        <div><dt>Concordium ID proof</dt><dd>The owner proves 21 or older. The shop learns that fact, not a name or a birth date.</dd></div>
+        <div><dt>Agent Registry</dt><dd>The shop reads the agent live: Active, paying from its registered wallet, and owned by the account that made the proof.</dd></div>
+        <div><dt>x402, the shop’s fee</dt><dd>The agent signs the payment. The shop’s own key co-signs it as sponsor and pays the fee. Testnet rejects this payment without that second signature.</dd></div>
+        <div><dt>Concordium testnet</dt><dd>Each accepted payment is a real testnet transaction, linked to CCDScan and CCDExplorer.</dd></div>
+      </dl>
+    </section>
+
+    <footer class="footer">
+      <p>Concordium testnet. Demo wine shop (fictional). Fictional test identities: we set their attributes; no document check.</p>
+    </footer>
+  </div>
+</main>
+<script type="module" src="/judge.js"></script>
+</body>
+</html>
