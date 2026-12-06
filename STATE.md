@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sun Dec 6, 2026, ~2:30 AM PT (America/Los_Angeles) by the Claude Code lead (Simon's scope-v3 REVISE applied, gate 0c, A re-cut concept reel; PR #51 `lead/scope-v3`)
+Last updated: Sun Dec 6, 2026, ~4:45 AM PT (America/Los_Angeles) by the Claude Code lead (concept reel v4: Simon's concept-v3 FAIL fixed, critic PASS r2; PR #51 `lead/scope-v3`)
+Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~2:30 AM PT (Simon's scope-v3 REVISE applied, gate 0c, A re-cut concept reel)
 Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~12:50 AM PT (scope v3 first version)
 Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~11:45 PM PT (concept reel of scope B′ + gate 0, PR `lead/concept`)
 Last updated previously by Jony: Sat Dec 5, 2026, ~9:35 PM PT (`scope-v2`, PR #48, now on main at `344e507`)
@@ -30,9 +31,10 @@ Last sessions kept from all sides:
 - Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, merged at `344e507`, docs only). See "Scope v2 (Jony, Dec 5)" below.
 - Lead, Dec 5, 9:25 to 11:45 PM PT, `lead/concept`: B′ concept reel (critic PASS r3), gate 0 on testnet. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" below. **Superseded by scope v3** (Yuvraj: CHANGES, 11:51 PM).
 - Lead, Dec 6 from 12:00 AM PT, `lead/scope-v3`: scope v3, gate 0b; then Simon's REVISE applied, gate 0c, the A re-cut concept reel. See "Lead: scope v3, Option A re-cut (Dec 6)" below.
+- Lead, Dec 6, 2:51 to ~4:45 AM PT: concept reel v4 (Simon's concept-v3 FAIL fixed), critic PASS r2, milestone to Farmer for Simon's changed-beat re-check.
 
 
-## Lead: scope v3, Option A re-cut (Dec 6) — waiting on Simon's reel gate, then Yuvraj
+## Lead: scope v3, Option A re-cut (Dec 6) — reel v4 waiting on Simon's changed-beat re-check, then Yuvraj
 
 **Why:** Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT) was CHANGES: B′ "looks dumb" (pause a flag, agent can't pay); the name Same Hands is "boring". Show what the identity proof **unlocks**. Nothing past a skeleton is built until Yuvraj approves the concept reel.
 
@@ -44,15 +46,19 @@ Last sessions kept from all sides:
   - `RESULTS-gate0c-owner2.md` (`720f4d1`, `afe98d6`): a second fictional Test IDP owner (`owner2`, 18 not 21, EU resident; account `3wL5zaFz…tnY9Na`, cost 0 CCD) can't prove 21+: the SDK pre-check says no; a forced proof gets verifier 400 "Invalid cryptographic proofs: The credential was not valid..", 5/5; 18+ and EU/EEA pass; the main owner still proves 21+. Slip line: "Can't prove 21 or older. The shop didn't sign." (never an age).
   - `RESULTS-gate0c-grpc.md` (`be78025`): owner lookup over gRPC works from a GitHub Actions runner (run 47631603321, read-only, no secrets): #1799's owner holds the credential in our owner proofs; owner2's, the agent's and the owner identity's second account's do not (per account, not per identity). Reads mostly 150–200 ms, 4/18 took 1.8–4.2 s. Still fails from this box; untested from Vercel. `.github/workflows/grpc-probe.yml` fires only on pushes to `lead/grpc-probe` (branch deleted after the run) or manual dispatch.
   - Secrets: `owner2.json`, `owner2.idreq.json`, `owner2.identity.json` in `/workspace/trusted-agents-spike-secrets/` only.
-- **Concept reel of A re-cut:** `/workspace/pitch-videos/concordium/same-hands-concept-v3.mp4` (~2:13, 9:16, Kokoro TTS + CC0 bed). Notes: `/workspace/pitch-videos/concordium/critique/concept-v3-notes.md`; stills `frames/concept-v3/`. Source: pitch-videos branch `lead/concordium-v3` (worktree `.worktrees/concordium-v3`). Critic r1: FAIL on C1 (24/27): "Real" tag on a mock slip, "nothing else" pitch; structure, density and scope pass (`critique/concept-v3-verdict-r1.md`). See the reel status line below for the latest round.
+- **Concept reel of A re-cut, current version v4:** `/workspace/pitch-videos/concordium/same-hands-concept-v4.mp4`, sha1 `1766adec1c6bcd7171dee1191d97807373f578ba`, 2:14.4 (container = video = audio), 1080x1920, 60 fps, −14.0 LUFS, −1.5 dBTP, Kokoro TTS (disclosed on the end card) + CC0 bed. Notes (fix map, storyboard, VO, copy-pass log): `/workspace/pitch-videos/concordium/critique/concept-v4-notes.md`; stills `frames/concept-v4/`; the critic-r1 render kept as `drafts/concept-v4-r1.mp4`. Source: pitch-videos `lead/concordium-v3` (worktree `.worktrees/concordium-v3`), v4 commits `36dd543`, `4199c3b`, `bccfc36`, `e0fd0fb`, `f3e47c4`, `9f4fb26`; **not merged into pitch-videos `master`** (wait for Simon; master has someone's dirty STATE.md).
+  - History: v3 r1 (lead critic FAIL C1) → r2 (`concept-v3.mp4`, 133.6 s) → **Simon's gate on v3 r1: FAIL, two hard fails (ledger density, C1 honesty), 25/27 otherwise** (`critique/concept-verdict-v3.md` in that folder) → v4 applies all 9 fixes plus nits, with Farmer's overrides: USD prizes stay on screen; no rival names and no critic line in screen or VO.
+  - v4 changes: ledger is one list block; eyebrows gone; refused slip tagged "Real proof · testnet"; end card fine print is Simon's exact text plus "Accept tx fd81ab73…fe5e6 (CCDScan)", held 4.8 s; checks and shop VO say the shop's key sponsors the x402 payment so its refusal holds on chain; "on chain" in the stop VO; "Proof from its registered owner." held 2.4 s; "Why it can make the top three"; ask "Approve this scope (A re-cut)?"; bed loops its first 64 s (no dead air); hard Concept→Real cut, no overlapping dissolves; broker VO "It matches its own client file."
+  - Lead critic: v4 r1 PASS 25/27 (N1 test-key tap, N3 no copy pass logged) → polish round → **r2 PASS 26/27, no open findings** (only NO: N1, the owner's tap is a disclosed test key until Yuvraj OKs a wallet). Verdicts `critique/concept-v4-verdict-r{1,2}.md` in the pitch-videos folder. Not Simon's sign-off; Simon re-checks only the changed beats (ledger, refused, checks, shop, limits, end card).
+  - Designer's weakest point: "the shop's key sponsors each x402 payment" is a concept per shop; only the #1741 broker co-sign is real today. The end card's "Everything else is a concept." covers it.
 
 **Copy rules (v3, plus STATE's older ones):** no jurisdiction or statute on screen; no ChatGPT/OpenAI/UCP claims; "Name withheld." only after the proven fact and never on the broker's slip; never "take back" (a shop can't unlearn); never "nothing else" about what a shop learns; never "at once" (say "with one revoke"); never "no one else", "first", "only", "instant", "unlinkable"; never name a rival in public copy; never imply Concordium runs or endorses this or that anything is the Agent ID Service; the country list is "a demo list"; the owner's test-key tap is labelled "Demo: a test key proves for a fictional owner" unless Yuvraj OKs the wallet.
 
 **Decisions waiting on Yuvraj (issue #49):** (1) approve A re-cut, B killed; (2) OK a testnet-mnemonic restore into Concordium Wallet for Web for a real filmed tap; (3) `vercel login` + lock store by Sun 6 PM PT; (4) name: Name Withheld (narrow pass; fact always first) or a new round; (5) mainnet only if he already has an account.
 
 **Next (in order):**
-1. Reel: finish critic rounds to PASS → milestone to Farmer asking for **Simon's gate** (Simon: "the concept reel of the re-cut comes back to me through Farmer before it goes to Yuvraj").
-2. Merge PR #51 (docs, gates 0b/0c, Simon's verdict) once its reel milestone is out.
+1. Done: reel v4 critic PASS r2, milestone sent to Farmer for Simon's changed-beat re-check (Dec 6, ~4:45 AM PT). If Simon passes it, Farmer sends it to Yuvraj; merge pitch-videos `lead/concordium-v3` into `master` then. If Simon finds more, the designer fixes those beats only.
+2. Done: PR #51 merged with this STATE.
 3. Until Yuvraj approves, only work that survives any answer: `lead/app-e2e`; the email rewrite (Lead plan step 2, when no other writer is on this repo); the card re-host (#1799 without the old work email); pre-public cleanup (rival names, `research/scope-v3-sources/raw/`).
 4. After approval: build order in `research/scope-v3.md` §4/§10.
 
