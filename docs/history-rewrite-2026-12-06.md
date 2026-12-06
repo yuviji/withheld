@@ -1,6 +1,6 @@
 # History rewrite, Dec 6, 2026
 
-On Sun Dec 6, 2026 (about 4:25 AM PT) Yuvraj approved one history rewrite: two merge commits (PR #21 and PR #27) carried the wrong author email. Only that email changed, to the project address; trees, dates, messages and the committer stayed the same. Run with `git filter-repo --mailmap --preserve-commit-hashes`, so commit messages still quote the old SHAs.
+Yuvraj approved one history rewrite on Dec 5, 2026, 4:05 PM PT; it ran on Dec 6, about 4:25 AM PT. Two merge commits (PR #21 and PR #27) carried the wrong author email. Only their author name and email changed (to `Yuvraj Lakhotia <11yuviji@gmail.com>`, matching later commits); trees, dates, messages and the committer did not. The rewrite touched commit metadata only: file contents in history are unchanged. Run with `git filter-repo --mailmap --preserve-commit-hashes`, so commit messages still quote the old SHAs.
 
 Every commit from PR #21's merge onward got a new SHA. Older notes in this repo (STATE.md, critique/, research/) quote the old SHAs. Map them here: old SHA, then new SHA.
 
