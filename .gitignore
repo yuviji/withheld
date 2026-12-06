@@ -35,3 +35,5 @@ secrets/
 
 # Vercel CLI link and local build output
 .vercel/
+# Judge page build output (scripts/build-site.mjs)
+app/judge/site/

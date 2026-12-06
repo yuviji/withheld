@@ -2,9 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --prefix ../spike --ignore-scripts",
-  "buildCommand": "",
-  "outputDirectory": "public",
+  "buildCommand": "node scripts/build-site.mjs",
+  "outputDirectory": "site",
   "functions": {
-    "api/*.mjs": { "maxDuration": 300 }
+    "api/*.mjs": {
+      "maxDuration": 300
+    }
   }
 }
