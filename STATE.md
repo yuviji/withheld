@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sun Dec 6, 2026, early morning PT (America/Los_Angeles) by the Claude Code lead (scope v3 + its concept reel, PR `lead/scope-v3`)
+Last updated: Sun Dec 6, 2026, ~2:30 AM PT (America/Los_Angeles) by the Claude Code lead (Simon's scope-v3 REVISE applied, gate 0c, A re-cut concept reel; PR #51 `lead/scope-v3`)
+Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~12:50 AM PT (scope v3 first version)
 Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~11:45 PM PT (concept reel of scope B′ + gate 0, PR `lead/concept`)
 Last updated previously by Jony: Sat Dec 5, 2026, ~9:35 PM PT (`scope-v2`, PR #48, now on main at `344e507`)
 Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~5:30 PM PT (session 1: README teaser r3, PR `lead/teaser`)
@@ -28,31 +29,32 @@ Last sessions kept from all sides:
 - Lead session 1, Dec 5, 4:11 PM PT on. Teaser r3 (crop fix plus Simon's reel notes) merged with Jony's branch by PR. See "Lead session 1 (Dec 5)" below.
 - Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, merged at `344e507`, docs only). See "Scope v2 (Jony, Dec 5)" below.
 - Lead, Dec 5, 9:25 to 11:45 PM PT, `lead/concept`: B′ concept reel (critic PASS r3), gate 0 on testnet. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" below. **Superseded by scope v3** (Yuvraj: CHANGES, 11:51 PM).
-- Lead, Dec 6 from 12:00 AM PT, `lead/scope-v3`: scope v3, gate 0b, concept reel. See "Lead: scope v3 (Dec 6)" below.
+- Lead, Dec 6 from 12:00 AM PT, `lead/scope-v3`: scope v3, gate 0b; then Simon's REVISE applied, gate 0c, the A re-cut concept reel. See "Lead: scope v3, Option A re-cut (Dec 6)" below.
 
 
-## Lead: scope v3 (Dec 6) — waiting on Yuvraj's approval of the v3 concept reel
+## Lead: scope v3, Option A re-cut (Dec 6) — waiting on Simon's reel gate, then Yuvraj
 
-**Why:** Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT) was CHANGES: B′ "looks dumb" (pause a flag, agent can't pay), and the name Same Hands is "boring". Show what the identity proof **unlocks**. Do not start the B′ build.
+**Why:** Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT) was CHANGES: B′ "looks dumb" (pause a flag, agent can't pay); the name Same Hands is "boring". Show what the identity proof **unlocks**. Nothing past a skeleton is built until Yuvraj approves the concept reel.
 
-**Done:**
-- `research/scope-v3.md` (branch `lead/scope-v3`): two options, critic's pick, name shortlist, mainnet and architecture answers. Sources: `research/scope-v3-sources/{market,platform,names}.md` plus `raw/`.
-- **Gate 0b** (`8a124a1`, `app/spike/32-gate0b-policies.mjs`, `RESULTS-gate0b.md`): 26/26 on Concordium's hosted testnet verifier. 21+, EU/EEA residence, a demo country list (not a sanctions screen), a one-attribute reveal (`lastName`), all three in one presentation, challenge binding (replay to another shop refused by our merchant check, not by the verifier), false claims refused. Our Test IDP identities hold only `countryOfResidence, dob, firstName, lastName, nationality`, and differ only in `lastName`, so none can fail an age or residence rule. A 200 from the verifier means only "valid": each shop must compare the challenge and statement itself. No CCD spent.
-- **Critic** (`critique/verdicts/2026-12-06-scope-v3.md`): round 1 REVISE (C1 copy facts: Fizzl's agent-held CIS-4 mandate already exists, hook false on Concordium, etc.), 15 must-fixes applied; **re-check 1 PASS (plan stage), contest PLACE**. Pick: **Option A trimmed to three shops** (Demo wine shop, sells to 21 or older; Demo rail pass, EU/EEA residents; Demo broker, existing customers), Option B (the agent holds the fact as its own CIS-4 credential) only as a gated upgrade (gate 0c, 3 h timebox, by Sun 2 PM PT, Concordium's own issuer code only, never Fizzl's WASM; plus A's deployed judge run passing by Mon 8 PM).
-- **Pitch:** "Lend your AI agent one fact about you. Each shop learns that, and nothing else." Hook: "ChatGPT's checkout won't sell your agent wine." **New hero: the accepted slip, shop line "21 or older. Name withheld."**; the refused slip is the revoke beat, last. Owner page = latest slip as hero + one ledger ("Learned / Didn't learn") + Take back per shop.
-- **Names:** only **Name Withheld** passes the gate (narrowly); Need to Know, On Good Authority, Good For It, Spoken For fail; retire Same Hands. Yuvraj picks.
-- **Mainnet:** the Agent Registry is live on mainnet (CIS-8004 `<10082,0>`, 5,763 agents); P10 sponsored transactions since Mar 10, 2026; hosted mainnet verifier exists. A full run costs under $1 but needs a KYC'd Concordium identity (Notabene/DTS, up to 7 days) and bought CCD: Yuvraj only. Free: read real mainnet agents' status. Correction: Fizzl's mainnet facilitator is `checkout.fizzl.eu`, not `ccd-facilitator.fizzl.eu` (that one is testnet only).
-- Critic agent synced from `/workspace/claude-leads/agents/critic.md` (`1f3fba5`).
-- Issue #49 comment with the summary and the real-wallet question (critic condition C2).
-- TTS for approval reels: no xAI key on this box. Local Kokoro (`/tmp/kokoro/`, `say.py`, voices `am_michael`/`af_heart`) with a faster-whisper check. AI voice only in approval cuts; the submission video uses Yuvraj's voice.
+**Simon's verdict on scope v3 (Dec 6, 12:54 AM PT): REVISE, pick "A re-cut", kill B.** File `critique/scope-v3-verdict.md` (`3a85133`, merged into `lead/scope-v3`), review on PR #51. Odds: A re-cut is PLACE, long shot (about 50% deployed, 75% filmed by Wed noon); A as written and B are LOSE. Recorded on issue #49 (comment 7454812096) and sent to Farmer as a decision (Dec 6, ~1:00 AM PT).
 
-**New copy rules (v3):** no jurisdiction or statute on screen; "Name withheld." only after the proven fact and never on the broker's slip; never "at once" (say "with one revoke"); never say our flow removes the owner's tap unless B ships; never call B the Agent ID Service or a version of "AI Agent IDP"; never name a rival in public copy; the country list is "a demo list".
+**Done (this session, lead session 2 on Dec 6 from 12:57 AM PT):**
+- `research/scope-v3.md` rewritten to A re-cut (`81014c0`, `1232d32`, `e8ae172`): new hook "The shop needs one fact. Not your name."; pitch "Lend your AI agent one fact about you. Each shop learns that fact. Not your name." (not "nothing else": proofs carry a linkable credential ID); B killed (one README "Next" line); the "no" is a real proof failure; "consent per shop" ("Stop lending '21 or older' to this shop.") replaces "take back"; differentiator narrowed (Kuasa already checks Active/owner/wallet; ours: the slip, the ledger, consent per fact per shop, the broker's own-customer rule); ChatGPT/UCP claims and the wine-errand hero dropped; Salesforce "influenced"; re-costed ≈60 h builder / ≈35 h designer; public run shape decided (reversible: pay → stop lending → refused → restore → paid; revoke filmed only; one writer, rate-limited; needs `vercel login` + a lock store by **Sun 6 PM PT**, else a filmed run plus a static page).
+- **Gate 0c** (branch `lead/gate0c`, merged into `lead/scope-v3` at `b3c27f5`):
+  - `RESULTS-gate0c-owner2.md` (`720f4d1`, `afe98d6`): a second fictional Test IDP owner (`owner2`, 18 not 21, EU resident; account `3wL5zaFz…tnY9Na`, cost 0 CCD) can't prove 21+: the SDK pre-check says no; a forced proof gets verifier 400 "Invalid cryptographic proofs: The credential was not valid..", 5/5; 18+ and EU/EEA pass; the main owner still proves 21+. Slip line: "Can't prove 21 or older. The shop didn't sign." (never an age).
+  - `RESULTS-gate0c-grpc.md` (`be78025`): owner lookup over gRPC works from a GitHub Actions runner (run 47631603321, read-only, no secrets): #1799's owner holds the credential in our owner proofs; owner2's, the agent's and the owner identity's second account's do not (per account, not per identity). Reads mostly 150–200 ms, 4/18 took 1.8–4.2 s. Still fails from this box; untested from Vercel. `.github/workflows/grpc-probe.yml` fires only on pushes to `lead/grpc-probe` (branch deleted after the run) or manual dispatch.
+  - Secrets: `owner2.json`, `owner2.idreq.json`, `owner2.identity.json` in `/workspace/trusted-agents-spike-secrets/` only.
+- **Concept reel of A re-cut:** `/workspace/pitch-videos/concordium/same-hands-concept-v3.mp4` (~2:13, 9:16, Kokoro TTS + CC0 bed). Notes: `/workspace/pitch-videos/concordium/critique/concept-v3-notes.md`; stills `frames/concept-v3/`. Source: pitch-videos branch `lead/concordium-v3` (worktree `.worktrees/concordium-v3`). Critic r1: FAIL on C1 (24/27): "Real" tag on a mock slip, "nothing else" pitch; structure, density and scope pass (`critique/concept-v3-verdict-r1.md`). See the reel status line below for the latest round.
+
+**Copy rules (v3, plus STATE's older ones):** no jurisdiction or statute on screen; no ChatGPT/OpenAI/UCP claims; "Name withheld." only after the proven fact and never on the broker's slip; never "take back" (a shop can't unlearn); never "nothing else" about what a shop learns; never "at once" (say "with one revoke"); never "no one else", "first", "only", "instant", "unlinkable"; never name a rival in public copy; never imply Concordium runs or endorses this or that anything is the Agent ID Service; the country list is "a demo list"; the owner's test-key tap is labelled "Demo: a test key proves for a fictional owner" unless Yuvraj OKs the wallet.
+
+**Decisions waiting on Yuvraj (issue #49):** (1) approve A re-cut, B killed; (2) OK a testnet-mnemonic restore into Concordium Wallet for Web for a real filmed tap; (3) `vercel login` + lock store by Sun 6 PM PT; (4) name: Name Withheld (narrow pass; fact always first) or a new round; (5) mainnet only if he already has an account.
 
 **Next (in order):**
-1. Concept reel of v3 (designer, pitch-videos branch `lead/concordium-v3`) → critic gate (structure, text density, scope; plus the doc's conditions C1/C2) → `notify-farmer.sh trusted-agents milestone`.
-2. Wait for Yuvraj: approve A, the pitch, the name, the real-wallet path, `vercel login`, mainnet.
-3. Meanwhile only work that survives any answer: credential→owner link over gRPC (gate; fallback: owner signs the shop's challenge with the registry owner account), a second Test IDP identity that fails a rule, a Verify & Access V1 check, `lead/app-e2e`, email rewrite, card re-host.
-4. After approval: build order in `research/scope-v3.md` §10.
+1. Reel: finish critic rounds to PASS → milestone to Farmer asking for **Simon's gate** (Simon: "the concept reel of the re-cut comes back to me through Farmer before it goes to Yuvraj").
+2. Merge PR #51 (docs, gates 0b/0c, Simon's verdict) once its reel milestone is out.
+3. Until Yuvraj approves, only work that survives any answer: `lead/app-e2e`; the email rewrite (Lead plan step 2, when no other writer is on this repo); the card re-host (#1799 without the old work email); pre-public cleanup (rival names, `research/scope-v3-sources/raw/`).
+4. After approval: build order in `research/scope-v3.md` §4/§10.
 
 ## Lead: B′ concept reel and gate 0 (Dec 5 night) — superseded by scope v3 (Yuvraj: CHANGES)
 
