@@ -61,7 +61,8 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--black); outlin
 .result:empty, .error:empty, .busy:empty { display: none; }
 .result { display: flex; flex-direction: column; gap: 4px; }
 .say { font-weight: 600; }
-.error { font-weight: 600; padding-left: 12px; border-left: 4px solid var(--red); }
+/* An error is a field on the form: a white box with a form-red rule, like the slip's amount boxes. */
+.error { background: var(--white); border: 2px solid var(--red); padding: 10px 14px; align-self: stretch; }
 .footer { margin: 0 calc(48px * var(--s)) 32px calc(36px * var(--s)); }
 
 button {
@@ -70,8 +71,10 @@ button {
 }
 button.primary:not(:disabled) { background: var(--black); color: var(--white); }
 button.danger { border-color: var(--red); }
-button.danger.confirm:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); }
-button:disabled { background: transparent; border: 2px dotted var(--red); color: rgba(27, 39, 53, 0.55); cursor: not-allowed; }
+/* White on form red is 4.25:1, so the confirm label is large text (bold, 20 px), where 3:1 is the bar. */
+button.danger.confirm:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); font-size: 20px; font-weight: 700; }
+/* Disabled is a dotted print-black outline: "not yet", never red (red is the destructive action). */
+button:disabled { background: transparent; border: 2px dotted rgba(27, 39, 53, 0.5); color: rgba(27, 39, 53, 0.6); cursor: not-allowed; }
 button.link { background: none; border: 0; padding: 10px 0; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 button.link:disabled { color: rgba(27, 39, 53, 0.55); }
 button:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }

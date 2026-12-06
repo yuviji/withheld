@@ -4,7 +4,9 @@ import { zurichClock } from '/clock.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const at = (iso) => zurichClock(iso, { seconds: true }) ?? 'unavailable';
+const nb = (t) => t?.replace(' C', '\u00a0C'); // "14:03 CET" never breaks before the zone
+const at = (iso) => nb(zurichClock(iso, { seconds: true })) ?? 'unavailable';
+const atMinute = (iso) => nb(zurichClock(iso)) ?? 'unavailable';
 const ccd = (micro) => (micro == null ? 'unavailable' : `${(Number(micro) / 1e6).toFixed(2)} CCD`);
 const or = (v) => (v == null ? 'unavailable' : v);
 const shortHash = (h) => (h && h.length > 16 ? `${h.slice(0, 8)}…${h.slice(-4)}` : h);
@@ -67,25 +69,26 @@ function paintStatus(s) {
   const agent = agentName();
   $('badge').textContent = or(s.badge);
   $('verified').hidden = s.registryStatus !== 'Active';
-  $('registry-status').textContent = or(s.registryStatus);
+  $('registry-status').textContent = s.registryStatus ?? 'Unavailable';
   if (s.stale) {
     $('registry-read').textContent = lastReadAt ? `Last read ${at(lastReadAt)}. The latest read failed.` : 'Couldn’t read it.';
   } else {
     $('registry-read').textContent = s.registryStatus == null ? `Couldn’t read it at ${at(s.readAt)}.` : `Read at ${at(s.readAt)}.`;
   }
   $('wallet').textContent = or(s.payingWallet);
-  $('wallet-registered').textContent = s.payingWalletIsRegistered == null
-    ? 'Registered wallet: unavailable.'
+  $('wallet-registered').innerHTML = s.payingWalletIsRegistered == null
+    ? 'Registered wallet unavailable'
     : s.payingWalletIsRegistered
-      ? `Registered to ${agent}.`
-      : `Not ${agent}’s registered wallet. The registry lists ${or(s.registeredWallet)}.`;
+      ? `Registered to ${esc(agent)}`
+      : `Not ${esc(agent)}’s registered wallet. The registry lists <span class="mono">${esc(or(s.registeredWallet))}</span>`;
   $('wallet-balance').textContent = `Balance ${ccd(s.walletMicroCcd)}`;
 }
 
 const VERDICT = { pass: 'passes', fail: 'fails' };
 
-function paintChecks(rows) {
+function paintChecks(rows, refused) {
   $('checks-wrap').hidden = !rows?.length;
+  if (refused) $('checks-wrap').open = true;
   $('checks').innerHTML = rows?.length
     ? `<table class="checks"><tbody>${rows.map((r) => `<tr class="check-${r.state}">
     <td>${esc(r.label)}</td>
@@ -104,7 +107,7 @@ function paintHeld(held) {
     return;
   }
   $('held').innerHTML = `<p class="say">Signed at ${at(held.signedAt)}. Not sent yet.</p>
-    <p>It expires at about ${at(held.expiresAt)}.</p>`;
+    <p>It expires at about ${atMinute(held.expiresAt)}.</p>`;
   // Expire on the server's count, so Send turns off without a click.
   expiry = setTimeout(() => {
     state.held = { ...held, expired: true };
@@ -121,7 +124,7 @@ function paintOutcome(o) {
   // A newer signed deposit replaces the last answer in the Broker step; its checks stay below.
   const showing = o && !(state.held && !state.held.expired);
   $('broker-explain').hidden = Boolean(showing);
-  paintChecks(o?.checks);
+  paintChecks(o?.checks, o?.kind === 'refused');
   if (!showing) { $('outcome').innerHTML = ''; return; }
   let html;
   if (o.kind === 'accepted') {
@@ -129,9 +132,12 @@ function paintOutcome(o) {
       <p>${o.feePaidByBroker ? 'x402 payment. Fee paid by our broker; the agent paid 0 CCD in fees.' : 'x402 payment.'}</p>
       <p><a href="${esc(o.explorer)}" target="_blank" rel="noopener">Open <span class="mono">${esc(shortHash(o.transaction))}</span> on CCDScan</a></p>`;
   } else {
+    // A refusal by an agent the registry still shows Active: the badge alone was not enough.
+    const stillActive = o.stage !== 'terms' && o.registryStatus === 'Active' && !o.failed?.includes('status');
     html = `<p class="say">Refused at ${at(o.at)}. No transaction.</p>
       ${(o.reasons ?? []).map((r) => `<p>${esc(r)}</p>`).join('')}
-      ${o.note ? `<p>${esc(o.note)}</p>` : ''}`;
+      ${o.note ? `<p>${esc(o.note)}</p>` : ''}
+      ${stillActive ? `<p>${esc(agentName())} is still Active and verified. Our broker checks more than the badge.</p>` : ''}`;
   }
   $('outcome').innerHTML = html;
 }
@@ -195,7 +201,7 @@ function showSlip(slip) {
 function paintRevoke(r) {
   $('owner-explain').hidden = Boolean(r);
   if (!r) { $('revoke-result').innerHTML = ''; return; }
-  const when = status.registryStatus === 'Revoked' ? zurichClock(status.revokedAt) : null;
+  const when = status.registryStatus === 'Revoked' ? nb(zurichClock(status.revokedAt)) : null;
   $('revoke-result').innerHTML = `<p class="say">${when ? `Owner revoked ${esc(agentName())} at ${when}.` : `Owner revoked ${esc(agentName())}.`}</p>
     <p><a href="${esc(r.explorer)}" target="_blank" rel="noopener">Open the revoke on CCDScan</a></p>`;
 }
@@ -209,6 +215,7 @@ function paintErrors() {
 
 function disarmRevoke() {
   $('revoke-confirm').hidden = true;
+  $('owner-explain').hidden = Boolean(state.revoked);
   $('revoke').hidden = !state.canRevoke || status.registryStatus === 'Revoked';
 }
 
@@ -245,7 +252,9 @@ async function loadState() {
   state = await api('GET', '/api/state');
   const agent = agentName();
   $('agent-explain').textContent = `Asks our broker for x402 payment terms, then signs a ${(Number(state.amountMicroCcd) / 1e6).toFixed(2)} CCD deposit from ${agent}’s registered wallet.`;
-  $('revoke-question').textContent = `Revoke ${agent} on testnet? This can’t be undone.`;
+  $('revoke-question').textContent = state.held && !state.held.expired
+    ? `Revoke ${agent} on testnet? Our broker then refuses its deposits, the signed one too. There is no undo.`
+    : `Revoke ${agent} on testnet? Our broker then refuses its deposits. There is no undo.`;
   $('revoke').textContent = `Revoke ${agent}`;
   $('revoke-yes').textContent = `Yes, revoke ${agent}`;
   $('owner-explain').textContent = !state.canRevoke
@@ -312,6 +321,7 @@ $('send').onclick = async () => {
 };
 $('revoke').onclick = () => {
   $('revoke').hidden = true;
+  $('owner-explain').hidden = true; // the question says it all while armed
   $('revoke-confirm').hidden = false;
   $('revoke-cancel').focus();
 };

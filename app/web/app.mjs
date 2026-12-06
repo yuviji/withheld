@@ -45,13 +45,15 @@ export function createApp(deps) {
     }
   }
 
-  // The slip the page shows now: the held deposit, else the last answer (an accepted twin only while the agent is
-  // still Active, so the official badge never sits on a revoked agent), else the blank slip.
+  // The slip the page shows now: the held deposit, else the last answer, else the blank slip.
+  // The official badge never sits on a slip for an agent the latest read doesn't show Active.
   function currentSlip() {
     const heldNow = held && held.expiresAt > now() ? heldView() : null;
     const o = outcomes.get(last);
-    if (!heldNow && o && (o.kind !== 'accepted' || lastStatus?.active)) {
-      return { url: o.slip ? `/slip/${o.id}/deposit-slip-hero.html${o.slipHash}` : null, state: o.slipState, unavailable: o.slipUnavailable };
+    if (!heldNow && o) {
+      // The deposit stands after a revoke, but the official badge leaves the slip: the twin is drawn as #settled.
+      const hash = o.slipHash === '#accepted' && !lastStatus?.active ? '#settled' : o.slipHash;
+      return { url: o.slip ? `/slip/${o.id}/deposit-slip-hero.html${hash}` : null, state: o.slipState, unavailable: o.slipUnavailable };
     }
     const drawn = liveSlip({
       agentId, amountMicroCcd, badge: lastStatus?.badge, verified: Boolean(lastStatus?.active && !lastStatus.stale),
@@ -144,7 +146,7 @@ export function createApp(deps) {
     if (!accepted && reply.status !== 403) {
       // Our broker takes a reference once, whatever the answer, so a resend after an error is most likely refused at the memo check.
       const detail = reply.body?.error ? `: ${String(reply.body.error).slice(0, 200)}` : '';
-      return keepAfterError(sending, `Our broker answered HTTP ${reply.status}${detail}. The signed deposit is still held, but our broker takes each reference once, so sending it again will most likely be refused at the memo check. Sign a new one to try again.`);
+      return keepAfterError(sending, `Our broker answered HTTP ${reply.status}${detail}. Sign a new deposit to try again: the signed one is still held, but our broker takes each reference once, so it will most likely be refused.`);
     }
     held = undefined; // our broker answered: the reference is used up
     const common = {
