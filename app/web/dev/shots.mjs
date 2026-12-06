@@ -55,7 +55,8 @@ async function idle(page) {
   await page.waitForTimeout(250);
   await page.waitForFunction(() => !document.getElementById('refresh').disabled
     && [...document.querySelectorAll('.busy')].every((b) => !b.textContent)
-    && document.getElementById('slip').dataset.ready === '1', null, { timeout: 30_000 });
+    && document.getElementById('slip').dataset.ready === '1'
+    && [...document.querySelectorAll('.slip-box iframe.on')].every((f) => !['waiting', 'writing'].includes(f.contentDocument?.documentElement.dataset.ink)), null, { timeout: 30_000 });
 }
 
 const filters = process.argv.slice(2);
