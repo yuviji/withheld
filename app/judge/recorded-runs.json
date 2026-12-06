@@ -110,7 +110,8 @@
           "id": "proof",
           "label": "Proof checked at Concordium’s verifier",
           "ok": false,
-          "reason": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
+          "reason": "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.",
+          "detail": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
         },
         {
           "id": "binding",
@@ -416,7 +417,8 @@
           "id": "proof",
           "label": "Proof checked at Concordium’s verifier",
           "ok": false,
-          "reason": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
+          "reason": "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.",
+          "detail": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
         },
         {
           "id": "binding",

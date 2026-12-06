@@ -42,7 +42,7 @@ Setup, the same day: wine shop sponsor account `2zJA3Lpa…GWJyw` (a further acc
 ```
 cd app/spike && npm ci                       # once; app/judge has no dependencies of its own
 node ../judge/dev-server.mjs                 # http://127.0.0.1:4430, live with the secrets folder; JUDGE_LIVE=0 for recorded-only
-cd ../judge && node --test                   # 20 unit tests on recorded answers, no network
+cd ../judge && node --test                   # 23 unit tests on recorded answers, no network
 node scripts/run.mjs owner2                  # one real run from the command line, saved to recorded-runs.json
 node scripts/run.mjs owner                   # spends 1 test CCD from Agent 1799's wallet and a fee from the shop
 ```

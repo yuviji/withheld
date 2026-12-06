@@ -55,7 +55,7 @@ Response is **NDJSON, streamed** (`Content-Type: application/x-ndjson`), one eve
   "outcome": "accepted" | "refused" | "error",
   "slipLine": "21 or older. Name withheld." | "Can’t prove 21 or older. The shop didn’t sign." | another refusal line (= reason) | null (error),
   "reason": null | "plain sentence",
-  "checks": [ { "id": "payment|challenge|proof|binding|status|payer|owner|consent", "label": "plain words", "ok": true, "reason": "…" } ],
+  "checks": [ { "id": "payment|challenge|proof|binding|status|payer|owner|consent", "label": "plain words", "ok": true, "reason": "…", "detail": "…" (optional) } ],
   "stubs": [],
   "amount": "1.00", "currency": "CCD",
   "agentPublicKey": "hex", "paymentSigHex": "hex",
@@ -78,3 +78,4 @@ Times on the page are Zurich time labelled CET, like the slip (`app/web/public/c
 - `sponsorFeeCcd` is the fee the shop's sponsor account paid, read from the finalized transaction; `senderFeeCcd` is what left the agent's wallet beyond the price (balance before and after), `"0"` on every accepted run so far.
 - A recorded run may carry `ranFrom` (where it ran, e.g. "our development machine").
 - `error` is followed by `done` with `outcome: "error"`, `reason` = the message. A run that has started streaming always ends with `done`.
+- `reason` on a check is what the page shows. When a source's own words are technical, `reason` is plain and the raw answer is in `detail` (not for display): a verifier 400 reads "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’." with `detail` "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\"".
