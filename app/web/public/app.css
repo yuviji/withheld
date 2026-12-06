@@ -59,3 +59,15 @@ button:disabled { background: transparent; border-style: dotted; cursor: not-all
 .checks td { padding: 6px 12px 6px 0; border-bottom: 2px dotted var(--red); vertical-align: top; }
 .checks td:last-child { font-weight: 600; padding-right: 0; white-space: nowrap; }
 .checks .is { font-family: 'Geist Mono', monospace; letter-spacing: 0; overflow-wrap: anywhere; }
+
+/* Hooks for this pass; the layout redesign restyles them. */
+[hidden] { display: none !important; }
+.stub .note { overflow-wrap: anywhere; }
+.verified { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.error:empty { display: none; }
+.error { font-weight: 600; max-width: 570px; }
+/* The one destructive action: filled print black, so it never reads like "Read again". */
+button.danger:not(:disabled) { background: var(--black); color: var(--white); border-color: var(--black); }
+.revoke-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.revoke-confirm .say { flex-basis: 100%; font-size: 28px; font-weight: 600; }
+.checks tr.check-not_checked td:last-child { font-weight: 400; }

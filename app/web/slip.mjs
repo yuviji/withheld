@@ -1,21 +1,14 @@
 // Turns one live deposit outcome into the run.json that Jony's slip (design/pitches/src/deposit-slip-hero.html) draws.
 // Returns null when a value the slip needs is not available live: the page then shows no slip, never a made-up one.
+import { zurichClock } from './public/clock.js';
 
 // The slip's name field. The token id, not the Agent Card name (cards may not be shown until they are re-pinned).
 export const agentLabel = (agentId) => `Agent ${agentId}`;
 
 export const amountText = (microCcd) => (Number(microCcd) / 1e6).toFixed(2);
 
-// "14:03 CET": the time in Zurich, as on the approved hero. CEST in summer.
-export function zurichTime(iso) {
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return null;
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset',
-  }).formatToParts(when).map((p) => [p.type, p.value]));
-  const zone = { 'GMT+1': 'CET', 'GMT+2': 'CEST' }[parts.timeZoneName];
-  return zone ? `${parts.hour}:${parts.minute} ${zone}` : null;
-}
+// "14:03 CET": the time in Zurich, as on the approved hero. CEST in summer. The page uses the same clock (public/clock.js).
+export const zurichTime = (iso) => zurichClock(iso);
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX128 = /^[0-9a-f]{128}$/;
@@ -77,28 +70,78 @@ export function slipFor(outcome) {
   };
 }
 
+// The broker's six checks, in the order it lists them. `registry` is the refusal when the registry could not be read at all.
+const CHECKS = ['status', 'payer', 'owner', 'card', 'walletAgents', 'memo'];
+const NEED_A_PAYMENT = new Set(['payer', 'walletAgents', 'memo']);
 const LABELS = {
-  status: 'Registry status',
+  status: 'Agent Registry status',
   payer: 'Paid from the agent’s registered wallet',
-  owner: 'Agent belongs to the broker’s client',
+  owner: 'Agent belongs to our broker’s client',
   card: 'Agent Card matches its on-chain pin',
-  walletAgents: 'Wallet belongs to this agent only',
-  memo: 'Signed memo names this agent and reference',
-  registry: 'Registry could be read',
+  walletAgents: 'No other Active agent uses this wallet',
+  memo: 'Signed memo names this agent and a fresh reference',
+  registry: 'Agent Registry could be read',
 };
 
-// The broker's check list, for the page. Card hashes are left out: no card hash is shown until #1741 is re-pinned.
-export function publicChecks(result) {
+const agentList = (ids) => (ids.length ? `${ids.length === 1 ? 'Agent' : 'Agents'} ${ids.join(', ')}` : 'no Active agent');
+
+function shown(name, c) {
+  if (name === 'card') return c.ok ? 'matches' : 'does not match'; // no card hash is shown until #1741 is re-pinned
+  if (name === 'walletAgents') return Array.isArray(c.is) ? agentList(c.is) : null;
+  return c.is ?? null;
+}
+
+// The broker's check list, for the page. Each row passes, fails, or was not checked, with the reason it was not.
+// `paid` is false for the request for terms: the broker had no payment, so the wallet and memo checks never ran.
+export function publicChecks(result, { paid = true } = {}) {
   const checks = result?.checks ?? {};
-  const rows = Object.entries(checks).map(([name, c]) => ({
-    name,
-    label: LABELS[name] ?? name,
-    ok: c.ok === true,
-    is: name === 'card' ? (c.ok ? 'matches' : 'does not match') : c.is ?? null,
-    mustBe: name === 'card' ? 'matches' : c.mustBe ?? null,
-  }));
-  for (const name of result?.failed ?? []) {
-    if (!checks[name]) rows.push({ name, label: LABELS[name] ?? name, ok: false, is: result.error ?? null, mustBe: null });
+  const failed = result?.failed ?? [];
+  const notChecked = (name, reason) => ({ name, label: LABELS[name], state: 'not_checked', reason, is: null, mustBe: null });
+  const rows = CHECKS.map((name) => {
+    const c = checks[name];
+    if (!paid && NEED_A_PAYMENT.has(name)) return notChecked(name, 'no payment yet');
+    if (!c) return notChecked(name, failed.includes('registry') ? 'couldn’t read the Agent Registry' : 'our broker didn’t report it');
+    return {
+      name, label: LABELS[name], state: c.ok === true ? 'pass' : 'fail', is: shown(name, c), mustBe: name === 'card' ? 'matches' : c.mustBe ?? null,
+    };
+  });
+  for (const name of failed) {
+    if (!CHECKS.includes(name)) rows.push({ name, label: LABELS[name] ?? 'Another check by our broker', state: 'fail', is: null, mustBe: null });
   }
   return rows;
+}
+
+// Why our broker refused, one plain sentence per failed check. `checks` is the broker's own check map.
+export function refusalReasons({ failed = [], checks = {} }, agentId) {
+  const agent = `Agent ${agentId}`;
+  const reasons = failed.map((name) => {
+    const c = checks[name];
+    switch (name) {
+      case 'status':
+        if (c?.is === 'not registered') return `The Agent Registry has no ${agent}.`;
+        return typeof c?.is === 'string' ? `The registry shows ${c.is}.` : `The registry doesn’t show ${agent} as Active.`;
+      case 'payer': return `Paid from a wallet that isn’t ${agent}’s.`;
+      case 'owner': return `${agent} doesn’t belong to our broker’s client.`;
+      case 'card': return `${agent}’s Agent Card doesn’t match its on-chain pin.`;
+      case 'walletAgents': {
+        const others = Array.isArray(c?.is) ? c.is.filter((id) => String(id) !== String(agentId)) : [];
+        if (others.length) return 'Another Active agent uses this wallet, so our broker refuses it.';
+        // A revoked agent's wallet belongs to no Active agent: the status sentence already says why.
+        if (failed.includes('status') || failed.includes('payer')) return null;
+        return 'No Active agent is registered to this wallet.';
+      }
+      case 'memo': return 'The memo doesn’t name this agent and a fresh reference.';
+      case 'registry': return 'Couldn’t read the Agent Registry.';
+      default: return 'Our broker refused for a reason this page can’t name.';
+    }
+  });
+  return [...new Set(reasons.filter(Boolean))];
+}
+
+// Shown under a refusal at the request for terms, where the agent never signed anything.
+export function termsNote(registryStatus) {
+  const nothing = 'Our broker sent no payment terms, so the agent had nothing to sign.';
+  return registryStatus === 'Revoked'
+    ? `${nothing} To see our broker refuse a signed deposit, use an Active agent: sign, revoke, then send.`
+    : nothing;
 }

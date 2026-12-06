@@ -6,7 +6,8 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
 import { createApp, HOLD_MS } from './app.mjs';
-import { publicChecks, slipFor, zurichTime } from './slip.mjs';
+import { zurichClock } from './public/clock.js';
+import { publicChecks, refusalReasons, slipFor, zurichTime } from './slip.mjs';
 
 const RUN = JSON.parse(fs.readFileSync(new URL('../../design/pitches/src/run.json', import.meta.url), 'utf8'));
 const CARD_HASH = 'a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0';
@@ -183,15 +184,92 @@ test('a signed deposit that has waited too long is dropped, not sent', async () 
   assert.ok(!calls.some((c) => c[0] === 'send'));
 });
 
-test('a broker reply that is neither 200 nor 403 is an error, not an outcome', async () => {
-  const { deps } = fakes({ sendDeposit: async () => ({ status: 500, body: { error: 'boom' } }) });
+test('a broker 500 on send: an error, not an outcome, and the signed deposit is kept', async () => {
+  let answers = [{ status: 500, body: { error: 'boom' } }];
+  const { deps, calls } = fakes();
+  const accept = deps.sendDeposit;
+  deps.sendDeposit = async (...args) => (answers.length ? (calls.push('send-500'), answers.shift()) : accept(...args));
+  const app = await serve(deps);
+  await app.call('POST', '/api/sign');
+  const res = await app.call('POST', '/api/send');
+  let state = (await app.call('GET', '/api/state')).json;
+  assert.equal(res.status, 502);
+  assert.match(res.json.error, /HTTP 500: boom/);
+  assert.match(res.json.error, /still held/);
+  assert.match(res.json.error, /takes each reference once/, 'says plainly that a resend will most likely be refused');
+  assert.equal(state.last, null);
+  assert.equal(state.held.agentSignatureHex, RUN.acceptedPaymentSigHex, 'the signed deposit is still held');
+  assert.equal(state.held.expired, false);
+  assert.match(state.held.sendError.message, /HTTP 500/);
+
+  // Sending it again is allowed (here the stand-in broker accepts), and so is signing a new one.
+  const again = await app.call('POST', '/api/send');
+  assert.equal(again.status, 200);
+  assert.equal(again.json.outcome.kind, 'accepted');
+  state = (await app.call('GET', '/api/state')).json;
+  assert.equal(state.held, null, 'gone once our broker has answered');
+
+  answers = [{ status: 500, body: { error: 'boom' } }];
+  await app.call('POST', '/api/sign');
+  await app.call('POST', '/api/send');
+  const replaced = await app.call('POST', '/api/sign');
+  assert.equal(replaced.status, 200, 'a deposit our broker errored on can be replaced');
+  assert.equal(replaced.json.held.sendError, null);
+  app.close();
+});
+
+test('a broker that cannot be reached: the error says so and the signed deposit is kept', async () => {
+  const { deps } = fakes({ sendDeposit: async () => { throw new Error('fetch failed'); } });
   const app = await serve(deps);
   await app.call('POST', '/api/sign');
   const res = await app.call('POST', '/api/send');
   const state = (await app.call('GET', '/api/state')).json;
   app.close();
   assert.equal(res.status, 502);
+  assert.match(res.json.error, /Couldn’t reach our broker: fetch failed/);
+  assert.equal(state.busy, null);
+  assert.ok(state.held);
   assert.equal(state.last, null);
+});
+
+test('a 403 from our broker uses up the held deposit', async () => {
+  const { deps } = fakes({
+    sendDeposit: async () => ({ status: 403, body: { deposit: 'refused', stage: 'on-request', failed: ['memo'], checks: { ...brokerChecks('Active'), memo: { ok: false, is: 'no memo', mustBe: 'agent 1741 deposit <placeholder>' } } } }),
+  });
+  const app = await serve(deps);
+  await app.call('POST', '/api/sign');
+  const o = (await app.call('POST', '/api/send')).json.outcome;
+  const state = (await app.call('GET', '/api/state')).json;
+  app.close();
+  assert.equal(state.held, null);
+  assert.deepEqual(o.reasons, ['The memo doesn’t name this agent and a fresh reference.']);
+});
+
+test('the held deposit reports how long it has left, so the page can turn Send off on time', async () => {
+  const { deps, tick } = fakes();
+  deps.config = { ...deps.config, holdMs: 3000 };
+  const app = await serve(deps);
+  assert.equal((await app.call('POST', '/api/sign')).json.held.msLeft, 3000);
+  tick(1000);
+  assert.equal((await app.call('GET', '/api/state')).json.held.msLeft, 2000);
+  tick(2000);
+  const held = (await app.call('GET', '/api/state')).json.held;
+  assert.equal(held.expired, true);
+  assert.equal(held.msLeft, 0);
+  assert.equal((await app.call('POST', '/api/sign')).status, 200, 'an expired deposit can be replaced');
+  app.close();
+});
+
+test('a failed revoke is reported, and nothing is recorded as revoked', async () => {
+  const { deps } = fakes({ revoke: async () => { throw new Error('revoke finalized but was rejected'); } });
+  const app = await serve(deps);
+  const res = await app.call('POST', '/api/revoke', { confirm: '1741' });
+  const state = (await app.call('GET', '/api/state')).json;
+  app.close();
+  assert.equal(res.status, 502);
+  assert.equal(res.json.error, 'The revoke didn’t go through: revoke finalized but was rejected');
+  assert.equal(state.revoked, null);
+  assert.equal(state.busy, null);
 });
 
 test('revoke: never #1735, and only with the agent id as confirmation', async () => {
@@ -264,8 +342,17 @@ test('the page is titled Same Hands', async () => {
 test('the page never gets an Agent Card hash', () => {
   const rows = publicChecks({ checks: brokerChecks('Active'), failed: [] });
   assert.ok(!JSON.stringify(rows).includes(CARD_HASH));
-  assert.deepEqual(rows.find((r) => r.name === 'card'), { name: 'card', label: 'Agent Card matches its on-chain pin', ok: true, is: 'matches', mustBe: 'matches' });
-  assert.deepEqual(publicChecks({ checks: {}, failed: ['registry'] }).map((r) => r.ok), [false]);
+  assert.deepEqual(rows.find((r) => r.name === 'card'), { name: 'card', label: 'Agent Card matches its on-chain pin', state: 'pass', is: 'matches', mustBe: 'matches' });
+});
+
+test('a registry that could not be read: every check is "not checked", and the read itself fails', () => {
+  const rows = publicChecks({ checks: {}, failed: ['registry'] });
+  assert.deepEqual(rows.map((r) => [r.name, r.state]), [
+    ['status', 'not_checked'], ['payer', 'not_checked'], ['owner', 'not_checked'], ['card', 'not_checked'],
+    ['walletAgents', 'not_checked'], ['memo', 'not_checked'], ['registry', 'fail'],
+  ]);
+  assert.ok(rows.slice(0, 6).every((r) => r.reason === 'couldn’t read the Agent Registry'));
+  assert.deepEqual(refusalReasons({ failed: ['registry'], checks: {} }, '1741'), ['Couldn’t read the Agent Registry.']);
 });
 
 test('no slip without the values it needs', () => {
@@ -282,4 +369,94 @@ test('a badge that does not start JyP9X still gets a slip (#1799, the filming ag
   assert.equal(drawn.hash, '#accepted');
   assert.equal(drawn.slip.badgeShort, 'JyP9U26JEmrW2MmEkefbm');
   assert.equal(drawn.slip.agentName, 'Agent 1799');
+});
+
+// Rebuilt from the live #1741 terms refusal (Dec 5, live1741-revoked-02-refused-at-terms) and deposit-checks.mjs:
+// the first, unpaid request, so the broker filled the three payment checks with "no payment attached yet".
+const LIVE_1741_TERMS_REFUSAL = {
+  deposit: 'refused', agentId: '1741', stage: 'on-request', failed: ['status'], brokerSignature: null,
+  checks: {
+    status: { ok: false, is: 'Revoked', mustBe: 'Active' },
+    payer: { ok: true, is: 'no payment attached yet', mustBe: '3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y' },
+    owner: { ok: true, is: '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ', mustBe: '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ' },
+    card: { ok: true, is: CARD_HASH, mustBe: CARD_HASH },
+    walletAgents: { ok: true, is: 'no payment attached yet', mustBe: ['1741'] },
+    memo: { ok: true, is: 'no payment attached yet', mustBe: 'agent 1741 deposit <reference from the terms>' },
+  },
+};
+
+test('the live #1741 terms refusal: wallet, shared-wallet and memo say "not checked", never "passes"', async () => {
+  const { deps, calls } = fakes({ requestTerms: async () => ({ status: 403, body: LIVE_1741_TERMS_REFUSAL }) });
+  const app = await serve(deps);
+  const o = (await app.call('POST', '/api/sign')).json.refused;
+  app.close();
+  const row = (name) => o.checks.find((r) => r.name === name);
+  for (const name of ['payer', 'walletAgents', 'memo']) {
+    assert.equal(row(name).state, 'not_checked', name);
+    assert.equal(row(name).reason, 'no payment yet', name);
+    assert.equal(row(name).is, null, name);
+  }
+  assert.equal(o.checks.filter((r) => ['payer', 'walletAgents', 'memo'].includes(r.name) && r.state === 'pass').length, 0);
+  assert.equal(row('status').state, 'fail');
+  assert.equal(row('status').is, 'Revoked');
+  assert.equal(row('owner').state, 'pass', 'the broker did read the owner');
+  assert.equal(row('walletAgents').label, 'No other Active agent uses this wallet');
+  assert.ok(!JSON.stringify(o).includes('no payment attached yet'));
+  assert.deepEqual(o.reasons, ['The registry shows Revoked.']);
+  assert.match(o.note, /no payment terms, so the agent had nothing to sign/);
+  assert.match(o.note, /sign, revoke, then send/);
+  assert.ok(!calls.includes('sign'));
+});
+
+test('every refusal key gets a plain reason', () => {
+  const checks = (over) => ({ ...brokerChecks('Active'), ...over });
+  const reason = (failed, over = {}) => refusalReasons({ failed, checks: checks(over) }, '1799');
+  assert.deepEqual(reason(['payer'], { payer: { ok: false, is: '4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH' } }), ['Paid from a wallet that isn’t Agent 1799’s.']);
+  assert.deepEqual(reason(['walletAgents'], { walletAgents: { ok: false, is: ['1799', '1742'] } }), ['Another Active agent uses this wallet, so our broker refuses it.']);
+  assert.deepEqual(reason(['memo']), ['The memo doesn’t name this agent and a fresh reference.']);
+  assert.deepEqual(reason(['owner']), ['Agent 1799 doesn’t belong to our broker’s client.']);
+  assert.deepEqual(reason(['card']), ['Agent 1799’s Agent Card doesn’t match its on-chain pin.']);
+  assert.deepEqual(reason(['status'], { status: { ok: false, is: 'not registered' } }), ['The Agent Registry has no Agent 1799.']);
+  // A revoked agent's wallet belongs to no Active agent; that is the revoke, said once.
+  assert.deepEqual(reason(['status', 'walletAgents'], { status: { ok: false, is: 'Revoked' }, walletAgents: { ok: false, is: [] } }), ['The registry shows Revoked.']);
+  assert.deepEqual(reason(['something-new']), ['Our broker refused for a reason this page can’t name.']);
+  for (const r of [reason(['payer']), reason(['walletAgents'], { walletAgents: { ok: false, is: ['1', '2'] } }), reason(['memo'])].flat()) {
+    assert.doesNotMatch(r, /walletAgents|payer|memo:|is_active/);
+  }
+});
+
+test('an accepted deposit says the fee was sponsored only when the finalized transaction shows it', async () => {
+  const broker = '3W9zHpD6V26aSDT5Qin9rok6gQ4eZ4ymNi76yFZ2CJP9cBJxzJ';
+  // The wallet proxy's record of #1799's smoke deposit (38050793…279f), as the README records it.
+  const tx = { cost: '0', outcome: 'success', status: 'finalized', sponsor: { cost: '7257162', sponsor: broker } };
+  const run = async (over) => {
+    const { deps } = fakes({ brokerAddress: broker, ...over });
+    const app = await serve(deps);
+    await app.call('POST', '/api/sign');
+    const o = (await app.call('POST', '/api/send')).json.outcome;
+    app.close();
+    return o.feePaidByBroker;
+  };
+  assert.equal(await run({ readTransaction: async () => tx }), true);
+  assert.equal(await run({}), false, 'no transaction read, no claim');
+  assert.equal(await run({ readTransaction: async () => { throw new Error('proxy down'); } }), false);
+  assert.equal(await run({ readTransaction: async () => ({ ...tx, cost: '5000' }) }), false);
+  assert.equal(await run({ readTransaction: async () => ({ ...tx, sponsor: { cost: '1', sponsor: 'someone else' } }) }), false);
+});
+
+test('one clock: the page and the slip print the same instant the same way', () => {
+  const revokedAt = '2026-12-04T13:03:42.605+00:00';
+  assert.equal(zurichClock(revokedAt), zurichTime(revokedAt));
+  assert.equal(zurichClock(revokedAt, { seconds: true }), '14:03:42 CET');
+  assert.equal(zurichClock(null), null);
+});
+
+test('the page carries no developer notes, field names, timing claims or native dialogs', () => {
+  const page = ['public/index.html', 'public/app.js'].map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  for (const banned of ['is_active', 'check-badge', 'badge_valid', 'standing Active', 'Failed:', 'Unavailable:', 'No slip for this answer', 'confirm(', 'toLocaleTimeString', 'instant', 'card shows Revoked']) {
+    assert.ok(!page.includes(banned), banned);
+  }
+  for (const named of ['Agent Registry', 'Verified by Concordium', 'x402']) assert.ok(page.includes(named), named);
+  assert.match(page, /id="slip-frame"[^>]*tabindex="-1"/);
+  for (const id of ['held', 'outcome', 'revoke-result']) assert.match(page, new RegExp(`id="${id}"[^>]*aria-live="polite"`), id);
 });

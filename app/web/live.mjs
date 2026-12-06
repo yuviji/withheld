@@ -2,7 +2,7 @@
 // Keys are read from the spike secrets directory inside the spike modules and never leave this process.
 import fs from 'node:fs';
 import { account, post, signDeposit as harnessSign } from '../spike/deposit-harness.mjs';
-import { explorerTx, waitFinalized } from '../spike/lib.mjs';
+import { explorerTx, proxyOk, waitFinalized } from '../spike/lib.mjs';
 import { checkBadge, mcp } from '../spike/mcp.mjs';
 import { addressOf, badgeOf, CIS8004, signUpdate, submitRaw } from '../spike/registry.mjs';
 import { loadAccount } from '../spike/x402-https.mjs';
@@ -19,7 +19,8 @@ export function liveDeps({ agentId, walletRole, amountMicroCcd, runLog }) {
   const wallet = loadAccount(walletRole); // only the address and public key are kept below
   const agentKeyHex = wallet.publicKey;
   const walletAddress = wallet.address;
-  const brokerKeyHex = loadAccount('sponsor').publicKey;
+  const broker = loadAccount('sponsor'); // our broker is also the x402 fee sponsor
+  const brokerKeyHex = broker.publicKey;
   const id = { token_id: agentId };
 
   // Each read stands alone: one that fails shows as unavailable, the others still show.
@@ -78,11 +79,14 @@ export function liveDeps({ agentId, walletRole, amountMicroCcd, runLog }) {
     config: { agentId, amountMicroCcd },
     agentKeyHex,
     brokerKeyHex,
+    brokerAddress: broker.address,
     readStatus,
     requestTerms: () => post(agentId),
     signDeposit,
     sendDeposit: (_, headers) => post(agentId, headers),
     revoke,
+    // The wallet proxy's record of a finalized transaction: sender cost and the sponsor who paid the fee.
+    readTransaction: (hash) => proxyOk(`/v0/submissionStatus/${hash}`),
     // Public values only: hashes, signatures, check results.
     log: (record) => fs.appendFileSync(runLog, `${JSON.stringify({ at: new Date().toISOString(), ...record })}\n`),
   };
