@@ -1,0 +1,36 @@
+# Read-only probe: can a normal cloud runner reach Concordium's public testnet gRPC node?
+# Looks up agent #1799's registry owner and which accounts hold a few public credential IDs. No secrets, no writes.
+name: grpc-probe
+
+on:
+  push:
+    branches: [lead/grpc-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  owner-credential-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app/spike
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --ignore-scripts
+      - name: TLS reachability
+        run: timeout 20 openssl s_client -connect grpc.testnet.concordium.com:20000 -servername grpc.testnet.concordium.com -alpn h2 </dev/null 2>&1 | grep -E "CONNECTED|Protocol|ALPN|Verify return code" || true
+      # Credential IDs are public (on chain): main owner cred 0 (the gate 0b/0c presentations), owner2,
+      # the main owner identity's credential 7 (a separate account), and the agent identity.
+      - name: Owner lookup for agent 1799
+        run: >-
+          node 34-owner-credential-link.mjs 1799
+          a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478
+          b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17
+          8b0254d99bec978b2657c3de70faf4503d7e45989fb9f1ff642c038c8a97d57ef8a54f5dc488e79461c45eaaf8421a5a
+          95dfeb6876bf0e84c7332d049286dad0f26cfd0cfe3df5cd5b3bb131475a457fe1b5d76fd62cbc33f21b073a7daa9275
