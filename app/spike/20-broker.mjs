@@ -1,5 +1,5 @@
 // Localhost broker: POST /deposits {"agentId": 1735} costs DEPOSIT_MICRO_CCD over x402, paid to the sponsor account, which is also the fee payer.
-// The broker's signature is the approval. It is added only if all four checks pass, and they are read again just before signing.
+// The broker's signature is the approval. It is added only if all six checks pass, and they are read again just before signing.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import http from 'node:http';
 import { x402Facilitator } from '@x402/core/facilitator';
@@ -8,6 +8,7 @@ import { x402ResourceServer } from '@x402/core/server';
 import { ExactConcordiumScheme as ExactFacilitator } from '@x402/concordium/exact/facilitator';
 import { ExactConcordiumScheme as ExactServer } from '@x402/concordium/exact/server';
 import { checkAgent } from './deposit-checks.mjs';
+import { References } from './deposit-memo.mjs';
 import { explorerTx, readSecret } from './lib.mjs';
 import { httpsFacilitatorSigner, loadAccount, NETWORK } from './x402-https.mjs';
 
@@ -16,6 +17,7 @@ const port = Number(process.env.PORT ?? 4410);
 const amount = process.env.DEPOSIT_MICRO_CCD ?? '1000000';
 const client = readSecret('owner.json').address; // the client on file
 const broker = loadAccount('sponsor');
+const references = new References();
 const log = (event, data) => console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
 
 class Refusal extends Error {
@@ -26,14 +28,14 @@ class Refusal extends Error {
   }
 }
 
-async function approve(stage, agentId, payer) {
+async function approve(stage, agentId, payment) {
   let result;
   try {
-    result = await checkAgent({ agentId, payer, client });
+    result = await checkAgent({ agentId, payment, client });
   } catch (err) {
     result = { ok: false, failed: ['registry'], checks: {}, error: err.message, checkedAt: new Date().toISOString() };
   }
-  log('checks', { stage, agentId, payer, ...result });
+  log('checks', { stage, agentId, payer: payment?.payer, ...result });
   if (!result.ok) throw new Refusal(stage, result);
   return result;
 }
@@ -46,7 +48,7 @@ const signer = {
   async addSponsorSignature(tx) {
     const current = deposit.getStore();
     try {
-      current.checks = await approve('before-signing', current.agentId, tx.header.sender);
+      current.checks = await approve('before-signing', current.agentId, { payer: tx.header.sender, payload: tx.payload, issued: current.issued });
     } catch (err) {
       current.refusal = err;
       throw err;
@@ -79,8 +81,11 @@ const resourceServer = new x402ResourceServer({
 }).register(NETWORK, new ExactServer());
 const x402 = new x402HTTPResourceServer(resourceServer, {
   'POST /deposits': {
-    accepts: { scheme: 'exact', network: NETWORK, payTo: broker.address, price: { amount, asset: 'CCD' } },
-    description: 'Deposit to the client account',
+    accepts: {
+      scheme: 'exact', network: NETWORK, payTo: broker.address,
+      price: () => ({ amount, asset: 'CCD', extra: { depositReference: deposit.getStore().issued.reference } }),
+    },
+    description: `${Number(amount) / 1e6} CCD, paid to the broker's account`,
     mimeType: 'application/json',
   },
 });
@@ -102,16 +107,21 @@ async function readAgentId(req) {
 
 async function takeDeposit(req, agentId) {
   const paymentHeader = req.headers['payment-signature'];
-  let payer;
+  const current = deposit.getStore();
+  let payment;
   if (paymentHeader) {
     try {
-      payer = decodePaymentSignatureHeader(paymentHeader).payload.signedTransaction.header.sender;
+      const { accepted, payload } = decodePaymentSignatureHeader(paymentHeader);
+      const { header, payload: transfer } = payload.signedTransaction;
+      current.issued = references.take(accepted.extra.depositReference);
+      payment = { payer: header.sender, payload: transfer, issued: current.issued };
     } catch {
       // left undefined: refused just below
     }
-    if (typeof payer !== 'string') return { status: 400, body: { error: 'malformed payment' } };
+    if (typeof payment?.payer !== 'string') return { status: 400, body: { error: 'malformed payment' } };
   }
-  await approve('on-request', agentId, payer);
+  await approve('on-request', agentId, payment);
+  if (!payment) current.issued = references.issue(agentId);
 
   const context = {
     method: 'POST',
@@ -132,14 +142,14 @@ async function takeDeposit(req, agentId) {
   const settled = await x402.processSettlement(
     result.paymentPayload, result.paymentRequirements, result.declaredExtensions, { request: context },
   );
-  const { refusal, checks, brokerSignature } = deposit.getStore();
+  const { refusal, checks, brokerSignature } = current;
   if (refusal) throw refusal;
   if (!settled.success) return settled.response;
   return {
     status: 200,
     headers: settled.headers,
     body: {
-      deposit: 'accepted', agentId, amountMicroCcd: amount, payer, transaction: settled.transaction,
+      deposit: 'accepted', agentId, amountMicroCcd: amount, payer: payment.payer, transaction: settled.transaction,
       explorer: explorerTx(settled.transaction), brokerSignature, checks,
     },
   };
