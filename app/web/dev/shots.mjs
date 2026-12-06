@@ -17,6 +17,7 @@ const SIZES = [[1440, 900], [768, 1024], [390, 844]];
 export const STATES = [
   ['first-load', 'active', []],
   ['signed-held', 'active', ['#sign']],
+  ['discarded', 'active', ['#sign', '#discard']],
   ['accepted', 'active', ['#sign', '#send']],
   ['revoke-armed', 'active', ['#sign', '#revoke']],
   ['signed-then-revoked', 'hero', ['#sign', '#revoke', '#revoke-yes']],
@@ -28,6 +29,7 @@ export const STATES = [
   ['shared-wallet', 'shared-wallet', ['#sign', '#send']],
   ['bad-memo', 'bad-memo', ['#sign', '#send']],
   ['registry-down-on-send', 'registry-down', ['#sign', '#send']],
+  ['registry-down-on-terms', 'registry-down-terms', ['#sign']],
   ['registry-read-error', 'status-error', []],
   ['broker-500-on-send', 'send-500', ['#sign', '#send']],
   ['revoke-failure', 'revoke-fails', ['#revoke', '#revoke-yes']],

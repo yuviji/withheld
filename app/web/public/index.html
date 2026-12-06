@@ -9,52 +9,7 @@
 </head>
 <body>
 <main class="app">
-  <div class="left">
-    <!-- Jony's slip, drawn by design/pitches/src/deposit-slip-hero.html from live values. Two frames, so a new state
-         replaces the old one only once it has drawn. The figure's label says what the slip says. -->
-    <figure class="slip" id="slip" role="img" aria-label="Deposit slip">
-      <div class="slip-box" id="slip-box">
-        <iframe class="on" id="slip-a" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
-        <iframe id="slip-b" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
-        <p class="slip-none" id="slip-none" hidden></p>
-      </div>
-    </figure>
-
-    <section class="registry" aria-labelledby="registry-title">
-      <div class="registry-head">
-        <h2 id="registry-title">Agent Registry</h2>
-        <p id="registry-read">Not read yet.</p>
-        <button type="button" class="link" id="refresh">Read again</button>
-      </div>
-      <div class="field status-field">
-        <p class="caption">Status</p>
-        <p class="status" id="registry-status">unavailable</p>
-      </div>
-      <div class="field badge-field">
-        <p class="caption">Badge</p>
-        <!-- The official badge, for an Active agent only. Never on a revoked or refused one. -->
-        <p class="verified" id="verified" hidden>
-          <img src="/brand/badge/svg/Badge_Light_Square_Logomark.svg" alt="" width="44" height="44">
-          <span>Verified by Concordium</span>
-        </p>
-        <p class="mono" id="badge">unavailable</p>
-      </div>
-      <div class="field wallet-field">
-        <p class="caption">Paying wallet</p>
-        <p class="mono" id="wallet">unavailable</p>
-        <p id="wallet-registered"></p>
-        <p id="wallet-balance"></p>
-      </div>
-      <p class="busy" id="busy-registry" role="status" aria-live="polite"></p>
-    </section>
-
-    <details class="checks-wrap" id="checks-wrap" hidden>
-      <summary>Our broker’s six checks for the last deposit</summary>
-      <div id="checks"></div>
-    </details>
-    <p class="footer">Concordium testnet. Demo broker. Runs on this machine only.</p>
-  </div>
-
+  <!-- The name and the actions come first in reading and focus order; app.css puts the slip on the left. -->
   <div class="right">
     <header class="head">
       <h1>Same Hands</h1>
@@ -66,7 +21,10 @@
         <h2>AI agent</h2>
         <p id="agent-explain">Asks our broker for x402 payment terms, then signs a deposit from its registered wallet.</p>
         <div class="result" id="held" aria-live="polite"></div>
-        <button type="button" id="sign">Sign a deposit</button>
+        <div class="actions">
+          <button type="button" id="sign">Sign a deposit</button>
+          <button type="button" class="link" id="discard" hidden>Discard</button>
+        </div>
         <p class="error" id="sign-error" aria-live="assertive"></p>
         <p class="busy" id="busy-sign" role="status" aria-live="polite"></p>
       </li>
@@ -94,6 +52,52 @@
       </li>
     </ol>
   </div>
+  <div class="left">
+    <!-- Jony's slip, drawn by design/pitches/src/deposit-slip-hero.html from live values. Two frames, so a new state
+         replaces the old one only once it has drawn. The figure's label says what the slip says. -->
+    <figure class="slip" id="slip" role="img" aria-label="Deposit slip">
+      <div class="slip-box" id="slip-box">
+        <iframe class="on" id="slip-a" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
+        <iframe id="slip-b" title="Deposit slip" width="1600" height="1000" tabindex="-1" aria-hidden="true"></iframe>
+        <p class="slip-none" id="slip-none" hidden></p>
+      </div>
+    </figure>
+
+    <section class="registry" aria-labelledby="registry-title">
+      <div class="registry-head">
+        <h2 id="registry-title">Agent Registry</h2>
+        <p id="registry-read">Not read yet.</p>
+        <button type="button" class="link" id="refresh">Read again</button>
+      </div>
+      <div class="field status-field">
+        <p class="caption">Status</p>
+        <p class="status" id="registry-status">Unavailable</p>
+      </div>
+      <div class="field badge-field">
+        <p class="caption">Badge</p>
+        <!-- The official badge, for an Active agent only. Never on a revoked or refused one. -->
+        <p class="verified" id="verified" hidden>
+          <img src="/brand/badge/svg/Badge_Light_Square_Logomark.svg" alt="" width="44" height="44">
+          <span>Verified by Concordium</span>
+        </p>
+        <p class="badge-string" id="badge">Unavailable</p>
+      </div>
+      <div class="field wallet-field">
+        <p class="caption">Paying wallet</p>
+        <p id="wallet">Unavailable</p>
+        <p id="wallet-registered"></p>
+        <p id="wallet-balance"></p>
+      </div>
+      <p class="busy" id="busy-registry" role="status" aria-live="polite"></p>
+    </section>
+
+    <details class="checks-wrap" id="checks-wrap" hidden>
+      <summary>Our broker’s checks for the last deposit</summary>
+      <div id="checks"></div>
+    </details>
+    <p class="footer">Concordium testnet. Demo broker. Runs on this machine only.</p>
+  </div>
+
 </main>
 <script type="module" src="/app.js"></script>
 </body>

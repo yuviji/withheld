@@ -21,6 +21,7 @@ export const SCENARIOS = {
   'shared-wallet': 'Another Active agent uses the wallet; our broker refuses',
   'bad-memo': 'The signed memo has the wrong reference; our broker refuses',
   'registry-down': 'Our broker can’t read the Agent Registry when the deposit arrives',
+  'registry-down-terms': 'Our broker can’t read the Agent Registry when the agent asks for terms',
   'status-error': 'Every registry read from the page fails',
   'send-500': 'Our broker answers HTTP 500 to the signed deposit',
   'revoke-fails': 'The revoke is rejected',
@@ -58,6 +59,7 @@ function build(name) {
 
     async requestTerms() {
       await sleep(300);
+      if (name === 'registry-down-terms') return { status: 403, body: { deposit: 'refused', agentId: AGENT_ID, stage: 'on-request', failed: ['registry'], brokerSignature: null, checks: {} } };
       return S.revoked ? { status: 403, body: LIVE_1741_TERMS_REFUSAL } : { status: 402, body: {} };
     },
 
