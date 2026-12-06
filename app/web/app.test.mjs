@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
 import { createApp, HOLD_MS } from './app.mjs';
+import { LIVE_1741_TERMS_REFUSAL } from './dev/fixtures.mjs';
 import { zurichClock } from './public/clock.js';
 import { publicChecks, refusalReasons, slipFor, zurichTime } from './slip.mjs';
 
@@ -371,20 +372,6 @@ test('a badge that does not start JyP9X still gets a slip (#1799, the filming ag
   assert.equal(drawn.slip.agentName, 'Agent 1799');
 });
 
-// Rebuilt from the live #1741 terms refusal (Dec 5, live1741-revoked-02-refused-at-terms) and deposit-checks.mjs:
-// the first, unpaid request, so the broker filled the three payment checks with "no payment attached yet".
-const LIVE_1741_TERMS_REFUSAL = {
-  deposit: 'refused', agentId: '1741', stage: 'on-request', failed: ['status'], brokerSignature: null,
-  checks: {
-    status: { ok: false, is: 'Revoked', mustBe: 'Active' },
-    payer: { ok: true, is: 'no payment attached yet', mustBe: '3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y' },
-    owner: { ok: true, is: '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ', mustBe: '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ' },
-    card: { ok: true, is: CARD_HASH, mustBe: CARD_HASH },
-    walletAgents: { ok: true, is: 'no payment attached yet', mustBe: ['1741'] },
-    memo: { ok: true, is: 'no payment attached yet', mustBe: 'agent 1741 deposit <reference from the terms>' },
-  },
-};
-
 test('the live #1741 terms refusal: wallet, shared-wallet and memo say "not checked", never "passes"', async () => {
   const { deps, calls } = fakes({ requestTerms: async () => ({ status: 403, body: LIVE_1741_TERMS_REFUSAL }) });
   const app = await serve(deps);
@@ -400,7 +387,7 @@ test('the live #1741 terms refusal: wallet, shared-wallet and memo say "not chec
   assert.equal(row('status').state, 'fail');
   assert.equal(row('status').is, 'Revoked');
   assert.equal(row('owner').state, 'pass', 'the broker did read the owner');
-  assert.equal(row('walletAgents').label, 'No other Active agent uses this wallet');
+  assert.equal(row('walletAgents').label, 'Agent is the only Active agent on this wallet');
   assert.ok(!JSON.stringify(o).includes('no payment attached yet'));
   assert.deepEqual(o.reasons, ['The registry shows Revoked.']);
   assert.match(o.note, /no payment terms, so the agent had nothing to sign/);
