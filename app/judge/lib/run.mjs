@@ -44,7 +44,7 @@ export function baseResult(agent, at = new Date().toISOString()) {
 const microCcdOf = async (address) => BigInt((await proxyOk(`/v2/accBalance/${address}`)).finalizedBalance.accountAmount);
 const busyText = 'Another run is using this agent’s wallet right now. Try again in a minute.';
 
-// deps (tests and the live recorder): { verify, read, lookup, consent, readTx, balanceOf, now }
+// deps, to swap a reader: { verify (hosted verifier), read (registry MCP), lookup (owner lookup), consent }
 export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
   const agent = AGENTS[ownerKey];
   if (!agent) throw new TypeError(`unknown owner ${ownerKey}`);
@@ -136,8 +136,7 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
       return finish({ outcome: 'refused', slipLine: reason, reason });
     }
 
-    const balanceOf = deps.balanceOf ?? microCcdOf;
-    const before = await balanceOf(agent.wallet);
+    const before = await microCcdOf(agent.wallet);
     const settled = await paywall.settle(paid);
     if (!settled.success) {
       const why = String(settled.errorReason ?? '');
@@ -150,8 +149,7 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
     }
     const hash = settled.transaction;
     // Read back from the chain: who paid the fee, and what left the agent's wallet.
-    const readTx = deps.readTx ?? (async (h) => (await proxy(`/v0/submissionStatus/${h}`)).body);
-    const [tx, after] = await Promise.all([readTx(hash), balanceOf(agent.wallet)]);
+    const [{ body: tx }, after] = await Promise.all([proxy(`/v0/submissionStatus/${hash}`), microCcdOf(agent.wallet)]);
     const sponsor = tx?.sponsor?.sponsor ?? null;
     const senderFee = before - after - BigInt(SHOP.amountMicroCcd);
     const fine = tx?.outcome === 'success' && tx.sender === agent.wallet && sponsor === SHOP.sponsor && tx.cost === '0';
