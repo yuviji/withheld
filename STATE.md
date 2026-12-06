@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sat Dec 5, 2026, ~5:30 PM PT (America/Los_Angeles) by the Claude Code lead (session 1: README teaser r3, PR `lead/teaser`)
+Last updated: Sat Dec 5, 2026, ~9:35 PM PT (America/Los_Angeles) by Jony (`scope-v2`, PR #48, branch `worktree-scope-v2`)
+Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~5:30 PM PT (session 1: README teaser r3, PR `lead/teaser`)
 Last updated previously by Jony: Sat Dec 5, 2026, 4:10 PM PT (Dec 5 handoff; merged `origin/main` into `worktree-jony`)
 Last updated previously by Bob: 2026-12-05 4:15 PM PT (`filming-agent-and-prep` closing handoff; PR #39 on `main` at `48babf7`)
 Last updated previously: 2026-12-05 3:50 PM PT by Bob (`same-hands-name` closing handoff; PR #36 on `main` at `1de3462`); 2026-12-05 3:20 PM PT by Bob (`one-page-app`, PR #35, now on `main` at `85bcea7`); 2026-12-04 6:09 AM PT by Bob (`timing-copy`, PR #34, now on `main`); 2026-12-04 6:06 AM PT by Bob (Jony's hero fixes, PR #33, now on `main`; Simon passed `d2f1b99` at 27/27 SHIP, no re-gate); 6:03 AM PT by Bob (`retiming` on `worktree-retiming`, PR #32, now on `main`); 5:45 AM PT by Bob (merging PR #30 `worktree-wallet-binding` into `main`); 5:43 AM PT by Bob (readme-visuals, PR #31, now on `main`); 5:38 AM PT by Bob (merge `worktree-jony` / PR #29 into `main` after #28, resolving STATE.md); 5:37 AM PT by Bob (wallet-binding follow-up on `worktree-wallet-binding`).
@@ -23,6 +24,28 @@ Last sessions kept from all sides:
 - Bob, Dec 5, 3:40 to 4:10 PM PT, `filming-agent-and-prep` on `worktree-filming-agent-and-prep`. Filming agent **#1799** (Active, own wallet, card pinned), one co-signed smoke deposit, a slip fix, a full-history secret scan, a submission-ready README and the deadline lines. See the filming-agent-and-prep handoff.
 - Jony, Dec 5, 4:10 PM PT, handoff on `worktree-jony`. Merged `origin/main`. README `teaser.gif` from the Same Hands reel (`6aa002a`, `9d3a2c7`, Refs #14). See Jony handoff (Dec 5, 2026).
 - Lead session 1, Dec 5, 4:11 PM PT on. Teaser r3 (crop fix plus Simon's reel notes) merged with Jony's branch by PR. See "Lead session 1 (Dec 5)" below.
+- Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, open, docs only). See "Scope v2 (Jony, Dec 5)" below.
+
+
+## Scope v2 (Jony, Dec 5) — proposal done, waiting on the concept reel and Yuvraj
+
+**Status: done as a proposal; nothing is built.** PR #48 (`worktree-scope-v2`, head `e737e63` plus this STATE commit) adds `research/scope-v2.md` and `critique/verdicts/2026-12-05-scope-v2.md`. No app code changed, and `app/web` wasn't touched. Merge it once the lead has read it (it's docs only; critic PASS at plan stage, pending Simon).
+
+- **New pitch (proposed, not yet approved):** "Same Hands co-signs an AI agent's payment only while a verified person still stands behind the agent." Second line: "A broker can also require that person to be a customer it already knows." Hook: "Revoking an AI agent doesn't take away its keys. So who refuses its next payment?"
+- **Recommended scope B′, "Know the hands":** a Same Hands x402 facilitator that refuses to co-sign when the paying agent's registry entry, wallet, card or owner fails the merchant's policy; one sponsor account per merchant (so "The X didn't" stays literally true); the agent resolved from the paying wallet (so a stock x402 client works); two merchants, a data API ("any verified person") and the broker ("our customers only", matched once by a Concordium ID proof that reveals one attribute to the broker); owner Pause/Resume as owner-written registry metadata, plus Revoke; refusal slips for "paused" and "not a customer of this broker"; an owner phone page whose hero is the latest slip; a public one-button judge run on Yuvraj's Vercel with one writer per account. Builder ≈ 41 h, designer ≈ 27 h.
+- **Cut:** caps and allow-lists (the crowded half of the field), a third merchant, the slip roll, judge-made agents, VCHF unless tokens arrive, npm publishing, A2A, escrow/locks, mainnet, dashboards.
+- **Critic** (Depth / Path / Works / Usefulness): A 6/6/7/6 LOSE; B as first written 7/7/5/7 PLACE, long shot; C 6/5/4/7 LOSE; **B′ 8/7/6/7 PLACE**. Predicted anti-slop for B′: 25/27 (NOs N1, N3; unrendered). No scope scored WIN.
+- **What changed in the field (Dec 5 sweep):** Fizzl (`Fizzl13/x402-examples`) runs a public Concordium x402 facilitator on testnet and mainnet (`https://ccd-facilitator.fizzl.eu/supported` answered 200, 98 sponsored payments); it hands registry status to the seller instead of refusing. Owner controls are crowded (Cosignet, Signet, Coin, Fuse, Trustline, Countersign-CCD). Herald and Countersign (TheWeirdDee) serve several sites from one hosted URL. QHands ("accountable hands for AI agents") is a soft echo of our name. Still open: a shared co-signer that refuses, owner = known customer, a regulated receiver, a pay-in slip, a measured revoke-to-refusal figure.
+- **Facts checked:** the hosted registry MCP has `build_set_metadata`, `get_metadata` and `agent_history` (owner-only write not yet tested: gate 0). The wallet proxy's `/v1/accTransactions/<address>` lists an account's transfers publicly. This box has no Vercel CLI and no login.
+- **New copy rules from the critic:** never "the registry shows Paused" (status stays Active; say "the owner paused this agent"); the 75% figure is Checkout.com's survey, cited by Concordium, never ours; never "No second signature, no payment" ("Second Signature" is a live Monad product); no "first"/"only"; never imply Concordium runs Same Hands; disclose that the public demo signs owner actions with a server-held testnet key.
+- **Oddity:** commit `559d349` on `worktree-scope-v2` was pushed from outside this worktree at 9:14 PM with a tree identical to the local commit. Local was rebased onto it (no content lost, nothing force-pushed). Check `git log origin/worktree-scope-v2` before pushing to this branch again.
+
+**Next (in order), per the 8:56 PM rule in the lead notes:**
+1. Lead: read PR #48; merge it (docs only).
+2. Escalate tonight: Yuvraj's `vercel login` and OK for testnet-only keys in Vercel env (a `farmer` issue was opened for the scope decision, see PR #48).
+3. Designer: the 45–75 s 9:16 concept reel of B′ (mocks, storyboard, real slip footage), critic gate, milestone to Farmer with the mp4 path. It replaces the old-concept explainer.
+4. Until Yuvraj approves: only work that survives any answer (app-e2e fixes, the approved refusal slips, gate 0 in `app/spike/RESULTS-gate0.md`, email rewrite, card re-host, pre-public cleanup).
+5. After approval: the build order in `research/scope-v2.md` §7.
 
 
 ## Lead session 1 (Dec 5)
@@ -122,6 +145,7 @@ Claude Code leads take over design work from here. No new Jony renders in this p
 | **slip-c1-pass** | Jony | **done** | Refs #8. Structure and crops, then real values in a later session. |
 | **slip-fill / README export** | Jony | **done, on main** | Real run values, Simon SHIP 27/27 (round 3). `design/readme/` and `design/approved/` at `3bc017e`. |
 | flow screens | Jony | not started | Hero has now passed. Teaser reel still pending. |
+| **scope-v2** | Jony | **proposal done, PR #48 open (docs only)** | `research/scope-v2.md`: new pitch, scopes A/B′/C, critic PASS at plan stage (pending Simon). Recommends B′. Concept reel and Yuvraj's approval gate the build (8:56 PM rule). |
 
 ## Simon: Same Hands app end-to-end verdict (fe9cb51, Dec 5, ~5:00 PM PT)
 
@@ -710,6 +734,7 @@ PR #35 merged first: https://github.com/yuviji/trusted-agents/pull/35, merge `85
 7. Agent name and card pin. The slip uses "Agent 1741", which now matches the Agent Card at gist revision `22b4d3c0`; the footer disclosure has been dropped. #1741's **hosted** card now says **"Agent 1741"** and `active: false` (gist revision `22b4d3c0c6286c909b290e425726460ee3ccc533`; SHA-256 `016e90fb8ec768cc768955fa07cad850473a729acc94702eeb2531ef5585861e`). The **on-chain pin** still matches the old card, which says "Second Signature demo agent" and `active: true` (hash `a1fa8a40aa623a606f10c952be56a47cdeb46d9e96fc25c2a58b2846e17e39b0`). #1735's card says "Second Signature test agent". Jony's earlier hero used "Murmeli". #1741 is revoked, so its run can't be renamed after the fact. Until #1741 is re-pinned, no public asset should show the card name or hash (the slip's name is fine). Do not use the pinned card as proof of current status. Never write that the card shows Revoked; only that the registry shows Revoked.
 8. **Answered: how long a refusal takes.** Say only the exact sentence in the timing-copy handoff. Every run is in `app/spike/RESULTS-retiming.md`, with the older broker's numbers for comparison. Don't quote the older ones.
 9. **Answered: one wallet per agent, for our broker.** Our broker now refuses a wallet shared by two Active agents, and checks an agent-id memo in the signed payment (see the wallet-binding handoff and `app/spike/RESULTS-wallet-binding.md`). The registry and the contract still allow a shared wallet.
+10. **Yuvraj: approve scope v2 (B′) and the new pitch** after the concept reel, or pick A or C (`research/scope-v2.md` §8, PR #48). Also: `vercel login` and testnet keys in Vercel env for the public judge run.
 
 ## Next steps
 
@@ -722,6 +747,7 @@ PR #35 merged first: https://github.com/yuviji/trusted-agents/pull/35, merge `85
 7. Submit by the internal target in Project status, once Yuvraj has approved the Devpost text, the video and any X post, and has worked through "Before making this repo public".
 8. Done (lead session 1): README teaser r3 is on `main` with its image tag and alt text.
 9. **Next for the lead: Lead plan step 1, Simon's app-e2e verdict** (`critique/app-e2e-fe9cb51.md`, FAIL 17/27, hard-fails S1, S2, S3, C1). Builder: fixes 2, 3 and 5 (no "passes" for checks that never ran; surface every failure; strip the developer voice, name the Concordium parts, one clock). Designer: fix 1 (the slip is the first screen, with the controls in the same 1440x900 viewport). Fix 4 (a slip moment for the wallet refusals) is Yuvraj's scope call, per Simon's open item; the lead's default is to build it, because it is the pitch's angle. The critic re-gates the app before the #1799 take (Lead plan step 4).
+10. **Scope v2 (Jony, PR #48):** merge the proposal, escalate the Vercel login, then the concept reel of B′ before any scope-v2 build. See "Scope v2 (Jony, Dec 5)" near the top.
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
 
