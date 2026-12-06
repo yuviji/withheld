@@ -16,11 +16,11 @@ The broker's statement for each payment is `dob` in [1800-01-01, 9999-12-31), tr
 
 ## `checkPayment({ shop, agentId, payer, proof, nonce }, deps)`
 
-The shop issues one challenge per payment with `issueChallenge(shop, agentId)` and keeps the record: a nonce, `sha256([shop id, agent id, nonce])` for the owner to prove against, the time and the statement asked. The payment carries back only the nonce. `checkPayment` returns `{ sign, slipLine, reason, checks: [{ id, ok, reason }], stubs }`. **`ok: null` means not checked. `sign` is true when every check is `ok: true`, and false otherwise.**
+The shop issues one challenge per payment with `issueChallenge(shop, agentId)` and keeps the record: a random nonce (the caller can't choose it), `sha256([shop id, agent id, nonce])` for the owner to prove against, the time and the statement asked. The payment carries back only the nonce. `checkPayment` returns `{ sign, slipLine, reason, checks: [{ id, ok, reason }], stubs }`. **`ok: null` means not checked. `sign` is true when every check is `ok: true`, and false otherwise.**
 
 | Check | Passes when | Fails as | Not checked when |
 | --- | --- | --- | --- |
-| `challenge` | The nonce is one this shop issued for this agent, unused and under 10 minutes old, and its statement is this shop's rule for the day it was issued | "The proof wasn’t made for this payment." / "The proof came back too late. The shop didn’t sign." / the can't-prove line | the challenge store can't be read |
+| `challenge` | The nonce is one this shop issued for this agent, unused and under 10 minutes old, and its statement is this shop's rule for the day it was issued | "The proof wasn’t made for this payment." / "The proof came back too late. The shop didn’t sign." / the can't-prove line / "The shop couldn’t check what it asked for." (the shop's record is incomplete) | the challenge store can't be read or doesn't answer synchronously |
 | `proof` | The presentation is valid at Concordium's hosted verifier | the shop's can't-prove line | the verifier is unreachable, answers other than 200/400, or its answer can't be read |
 | `binding` | The challenge and statement the verifier echoes are this payment's (a proof made for another shop, agent or payment, or an 18+ proof at the 21+ shop, is refused) | "The proof wasn’t made for this payment." / the can't-prove line | no valid proof, or no open challenge |
 | `customer` | The broker's rule: the proving credential is in `fixtures/broker-client-file.json` | "Not a customer of this broker." | no valid proof |
@@ -35,8 +35,8 @@ Where the checks come from: the verifier and binding checks follow the hosted-ve
 
 ## Not built yet
 
-- **Consent.** The default reader reports `not checked: consent not wired yet`, so nothing signs. A demo can opt in to `consentStub`, which counts every fact as lent; the result then lists `stubs: ['consent']` and the check's reason says `stub: always lent; not read from chain yet`. The plan is one owner-only registry key per shop, as tested in [`app/spike/RESULTS-gate0.md`](../spike/RESULTS-gate0.md). Nothing is written to chain.
-- **Challenges are kept in memory.** Each nonce is used once and expires after 10 minutes, but a restart drops every open challenge, and a shop running on more than one server would need a shared store.
+- **Consent.** The default reader reports `not checked: consent not wired yet`, so nothing signs. A demo can opt in to `consentStub`, which counts every fact as lent; the result then lists `stubs: ['consent']` and the check's reason says `stub: always lent; not read from chain yet`. The plan is one owner-only registry key per shop, built on the owner-only key that gate 0 tested as a pause switch ([`app/spike/RESULTS-gate0.md`](../spike/RESULTS-gate0.md)); per-shop keys aren't tested yet. Nothing is written to chain.
+- **Challenges are kept in memory.** Each nonce is used once and expires after 10 minutes. A payment sent to the wrong shop or with the wrong agent ID is refused without using up the real payment's challenge. Challenges nobody answers are dropped once they expire, but the store remembers every nonce it has issued until the process stops, one short entry per challenge, so it never issues the same nonce twice. A restart forgets them all; that is safe only because nonces are 16 random bytes. A shop running on more than one server would need a shared store, and `checkPayment` needs that store to answer synchronously: it refuses a store that returns a promise.
 - **The broker's client file** is a JSON fixture with one fictional client, `DB-0001`, keyed by Agent 1799's owner's public credential ID. The one-time onboarding reveal is not run here, and no revealed value is stored.
 - **Owner proofs are made on a server from testnet seeds** (`live-owner.mjs`), not in a wallet. The owners are fictional test identities.
 - **The owner lookup** is real gRPC to the public testnet node, but from our development machine it fails at the TLS handshake, so there `owner` is always `null` and nothing signs. The same lookup worked from a GitHub Actions runner on Dec 6, 2026. The unit tests inject it.
@@ -45,7 +45,7 @@ Where the checks come from: the verifier and binding checks follow the hosted-ve
 
 ```
 cd app/spike && npm ci                                # once; this package has no dependencies of its own
-cd ../cosigner && node --test                         # 36 unit tests on recorded answers, no network; the 2 live tests skip
+cd ../cosigner && node --test                         # 44 unit tests on recorded answers, no network; the 2 live tests skip
 LIVE=1 node --test cosigner.live.test.mjs             # live: hosted verifier, Agent Registry, gRPC; reads only, about 5 s
 node record-fixtures.mjs                              # re-record fixtures/recorded.json from testnet (about 10 s)
 ```
