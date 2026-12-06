@@ -5,6 +5,9 @@
   If it says "REAL-RUN", they come from one accept, revoke, refuse run; see design/pitches/hero-brief.md.
   To fill it: replace every value in run.json, then run design/build-from-run.sh.
   The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the twin).
+  The app (app/web) adds four 1600x1000 states that are never exported as approved frames:
+  #blank (nothing signed yet), #held (the AI signed, not sent), #refused (refused for run.reason, not a revoke)
+  and #unsigned (refused at the terms step, so nothing was signed).
 -->
 <html lang="en">
 <head>
@@ -61,6 +64,8 @@ const frames = {
 };
 // The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
 const accepted = location.hash === '#accepted';
+// App-only states; each is null for every approved frame, so those draw exactly as before.
+const state = { '#blank': 'blank', '#held': 'held', '#refused': 'refused', '#unsigned': 'unsigned' }[location.hash] ?? null;
 const at = frames[location.hash] ?? frames['#1600x1000'];
 const { stub, stubEnd, left, right, column, signLine, type, nib } = at;
 
@@ -162,10 +167,17 @@ function draw(run) {
     text(stub, at.title, 'strong', 'Receipt'),
     text(left, at.title, 'strong', 'Deposit slip'),
 
-    text(left - 1, at.headline[0], 'headline', `The AI signed${stop}`),
-    text(left - 1, at.headline[1], 'headline', accepted
+    text(left - 1, at.headline[0], 'headline', {
+      blank: `The AI signs${stop}`,
+      unsigned: `No one signed${stop}`,
+    }[state] ?? `The AI signed${stop}`),
+    text(left - 1, at.headline[1], 'headline', {
+      blank: `The broker checks${stop}`,
+      held: `Over to the broker${stop}`,
+      unsigned: `The broker said no${stop}`,
+    }[state] ?? (accepted
       ? `So did the broker${stop}`
-      : `The broker didn<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>`),
+      : `The broker didn<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>`)),
 
     text(left, at.caption, 'caption', 'Currency'),
     box(left, at.boxes, currencyWidth, boxHeight, 'amount', run.currency),
@@ -174,13 +186,26 @@ function draw(run) {
 
     text(left, at.label, 'strong', 'AI agent'),
     line(left, signLine, left + column, signLine, 'sign'),
-    sign(left, run.agentKeyHex, accepted ? run.acceptedPaymentSigHex : run.refusedPaymentSigHex),
+    state === 'blank' || state === 'unsigned' ? ''
+      : sign(left, run.agentKeyHex, accepted ? run.acceptedPaymentSigHex : state === 'held' ? run.heldPaymentSigHex : run.refusedPaymentSigHex),
     text(left, at.under[0], '', run.agentName),
     text(left, at.under[1], 'mono', run.badgeShort),
 
     text(right, at.label, 'strong', 'Broker'),
     line(right, signLine, right + column, signLine, 'sign'),
-    accepted
+    state === 'blank' || state === 'held'
+      ? text(right, at.under[0], '', `Co-signs only while ${run.agentName} is Active`)
+        + text(right, at.under[1], '', 'and pays from its own registered wallet.')
+        + (state === 'held' ? text(right, at.noTx, 'small', `Signed at ${run.signedAtLocal}. Not sent yet.`) : '')
+    : state === 'refused'
+      ? text(right, at.under[0], 'strong', run.reason)
+        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.')
+        + text(right, at.noTx, 'small', 'No transaction.')
+    : state === 'unsigned'
+      ? text(right, at.under[0], 'strong', run.reason)
+        + text(right, at.under[1], 'strong', 'The broker gave no payment terms.')
+        + text(right, at.noTx, 'small', 'Nothing to sign. No transaction.')
+    : accepted
       ? sign(right, run.brokerKeyHex, run.brokerSigHex)
         + text(right, at.under[0], 'strong', 'Deposit received.')
         + text(right, at.hash[0], 'small mono', run.acceptHash.slice(0, 32)) + text(right, at.hash[1], 'small mono', run.acceptHash.slice(32))
@@ -199,7 +224,7 @@ function draw(run) {
 
     text(stub, at.label, 'strong', 'Badge'),
     `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
-    accepted ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
+    accepted || ((state === 'blank' || state === 'held') && run.verified === true) ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
 
     text(left, at.footer, 'small', run.discloseDisplayName === false
       ? 'Concordium testnet. Demo broker.'
