@@ -101,7 +101,7 @@ function paintRuns() {
   $('next').hidden = !(lastRun === 'owner' && lastOutcome === 'accepted');
   const off = $('live-off');
   off.hidden = api.live;
-  off.textContent = api.live ? '' : `These are recorded runs on Concordium testnet, each linked to CCDScan and CCDExplorer. Live runs are off: ${(api.liveReason ?? 'the testnet keys aren’t on this server.').replace(/^./, (c) => c.toLowerCase())}`;
+  off.textContent = api.live ? '' : `These are recorded runs on Concordium testnet; the paid ones link to CCDScan and CCDExplorer. Live runs are off. ${api.liveReason ?? 'The testnet keys aren’t on this server.'}`;
   if (api.live && api.busy && !running) say('Someone else is running the demo. Try again in a minute.');
   else if (!running && $('working').dataset.kind === 'busy') say('');
 }
