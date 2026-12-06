@@ -146,6 +146,63 @@ function fitSignatures(svg) {
   }
 }
 
+// App only: the newest signature writes itself on, once. #held writes the AI agent's line, #accepted the broker's
+// (the agent's is already there). The ink is one filled outline per pen sample, in writing order and evenly spaced in
+// pen time, so showing the first n samples is the hand at that moment, pressure and all; the last frame is the
+// static ink. It never runs from a file (render.sh, so never on an approved frame), under reduced motion, or for a
+// signature this tab has already written (a reload, or the same deposit redrawn after a registry read).
+// In the app's frame it waits until the page shows the frame (class "on"). <html data-ink="done"> once the ink is final.
+const WRITE_MS = 600;
+function writeOn(svg, run) {
+  const html = document.documentElement;
+  const which = { '#held': [0, run.heldPaymentSigHex], '#accepted': [1, run.brokerSigHex] }[location.hash];
+  const path = which && svg.querySelectorAll('path.ink')[which[0]];
+  const seen = `ink:${which?.[1]}`;
+  let host = null, fresh = false;
+  try {
+    host = frameElement;
+    fresh = !sessionStorage.getItem(seen);
+  } catch {}
+  if (!path || !fresh || !location.protocol.startsWith('http') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    html.dataset.ink = 'done';
+    return;
+  }
+  const d = path.getAttribute('d');
+  const ends = [...d.matchAll(/M/g)].map(m => m.index).slice(1).concat(d.length);
+  path.setAttribute('d', '');
+  html.dataset.ink = 'waiting';
+
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    watch.disconnect();
+    clearTimeout(giveUp);
+    try { sessionStorage.setItem(seen, '1'); } catch {}
+    html.dataset.ink = 'writing';
+    const t0 = performance.now();
+    const frame = now => {
+      const p = Math.min(1, (now - t0) / WRITE_MS);
+      const shown = 1 - (1 - p) ** 2;
+      if (p < 1) {
+        path.setAttribute('d', d.slice(0, ends[Math.floor(shown * (ends.length - 1))]));
+        requestAnimationFrame(frame);
+      } else {
+        path.setAttribute('d', d);
+        html.dataset.ink = 'done';
+      }
+    };
+    requestAnimationFrame(frame);
+  };
+  // The page fades a new frame in over 180 ms; the pen touches down as it becomes clear.
+  const shownNow = () => !host || host.classList.contains('on');
+  const watch = new MutationObserver(() => shownNow() && setTimeout(start, 100));
+  if (host) watch.observe(host, { attributes: true, attributeFilter: ['class'] });
+  // A frame the page never shows keeps its finished ink, without writing it.
+  const giveUp = setTimeout(() => { if (!started) { watch.disconnect(); path.setAttribute('d', d); html.dataset.ink = 'done'; } }, 6000);
+  if (shownNow()) setTimeout(start, 100);
+}
+
 function draw(run) {
   const svg = document.querySelector('svg');
   svg.setAttribute('width', at.width);
@@ -232,6 +289,7 @@ function draw(run) {
       : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
   ].join('');
   fitSignatures(svg);
+  writeOn(svg, run);
 }
 
 fetch('run.json').then(r => r.json()).then(draw).catch(error => {
