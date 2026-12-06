@@ -67,7 +67,7 @@ function settleNow(fn) {
     return undefined;
   }
 }
-const isText =(v) => typeof v === 'string' && v !== '';
+const isText = (v) => typeof v === 'string' && v !== '';
 const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function parseRecord(text) {
   const value = settleNow(() => JSON.parse(text));
@@ -96,7 +96,7 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce
   if (!isRecord(opened)) {
     add('challenge', { ok: null, reason: 'not checked: challenge store unavailable', says: `The ${shop.noun} couldn’t check its own request.` });
   } else if (opened.status === 'expired') {
-    add('challenge', { ok: false, reason: `expired: issued ${opened.record.issuedAt}`, says: `The proof came back too late. The ${shop.noun} didn’t sign.` });
+    add('challenge', { ok: false, reason: `expired: issued ${opened.record?.issuedAt}`, says: `The proof came back too late. The ${shop.noun} didn’t sign.` });
   } else if (!challenge) add('challenge', { ok: false, reason: 'not issued by this shop, or already used', says: notForThisPayment });
   else if (challenge.shop !== shopKey || challenge.agentId !== String(agentId)) {
     add('challenge', { ok: false, reason: `issued for ${challenge.shop}, Agent ${challenge.agentId}`, says: notForThisPayment });
