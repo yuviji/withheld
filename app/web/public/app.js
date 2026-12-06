@@ -261,10 +261,11 @@ async function loadState() {
     : `Revoke ${agent} on testnet? Our broker then refuses its deposits. It can’t be undone.`;
   $('revoke').textContent = `Revoke ${agent}`;
   $('revoke-yes').textContent = `Yes, revoke ${agent}`;
-  $('owner-explain').textContent = !state.canRevoke
-    ? `Revoking ${agent} is switched off in this app.`
-    : status.registryStatus === 'Revoked'
-      ? `The registry shows ${agent} as Revoked. There is nothing left to revoke.`
+  // Revoked first: the server also turns canRevoke off then, and that is not "switched off".
+  $('owner-explain').textContent = status.registryStatus === 'Revoked'
+    ? `The registry shows ${agent} as Revoked. There is nothing left to revoke.`
+    : !state.canRevoke
+      ? `Revoking ${agent} is switched off in this app.`
       : `Revokes ${agent} in the Agent Registry with a real testnet transaction. It can’t be undone.`;
   disarmRevoke();
   paintHeld(state.held);
