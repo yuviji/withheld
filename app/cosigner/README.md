@@ -1,58 +1,64 @@
-# Co-signer policy check (skeleton)
+# Co-signer policy check
 
-The core of scope "A re-cut" (`research/scope-v3.md` §4): before a shop's own sponsor key co-signs an agent's payment, `checkPayment` checks the owner's Concordium ID proof against that shop's rule, the Agent Registry, the paying wallet and the owner's consent. A library and tests only. **It signs nothing, sends nothing and writes nothing to chain.** No UI, no shop servers, no sponsor accounts.
+Before a shop's own sponsor key co-signs an agent's payment, `checkPayment` decides whether it should: it checks the owner's Concordium ID proof against the shop's rule, the agent's entry in the Agent Registry, the paying wallet and the owner's consent. It is a library with tests. **It signs nothing, sends nothing and writes nothing to chain.** There is no UI, no shop server and no sponsor account yet.
 
 ## The three demo shops (`policies.mjs`, all fictional)
 
 | Shop | Rule (statement) | Slip line when it signs | Line when the fact can't be proven |
 | --- | --- | --- | --- |
-| `wine`, Demo wine shop | 21 or older (`addMinimumAge(21)`) | 21 or older. Name withheld. | Can’t prove 21 or older. The shop didn’t sign. |
-| `rail`, Demo rail pass | Lives in the EU/EEA (membership of `countryOfResidence` in the EU 27 + IS, LI, NO) | Lives in the EU/EEA. Country withheld. | Can’t prove EU/EEA residence. The shop didn’t sign. |
-| `broker`, Demo broker | Already a customer: the proving credential is in its client file | Already a customer. | Can’t prove this is our customer. The broker didn’t sign. |
+| `wine`, Demo wine shop | 21 or older (birth date before a cutoff) | 21 or older. Name withheld. | Can’t prove 21 or older. The shop didn’t sign. |
+| `rail`, Demo rail pass | Lives in the EU/EEA (`countryOfResidence` in a demo list: the EU 27 plus IS, LI, NO) | Lives in the EU/EEA. Country withheld. | Can’t prove EU/EEA residence. The shop didn’t sign. |
+| `broker`, Demo broker | Already a customer: the proving credential is in its client file | Already a customer. | Can’t prove Agent N’s owner is a customer. The broker didn’t sign. |
 
-The broker's per-payment statement is `dob` in [1800-01-01, 9999-12-31), true of everyone, so it reveals nothing new after onboarding. A presentation needs one statement. The hosted verifier accepted it on Dec 6, 2026.
+The broker's statement for each payment is `dob` in [1800-01-01, 9999-12-31), true of every birth date, so it reveals no attribute value after onboarding. The broker still sees the credential ID; that is how it matches its client file. A presentation needs one statement, and Concordium's hosted verifier accepted this one on Dec 6, 2026.
 
-## `checkPayment({ shop, agentId, payer, proof, challenge }, deps)`
+**The shop's day is the UTC day.** The 21+ cutoff is computed from the UTC date when the shop issues its challenge, whatever the server's own timezone. For a shop in CET, the new day starts an hour after local midnight.
 
-`challenge` is the shop's own record from `issueChallenge(shop, agentId)` (nonce, `sha256([shop id, agent id, nonce])` and the statement asked), never taken from the agent. It returns `{ sign, slipLine, reason, checks: [{ id, ok, reason }] }`. **`ok: null` means not checked, and `sign` is true only when every check is `ok: true`.**
+## `checkPayment({ shop, agentId, payer, proof, nonce }, deps)`
 
-| # | Check | Fails as | Not checked when |
+The shop issues one challenge per payment with `issueChallenge(shop, agentId)` and keeps the record: a nonce, `sha256([shop id, agent id, nonce])` for the owner to prove against, the time and the statement asked. The payment carries back only the nonce. `checkPayment` returns `{ sign, slipLine, reason, checks: [{ id, ok, reason }], stubs }`. **`ok: null` means not checked. `sign` is true when every check is `ok: true`, and false otherwise.**
+
+| Check | Passes when | Fails as | Not checked when |
 | --- | --- | --- | --- |
-| `proof` | Valid at Concordium's hosted verifier (gate 0b's `hostedVerify`) | the shop's can't-prove line | the verifier is unreachable or answers other than 200/400 |
-| `binding` | The verifier's echoed challenge and statement are this shop's, for this agent and payment (gate 0b `merchantDecision`; a replay to another shop or an 18+ proof at the 21+ shop is refused) | "The proof wasn’t made for this payment." / the can't-prove line | no valid proof |
-| `customer` | Broker only: the credential is in `fixtures/broker-client-file.json` | "Not a customer of this broker." | no valid proof |
-| `status` | `is_active` is Active | "Owner revoked this agent." / "The Agent Registry has no Agent N." | registry unreadable: "The shop couldn’t read the registry." |
-| `payer` | The payer is the agent's registered wallet | "Paid from a wallet that isn’t Agent N’s." | registry unreadable |
-| `owner` | The proving credential is held by the agent's registry `owner_account` (gate 0c: one gRPC `getAccountInfo(credId)`) | "The proof isn’t from Agent N’s owner." | lookup fails: `not checked: owner lookup unavailable` |
-| `consent` | The owner still lends this fact to this shop | "Owner stopped lending ‘21 or older’ to this shop." | the reader fails or answers anything but true/false |
+| `challenge` | The nonce is one this shop issued for this agent, unused and under 10 minutes old, and its statement is this shop's rule for the day it was issued | "The proof wasn’t made for this payment." / "The proof came back too late. The shop didn’t sign." / the can't-prove line | the challenge store can't be read |
+| `proof` | The presentation is valid at Concordium's hosted verifier | the shop's can't-prove line | the verifier is unreachable, answers other than 200/400, or its answer can't be read |
+| `binding` | The challenge and statement the verifier echoes are this payment's (a proof made for another shop, agent or payment, or an 18+ proof at the 21+ shop, is refused) | "The proof wasn’t made for this payment." / the can't-prove line | no valid proof, or no open challenge |
+| `customer` | The broker's rule: the proving credential is in `fixtures/broker-client-file.json` | "Not a customer of this broker." | no valid proof |
+| `status` | The registry's `is_active` says Active | "Owner revoked this agent." / "The Agent Registry has no Agent N." (when the registry says it doesn't exist) | the registry can't be read or its answer is malformed: "The shop couldn’t read the registry." |
+| `payer` | The payer is the agent's registered wallet | "Paid from a wallet that isn’t Agent N’s." | the registry can't be read |
+| `owner` | The account holding the proving credential is the agent's registered owner (two equal, non-empty addresses) | "The proof isn’t from Agent N’s owner." | the registry has no owner address, or the lookup fails or returns nothing |
+| `consent` | The owner still lends this fact to this shop | "Owner stopped lending ‘21 or older’ to this shop." / at the broker: "Owner stopped letting Agent N pay this broker." | consent isn't wired yet (the default), or the reader fails or answers anything but true or false |
 
-One human reason per refusal: a revoke or withdrawn consent first, then the first failed check, then the first one that couldn't run. The registry, wallet and revoke wording comes from `app/web/slip.mjs` (the revoke line without its time; the slip adds "at HH:MM CET").
+Each refusal gets one plain reason. The owner's own decisions (a revoke, then withdrawn consent) take precedence, then the first check that failed, then the first that couldn't run. The registry, wallet and revoke wording matches the app's deposit slips (`app/web/slip.mjs`); the slip adds the time to the revoke line ("at HH:MM CET").
 
-## Stubbed (say so wherever this is shown)
+Where the checks come from: the verifier and binding checks follow the hosted-verifier tests in [`app/spike/RESULTS-gate0b.md`](../spike/RESULTS-gate0b.md); the owner lookup is the gRPC credential lookup in [`app/spike/RESULTS-gate0c-grpc.md`](../spike/RESULTS-gate0c-grpc.md).
 
-- **Consent:** the default reader (`consentStub`) always answers "lent", and the check's reason says `stub: always lent; not read from chain yet`. TODO: one owner-only registry key per shop (gate 0's mechanism, `app/spike/RESULTS-gate0.md`). Nothing is written to chain.
-- **The broker's client file** is a JSON fixture: one fictional client, `DB-0001`, keyed by #1799's owner's public credential ID. The one-time onboarding reveal is not run here and no revealed value is stored.
-- **Owner proofs are made server-side from testnet seeds** (`live-owner.mjs`, as in gates 0b and 0c), not in a wallet.
-- **The owner lookup** is real gRPC but fails from the dev box at the TLS handshake, so here `owner` is always `null` and `sign` is false. It worked from a GitHub runner in gate 0c. Inject `holderOf` to test.
+## Not built yet
+
+- **Consent.** The default reader reports `not checked: consent not wired yet`, so nothing signs. A demo can opt in to `consentStub`, which counts every fact as lent; the result then lists `stubs: ['consent']` and the check's reason says `stub: always lent; not read from chain yet`. The plan is one owner-only registry key per shop, as tested in [`app/spike/RESULTS-gate0.md`](../spike/RESULTS-gate0.md). Nothing is written to chain.
+- **Challenges are kept in memory.** Each nonce is used once and expires after 10 minutes, but a restart drops every open challenge, and a shop running on more than one server would need a shared store.
+- **The broker's client file** is a JSON fixture with one fictional client, `DB-0001`, keyed by Agent 1799's owner's public credential ID. The one-time onboarding reveal is not run here, and no revealed value is stored.
+- **Owner proofs are made on a server from testnet seeds** (`live-owner.mjs`), not in a wallet. The owners are fictional test identities.
+- **The owner lookup** is real gRPC to the public testnet node, but from our development machine it fails at the TLS handshake, so there `owner` is always `null` and nothing signs. The same lookup worked from a GitHub Actions runner on Dec 6, 2026. The unit tests inject it.
 
 ## Run
 
 ```
 cd app/spike && npm ci                                # once; this package has no dependencies of its own
-cd ../cosigner && node --test                         # 19 unit tests on fixtures, no network; the 2 live tests skip
+cd ../cosigner && node --test                         # 36 unit tests on recorded answers, no network; the 2 live tests skip
 LIVE=1 node --test cosigner.live.test.mjs             # live: hosted verifier, Agent Registry, gRPC; reads only, about 5 s
 node record-fixtures.mjs                              # re-record fixtures/recorded.json from testnet (about 10 s)
 ```
 
-Unit fixtures (`fixtures/recorded.json`, recorded Sun Dec 6, 2026, 10:29 AM PT) are real hosted-verifier answers for seven proofs (no presentation is stored) and real registry reads for #1799. The credential holders come from each test account's deployment, the same answer gRPC gave in gate 0c.
+The unit fixtures (`fixtures/recorded.json`, recorded Sun Dec 6, 2026, 10:29 AM PT) are real hosted-verifier answers for seven proofs (no presentation is stored) and real registry reads for Agent 1799. The credential holders come from each test account's deployment, the same answer the gRPC lookup gave.
 
 ## Live result
 
-Sun Dec 6, 2026, 10:31 AM PT (18:31 UTC), from the dev box, `LIVE=1 node --test cosigner.live.test.mjs`: **2 of 2 pass**, 4.9 s.
+Sun Dec 6, 2026, 1:21 PM PT (21:21 UTC), from our development machine, `LIVE=1 node --test cosigner.live.test.mjs`: **2 of 2 pass**, 4.7 s. Consent used the opt-in stub, so the run tests the other checks.
 
-| Payment to the wine shop for Agent 1799 | proof | binding | status | payer | owner | consent | sign | reason |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| #1799's owner proves 21 or older | true | true | true (Active) | true | **null** (owner lookup unavailable) | true (stub) | **false** | The shop couldn’t look up Agent 1799’s owner. |
-| owner2 (18, not 21) proves 21 or older anyway | **false**: verifier 400 `"Invalid cryptographic proofs: The credential was not valid.."` | null | true | true | null | true (stub) | **false** | Can’t prove 21 or older. The shop didn’t sign. |
+| Payment to the wine shop for Agent 1799 | challenge | proof | binding | status | payer | owner | consent | sign | reason |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Agent 1799's owner proves 21 or older | true | true | true | true (Active) | true | **null** (owner lookup unavailable) | true (stub) | **false** | The shop couldn’t look up Agent 1799’s owner. |
+| owner2, a fictional test owner aged 18, proves 21 or older anyway | true | **false**: verifier 400 `"Invalid cryptographic proofs: The credential was not valid.."` | null | true | true | null | true (stub) | **false** | Can’t prove 21 or older. The shop didn’t sign. |
 
-`checkPayment` took 1,175 ms and 265 ms (the first includes connection setup). The owner's payment would sign on a host where gRPC reaches the node; from this box it fails closed, as it should.
+`checkPayment` took 245 ms for owner2; the owner's whole test took 3.5 s, including making the proof. From this machine the owner's payment is refused because the owner check couldn't run. It has not yet run end to end on a host where gRPC reaches the node; there the owner check should pass, and consent is still not wired.
