@@ -174,8 +174,13 @@ test('wrong wallet and bad memo each get their reason on the slip', () => {
   assert.equal(wallet.slip.reason, 'Paid from a wallet that isn’t Agent 1799’s.');
   const memo = slipFor({ ...common, failed: ['memo'], reasons: refusalReasons({ failed: ['memo'], checks: {} }, '1799') });
   assert.equal(memo.slip.reason, 'The memo doesn’t match this deposit.');
-  // A refusal where the registry could not be read gets no slip at all.
-  assert.equal(slipFor({ ...common, failed: ['registry'], reasons: ['Couldn’t read the Agent Registry.'] }).slip, null);
+  // The AI signed and the broker couldn't read the registry: still the AI's signature and an empty broker line, with that reason.
+  const down = slipFor({ ...common, registryStatus: null, failed: ['registry'], reasons: refusalReasons({ failed: ['registry'], checks: {} }, '1799') });
+  assert.equal(down.hash, '#refused');
+  assert.equal(down.slip.reason, 'The broker couldn’t read the registry.');
+  assert.equal(down.slip.refusedPaymentSigHex, RUN.refusedPaymentSigHex);
+  // At the terms step nothing was signed, so there is no slip to draw.
+  assert.equal(slipFor({ ...common, stage: 'terms', failed: ['registry'], reasons: ['x'] }).slip, null);
 });
 
 test('a revoked agent gets no terms: nothing signed, nothing held, and a slip with both lines empty', async () => {
@@ -378,7 +383,7 @@ test('a registry that could not be read: every check is "not checked", and the r
     ['walletAgents', 'not_checked'], ['memo', 'not_checked'], ['registry', 'fail'],
   ]);
   assert.ok(rows.slice(0, 6).every((r) => r.reason === 'couldn’t read the Agent Registry'));
-  assert.deepEqual(refusalReasons({ failed: ['registry'], checks: {} }, '1741'), ['Couldn’t read the Agent Registry.']);
+  assert.deepEqual(refusalReasons({ failed: ['registry'], checks: {} }, '1741'), ['The broker couldn’t read the registry.']);
 });
 
 test('no slip without the values it needs', () => {
@@ -532,4 +537,115 @@ test('no badge read, no slip: the page gets a plain reason instead', async () =>
   assert.equal(slip.url, null);
   assert.match(slip.unavailable, /Agent Registry/);
   assert.equal(liveSlip({ agentId: '1799', amountMicroCcd: '1000000', badge: 'JyP9U26JEmrW2MmEkefbm', agentKeyHex: RUN.agentKeyHex, held: { signedAt: 'x', agentSignatureHex: RUN.acceptedPaymentSigHex } }).slip, null);
+});
+
+test('the broker\u2019s own "not run" mark (ok: null) is never a pass, even on a paid request', () => {
+  const rows = publicChecks({ checks: { ...brokerChecks('Active'), memo: { ok: null, is: 'no payment attached yet', mustBe: 'x' } }, failed: [] });
+  assert.equal(rows.find((r) => r.name === 'memo').state, 'not_checked');
+  assert.equal(rows.find((r) => r.name === 'memo').reason, 'no payment yet');
+  assert.equal(rows.find((r) => r.name === 'payer').state, 'pass');
+});
+
+test('a registry our broker couldn\u2019t read when the signed deposit arrived: the refused slip, with that reason', async () => {
+  const { deps } = fakes({
+    sendDeposit: async () => ({ status: 403, body: { deposit: 'refused', stage: 'on-request', failed: ['registry'], brokerSignature: null, checks: {} } }),
+  });
+  let reads = 0;
+  const live = deps.readStatus;
+  deps.readStatus = async (...a) => { reads += 1; if (reads > 1) throw new Error('registry down'); return live(...a); };
+  const app = await serve(deps);
+  await app.call('GET', '/api/status');
+  await app.call('POST', '/api/sign');
+  const o = (await app.call('POST', '/api/send')).json.outcome;
+  const run = (await app.call('GET', `/slip/${o.id}/run.json`)).json;
+  app.close();
+  assert.equal(o.slipUrl, `/slip/${o.id}/deposit-slip-hero.html#refused`);
+  assert.equal(run.reason, 'The broker couldn’t read the registry.');
+  assert.equal(run.badgeShort, RUN.badgeShort, 'the badge from the last read that answered');
+  assert.notEqual(run.verified, true);
+  assert.equal(o.checks.length, 7);
+});
+
+test('a registry our broker couldn\u2019t read at the request for terms: an error beside Sign, nothing signed, no refused slip', async () => {
+  const { deps, calls } = fakes({
+    requestTerms: async () => ({ status: 403, body: { deposit: 'refused', stage: 'on-request', failed: ['registry'], brokerSignature: null, checks: {} } }),
+  });
+  const app = await serve(deps);
+  await app.call('GET', '/api/status');
+  const res = await app.call('POST', '/api/sign');
+  const state = (await app.call('GET', '/api/state')).json;
+  app.close();
+  assert.equal(res.status, 502);
+  assert.match(res.json.error, /couldn’t read the Agent Registry.*Nothing was signed/);
+  assert.equal(state.last, null);
+  assert.equal(state.held, null);
+  assert.equal(state.slip.state, 'blank', 'the slip stays as it was');
+  assert.ok(!calls.includes('sign'));
+});
+
+test('discard: the held deposit is dropped, nothing is sent, and Sign works again', async () => {
+  const { deps, calls } = fakes();
+  const app = await serve(deps);
+  assert.equal((await app.call('POST', '/api/discard')).status, 409, 'nothing to discard');
+  await app.call('POST', '/api/sign');
+  assert.equal((await app.call('POST', '/api/sign')).status, 409, 'one held deposit at a time');
+  const res = await app.call('POST', '/api/discard');
+  const state = (await app.call('GET', '/api/state')).json;
+  assert.equal(res.status, 200);
+  assert.equal(state.held, null);
+  assert.equal(state.last, null);
+  assert.equal(state.slip.state, 'blank');
+  assert.equal((await app.call('POST', '/api/send')).status, 409, 'nothing left to send');
+  assert.equal((await app.call('POST', '/api/sign')).status, 200);
+  app.close();
+  assert.ok(!calls.some((c) => Array.isArray(c) && c[0] === 'send'), 'our broker never saw it');
+  assert.ok(calls.some((c) => Array.isArray(c) && c[1] === 'deposit-discarded'));
+});
+
+test('discard waits for a testnet call in flight', async () => {
+  let release;
+  const { deps } = fakes({ sendDeposit: () => new Promise((r) => { release = () => r({ status: 500, body: {} }); }) });
+  const app = await serve(deps);
+  await app.call('POST', '/api/sign');
+  const sending = app.call('POST', '/api/send');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await app.call('POST', '/api/discard')).status, 409);
+  release();
+  await sending;
+  app.close();
+});
+
+test('no revoke once the registry shows Revoked: the server refuses and the state says so', async () => {
+  const { deps, calls } = fakes({ readStatus: async () => ({ registryStatus: 'Revoked', badge: RUN.badgeShort, revokedAt: '2026-12-04T13:03:42.605+00:00' }) });
+  const app = await serve(deps);
+  assert.equal((await app.call('GET', '/api/state')).json.canRevoke, true, 'before any read');
+  await app.call('GET', '/api/status');
+  assert.equal((await app.call('GET', '/api/state')).json.canRevoke, false);
+  const res = await app.call('POST', '/api/revoke', { confirm: '1741' });
+  app.close();
+  assert.equal(res.status, 409);
+  assert.match(res.json.error, /already shows Agent 1741 Revoked/);
+  assert.ok(!calls.includes('revoke'), 'no transaction spent on an error');
+});
+
+test('after this app revokes the agent, it never sends a second revoke', async () => {
+  const { deps, calls } = fakes();
+  const app = await serve(deps);
+  assert.equal((await app.call('POST', '/api/revoke', { confirm: '1741' })).status, 200);
+  assert.equal((await app.call('GET', '/api/state')).json.canRevoke, false);
+  assert.equal((await app.call('POST', '/api/revoke', { confirm: '1741' })).status, 409);
+  app.close();
+  assert.equal(calls.filter((c) => c === 'revoke').length, 1);
+});
+
+test('no running timing figure while a call is in flight', () => {
+  const js = fs.readFileSync(new URL('public/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /setInterval/);
+  assert.doesNotMatch(js, /\} s`/);
+});
+
+test('the name comes before the registry in the DOM, and the checks are not counted in their label', () => {
+  const html = fs.readFileSync(new URL('public/index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('<h1>') < html.indexOf('id="registry-title"'));
+  assert.doesNotMatch(html, /six checks/);
 });
