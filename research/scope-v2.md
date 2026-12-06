@@ -35,7 +35,7 @@ Checked again tonight: no change since Dec 4 [V-sweep]. From the [Encode page](h
 | Depth of integration | "how meaningfully the project uses Concordium identity, the Agent Registry and agent payments" | **Identity comes first, and it's our thinnest piece.** Today the owner check is one string compare. A proof that reveals one attribute to the broker, matched to its client file, makes identity do real work. |
 | A credible path to production | "a believable route from testnet build to mainnet and real users" | A co-signer that businesses point their x402 server at, which pays the fees and checks the owner, can run as a service on mainnet. |
 | It works | "a clear end-to-end demo of the core flow" | A public URL a judge can stop and restart in under a minute. Herald, Fizzl, Countersign (TheWeirdDee) and QHands all have one; we're the only serious entry still on localhost [V-crit]. |
-| Usefulness | "a real problem, solved for real people or agents" | Concordium's Nov 25 article reports "75% calling real-time revocation critical" (a merchant survey), and says "Cutting off the agent's wallet still happens in the application" [V-sweep, word for word per V-crit]. Quote it as Concordium's survey, never as our claim. |
+| Usefulness | "a real problem, solved for real people or agents" | Concordium's Nov 25 article reports "75% calling real-time revocation critical", citing Checkout.com's merchant survey, and says "Cutting off the agent's wallet still happens in the application" [V-sweep, word for word per V-crit]. Quote it as the Checkout.com merchant survey that Concordium's article cites, never as our claim, and never quote that paragraph's "instant revocation". |
 
 The page also says "Judged on depth of integration and a credible path to production". No weights, tracks or bonus prizes. Prizes are 1M CCD to each of the top three (about $2,057 each at CoinGecko's Dec 5 price, [2nd]). The submission needs a description, a public repo, a video of up to 3 minutes, a CCDExplorer link and a path to production, by Wed Dec 9, 23:59 UTC.
 
@@ -51,7 +51,7 @@ The 2025 Concordium winners (Proctora, VeriLoan, BlockBet) each paired verified 
 
 | Entry | What it does |
 | --- | --- |
-| **[Fizzl](https://github.com/Fizzl13/x402-examples)** | A public Concordium x402 facilitator, live on testnet and mainnet: sponsored fees, the seller's badge and `payTo` checked at settlement, an owner mandate and kill switch, "prove once" proof memory across sellers. `GET https://ccd-facilitator.fizzl.eu/supported` answered 200 tonight with extensions `concordium-identity`, `concordium-agent`, `concordium-buyer-proof` and `concordium-agent-mandate`; `/health` reported 98 sponsored payments [V]. Its README: "It never refuses a payment: the seller decides what a verified agent gets" [V]. |
+| **[Fizzl](https://github.com/Fizzl13/x402-examples)** | A public Concordium x402 facilitator, live on testnet and mainnet: sponsored fees, the seller's badge and `payTo` checked at settlement, an owner mandate and kill switch, "prove once" proof memory across sellers. `GET https://ccd-facilitator.fizzl.eu/supported` answered 200 tonight with extensions `concordium-identity`, `concordium-agent`, `concordium-buyer-proof` and `concordium-agent-mandate`; `/health` reported 98 sponsored payments [V], [V-crit]. Its `SPEC.md`, on the paying agent's registry badge: "It never refuses a payment: the seller decides what a verified agent gets". It does refuse once the owner revokes the agent's mandate credential [V-crit]. |
 | [Countersign (TheWeirdDee)](https://github.com/TheWeirdDee/countersign) | A hosted verify API with a key per site. Rules per site: "allow, charge, rate-limit, require an owner proof, ban an owner". Live on Vercel [V-crit]. |
 | [Herald](https://github.com/levithefirst/herald) | A doorman with a door per publisher at `/api/p/<id>/<path>`: badge, payer = agentWallet, the last check in `onBeforeSettle`. `herald-door` on npm, one-click live run, refusal receipts. Says "up to 60 seconds" for a revoke to reach the door [V-crit]. |
 | agent-os-protocol | "A reusable self-hosted Concordium x402 facilitator… with daily quotas, seller allow-lists" [V-crit]. |
@@ -65,8 +65,8 @@ Warrant's repo answers 404. VerifiedCounterparty still marks settlement MOCKED.
 
 **Table stakes now:** a live demo; refusal receipts (72 READMEs mention refusal and 63 receipts); pause, kill switch or caps; an npm package; audit logs (45 of 156 READMEs).
 
-**Still open** (no public README has it) [V-crit]:
-1. **A co-signer that refuses** because of the paying agent's registry entry, wallet, card or owner. Fizzl reads the registry but never refuses.
+**Still open** (in none of the 156 READMEs we grepped) [V-crit]:
+1. **A hosted facilitator that several merchants share and that refuses to sponsor** when the paying agent's registry entry isn't Active, its card no longer matches its pin, or the payer isn't its registered wallet. Cosignet, Herald and Coin refuse on the badge, each inside one seller's own app. Fizzl is hosted, but it hands the agent's registry status to the seller instead of refusing on it.
 2. **Owner = a customer this business already knows.** The nearest are TheWeirdDee's "require an owner proof / ban an owner" and Fizzl's buyer proofs.
 3. **A regulated receiver** (broker, exchange, bank) as the user. "FINMA": 0 READMEs.
 4. **A pay-in slip** as the record. 0 READMEs.
@@ -104,14 +104,14 @@ How much an agent may spend (caps, allow-lists) is left to the rivals who lead w
 1. **x402 has a slot for it.** A merchant's server calls a facilitator over HTTP (`HTTPFacilitatorClient({ url })`, `app/spike/11-resource-server.mjs`), and the facilitator holds the sponsor key (`app/spike/10-facilitator.mjs`, a stock `x402Facilitator`). [V] Our checks are one function (`checkAgent`, `app/spike/deposit-checks.mjs`, 29 lines). Moving them into `/verify` and `/settle` is straightforward [V-crit].
 2. **A stock x402 client must work.** The memo with the agent id comes from our own client subclass (`memoFor` in `x402-https.mjs`) and a broker-issued reference, which a stock client and server don't produce [V-crit]. So the facilitator resolves the agent from the paying wallet (`activeAgentsOf` already finds "the named agent and no other"), caches the wallet→agent map (the indexer can take up to 20 s to catch up), and confirms live with `get_agent_wallet` and `is_active` on every payment.
 3. **One sponsor account per merchant.** The approved slip is true because the broker was payee and sponsor at once. If one shared key signed for everyone, "The AI signed. The shop didn't." would describe a signature the shop never makes [V-crit]. Testnet accounts are free, so each merchant's own account signs second, or doesn't.
-4. **The registry stores data the owner writes.** The hosted Agent Registry MCP lists `build_set_metadata` ("Writes one on-chain metadata key/value for the agent"), `get_metadata` and `agent_history` (covering `MetadataSet` and `Revoked`). [V] `tools/list`, Dec 5. Cosignet's README says its frozen flag, stored this way, can be written "Only [by] the owner's account" [V-crit]. Gate 0 tests it ourselves, including operators (`build_update_operator` exists).
+4. **The registry stores data the owner writes.** The hosted Agent Registry MCP lists `build_set_metadata` ("Writes one on-chain metadata key/value for the agent"), `get_metadata` and `agent_history` (covering `MetadataSet` and `Revoked`). [V] `tools/list`, Dec 5. Cosignet's README says its mandate, stored the same way, can be written by "Only the owner's account" [V-crit]. Gate 0 tests it ourselves, including operators (`build_update_operator` exists).
 5. **Pause makes a public demo possible.** Revoke burns an agent (about 72 CCD of setup each). Pause and Resume are one owner transaction each. Our already-revoked agents (#1736, #1741, #1746–#1748) can show a revoked refusal without burning a new one [V-crit].
 
 ### Who it's for
 
 - **Businesses that take x402 payments from agents** (APIs, shops, data sellers): paid only by agents whose owner still stands behind them, through a co-signer they point their x402 server at.
 - **Businesses that have to know their customer** (brokers, exchanges, banks): today they check a wallet once and white-list it (FINMA's 2020 annual report, [2nd] Simon r2 §4). An agent can be withdrawn on a Tuesday while its wallet stays white-listed. Same Hands asks on every payment. "Your broker already knows you. No one else has to." (Simon r2 §7)
-- **People who give an agent money:** pause, resume or revoke it, and the next payment at every business that uses Same Hands is refused.
+- **People who give an agent money:** pause, resume or revoke it, and once the change is final on chain, Same Hands refuses its payments at every business that uses it.
 - **Why turn money away?** Regulated receivers have to know whose wallet the money comes from. A payment from an agent its owner had already withdrawn is the one that comes back as a dispute or a compliance problem. And owners fund agents they can stop. [J]
 
 ### Path to production
@@ -152,11 +152,11 @@ The facilitator with `checkAgent` in `/verify` and `/settle`, two merchants on s
 | --- | --- | --- |
 | **Gate 0 (1 h, research, survives any answer):** `setMetadata` from the owner accepted, from the agent's wallet and an operator rejected; whether Concordium runs a public facilitator; the function duration limit on Yuvraj's Vercel plan (accepted deposits took 14.2–17.5 s, `RESULTS-retiming.md`). Record in `app/spike/RESULTS-gate0.md` | builder | 1 |
 | Facilitator: `/verify`, `/settle`, `/supported`, the checks before signing, agent resolved from the paying wallet, a policy and its own sponsor account per merchant, one reason per refusal | builder | 9 |
-| Two merchants on stock `@x402/core`: a data API ("any verified person"), the broker ("our customers only") | builder | 4 |
+| Two merchants on stock `@x402/core`: a data API ("any verified person"), the broker ("our customers only"). Plain "Demo …" merchant names | builder | 4 |
 | Customer proof: reveal one attribute to the broker only, bound to its challenge and the owner's credential, matched to the client file, run live. The proof is generated from the owner's seed on our server; say so. Fallback by Sun 10 PM if binding fails: the owner account signs the challenge, labelled | builder | 8 |
 | Pause / Resume: one owner-written registry metadata key, read on every payment | builder | 4 |
-| Refusal slips: the approved family plus "paused" and "not a customer of this broker", each merchant's own name on its slip | designer | 4 |
-| Owner page, phone first: **the hero is the agent's latest slip**, Pause/Resume as the one action in print black (blue means "signed"), Revoke off the public page, the disclosed demo key, designed loading, error and expired states for the 14–17 s settlement, hit targets ≥ 44 px | designer, builder | 6 + 4 |
+| Refusal slips: the approved family plus "paused" and "not a customer of this broker", each merchant's own name on its slip. No badge in the circle on any refused slip, paused included | designer | 4 |
+| Owner page, phone first: **the hero is the agent's latest slip**, Pause/Resume as the one action in print black (blue means "signed"), Revoke off the public page, the disclosed demo key, designed loading, error and expired states for the 14–17 s settlement, hit targets ≥ 44 px. The slip keeps its four sizes plus one UI size; at 390 px it's redrawn for the phone (body text at least 16 px, hashes shortened with a copy action) | designer, builder | 6 + 4 |
 | Public one-button judge run on Yuvraj's Vercel: pay → pause → refused → resume → paid, **one writer per account** (two judges at once would collide on nonces: a single long-lived host or a durable lock; a new hosted store counts as a sign-up, so escalate) | builder | 8 |
 | Filming agents (two or three, Active, own wallets, cards pinned) | builder | 3 |
 | Concept reel (first, per the 8:56 PM rule), then the 3-minute captioned silent cut and a voiceover script | designer | 6 + 8 |
@@ -186,11 +186,11 @@ From `critique/verdicts/2026-12-05-scope-v2.md` (Claude critic, Sat Dec 5, about
 | **Contest verdict** | **LOSE** | **PLACE, long shot** | **LOSE** | **PLACE** |
 | Anti-slop, predicted | — | 17/27 (63%), hard-fails C1 and L1 at risk | — | **25/27 (93%)**; NOs: N1 (owner actions signed by a server key, not the owner's wallet), N3 (nothing rendered yet) |
 
-Critic's band for the proposal at `6ece46f`: **REVISE**, because §3 claimed the shared facilitator was still open (false: Fizzl) and the pitch overclaimed. Both are fixed in this version. None of the scopes is a WIN: Fizzl, TheWeirdDee's Countersign, Herald and QHands out-ship us on "It works" and path to production today. Same Hands can beat them on the clearest single picture in the field and on the one receiver question nobody else asks, not on engineering volume.
+Critic's band for the proposal at `6ece46f`: **REVISE**, because §3 claimed the shared facilitator was still open (false: Fizzl), the pitch overclaimed, and "The shop didn't" was not literally true under one shared sponsor key. This version applies the fixes; see the re-checks at the end of the verdict file. None of the scopes is a WIN: Fizzl, TheWeirdDee's Countersign, Herald and QHands out-ship us on "It works" and path to production today. Same Hands can beat them on the clearest single picture in the field and on the one receiver question nobody else asks, not on engineering volume.
 
 ## 7. Recommendation and build plan
 
-**Recommendation: scope B′.** It keeps the proven loop and the approved slip, widens the concept from one broker to any business that takes agent payments, makes identity do real work (the first word of the first criterion), and gives the judge something to press that doesn't burn an agent. It doesn't claim the facilitator as new; it claims the refusal and the customer check, which are open.
+**Recommendation: scope B′.** It keeps the proven loop and the approved slip, widens the concept from one broker to any business that takes agent payments, makes identity do real work (the first word of the first criterion), and gives the judge something to press that doesn't burn an agent. It doesn't claim a facilitator as new; it claims a shared co-signer that refuses, and the customer check, which are open.
 
 ### Order (the 8:56 PM rule comes first)
 
