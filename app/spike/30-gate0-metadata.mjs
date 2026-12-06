@@ -37,8 +37,11 @@ async function attempt(step, role, build) {
 }
 
 // An owner write, timed from the PUT until get_metadata shows the new value and until the proxy says finalized.
+// A hash with no outcome means a run died after signing; if the chain has seen it, sendOnce (via attempt) settles it, untimed.
 async function timedOwnerWrite(step, value) {
-  if (readRecord()[step]?.outcome) return attempt(step, 'gate0-owner', null);
+  const rec = readRecord()[step];
+  const sent = rec?.hash && !rec.outcome && (await proxy(`/v0/submissionStatus/${rec.hash}`)).body?.status !== 'absent';
+  if (rec?.outcome || sent) return attempt(step, 'gate0-owner', null);
   const built = await setMetadata('gate0-owner', value)();
   const { hash, raw } = await signUpdate('gate0-owner', built, CIS8004);
   saveRecord(step, { hash, sender: 'gate0-owner', receiveName: built.receive_name, parameterHex: built.parameter_hex });
