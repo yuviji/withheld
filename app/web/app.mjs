@@ -145,8 +145,8 @@ export function createApp(deps) {
     const accepted = reply.status === 200 && reply.body?.deposit === 'accepted';
     if (!accepted && reply.status !== 403) {
       // Our broker takes a reference once, whatever the answer, so a resend after an error is most likely refused at the memo check.
-      const detail = reply.body?.error ? `: ${String(reply.body.error).slice(0, 200)}` : '';
-      return keepAfterError(sending, `Our broker answered HTTP ${reply.status}${detail}. Sign a new deposit to try again: the signed one is still held, but our broker takes each reference once, so it will most likely be refused.`);
+      const detail = reply.body?.error ? ` with “${String(reply.body.error).slice(0, 200)}”` : '';
+      return keepAfterError(sending, `Our broker answered HTTP ${reply.status}${detail}. The signed deposit is still held, but our broker takes each reference once and will most likely refuse it. Sign a new deposit to try again.`);
     }
     held = undefined; // our broker answered: the reference is used up
     const common = {

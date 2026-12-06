@@ -137,7 +137,7 @@ function paintOutcome(o) {
     html = `<p class="say">Refused at ${at(o.at)}. No transaction.</p>
       ${(o.reasons ?? []).map((r) => `<p>${esc(r)}</p>`).join('')}
       ${o.note ? `<p>${esc(o.note)}</p>` : ''}
-      ${stillActive ? `<p>${esc(agentName())} is still Active and verified. Our broker checks more than the badge.</p>` : ''}`;
+      ${stillActive ? `<p>The registry still shows ${esc(agentName())} Active and verified. Our broker refused on the check above.</p>` : ''}`;
   }
   $('outcome').innerHTML = html;
 }
@@ -253,15 +253,15 @@ async function loadState() {
   const agent = agentName();
   $('agent-explain').textContent = `Asks our broker for x402 payment terms, then signs a ${(Number(state.amountMicroCcd) / 1e6).toFixed(2)} CCD deposit from ${agent}’s registered wallet.`;
   $('revoke-question').textContent = state.held && !state.held.expired
-    ? `Revoke ${agent} on testnet? Our broker then refuses its deposits, the signed one too. There is no undo.`
-    : `Revoke ${agent} on testnet? Our broker then refuses its deposits. There is no undo.`;
+    ? `Revoke ${agent} on testnet? Our broker then refuses its deposits, the signed one too. It can’t be undone.`
+    : `Revoke ${agent} on testnet? Our broker then refuses its deposits. It can’t be undone.`;
   $('revoke').textContent = `Revoke ${agent}`;
   $('revoke-yes').textContent = `Yes, revoke ${agent}`;
   $('owner-explain').textContent = !state.canRevoke
     ? `Revoking ${agent} is switched off in this app.`
     : status.registryStatus === 'Revoked'
       ? `The registry shows ${agent} as Revoked. There is nothing left to revoke.`
-      : `Revokes ${agent} in the Agent Registry: a real testnet transaction. It can’t be undone.`;
+      : `Revokes ${agent} in the Agent Registry with a real testnet transaction. It can’t be undone.`;
   disarmRevoke();
   paintHeld(state.held);
   paintOutcome(state.last);

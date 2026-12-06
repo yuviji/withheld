@@ -220,7 +220,7 @@ test('a broker 500 on send: an error, not an outcome, and the signed deposit is 
   const res = await app.call('POST', '/api/send');
   let state = (await app.call('GET', '/api/state')).json;
   assert.equal(res.status, 502);
-  assert.match(res.json.error, /HTTP 500: boom/);
+  assert.match(res.json.error, /HTTP 500 with “boom”/);
   assert.match(res.json.error, /still held/);
   assert.match(res.json.error, /takes each reference once/, 'says plainly that a resend will most likely be refused');
   assert.equal(state.last, null);
