@@ -71,7 +71,7 @@ This project is never worked in a single long-lived Claude Code session. Each se
 
 - Bob's *feature* jobs still get their own worktree at `.claude/worktrees/<job>` on `worktree-<job>` when launched via `bob.sh`.
 - Do not use `claude --continue`. Do not run two writers in the same checkout at once.
-- Commit as **Yuvraj Lakhotia** `<67237118+yuviji@users.noreply.github.com>`. No Claude co-author or attribution trailers.
+- Commit as **Yuvraj Lakhotia** `<11yuviji@gmail.com>`. No Claude co-author or attribution trailers.
 
 ## Team board
 
@@ -95,7 +95,7 @@ Reference issue numbers in commits and PRs (for example `Fixes #12` or `Refs #4`
 - Merge the PR once Simon passes it or the tests pass. Delete merged branches (remote and local) and remove their worktrees once no one is using them.
 - Never fake history or dates. Never `reset --hard` or force-push, and never delete unmerged work.
 - No Claude or AI attribution anywhere: no Co-authored-by trailer, no "Generated with" line.
-- Author every commit as Yuvraj Lakhotia `<67237118+yuviji@users.noreply.github.com>`.
+- Author every commit as Yuvraj Lakhotia `<11yuviji@gmail.com>`.
 - Never commit secrets (`secrets/` folders, `.env`, keys, wallet files, credentials). Scan the staged diff before every commit.
 
 ## Canonical path vs older checkout
@@ -103,3 +103,53 @@ Reference issue numbers in commits and PRs (for example `Fixes #12` or `Refs #4`
 This repo is the canonical project home: `/workspace/projects/trusted-agents/`.
 
 An earlier design checkout still exists at `/workspace/projects/concordium-trusted-agents/` (Jony had an active `hero-rerender` session there when this scaffold was created). Do not move or delete it. New work should land here.
+
+## Lead workflow (team workflow from Dec 5, 2026)
+
+A Claude Code lead now drives this project: `/workspace/claude-leads/lead.sh start <project>`. Each lead session takes the next item in "Lead plan" below, delegates to the subagents in `.claude/agents/` (`builder`, `designer`, `critic`), loops until the critic passes, merges, and rewrites `STATE.md`. The teammate bots (Bob, Jony, Simon, Sherlock) are on call for browser and account work and final reviews. If one of their jobs is running on this repo, leave its worktree and files alone.
+
+### Rules (non-negotiable)
+
+- **Privacy:** this repo stays private. Never change its visibility. Yuvraj flips it himself.
+- **Identity:** every commit is authored and committed as `Yuvraj Lakhotia <11yuviji@gmail.com>` (already in the repo's git config). Merge PRs with `gh pr merge --merge --author-email 11yuviji@gmail.com`. No `Co-authored-by` trailer, no "Generated with" line, no AI attribution anywhere.
+- **History:** never fake, backdate, squash-to-hide or rewrite history, and never force-push, except for a rewrite Yuvraj approved by name and listed in "Lead plan".
+- **Git rhythm:** work in a worktree off `origin/main`, commit and push often, open a PR, merge to main once the critic has passed it. Never commit secrets (keys, wallet files, `.env`, tokens); scan the staged diff first.
+- **Design bar:** no AI slop. Apple-grade, one opinionated hero moment, real data and copy. Follow `/workspace/design-kb/anti-slop.md` and the rest of `/workspace/design-kb/`.
+- **Reels:** vertical 9:16, 15 to 30 s, hook in the first 2 s, big captions, works with the sound off. No AI or TTS voice. Demo videos and screenshots are professional-grade.
+- **READMEs:** a curated set of visuals (hero, key screens, teaser), moving from mocks to real screenshots and recordings as the build matures.
+- **Names:** tough or aesthetic, never AI-sounding. Yuvraj picks names; leads never do.
+- **Deploys:** only to Yuvraj's Vercel (`*.vercel.app`). No custom domains. If the Vercel CLI is not signed in, escalate.
+- **Never do (escalate instead):** sign up for anything, accept terms or licences, contact organizers, post publicly, submit an entry, make a repo public, spend real money, or touch KYC or payouts. Testnet tokens are fine.
+
+### Escalation
+
+For a milestone (reel rendered and passed, feature merged, critic verdict, deploy), a human decision, or a blocker, and never for routine progress:
+
+1. Open one short, plain-English GitHub issue labelled `farmer` (or comment on the open `farmer` issue for the same topic), linking the artifacts: file paths, commit SHA, PR.
+2. Run `/workspace/claude-leads/notify-farmer.sh <project> <milestone|decision|blocked> "<summary>" "<artifact paths, commit, issue url>"`.
+
+Replies from Yuvraj or Farmer arrive as comments on those issues. Read them at the start of every session.
+
+### Lead plan (Same Hands)
+
+Official deadline **Wed Dec 9, 2026, 3:59 PM PT**; our internal target is **noon PT** that day. Prize: 1M CCD to each of the top 3 (CCD price moves; about $2,000 to $2,600 each). Judging: depth of Concordium use (identity, Agent Registry, x402), path to mainnet, a working end-to-end core flow, a real problem. Product name **Same Hands** (end card and README; slip agents keep their `Agent NNNN` names). The app is merged (`fe9cb51` and later). Work these in order:
+
+1. **Read Simon's latest verdicts first.** His `reel-gate` (reel REVISE pass round 2) and `app-e2e` jobs were running on Dec 5 around 4 PM PT. Apply every REVISE finding through the designer or builder, then have the critic re-grade.
+2. **Email rewrite (approved by Yuvraj, Dec 5, 4:05 PM PT; the one allowed history rewrite).** Two merge commits carry `yuvraj@x.ai` (`a82e2b2`, PR #21; `6415653`, PR #27). Only run this when no teammate-bot job is running on this repo.
+   - Back up first: `git clone --mirror https://github.com/yuviji/trusted-agents.git /workspace/backups/trusted-agents-<timestamp>.git`.
+   - In a fresh clone, use `git filter-repo --mailmap` (install with `pip install --user git-filter-repo` if missing) mapping `yuvraj@x.ai` to `Yuvraj Lakhotia <11yuviji@gmail.com>`, for author and committer. Change only the email: names, dates, messages and content stay the same.
+   - Force-push `main`, then re-point the other branches that are still needed (force-push them from the rewritten clone) and prune merged, stale ones. Re-sync the main checkout and any lead worktrees afterwards.
+   - Verify: `git log --all --format='%ae %ce' | sort -u` shows no `x.ai`. GitHub keeps old PR refs (`refs/pull/*`) that a push cannot remove; note that in the `farmer` issue.
+3. **Re-host the Agent Cards (approved).** Create a new **secret** gist whose revisions never contained `yuvraj@x.ai`, committed as `11yuviji@gmail.com`. Put the cards still in use there, re-pin them on testnet (Active agents: #1735, #1799), and update every reference and SHA-256 in the repo, the README and the slip data, then re-render anything that shows a pinned URL or hash. Leave the old gist alone; deleting it is Yuvraj's call.
+4. **Live revoke filming.** Filming agent **#1799** is ready and still Active (badge starts `JyP9U`). First open the slip render in a real browser (headless Chrome screenshot is fine) and confirm it shows the `JyP9U` badge. Then record the real flow: deposit, owner revoke, refused payment, at professional-grade quality (`demo-video` skill). The 3-minute submission video needs Yuvraj's own voice: produce a captioned silent cut plus a voiceover script, and escalate the recording as a decision.
+5. **Reel.** The 9:16 reel is `/workspace/pitch-videos/concordium/same-hands.mp4` (Same Hands on the end card). Finish the REVISE pass from step 1 and get a critic PASS. Then report it as a milestone.
+6. **README:** curated real screenshots (hero slip, key app screens, the teaser GIF), with conditions from `design/readme/MANIFEST.md`.
+7. **Pre-public cleanup (the repo stays private):** remove other people's email addresses from saved third-party pages under `design/` and `research/`; remove CipherHouse's badge string from `design/pitches/src/killswitch-wip.html`; prune the stale branches after merging anything still needed; draft `DISCLOSURE.md` with prior work and AI use per the event rules. Work through STATE.md "Before making this repo public (Yuvraj)".
+8. **Milestone:** call `notify-farmer.sh trusted-agents milestone` with a summary of what is ready, what Yuvraj must do (voiceover, flip to public, submit), and links. Never submit or flip visibility yourself.
+
+### Critic rubrics (Same Hands)
+
+- `/workspace/design-kb/anti-slop.md` sections 6 and 7: 27 items; 25 of 27 is the least that ships unless a verdict says otherwise.
+- `critique/simon-critique-r2.md` (the canonical verdict log and design gates), `critique/simon-critique.md`, `critique/jony-hero-brief.md`, `critique/naming.md`.
+- `design/readme/MANIFEST.md`: conditions of use for README visuals.
+- Reel: `/workspace/pitch-videos/concordium/critique/reel-measurements-r2.md` and `/workspace/projects/pitch-videos/STATE.md` (Concordium section).
