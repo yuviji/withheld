@@ -8,15 +8,19 @@ It runs on localhost only. Nothing is deployed.
 
 | Part | What happens | Spike code reused |
 | --- | --- | --- |
-| Registry | Reads `is_active`, `get_agent_wallet`, the badge and `revoked_at` from the hosted Agent Registry (CIS-8004 `<12802,0>`), `badge_valid` from check-badge, and the wallet balance from the wallet proxy. **The status comes from `is_active`**, because check-badge answers HTTP 200 for a revoked agent too. If a read fails, the page says it is unavailable. | `mcp.mjs`, `registry.mjs` (`badgeOf`), `deposit-harness.mjs` (`account`) |
+| Registry | Reads `is_active`, `get_agent_wallet`, the badge and `revoked_at` from the hosted Agent Registry (CIS-8004 `<12802,0>`), `badge_valid` from check-badge, and the wallet balance from the wallet proxy. **The status comes from `is_active`**, because check-badge answers HTTP 200 for a revoked agent too (the page doesn't explain this; it just says "Agent Registry"). The official Verified by Concordium badge shows only while the status is Active. If a read fails, the page says it is unavailable, and a failed re-read clears the last status ("Last read 14:03:26 CET. The latest read failed.") instead of leaving an old "Active" on screen. | `mcp.mjs`, `registry.mjs` (`badgeOf`), `deposit-harness.mjs` (`account`) |
 | AI agent | Asks our broker for terms (x402 402), then signs the deposit from the agent's registered wallet. The memo holds the agent id and a one-time reference. The signed payment stays on the server until it is sent, for up to about 5 minutes. | `deposit-harness.mjs` (`post`, `signDeposit`), `x402-https.mjs`, `deposit-memo.mjs` |
-| Broker | Sends the signed payment to our broker (`20-broker.mjs`, started by the server on port 4410). It shows all six checks, whether our broker co-signed, and the transaction hash with a CCDScan link. On a refusal it shows "Our broker did not sign. No transaction." and, for a revoke, "The registry shows Revoked." | `20-broker.mjs`, `deposit-checks.mjs`, `wallet-binding.mjs` |
-| Owner | Revokes the agent with a real transaction: built by the hosted registry, signed by the owner account, sent through the wallet proxy, then waits for finalization. Same steps as `09-revoke.mjs`. **It never revokes #1735.** It needs the agent id as confirmation. | `registry.mjs` (`signUpdate`, `submitRaw`), `lib.mjs` (`waitFinalized`) |
+| Broker | Sends the signed payment to our broker (`20-broker.mjs`, started by the server on port 4410). It shows all six checks, each as passes, fails or **not checked** with a reason (at the request for terms the wallet, wallet-agents and memo checks never ran: "not checked: no payment yet"; if the registry can't be read, every check says so). It shows whether our broker co-signed and the transaction hash with a CCDScan link. On a refusal it shows "Our broker did not sign. No transaction." and one plain sentence per failed check, for example "The registry shows Revoked.", "Paid from a wallet that isn't Agent 1799's.", "Another Active agent uses this wallet, so our broker refuses it." On an accepted deposit it reads the finalized transaction from the wallet proxy and says "Fee paid by our broker; the agent paid 0 CCD in fees" only if the sender cost is 0 and the sponsor is our broker. | `20-broker.mjs`, `deposit-checks.mjs`, `wallet-binding.mjs` |
+| Owner | Revokes the agent with a real transaction: built by the hosted registry, signed by the owner account, sent through the wallet proxy, then waits for finalization. Same steps as `09-revoke.mjs`. **It never revokes #1735**, the project's standing Active agent: the server refuses, and the page hides the revoke for it ("Revoking Agent 1735 is switched off in this app."). The page asks inline before it revokes (first click arms it, a second confirms), and the API needs the agent id as confirmation. A failed revoke stays on screen. | `registry.mjs` (`signUpdate`, `submitRaw`), `lib.mjs` (`waitFinalized`) |
 | Slip | `design/pitches/src/deposit-slip-hero.html` and `sig-path.js` are served byte for byte. Their `run.json` comes from the live outcome: `#accepted` for a co-signed deposit, and the hero frame for a deposit refused after a revoke. No other refusal gets a slip, and neither does a refusal where a needed value could not be read. | design files, unchanged |
 
 **Keys stay server-side.** The spike modules read them from `/workspace/trusted-agents-spike-secrets/`. The browser only ever gets public values: addresses, public keys, signatures and hashes. `runs.jsonl` logs the public values of every action.
 
-**What the page leaves out on purpose:** Agent Card names and hashes (the card check shows only "matches" or "does not match"), the word "instant", and any timing figure.
+**One clock.** Every time on the page is Zurich time labelled CET, from the same `public/clock.js` the slip's time comes from, so the slip's "14:03 CET" and the page's "14:03:42 CET" are the same instant. The revoke line on the page uses the registry's `revoked_at`, the value the slip prints.
+
+**A broker error on Send keeps the signed deposit.** It is dropped only when our broker actually answered (200 accepted or 403 refused). After any other answer the page shows the error and the deposit stays held, and either Send or Sign works. Our broker takes each deposit reference once, whatever happens next, so a resend after a 5xx that reached it will most likely be refused at the memo check; the page says so and suggests signing a new one. If the broker couldn't be reached at all, a resend can work. A held deposit turns Send off by itself when it expires.
+
+**What the page leaves out on purpose:** Agent Card names and hashes (the card check shows only "matches" or "does not match"), registry field names, the word "instant", and any timing figure. The "N s" count while a call runs is progress only and never appears in a result.
 
 ## Run it
 
@@ -58,7 +62,7 @@ All of these are finalized and successful on the wallet proxy. The CCDScan pages
 ## Tests
 
 ```
-cd app/web && node --test                       # 16 route, page and slip tests, stand-ins for the testnet, spend nothing
+cd app/web && node --test                       # 26 route, page and slip tests, stand-ins for the testnet, spend nothing
 cd app/spike && node --test 20-broker.test.mjs  # 15, relays to the real registry, nothing co-signed or sent
 cd app/agent-card && node --test serve.test.mjs # 7
 ```
@@ -66,6 +70,20 @@ cd app/agent-card && node --test serve.test.mjs # 7
 All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7 (app/web is 16 since the badge fix below). The web tests don't prove anything about the chain.
 
 **Slip match.** The app's slip routes were fed the #1741 hero run values and rendered at 3200×2000 with the same Chrome flags as `design/render.sh`. Both frames match `design/approved/deposit-slip-hero.png` and `01-deposit-received.png` exactly: zero pixels differ. This was a one-off check, not an automated test.
+
+## Stand-in states (internal only)
+
+`dev/standin.mjs` runs the real `createApp` with fake testnet calls; `dev/shots.mjs` drives it through every page state and writes screenshots and page text to `/tmp/same-hands-states/<state>-<width>.png` at 1440×900, 768 and 390 wide:
+
+```
+cd app/web && node dev/shots.mjs              # all 15 states × 3 widths, about 90 s
+node dev/shots.mjs accepted hero              # only states whose name contains a word
+node dev/standin.mjs                          # browse it yourself: http://127.0.0.1:4431, POST /__scenario/<name> to switch
+```
+
+States: first-load, signed-held, accepted, revoke-armed, revoked-then-refused-hero, terms-refusal, wrong-wallet, shared-wallet, bad-memo, registry-down-on-send, registry-read-error, broker-500-on-send, revoke-failure, expired-held, offline-refresh. It needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.mjs`) and Chrome (`CHROME`, default `/usr/bin/google-chrome`).
+
+**Stand-in output is never evidence.** It proves the page, not the chain. Values come from the #1741 hero run (`dev/fixtures.mjs`); the memo, the other wallet and the other agent are spelled PLACEHOLDER because no run has them. No stand-in screenshot goes in the README, the video or Devpost.
 
 ## Testnet smoke run (Dec 5, 2026, one run each, first attempt)
 
@@ -83,8 +101,10 @@ All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7 (app/
 - `server.mjs`: the entry point. Starts our broker and wires in the live testnet code.
 - `live.mjs`: the testnet calls, all through `app/spike`.
 - `app.mjs`: the routes (`/api/status`, `/api/state`, `/api/sign`, `/api/send`, `/api/revoke`, the slip files and badge SVGs), and one action at a time.
-- `slip.mjs`: turns a live outcome into the slip's `run.json`, and the check list into what the page shows.
+- `slip.mjs`: turns a live outcome into the slip's `run.json`, the check list into pass / fail / not-checked rows, and failed checks into plain reasons.
 - `public/`: the page. It uses the slip's paper, rules and type. Blue is never used outside a signature.
+- `public/clock.js`: the one clock (Zurich, CET), imported by both `slip.mjs` and the page.
+- `dev/`: the stand-in harness and screenshot driver (internal only, see above).
 - `app.test.mjs`: the tests.
 - `runs.jsonl`: public record of every action this app has taken on testnet.
 

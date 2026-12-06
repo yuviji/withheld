@@ -32,13 +32,13 @@ export function createApp(deps) {
   let revoked = null; // the last revoke this app sent
 
   // One testnet action at a time: two signers on one account would collide on the nonce.
-  async function exclusive(name, work) {
+  async function exclusive(name, work, failed) {
     if (busy) return { status: 409, body: { error: `Busy: ${busy}. Wait for it to finish.` } };
     busy = name;
     try {
       return await work();
     } catch (err) {
-      return { status: 502, body: { error: err.message } };
+      return { status: 502, body: { error: `${failed}: ${err.message}` } };
     } finally {
       busy = null;
     }
@@ -149,12 +149,7 @@ export function createApp(deps) {
       return { status: 403, body: { error: `Agent ${agentId} is the project’s standing Active agent. This app never revokes it.` } };
     }
     if (String(body?.confirm) !== String(agentId)) return { status: 400, body: { error: `Send {"confirm": "${agentId}"} to revoke.` } };
-    let done;
-    try {
-      done = await deps.revoke(agentId);
-    } catch (err) {
-      return { status: 502, body: { error: `The revoke didn’t go through: ${err.message}` } };
-    }
+    const done = await deps.revoke(agentId);
     revoked = done;
     deps.log?.({ event: 'owner-revoked', agentId, ...done });
     return { status: 200, body: { revoke: done } };
@@ -166,9 +161,9 @@ export function createApp(deps) {
       status: 200,
       body: { agentId, amountMicroCcd, canRevoke: !neverRevoke.includes(String(agentId)), busy, held: heldView() ?? null, last: outcomeView(outcomes.get(last)) ?? null, revoked },
     }),
-    'POST /api/sign': () => exclusive('the agent is signing a deposit', sign),
-    'POST /api/send': () => exclusive('our broker is checking a deposit', send),
-    'POST /api/revoke': (body) => exclusive('the owner is revoking the agent', () => revoke(body)),
+    'POST /api/sign': () => exclusive('the agent is signing a deposit', sign, 'The agent couldn’t sign a deposit'),
+    'POST /api/send': () => exclusive('our broker is checking a deposit', send, 'The deposit couldn’t be sent'),
+    'POST /api/revoke': (body) => exclusive('the owner is revoking the agent', () => revoke(body), 'The revoke didn’t go through'),
   };
 
   return async function handle(req, res) {
