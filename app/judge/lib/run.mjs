@@ -111,7 +111,8 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
         challenges: store,
         holderOf: (credId) => lookup.holderOf(credId),
         consent: deps.consent ?? registryConsent(deps.read),
-        ...(deps.verify && { verify: deps.verify }),
+        // Without a proof there is nothing to send to the verifier; the proof check is set to "no proof" below.
+        ...(proof === null ? { verify: async () => { throw new Error('no proof'); } } : deps.verify && { verify: deps.verify }),
         ...(deps.read && { read: deps.read }),
       },
     );
@@ -140,7 +141,11 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
     const settled = await paywall.settle(paid);
     if (!settled.success) {
       const why = String(settled.errorReason ?? '');
-      if (/nonce|duplicate/i.test(why)) return fail(busyText);
+      // Another instance's run may have used the wallet's nonce first (no shared lock store): the chain refuses ours.
+      if (!submitted && /submission_failed/.test(why)) {
+        const seen = await proxyOk(`/v0/accNonce/${agent.wallet}`).catch(() => null);
+        if (seen && (!seen.allFinal || BigInt(seen.nonce) > BigInt(signed.nonce))) return fail(busyText);
+      }
       return fail(submitted ? `The payment was sent but didn’t finalize as expected (${why}).` : `The payment didn’t go through (${why}).`);
     }
     const hash = settled.transaction;

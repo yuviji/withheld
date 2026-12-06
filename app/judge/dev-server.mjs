@@ -1,11 +1,13 @@
 // Local server for the judge page: serves public/ and the same API handlers as the Vercel functions.
 //   node app/judge/dev-server.mjs            -> http://127.0.0.1:4430
 // Keys come from env vars (DEPLOY.md) or, on our machine, the secrets folder. With neither, the page is recorded-only.
-// JUDGE_LIVE=0 forces recorded-only, to see what a host without keys shows.
+// JUDGE_LIVE=0 forces recorded-only, to see what a host without keys shows. RECORD=1 saves each finished run
+// (public values only) to recorded-runs.json.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { defaultContext, runHandler, stateHandler } from './lib/handlers.mjs';
+import { saveRecorded } from './lib/recorded.mjs';
 
 const PORT = Number(process.env.PORT ?? 4430);
 const ROOT = path.resolve(new URL('./public', import.meta.url).pathname);
@@ -17,6 +19,14 @@ const TYPES = {
 
 const ctx = defaultContext();
 if (process.env.JUDGE_LIVE === '0') ctx.keys = { ok: false, missing: ['JUDGE_LIVE=0'] };
+if (process.env.RECORD === '1') {
+  const { run } = ctx;
+  ctx.run = async (...args) => {
+    const result = await run(...args);
+    if (result.outcome !== 'error') saveRecorded({ ...result, recorded: true, ranFrom: 'our development machine, through the dev server' });
+    return result;
+  };
+}
 
 function serveStatic(req, res) {
   const url = new URL(req.url, 'http://localhost');

@@ -91,7 +91,7 @@ export async function shopPaywall({ shop, amountMicroCcd, nonce, gate, onSubmitt
 }
 
 // The agent's side: reads the shop's 402 and signs one payment with its wallet, capped at the shop's price.
-// Returns { header, payer, payload, paymentSigHex }. Sends nothing.
+// Returns { header, payer, nonce, payload, paymentSigHex }. Sends nothing.
 export async function agentSigns({ wallet, agentId, unpaid, maxMicroCcd }) {
   const scheme = new HttpsConcordiumScheme(wallet, ({ extra }) => memoOf(agentId, extra.challengeNonce));
   const core = new x402Client().register(NETWORK, scheme);
@@ -105,6 +105,7 @@ export async function agentSigns({ wallet, agentId, unpaid, maxMicroCcd }) {
   return {
     header: encoded['PAYMENT-SIGNATURE'] ?? Object.values(encoded)[0],
     payer: header.sender,
+    nonce: String(header.nonce),
     payload,
     paymentSigHex: signatures.sender[0][0],
   };
