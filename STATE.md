@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sat Dec 5, 2026, ~9:35 PM PT (America/Los_Angeles) by Jony (`scope-v2`, PR #48, branch `worktree-scope-v2`)
+Last updated: Sat Dec 5, 2026, ~11:45 PM PT (America/Los_Angeles) by the Claude Code lead (concept reel of scope B′ + gate 0, PR `lead/concept`)
+Last updated previously by Jony: Sat Dec 5, 2026, ~9:35 PM PT (`scope-v2`, PR #48, now on main at `344e507`)
 Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~5:30 PM PT (session 1: README teaser r3, PR `lead/teaser`)
 Last updated previously by Jony: Sat Dec 5, 2026, 4:10 PM PT (Dec 5 handoff; merged `origin/main` into `worktree-jony`)
 Last updated previously by Bob: 2026-12-05 4:15 PM PT (`filming-agent-and-prep` closing handoff; PR #39 on `main` at `48babf7`)
@@ -24,8 +25,31 @@ Last sessions kept from all sides:
 - Bob, Dec 5, 3:40 to 4:10 PM PT, `filming-agent-and-prep` on `worktree-filming-agent-and-prep`. Filming agent **#1799** (Active, own wallet, card pinned), one co-signed smoke deposit, a slip fix, a full-history secret scan, a submission-ready README and the deadline lines. See the filming-agent-and-prep handoff.
 - Jony, Dec 5, 4:10 PM PT, handoff on `worktree-jony`. Merged `origin/main`. README `teaser.gif` from the Same Hands reel (`6aa002a`, `9d3a2c7`, Refs #14). See Jony handoff (Dec 5, 2026).
 - Lead session 1, Dec 5, 4:11 PM PT on. Teaser r3 (crop fix plus Simon's reel notes) merged with Jony's branch by PR. See "Lead session 1 (Dec 5)" below.
-- Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, open, docs only). See "Scope v2 (Jony, Dec 5)" below.
+- Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, merged at `344e507`, docs only). See "Scope v2 (Jony, Dec 5)" below.
+- Lead, Dec 5, 9:25 to 11:45 PM PT, `lead/concept`: B′ concept reel (critic PASS r3), gate 0 on testnet. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" below.
 
+
+## Lead: B′ concept reel and gate 0 (Dec 5 night) — waiting on Yuvraj's approval of the reel
+
+**Concept reel: done, critic PASS (round 3), sent to Yuvraj via Farmer. The scope-v2 build waits for his approval (8:56 PM rule).**
+- File: `/workspace/pitch-videos/concordium/same-hands-concept.mp4`, 75.0 s, 1080x1920, 60 fps, h264/AAC, −14 LUFS, 5.5 MB, no voice (CC0 music bed "Data Packet", listed in `LICENSE.txt`). Stills: `/workspace/pitch-videos/concordium/frames/concept/`. Storyboard, every on-screen line, real vs concept table: `/workspace/pitch-videos/concordium/critique/concept-notes.md`.
+- Story: refused #1741 slip (real) → "Revoking an AI agent doesn't take away its keys." → the pitch → real #1741 accepted → registry Revoked → refused (7 s, all real) → concept beats tagged "Concept": Agent 1799 pays a demo data API, live checks, co-signed; sponsor-signature card; broker "customers only" refusal and the Concordium ID proof; owner pauses from a phone; paused refusal → "Why it needs Concordium" (sponsored payments, Agent Registry, Concordium ID (concept)) plus the limit "It can't stop a plain transfer elsewhere." → end card "Any x402 business can point payments at it. / Real: Agent 1741 testnet run. Everything else: a concept."
+- Critic: r1 REVISE (unreadable holds, order, tags), r2 REVISE (Why card thin), **r3 PASS, 26/27 (only NO: N1, owner actions signed by a disclosed demo key), scope 7/10, contest PLACE**. Verdicts: `/workspace/pitch-videos/concordium/critique/concept-verdict-r{1,2,3}.md`. Not Simon's sign-off. Scope 8 would need one beat of one co-signer serving two businesses at once (no room left at 75 s).
+- Flags for Yuvraj: the hook line is 9 words (a per-line exception to the reel's 8-word cap); the mocks use #1799's real name/badge (critic: acceptable while tagged; re-check after #1799 is revoked on film).
+- Source: pitch-videos branch `lead/concordium-concept` (`6b168ed` … `6a0dd44`, `a4a4cee`), merged into pitch-videos `master` at `6dfbcc2` (local repo, no remote). The approved 23 s hook reel and teaser GIF are unchanged (md5 `a699444d…`, `853307b4…`).
+
+**Gate 0: done, `app/spike/RESULTS-gate0.md` (`68a5c95`, `feee1aa`).** B′ stays buildable:
+1. Pause works as an owner-only registry metadata key (`sameHands.paused`): owner write accepted; the agent's wallet, an unrelated account and an approved operator all rejected with `-7201 Unauthorized`. Resume = overwrite with empty value (no delete). `agent_history` `MetadataSet` gives the block time for "Owner paused this agent at HH:MM CET". Read ≈0.25 s warm; takes effect at finalization (≈6 s).
+2. Concordium runs no public facilitator we can use (`x402-facilitator.testnet.concordium.com` answers 401; other names have no DNS). Fizzl's public one answers 200. We run our own, one sponsor per merchant.
+3. Vercel: 300 s (Hobby) / 800 s (Pro) with Fluid compute; a 14–18 s settle fits. Still needs Yuvraj's `vercel login`.
+- New throwaway agent **#1807** (own owner account `gate0-owner`, credNumber 7; wallet `gate0-wallet`, credNumber 8), Active, no card, never to be filmed. Keys only in the secrets folder. Gotcha: every registry write needs ≈315 CCD balance up front (30,000 NRG limit), though it costs 9–23 CCD. Operators are per owner across all its agents, so never approve one from the main owner. 186.76 testnet CCD spent, incl. 26.97 on three duplicate rejected writes (script fixed). #1735, #1741, #1799 untouched.
+- `06-register-agent.mjs` and `07-agent-wallet.mjs` take an optional `OWNER_ROLE` (default `owner`). Tests: app/web 16/16, broker 15/15, agent-card 7/7.
+
+**In flight, not merged: `lead/app-e2e`** (pushed, no PR, head `c0c680b`, worktree `.claude/worktrees/lead-app-e2e`). An earlier lead session's builder work on Simon's app-e2e fixes 2–4: no verdict for unrun checks, surfaced errors, plain copy, a stand-in harness (`app/web/dev/`). Fix 1 (slip as the first screen) and fix 5 (mobile) are not done, and no critic has graded it. Its critic.md sync is duplicated by `bdc3144` here.
+
+**Next (in order):**
+1. Wait for Yuvraj's answer on issue #49 (approve B′ + pitch after the reel, `vercel login`, README headline, name). If approved: the build order in `research/scope-v2.md` §7 (facilitator, two merchants, customer proof, pause, owner page, refusal slips, public judge run).
+2. Meanwhile, only work that survives either answer: finish `lead/app-e2e` (rebase on main, critic grade against `critique/app-e2e-fe9cb51.md`, merge); the email rewrite (Lead plan step 2, when no bot job runs on this repo); the Agent Card re-host (step 3); pre-public cleanup (step 7).
 
 ## Scope v2 (Jony, Dec 5) — proposal done, waiting on the concept reel and Yuvraj
 
@@ -41,10 +65,10 @@ Last sessions kept from all sides:
 - **Oddity:** commit `559d349` on `worktree-scope-v2` was pushed from outside this worktree at 9:14 PM with a tree identical to the local commit. Local was rebased onto it (no content lost, nothing force-pushed). Check `git log origin/worktree-scope-v2` before pushing to this branch again.
 
 **Next (in order), per the 8:56 PM rule in the lead notes:**
-1. Lead: read PR #48; merge it (docs only).
-2. Escalate tonight: Yuvraj's `vercel login` and OK for testnet-only keys in Vercel env (a `farmer` issue was opened for the scope decision, see PR #48).
-3. Designer: the 45–75 s 9:16 concept reel of B′ (mocks, storyboard, real slip footage), critic gate, milestone to Farmer with the mp4 path. It replaces the old-concept explainer.
-4. Until Yuvraj approves: only work that survives any answer (app-e2e fixes, the approved refusal slips, gate 0 in `app/spike/RESULTS-gate0.md`, email rewrite, card re-host, pre-public cleanup).
+1. Done (lead): PR #48 merged (`344e507`).
+2. Done: the Vercel login ask is in issue #49.
+3. Done (lead): concept reel, critic PASS r3, milestone sent. See the section above.
+4. Until Yuvraj approves: only work that survives any answer (app-e2e fixes, the approved refusal slips, gate 0 (done: `app/spike/RESULTS-gate0.md`), email rewrite, card re-host, pre-public cleanup).
 5. After approval: the build order in `research/scope-v2.md` §7.
 
 
@@ -747,7 +771,7 @@ PR #35 merged first: https://github.com/yuviji/trusted-agents/pull/35, merge `85
 7. Submit by the internal target in Project status, once Yuvraj has approved the Devpost text, the video and any X post, and has worked through "Before making this repo public".
 8. Done (lead session 1): README teaser r3 is on `main` with its image tag and alt text.
 9. **Next for the lead: Lead plan step 1, Simon's app-e2e verdict** (`critique/app-e2e-fe9cb51.md`, FAIL 17/27, hard-fails S1, S2, S3, C1). Builder: fixes 2, 3 and 5 (no "passes" for checks that never ran; surface every failure; strip the developer voice, name the Concordium parts, one clock). Designer: fix 1 (the slip is the first screen, with the controls in the same 1440x900 viewport). Fix 4 (a slip moment for the wallet refusals) is Yuvraj's scope call, per Simon's open item; the lead's default is to build it, because it is the pitch's angle. The critic re-gates the app before the #1799 take (Lead plan step 4).
-10. **Scope v2 (Jony, PR #48):** merge the proposal, escalate the Vercel login, then the concept reel of B′ before any scope-v2 build. See "Scope v2 (Jony, Dec 5)" near the top.
+10. **Scope v2:** proposal merged (`344e507`), concept reel passed the critic and went to Yuvraj, gate 0 done. The B′ build waits for Yuvraj's approval on #49. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" near the top.
 
 ## Hero run fill (Jony, Dec 4, after gate 5 landed)
 
