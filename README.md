@@ -82,7 +82,7 @@ cd ../agent-card && node --test serve.test.mjs   # 7 Agent Card tests
 
 Both suites passed from a fresh clone on Dec 5, 2026.
 
-**Live on testnet** you need testnet accounts whose keys stay outside the repo, in a folder named by `SPIKE_SECRETS` (default `/workspace/trusted-agents-spike-secrets`). With our accounts in that folder:
+**Live on testnet** you need testnet accounts whose keys stay outside the repo, in a folder named by `SPIKE_SECRETS` (without it, the scripts use our build machine's folder; see `app/spike/lib.mjs`). With our accounts in that folder:
 
 ```
 cd app/spike && node --test 20-broker.test.mjs              # 15 broker refusal tests; reads the real registry, signs and sends nothing
@@ -102,7 +102,7 @@ To use your own accounts instead, the spike scripts create them, one step each: 
 
 ## How it was built
 
-Claude Code and Grok Bot agents were used for implementation assistance, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
+AI agents (mainly Claude Code) were used for implementation, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
 
 ## What's in the repo
 
