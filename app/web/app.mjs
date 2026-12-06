@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { publicChecks, slipFor } from './slip.mjs';
+import { publicChecks, refusalReasons, slipFor, termsNote } from './slip.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const DESIGN = path.resolve(HERE, '../../design');
@@ -16,13 +16,14 @@ const PUBLIC = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
+  '/clock.js': ['clock.js', 'text/javascript; charset=utf-8'],
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 export const HOLD_MS = 5 * 60_000 - 15_000; // the broker forgets a deposit reference after 5 minutes
 const MAX_BODY = 1024;
 
 export function createApp(deps) {
-  const { agentId, amountMicroCcd, neverRevoke = [] } = deps.config;
+  const { agentId, amountMicroCcd, neverRevoke = [], holdMs = HOLD_MS } = deps.config;
   const now = deps.now ?? Date.now;
   const outcomes = new Map();
   let held; // the deposit the agent has signed and not yet sent
@@ -45,7 +46,8 @@ export function createApp(deps) {
 
   const heldView = () => held && {
     agentId: held.agentId, signedAt: new Date(held.signedAt).toISOString(), expiresAt: new Date(held.expiresAt).toISOString(),
-    agentSignatureHex: held.agentSignatureHex, expired: held.expiresAt <= now(),
+    agentSignatureHex: held.agentSignatureHex, expired: held.expiresAt <= now(), msLeft: Math.max(0, held.expiresAt - now()),
+    sendError: held.sendError ?? null,
   };
 
   function keep(outcome) {
@@ -62,24 +64,30 @@ export function createApp(deps) {
     id: o.id, kind: o.kind, stage: o.stage, agentId: o.agentId, at: o.at, httpStatus: o.httpStatus,
     transaction: o.transaction, explorer: o.explorer, brokerSigned: Boolean(o.brokerSignatureHex), brokerSignatureHex: o.brokerSignatureHex,
     agentSignatureHex: o.agentSignatureHex, checks: o.checks, failed: o.failed, registryStatus: o.registryStatus,
+    reasons: o.reasons ?? [], note: o.note ?? null, feePaidByBroker: o.feePaidByBroker ?? false, revokedAt: o.revokedAt ?? null,
     slipUrl: o.slip ? `/slip/${o.id}/deposit-slip-hero.html${o.slipHash}` : null, slipUnavailable: o.slipUnavailable,
   };
 
   async function sign() {
-    if (held && held.expiresAt > now()) return { status: 409, body: { error: 'The agent already holds a signed deposit. Send it first.', held: heldView() } };
+    // A deposit our broker answered with an error may be replaced: its reference may already be used up.
+    if (held && held.expiresAt > now() && !held.sendError) {
+      return { status: 409, body: { error: 'The agent already holds a signed deposit. Send it first.', held: heldView() } };
+    }
     const terms = await deps.requestTerms(agentId);
     if (terms.status === 403) {
       // Our broker gave no payment terms, so the agent had nothing to sign.
+      const registryStatus = terms.body?.checks?.status?.is ?? null;
       const kept = keep({
         kind: 'refused', stage: 'terms', agentId, at: new Date(now()).toISOString(), httpStatus: 403, amountMicroCcd,
-        failed: terms.body?.failed ?? [], checks: publicChecks(terms.body), registryStatus: terms.body?.checks?.status?.is ?? null,
+        failed: terms.body?.failed ?? [], checks: publicChecks(terms.body, { paid: false }), registryStatus,
+        reasons: refusalReasons(terms.body ?? {}, agentId), note: termsNote(registryStatus),
         transaction: null, explorer: null, brokerSignatureHex: null, agentSignatureHex: null,
       });
       return { status: 200, body: { refused: outcomeView(kept) } };
     }
     if (terms.status !== 402) return { status: 502, body: { error: `Our broker answered ${terms.status} to a request for terms.` } };
     const signed = await deps.signDeposit(agentId);
-    held = { agentId, headers: signed.headers, agentSignatureHex: signed.agentSignatureHex, signedAt: now(), expiresAt: now() + HOLD_MS };
+    held = { agentId, headers: signed.headers, agentSignatureHex: signed.agentSignatureHex, signedAt: now(), expiresAt: now() + holdMs };
     deps.log?.({ event: 'agent-signed', agentId, agentSignatureHex: signed.agentSignatureHex });
     return { status: 200, body: { held: heldView() } };
   }
@@ -91,30 +99,49 @@ export function createApp(deps) {
       return { status: 409, body: { error: 'The signed deposit expired before it was sent. Sign a new one.' } };
     }
     const sending = held;
-    held = undefined; // our broker takes a reference once, whatever the answer
-    const reply = await deps.sendDeposit(sending.agentId, sending.headers);
+    let reply;
+    try {
+      reply = await deps.sendDeposit(sending.agentId, sending.headers);
+    } catch (err) {
+      return keepAfterError(sending, `Couldn’t reach our broker: ${err.message}. The signed deposit is still held. Send it again, or sign a new one.`);
+    }
+    const accepted = reply.status === 200 && reply.body?.deposit === 'accepted';
+    if (!accepted && reply.status !== 403) {
+      // Our broker takes a reference once, whatever the answer, so a resend after an error is most likely refused at the memo check.
+      const detail = reply.body?.error ? `: ${String(reply.body.error).slice(0, 200)}` : '';
+      return keepAfterError(sending, `Our broker answered HTTP ${reply.status}${detail}. The signed deposit is still held, but our broker takes each reference once, so sending it again will most likely be refused at the memo check. Sign a new one to try again.`);
+    }
+    held = undefined; // our broker answered: the reference is used up
     const common = {
       agentId: sending.agentId, at: new Date(now()).toISOString(), httpStatus: reply.status, amountMicroCcd,
       agentSignatureHex: sending.agentSignatureHex, agentKeyHex: deps.agentKeyHex, brokerKeyHex: deps.brokerKeyHex,
     };
     let outcome;
-    if (reply.status === 200 && reply.body?.deposit === 'accepted') {
+    if (accepted) {
+      // The sponsored fee is read from the finalized transaction itself, never assumed.
+      const tx = await deps.readTransaction?.(reply.body.transaction).catch(() => null);
       outcome = {
         ...common, kind: 'accepted', stage: 'settled', transaction: reply.body.transaction, explorer: reply.body.explorer,
         brokerSignatureHex: reply.body.brokerSignature?.[0]?.[0] ?? null,
         failed: [], checks: publicChecks(reply.body.checks), registryStatus: reply.body.checks?.checks?.status?.is ?? null,
+        feePaidByBroker: Boolean(tx?.outcome === 'success' && tx.cost === '0' && deps.brokerAddress && tx.sponsor?.sponsor === deps.brokerAddress),
       };
-    } else if (reply.status === 403) {
+    } else {
       outcome = {
         ...common, kind: 'refused', stage: reply.body?.stage ?? null, transaction: null, explorer: null, brokerSignatureHex: null,
         failed: reply.body?.failed ?? [], checks: publicChecks(reply.body), registryStatus: reply.body?.checks?.status?.is ?? null,
+        reasons: refusalReasons(reply.body ?? {}, sending.agentId),
       };
-    } else {
-      return { status: 502, body: { error: `Our broker answered ${reply.status}: ${JSON.stringify(reply.body).slice(0, 300)}` } };
     }
     const status = await deps.readStatus(agentId).catch(() => null);
     Object.assign(outcome, { badge: status?.badge ?? null, revokedAt: status?.revokedAt ?? null });
     return { status: 200, body: { outcome: outcomeView(keep(outcome)) } };
+  }
+
+  function keepAfterError(sending, message) {
+    sending.sendError = { message, at: new Date(now()).toISOString() };
+    deps.log?.({ event: 'send-error', agentId: sending.agentId, message });
+    return { status: 502, body: { error: message, held: heldView() } };
   }
 
   async function revoke(body) {
@@ -122,7 +149,12 @@ export function createApp(deps) {
       return { status: 403, body: { error: `Agent ${agentId} is the project’s standing Active agent. This app never revokes it.` } };
     }
     if (String(body?.confirm) !== String(agentId)) return { status: 400, body: { error: `Send {"confirm": "${agentId}"} to revoke.` } };
-    const done = await deps.revoke(agentId);
+    let done;
+    try {
+      done = await deps.revoke(agentId);
+    } catch (err) {
+      return { status: 502, body: { error: `The revoke didn’t go through: ${err.message}` } };
+    }
     revoked = done;
     deps.log?.({ event: 'owner-revoked', agentId, ...done });
     return { status: 200, body: { revoke: done } };
