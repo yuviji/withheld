@@ -1,5 +1,5 @@
 // Which account holds an account credential? One gRPC getAccountInfo(credId) on the public testnet node (gate 0c).
-// gRPC fails from the dev box at the TLS handshake (RESULTS-gate0c-grpc.md), so callers must treat a throw as "not checked".
+// gRPC fails from our development machine at the TLS handshake (RESULTS-gate0c-grpc.md), so callers must treat a throw as "not checked".
 import { AccountAddress, CredentialRegistrationId } from '@concordium/web-sdk';
 import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodejs';
 
@@ -18,7 +18,7 @@ export function grpcHolderLookup({
       return AccountAddress.toBase58(info.accountAddress);
     },
     close() {
-      // The SDK has no close(); its QueriesClient keeps protobuf-ts's GrpcTransport, which does.
+      // Private on purpose: the SDK has no close(), and its transport's close() is the only way to end the open channel.
       client?.client._transport.close();
       client = undefined;
     },

@@ -1,6 +1,6 @@
 // Concordium ID proofs as verifiable presentations, checked at Concordium's hosted testnet verifier.
 import { createHash } from 'node:crypto';
-import { EU_MEMBERS } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
+import { EU_MEMBERS, MIN_DATE } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
 import {
   AccountStatementBuild, createAccountCommitmentInputWithHdWallet, createAccountDID, IDENTITY_SUBJECT_SCHEMA, Web3StatementBuilder,
 } from '@concordium/web-sdk/web3-id';
@@ -9,6 +9,7 @@ import { IDENTITY_INDEX, IP_IDENTITY } from './lib.mjs';
 
 export const VERIFIER = 'https://web3id-verifier.testnet.concordium.com/v0/verify';
 export const EEA = [...EU_MEMBERS, 'IS', 'LI', 'NO'];
+export { MIN_DATE };
 
 export async function hostedVerify(presentationJson) {
   const res = await fetch(VERIFIER, {
@@ -50,6 +51,7 @@ const canonical = (v) => JSON.stringify(v, (key, x) => {
   if (key === 'set') return [...x].sort();
   return x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x;
 });
+export const sameStatement = (a, b) => canonical(a) === canonical(b);
 export const statementOf = (build) => build(new AccountStatementBuild(IDENTITY_SUBJECT_SCHEMA)).getStatement();
 
 // What a merchant must check: the verifier's 200 only says the presentation is valid, not that it answers this request.
@@ -57,6 +59,6 @@ export function merchantDecision(verified, { challenge, statement }) {
   if (verified.status !== 200) return `refused: verifier ${verified.status}`;
   const answer = JSON.parse(verified.text);
   if (answer.challenge !== challenge) return 'refused: challenge is not ours';
-  if (canonical(answer.credentialStatements?.[0]?.statement) !== canonical(statement)) return 'refused: not the statement we asked for';
+  if (!sameStatement(answer.credentialStatements?.[0]?.statement, statement)) return 'refused: not the statement we asked for';
   return 'accepted';
 }
