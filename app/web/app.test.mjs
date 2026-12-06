@@ -507,7 +507,7 @@ test('the current slip: blank before a deposit, held after signing, and the badg
   app.close();
 });
 
-test('an accepted slip is not shown for an agent the registry now shows Revoked', async () => {
+test('after a revoke the accepted deposit stays on the slip, without the official badge (#settled)', async () => {
   let status = 'Active';
   const { deps } = fakes({ readStatus: async () => ({ registryStatus: status, badge: RUN.badgeShort, revokedAt: null }) });
   const app = await serve(deps);
@@ -518,8 +518,8 @@ test('an accepted slip is not shown for an agent the registry now shows Revoked'
   status = 'Revoked';
   await app.call('GET', '/api/status');
   const slip = (await app.call('GET', '/api/state')).json.slip;
-  assert.equal(slip.state, 'blank');
-  assert.equal((await app.call('GET', slip.url.replace(/deposit-slip-hero\.html.*$/, 'run.json'))).json.verified, false);
+  assert.equal(slip.state, 'accepted');
+  assert.match(slip.url, /#settled$/, 'the deposit stands; the badge leaves the stub');
   app.close();
 });
 

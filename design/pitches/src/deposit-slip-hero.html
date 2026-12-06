@@ -6,8 +6,9 @@
   To fill it: replace every value in run.json, then run design/build-from-run.sh.
   The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the twin).
   The app (app/web) adds four 1600x1000 states that are never exported as approved frames:
-  #blank (nothing signed yet), #held (the AI signed, not sent), #refused (refused for run.reason, not a revoke)
-  and #unsigned (refused at the terms step, so nothing was signed).
+  #blank (nothing signed yet), #held (the AI signed, not sent), #refused (refused for run.reason, not a revoke),
+  #unsigned (refused at the terms step, so nothing was signed) and #settled (the accepted twin for an agent the
+  registry now shows Revoked: the deposit stands, the official badge leaves the stub).
 -->
 <html lang="en">
 <head>
@@ -63,7 +64,7 @@ const frames = {
   },
 };
 // The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
-const accepted = location.hash === '#accepted';
+const accepted = location.hash === '#accepted' || location.hash === '#settled';
 // App-only states; each is null for every approved frame, so those draw exactly as before.
 const state = { '#blank': 'blank', '#held': 'held', '#refused': 'refused', '#unsigned': 'unsigned' }[location.hash] ?? null;
 const at = frames[location.hash] ?? frames['#1600x1000'];
@@ -224,7 +225,7 @@ function draw(run) {
 
     text(stub, at.label, 'strong', 'Badge'),
     `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
-    accepted || ((state === 'blank' || state === 'held') && run.verified === true) ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
+    location.hash === '#accepted' || ((state === 'blank' || state === 'held') && run.verified === true) ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
 
     text(left, at.footer, 'small', run.discloseDisplayName === false
       ? 'Concordium testnet. Demo broker.'
