@@ -8,7 +8,7 @@ The event pages we could read set no specific rules on AI use or prior work. The
 
 - Most of the implementation, design, critique and research in this repo was done by Claude Code (Anthropic), run as several agents with separate roles: builder, designer, critic and research. Yuvraj Lakhotia directed the work, chose the product and its name, set the scope and approved what was merged. He did not write most of the code or copy by hand.
 - Approval reels made for internal review used a text-to-speech voice (Kokoro, run locally). The submission video's voiceover will be Yuvraj's own voice, with no AI or TTS voice.
-- TODO (Yuvraj): confirm this list is complete (any other AI tool used for code, images, copy or audio).
+- TODO (Yuvraj): confirm this list is complete (any other AI tool used for code, images, copy or audio). An earlier draft also named Grok-based team bots; say whether any of them did work in this repo.
 
 ## Prior work
 

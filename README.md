@@ -102,7 +102,7 @@ To use your own accounts instead, the spike scripts create them, one step each: 
 
 ## How it was built
 
-Claude Code and Grok Bot agents were used for implementation assistance, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
+AI agents (mainly Claude Code) were used for implementation, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
 
 ## What's in the repo
 
