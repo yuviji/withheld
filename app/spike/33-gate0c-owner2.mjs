@@ -29,6 +29,8 @@ const owner2 = holder('owner2');
 const WINE = { merchant: 'demo-wine-shop', build: (b) => b.addMinimumAge(21) };
 const ADULT = { merchant: 'demo-18-shop', build: (b) => b.addMinimumAge(18) };
 const RAIL = { merchant: 'demo-rail-pass', build: (b) => b.addMembership('countryOfResidence', EEA) };
+// The wine shop's challenge, answered with the 18+ statement owner2 can prove.
+const ADULT_AT_WINE = { merchant: WINE.merchant, build: ADULT.build };
 
 const rows = [];
 function check(section, ok, label) {
@@ -78,7 +80,7 @@ check('a', canOwner2 === false && canOwner === true, `canProveCredentialStatemen
 
 // 3. owner2's honest 18+ proof, offered to the wine shop that asked for 21+.
 {
-  const runs = await repeat(owner2, ADULT, WINE.build);
+  const runs = await repeat(owner2, ADULT_AT_WINE, WINE.build);
   check('a', runs.every((r) => r.verified?.status === 200 && r.decision === 'refused: not the statement we asked for'),
     `owner2, a valid 18+ proof sent to the 21+ wine shop: ${RUNS} runs: ${outcomes(runs).join(' / ')}`);
 }
@@ -87,7 +89,7 @@ check('a', canOwner2 === false && canOwner === true, `canProveCredentialStatemen
 {
   const outs = [];
   for (let i = 0; i < RUNS; i += 1) {
-    const r = await attempt(owner2, ADULT, WINE.build);
+    const r = await attempt(owner2, ADULT_AT_WINE, WINE.build);
     const forged = JSON.parse(r.presentation);
     const [atomic] = forged.verifiableCredential[0].credentialSubject.statement;
     const [wineAtomic] = r.statement;
