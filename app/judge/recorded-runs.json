@@ -2,6 +2,86 @@
   "note": "Real Concordium testnet runs of the judge path. Public values only.",
   "runs": [
     {
+      "id": "run-20261206232923-4eee63",
+      "recorded": true,
+      "at": "2026-12-06T23:29:23.685Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "accepted",
+      "slipLine": "21 or older. Name withheld.",
+      "reason": null,
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "5696fa8ebbdbac1d6af3032975a1fa589381edd1379954c02d1fd3d5214c5c960b5ec35c9764be1e95222216742af196ff0c8cfe600d606256b3570f3f66b601",
+      "shopPublicKey": "19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446",
+      "shopSigHex": "773eb346018a99d0634ae3c95cf0d5f077d5462e9bb15444051bcb6597aeed14bd029dfe15d27617f4d87b63bb8947df00d020aefd9dbb1f2320b728bdc7cb05",
+      "tx": {
+        "hash": "b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "sponsor": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+        "sponsorFeeCcd": "7.40226",
+        "senderFeeCcd": "0"
+      },
+      "finalizedAt": "2026-12-06T23:29:34.661Z",
+      "ranFrom": "our development machine, through the dev server"
+    },
+    {
       "id": "run-20261206232255-1f0cad",
       "recorded": true,
       "at": "2026-12-06T23:22:55.610Z",
