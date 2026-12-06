@@ -1,5 +1,5 @@
 // The broker's six checks. Five are read live from the hosted Agent Registry on testnet; the sixth is in the signed payment.
-// Every unclear answer is a refusal.
+// Every unclear answer is a refusal. A check that can't run yet (no payment on the first request) is `ok: null`, never a pass.
 import { checkMemo } from './deposit-memo.mjs';
 import { mcp } from './mcp.mjs';
 import { activeAgentsOf } from './wallet-binding.mjs';
@@ -11,7 +11,7 @@ export async function checkAgent({ agentId, payment, client }, read = mcp) {
     read('is_active', id), read('get_agent_wallet', id), read('agent_of', id), read('verify_agent_card', id),
     payment && activeAgentsOf(payment.payer),
   ]);
-  const unpaid = (mustBe) => ({ ok: true, is: 'no payment attached yet', mustBe });
+  const unpaid = (mustBe) => ({ ok: null, is: 'no payment attached yet', mustBe });
   const checks = {
     // is_active, never check-badge's HTTP code: that is 200 for a revoked agent.
     status: { ok: state.active === true && state.status === 'Active', is: state.exists ? state.status : 'not registered', mustBe: 'Active' },
@@ -24,6 +24,7 @@ export async function checkAgent({ agentId, payment, client }, read = mcp) {
       : unpaid([agentId]),
     memo: payment ? checkMemo(payment.payload, agentId, payment.issued) : unpaid(`agent ${agentId} deposit <reference from the terms>`),
   };
-  const failed = Object.keys(checks).filter((name) => !checks[name].ok);
+  const notRun = (c) => !payment && c.ok === null;
+  const failed = Object.keys(checks).filter((name) => checks[name].ok !== true && !notRun(checks[name]));
   return { ok: failed.length === 0, failed, checks, checkedAt: new Date().toISOString() };
 }
