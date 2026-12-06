@@ -1,6 +1,6 @@
 // Concordium ID proofs as verifiable presentations, checked at Concordium's hosted testnet verifier.
 import { createHash } from 'node:crypto';
-import '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
+import { EU_MEMBERS } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
 import {
   AccountStatementBuild, createAccountCommitmentInputWithHdWallet, createAccountDID, IDENTITY_SUBJECT_SCHEMA, Web3StatementBuilder,
 } from '@concordium/web-sdk/web3-id';
@@ -8,6 +8,7 @@ import { ConcordiumHdWallet, getVerifiablePresentation } from '@concordium/web-s
 import { IDENTITY_INDEX, IP_IDENTITY } from './lib.mjs';
 
 export const VERIFIER = 'https://web3id-verifier.testnet.concordium.com/v0/verify';
+export const EEA = [...EU_MEMBERS, 'IS', 'LI', 'NO'];
 
 export async function hostedVerify(presentationJson) {
   const res = await fetch(VERIFIER, {
