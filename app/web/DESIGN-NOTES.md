@@ -115,7 +115,7 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 | L4 | YES | Square, no shadows; the only rounded tile is the official badge |
 | M1 | YES | 180 ms ease-out cross-fade on a slip state change and a 0.98 press scale; both off with reduced motion |
 | M2 | YES (N/A) | Not a teaser |
-| M3 | NO | No signature motion: the signature appears with the cross-fade instead of drawing on. Fix: a half-second ease-out draw-on of the newest ink path, app-only, with reduced motion respected |
+| M3 | YES (Dec 6, after the write-on below; NO before) | The newest signature writes itself on in 600 ms, in pen order, once per signature |
 | W1 | YES | Headlines in the product's nouns |
 | W2 | YES | Active verbs: "Sign a deposit", "Send it to our broker", "Revoke Agent 1741" |
 | W3 | YES | Plain first-party voice ("our broker"); no field names. "x402" and "HTTP 500" stay as the sponsor's term and a verbatim error |
@@ -123,4 +123,12 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 | N2 | YES | Buttons ≥44 px, visible focus, focus moves to the next action, live regions; every state designed, errors in place |
 | N3 | YES | This section |
 
-**26/27 = 96%, SHIP band by my own count, no hard-fail.** Weakest: M3, then the T3 and L1 risks above, then the phone hero ratio. A self-grade is not Simon's gate.
+**26/27 = 96%, SHIP band by my own count, no hard-fail** (27/27 by my count once the write-on below is in; the critic's r1 also marked C4 NO). Weakest: the T3 and L1 risks above, then the phone hero ratio. A self-grade is not Simon's gate.
+
+## Signature write-on (critic r1, finding 2 / M3)
+
+- **What moves.** Only the newest ink: the AI agent's line when the slip turns `#held`, the broker's line when it turns `#accepted` (the agent's is already there). 600 ms, quadratic ease-out. Nothing else on the slip animates.
+- **Why not stroke-dashoffset.** The ink isn't a stroke. `sigPath` draws one filled outline per pen sample, and the samples are evenly spaced in pen time. A dash on a centre-line mask would need to be as wide as the thickest ink, so where a loop crosses itself the later stroke would show early, which looks like a wipe. Showing the first n samples (`d.slice`) is the hand at that moment: the lognormal speed, the loops and the pressure all stay, and the nib leads with a round dot. The last frame sets the original `d` again, so it matches the static slip pixel for pixel (checked: diff bbox `None` for both states).
+- **When it runs.** Only when the slip is served over http (the app), never from a file. `render.sh` and `build-from-run.sh` use `file://`, so the four approved frames still differ by 0 px. It doesn't run under `prefers-reduced-motion: reduce`. It runs once per signature per tab: `sessionStorage` holds `ink:<payment signature hex>`, so a page reload, "Read again" or the `#held` slip redrawn after a revoke (new URL, same signature) shows the ink already finished. In the app's frame it waits until the page adds `on` to the iframe, then starts 100 ms into the 180 ms fade. A frame that is never shown finishes its ink after 6 s without writing it.
+- **Hook for tools.** `<html data-ink>` on the slip reads `waiting`, `writing` or `done`. Screenshot scripts should wait for `done` in the shown frame (see `dev/shots.mjs` below).
+- **Not changed:** `app.js` needs no edit. `dev/shots.mjs` waits a fixed 400 ms after an action, which now catches a `#held` or `#accepted` slip mid-write. Either add a wait for `done` or run with `reducedMotion: 'reduce'`.
