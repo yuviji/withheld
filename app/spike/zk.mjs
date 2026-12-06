@@ -1,7 +1,8 @@
 // Concordium ID proofs as verifiable presentations, checked at Concordium's hosted testnet verifier.
+import { createHash } from 'node:crypto';
 import '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
 import {
-  createAccountCommitmentInputWithHdWallet, createAccountDID, Web3StatementBuilder,
+  AccountStatementBuild, createAccountCommitmentInputWithHdWallet, createAccountDID, IDENTITY_SUBJECT_SCHEMA, Web3StatementBuilder,
 } from '@concordium/web-sdk/web3-id';
 import { ConcordiumHdWallet, getVerifiablePresentation } from '@concordium/web-sdk/wasm';
 import { IDENTITY_INDEX, IP_IDENTITY } from './lib.mjs';
@@ -38,4 +39,23 @@ export function prover({ seedHex, idObject, credId, credNumber, globalContext })
       )],
     });
   };
+}
+
+// A merchant's challenge binds the proof to it, to one agent and to one payment.
+export const challengeFor = (merchantId, agentTokenId, nonce) => createHash('sha256')
+  .update(JSON.stringify([merchantId, String(agentTokenId), nonce])).digest('hex');
+// The prover sorts each statement's set, so a merchant compares sets as sets and objects by key.
+const canonical = (v) => JSON.stringify(v, (key, x) => {
+  if (key === 'set') return [...x].sort();
+  return x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x;
+});
+export const statementOf = (build) => build(new AccountStatementBuild(IDENTITY_SUBJECT_SCHEMA)).getStatement();
+
+// What a merchant must check: the verifier's 200 only says the presentation is valid, not that it answers this request.
+export function merchantDecision(verified, { challenge, statement }) {
+  if (verified.status !== 200) return `refused: verifier ${verified.status}`;
+  const answer = JSON.parse(verified.text);
+  if (answer.challenge !== challenge) return 'refused: challenge is not ours';
+  if (canonical(answer.credentialStatements?.[0]?.statement) !== canonical(statement)) return 'refused: not the statement we asked for';
+  return 'accepted';
 }
