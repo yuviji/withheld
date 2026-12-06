@@ -68,6 +68,15 @@ async function refusedAt(stage, failed, change = (_, answer) => answer, tamper =
   assert.equal(body.brokerSignature, null);
 }
 
+test('the unpaid request: the payment checks did not run, so they are neither passes nor refusals', async () => {
+  alter = (name, answer) => (name === 'is_active' ? { exists: true, status: 'Revoked', active: false } : answer);
+  const { status, body } = await post(AGENT);
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.deepEqual(body.failed, ['status']);
+  for (const name of ['payer', 'walletAgents', 'memo']) assert.equal(body.checks[name].ok, null, name);
+  assert.equal(body.checks.owner.ok, true);
+});
+
 test('a revoke that lands after the first check is caught just before signing', () => refusedAt(
   'before-signing', ['status'],
   (name, answer, n) => (name === 'is_active' && n === 3 ? { exists: true, status: 'Revoked', active: false } : answer),

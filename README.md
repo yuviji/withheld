@@ -102,7 +102,7 @@ To use your own accounts instead, the spike scripts create them, one step each: 
 
 ## How it was built
 
-AI agents (mainly Claude Code) were used for implementation, design exploration, critique and research. Yuvraj reviews the work and is the submitting builder. The demo video's voice is Yuvraj's own; no AI or text-to-speech voice is used. Sponsor calls on the demo path are real testnet calls, not mocks. Details and prior work: [`DISCLOSURE.md`](DISCLOSURE.md).
+The demo video's voice is Yuvraj's own. Sponsor calls on the demo path are real testnet calls, not mocks.
 
 ## What's in the repo
 
@@ -122,6 +122,5 @@ We're building this for the Concordium Trusted Agents Hackathon, run by Encode C
 
 - [Concordium's announcement](https://www.concordium.com/article/concordium-trusted-agents-hackathon-encode-club)
 - [Encode Club's programme page](https://www.encodeclub.com/programmes/concordium-trusted-agents-hackathon)
-- [Our disclosure notes](DISCLOSURE.md)
 
 This is a hackathon entry. Concordium and Encode Club haven't endorsed it.
