@@ -1,6 +1,6 @@
 # Same Hands: one-page app (local, Concordium testnet)
 
-One page with three parts: the agent's live registry status, a real CCD deposit through x402 and our broker, and the owner's revoke. After a deposit, the page shows Jony's approved slip, drawn from that deposit's real values.
+One page. The first thing on it is the deposit slip for the current agent, filling in as the run goes; beside it are the three actions (the AI agent signs, our broker checks, the owner revokes), and under it the agent's live Agent Registry read. Design notes and the state list: `DESIGN-NOTES.md`.
 
 It runs on localhost only. Nothing is deployed.
 
@@ -10,9 +10,9 @@ It runs on localhost only. Nothing is deployed.
 | --- | --- | --- |
 | Registry | Reads `is_active`, `get_agent_wallet`, the badge and `revoked_at` from the hosted Agent Registry (CIS-8004 `<12802,0>`), `badge_valid` from check-badge, and the wallet balance from the wallet proxy. **The status comes from `is_active`**, because check-badge answers HTTP 200 for a revoked agent too (the page doesn't explain this; it just says "Agent Registry"). The official Verified by Concordium badge shows only while the status is Active. If a read fails, the page says it is unavailable, and a failed re-read clears the last status ("Last read 14:03:26 CET. The latest read failed.") instead of leaving an old "Active" on screen. | `mcp.mjs`, `registry.mjs` (`badgeOf`), `deposit-harness.mjs` (`account`) |
 | AI agent | Asks our broker for terms (x402 402), then signs the deposit from the agent's registered wallet. The memo holds the agent id and a one-time reference. The signed payment stays on the server until it is sent, for up to about 5 minutes. | `deposit-harness.mjs` (`post`, `signDeposit`), `x402-https.mjs`, `deposit-memo.mjs` |
-| Broker | Sends the signed payment to our broker (`20-broker.mjs`, started by the server on port 4410). It shows all six checks, each as passes, fails or **not checked** with a reason (at the request for terms the wallet, wallet-agents and memo checks never ran: "not checked: no payment yet"; if the registry can't be read, every check says so). It shows whether our broker co-signed and the transaction hash with a CCDScan link. On a refusal it shows "Our broker did not sign. No transaction." and one plain sentence per failed check, for example "The registry shows Revoked.", "Paid from a wallet that isn't Agent 1799's.", "Another Active agent uses this wallet, so our broker refuses it." On an accepted deposit it reads the finalized transaction from the wallet proxy and says "Fee paid by our broker; the agent paid 0 CCD in fees" only if the sender cost is 0 and the sponsor is our broker. | `20-broker.mjs`, `deposit-checks.mjs`, `wallet-binding.mjs` |
+| Broker | Sends the signed payment to our broker (`20-broker.mjs`, started by the server on port 4410). It shows all six checks, each as passes, fails or **not checked** with a reason (at the request for terms the wallet, wallet-agents and memo checks never ran: "not checked: no payment yet"; if the registry can't be read, every check says so). It shows whether our broker co-signed and the transaction hash with a CCDScan link. On a refusal it shows "Refused at 14:03:45 CET. No transaction." and one plain sentence per failed check, for example "The registry shows Revoked.", "Paid from a wallet that isn't Agent 1799's.", "Another Active agent uses this wallet.", "The memo doesn't match this deposit." (each one is also the slip's reason line) On an accepted deposit it reads the finalized transaction from the wallet proxy and says "Fee paid by our broker; the agent paid 0 CCD in fees" only if the sender cost is 0 and the sponsor is our broker. | `20-broker.mjs`, `deposit-checks.mjs`, `wallet-binding.mjs` |
 | Owner | Revokes the agent with a real transaction: built by the hosted registry, signed by the owner account, sent through the wallet proxy, then waits for finalization. Same steps as `09-revoke.mjs`. **It never revokes #1735**, the project's standing Active agent: the server refuses, and the page hides the revoke for it ("Revoking Agent 1735 is switched off in this app."). The page asks inline before it revokes (first click arms it, a second confirms), and the API needs the agent id as confirmation. A failed revoke stays on screen. | `registry.mjs` (`signUpdate`, `submitRaw`), `lib.mjs` (`waitFinalized`) |
-| Slip | `design/pitches/src/deposit-slip-hero.html` and `sig-path.js` are served byte for byte. Their `run.json` comes from the live outcome: `#accepted` for a co-signed deposit, and the hero frame for a deposit refused after a revoke. No other refusal gets a slip, and neither does a refusal where a needed value could not be read. | design files, unchanged |
+| Slip | `design/pitches/src/deposit-slip-hero.html` and `sig-path.js` are served byte for byte; the approved frames render exactly as before (0 differing pixels). `run.json` comes from live values. Before our broker answers: `#blank` (nothing signed) or `#held` (the agent's real signature, not sent), with the official badge in the stub only while the latest registry read is Active. After: `#accepted` (approved twin), the approved hero for a refusal after a revoke, `#refused` with one plain reason for any other refusal (wrong wallet, shared wallet, memo, owner, card), `#unsigned` for a refusal at the terms step (both lines empty, "The broker gave no payment terms."), and `#settled` (the accepted twin without the badge) once the registry shows the agent Revoked. A refusal where our broker couldn't read the registry, or a page that couldn't read the badge, gets no slip, only a plain sentence. | design files |
 
 **Keys stay server-side.** The spike modules read them from the folder named by `SPIKE_SECRETS`, outside the repo (see `app/spike/lib.mjs`). The browser only ever gets public values: addresses, public keys, signatures and hashes. `runs.jsonl` logs the public values of every action.
 
@@ -62,7 +62,7 @@ All of these are finalized and successful on the wallet proxy. The CCDScan pages
 ## Tests
 
 ```
-cd app/web && node --test                       # 26 route, page and slip tests, stand-ins for the testnet, spend nothing
+cd app/web && node --test                       # 30 route, page and slip tests, stand-ins for the testnet, spend nothing
 cd app/spike && node --test 20-broker.test.mjs  # 15, relays to the real registry, nothing co-signed or sent
 cd app/agent-card && node --test serve.test.mjs # 7
 ```
@@ -76,12 +76,12 @@ All three passed on Dec 5, 2026, at about 3:40 PM PT: 15/15, 15/15 and 7/7 (app/
 `dev/standin.mjs` runs the real `createApp` with fake testnet calls; `dev/shots.mjs` drives it through every page state and writes screenshots and page text to `/tmp/same-hands-states/<state>-<width>.png` at 1440×900, 768 and 390 wide:
 
 ```
-cd app/web && node dev/shots.mjs              # all 15 states × 3 widths, about 90 s
+cd app/web && node dev/shots.mjs              # all 18 states × 3 widths, a few minutes
 node dev/shots.mjs accepted hero              # only states whose name contains a word
 node dev/standin.mjs                          # browse it yourself: http://127.0.0.1:4431, POST /__scenario/<name> to switch
 ```
 
-States: first-load, signed-held, accepted, revoke-armed, revoked-then-refused-hero, terms-refusal, wrong-wallet, shared-wallet, bad-memo, registry-down-on-send, registry-read-error, broker-500-on-send, revoke-failure, expired-held, offline-refresh. It needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.mjs`) and Chrome (`CHROME`, default `/usr/bin/google-chrome`).
+Each state is saved twice: `<state>-<width>.png` is the first screen as a visitor sees it, `-full.png` the whole page. States: first-load, signed-held, accepted, revoke-armed, signed-then-revoked, revoked-then-refused-hero, accepted-then-revoked, revoked-first-load, terms-refusal, wrong-wallet, shared-wallet, bad-memo, registry-down-on-send, registry-read-error, broker-500-on-send, revoke-failure, expired-held, offline-refresh. It needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.mjs`) and Chrome (`CHROME`, default `/usr/bin/google-chrome`).
 
 **Stand-in output is never evidence.** It proves the page, not the chain. Values come from the #1741 hero run (`dev/fixtures.mjs`); the memo, the other wallet and the other agent are spelled PLACEHOLDER because no run has them. No stand-in screenshot goes in the README, the video or Devpost.
 

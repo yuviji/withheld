@@ -48,3 +48,79 @@ Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, 
 | Registry read failed on load | no slip (no badge to print); a plain error | Read again |
 
 **Rules kept.** Official badge only for an Active agent and on the accepted twin; never on a refused or revoked slip. No timing figure on the slip or in any result. One clock, CET. No field names on the page.
+
+## What was built (Dec 6, 2026)
+
+- **Slip states** (`design/pitches/src/deposit-slip-hero.html`, new hashes only): `#blank`, `#held`, `#refused`, `#unsigned`, `#settled` (the accepted twin without the badge, once the registry shows the agent Revoked). The four approved frames render with 0 differing pixels against `design/approved/` after every change (checked with `design/render.sh` flags into `/tmp`).
+- **Reason lines** (`slip.mjs`): one sentence per failed check, used on both the slip and the page, each measured to fit the slip's 570 px column at Inter 600 28 px: "Paid from a wallet that isn't Agent 1799's." (542 px), "Another Active agent uses this wallet." (499), "The memo doesn't match this deposit." (505), "Agent 1799 isn't our client's agent.", "Its Agent Card doesn't match its pin.", "The registry shows Revoked." I shortened the suggested memo line ("…doesn't name this agent with a fresh reference.", 581 px) because it ran past the column.
+- **Server** (`app.mjs`): `/api/state` returns the one slip to show now (held deposit, else last answer, else blank). The badge circle follows the latest registry read, so the badge leaves the slip the moment the registry shows Revoked, even mid-run.
+- **Page**: the slip first and largest (about 1040×650 at 1440×900); the name, a two-sentence explanation and the three actions in a 400 px column beside it; the registry read under it on the slip's own columns; the six checks in a disclosure that opens itself after a refusal. One filled print-black button for the next step. Revoke has a form-red outline, then an inline confirmation with a form-red fill. "Read again" and "Cancel" are text links. Tablet and phone are stacked layouts, with no zoom.
+
+## impeccable pass (critique on the rendered states, then fixes)
+
+Two independent reads: a design review by a fresh reviewer who saw only the renders and the source, and the bundled detector (`detect.mjs` on `public/index.html`: 0 findings). No PRODUCT.md was written: the skill's init interview needs the user, and the product context already lives in `CLAUDE.md`, `critique/jony-hero-brief.md` and `critique/CRITIC.md`.
+
+| Finding | Severity | What changed |
+| --- | --- | --- |
+| After a revoke, an accepted deposit's slip reset to the blank slip, erasing proof that the deposit happened | P1 | New `#settled` frame: both signatures and the hash stay, the badge circle empties |
+| Wrong wallet, shared wallet and bad memo: "Verified by Concordium" in the registry block next to a refused deposit reads as a contradiction | P1 | It is true and it is the pitch. The Broker result now says so: "The registry still shows Agent 1741 Active and verified. Our broker refused on the check above." |
+| No way to drop a held deposit before it expires (demo retakes) | P1 | **Not fixed.** It needs a new server route, beyond this front-end pass. Flagged to the lead |
+| Disabled buttons in dotted form red read as "danger" | P2 | Disabled is now a dotted print-black outline at reduced opacity; red means only rules and Revoke |
+| White on form red is 4.25:1, below AA for an 18 px semibold label | P2 | The confirm label is 20 px bold (large text, where 3:1 is the bar) |
+| Revoke question repeated "can't be undone" and didn't say what happens to a signed deposit | P2 | "Revoke Agent 1741 on testnet? Our broker then refuses its deposits, the signed one too. It can't be undone." The explanation hides while the question shows, so the armed state fits the 900 px frame |
+| HTTP 500 error was seven bold lines with a left stripe (a banned side-stripe callout) | P2 | Errors are regular weight in a white box with a form-red border (the slip's field grammar); the message is three short sentences |
+| "about 14:08:11" is false precision; "CET." orphaned onto its own line | minor | Expiry shows HH:MM; a no-break space keeps the zone with the time |
+| Unregistered wallet sat inline in Inter | minor | The registry's address is its own Geist Mono span |
+| "unavailable" lowercase next to "Active"; mixed punctuation | minor | "Unavailable"; field values have no full stop |
+| Phone: focus moving to the next action scrolled the changed slip off screen | found in my own renders | Focus moves without scrolling; on narrow screens the page brings the slip into view after an action |
+| Expired deposit left its signature on the slip | found in my own renders | The page reloads the slip when the hold expires (and a same-URL frame swaps instantly instead of waiting for a load event that never fires) |
+
+## deslop pass (all page strings, every state)
+
+- Colon used as a connector: "…in the Agent Registry: a real testnet transaction." became "…with a real testnet transaction."; the HTTP 500 message lost its second colon and was split into three sentences.
+- Synonym cycling: "There is no undo" / "It can't be undone" → "It can't be undone." everywhere.
+- Mannered line: "Our broker checks more than the badge." → "Our broker refused on the check above."
+- Kept on purpose: typographic apostrophes (they match the approved slip's "didn't"), and verbatim error details after a colon ("The revoke didn't go through: …").
+- Copy rules re-checked on the page source and every state's text: no "instant", no timing figure in any result (only the "N s" progress count while a call runs), no "The payment was never sent", "the registry shows Revoked" only, no FINMA, partner or regulated claims, no field names.
+
+## Measured (stand-in, `/tmp` only)
+
+| Width | Page text | Buttons | Slip headline vs largest page text | Sign, Send, Revoke in the first screen |
+| --- | --- | --- | --- | --- |
+| 1440×900 | 18–28 px | ≥44 px tall | 86 px vs 28 px, 3.1× | Yes, in all 7 measured states, including the armed revoke |
+| 768×1024 | 18–28 px | ≥44 px | 63 px, 2.3× | Not always (Revoke below the fold after a result) |
+| 390×844 | 18–28 px | ≥44 px, full width | 32 px, 1.1× | No (stacked layout) |
+
+## Self-grade (anti-slop section 6, graded on the 1440 renders; 768 and 390 noted)
+
+| Item | Grade | Evidence |
+| --- | --- | --- |
+| S1 ◆ | YES | `first-load-1440`: "The AI signs. / The broker checks." over the slip, "Co-signs only while Agent 1741 is Active and pays from its own registered wallet." under the empty broker line, one black "Sign a deposit" |
+| S2 ◆ | YES | Slip headline 86 px vs 28 px page max (3.1×). At 390 it is 1.1×: the slip is still the largest object, but not by type size |
+| S3 ◆ | YES | Every state shows the slip moment; the check table is behind a disclosure |
+| C1 ◆ | YES | Values come from live reads; no "passes" for an unrun check; the slip's reason is the page's first reason; one CET clock |
+| C2 ◆ | YES | No meters, KPI strips or triads |
+| C3 | YES | Agent 1741/1799, its badge string, its key-drawn signature, "Demo broker" |
+| C4 | YES | Hashes, times and the badge string are evidence on the object |
+| T1 | YES | Page: 28 and 18. Slip at 0.65: 86, 29, 18, 12. Five rendered sizes |
+| T2 | YES | Plus Jakarta Sans 800 display, Inter UI, Geist Mono data |
+| T3 | YES, with a risk | The page never goes below 18 px. The slip's own 18 px lines render at about 12 px at 1440 and are unreadable at 390; every one of them is repeated at 18 px on the page |
+| T4 | YES (N/A) | No reading text; the lede is two sentences |
+| K1 | YES | Slip pink, form red, print black, box white, ink blue |
+| K2 | YES | Black fill = the one next step; form red = Revoke only (besides printed rules); disabled = dotted black; blue = signatures only |
+| K3 | YES | Flat |
+| L1 ◆ | YES, with a risk | One object plus a narrow column. The reviewer read the column as a "stepper template" beside the slip |
+| L2 | YES | One filled primary at a time; Read again and Cancel are text links |
+| L3 | YES | No pills, chips, dots or nav |
+| L4 | YES | Square, no shadows; the only rounded tile is the official badge |
+| M1 | YES | 180 ms ease-out cross-fade on a slip state change and a 0.98 press scale; both off with reduced motion |
+| M2 | YES (N/A) | Not a teaser |
+| M3 | NO | No signature motion: the signature appears with the cross-fade instead of drawing on. Fix: a half-second ease-out draw-on of the newest ink path, app-only, with reduced motion respected |
+| W1 | YES | Headlines in the product's nouns |
+| W2 | YES | Active verbs: "Sign a deposit", "Send it to our broker", "Revoke Agent 1741" |
+| W3 | YES | Plain first-party voice ("our broker"); no field names. "x402" and "HTTP 500" stay as the sponsor's term and a verbatim error |
+| N1 | YES | The page uses the slip's own grammar (rules, columns, field boxes) |
+| N2 | YES | Buttons ≥44 px, visible focus, focus moves to the next action, live regions; every state designed, errors in place |
+| N3 | YES | This section |
+
+**26/27 = 96%, SHIP band by my own count, no hard-fail.** Weakest: M3, then the T3 and L1 risks above, then the phone hero ratio. A self-grade is not Simon's gate.
