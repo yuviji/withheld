@@ -51,7 +51,9 @@ const canonical = (v) => JSON.stringify(v, (key, x) => {
   if (key === 'set') return [...x].sort();
   return x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x;
 });
-export const sameStatement = (a, b) => canonical(a) === canonical(b);
+// Two missing statements are not the same statement: both sides must be non-empty arrays.
+const isStatement = (v) => Array.isArray(v) && v.length > 0;
+export const sameStatement = (a, b) => isStatement(a) && isStatement(b) && canonical(a) === canonical(b);
 export const statementOf = (build) => build(new AccountStatementBuild(IDENTITY_SUBJECT_SCHEMA)).getStatement();
 
 // What a merchant must check: the verifier's 200 only says the presentation is valid, not that it answers this request.

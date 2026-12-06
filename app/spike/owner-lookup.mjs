@@ -9,17 +9,19 @@ export function grpcHolderLookup({
   host = process.env.GRPC_HOST ?? 'grpc.testnet.concordium.com',
   port = Number(process.env.GRPC_PORT ?? 20000),
   timeoutMs = 5000,
+  connect = () => new ConcordiumGRPCNodeClient(host, port, credentials.createSsl(), { timeout: timeoutMs }),
 } = {}) {
   let client;
   return {
     async holderOf(credId) {
-      client ??= new ConcordiumGRPCNodeClient(host, port, credentials.createSsl(), { timeout: timeoutMs });
+      client ??= connect();
       const info = await client.getAccountInfo(CredentialRegistrationId.fromHexString(credId));
       return AccountAddress.toBase58(info.accountAddress);
     },
     close() {
       // Private on purpose: the SDK has no close(), and its transport's close() is the only way to end the open channel.
-      client?.client._transport.close();
+      // Guarded, so an SDK update that renames the field leaves the channel open instead of throwing.
+      client?.client?._transport?.close?.();
       client = undefined;
     },
   };

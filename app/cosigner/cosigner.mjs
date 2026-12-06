@@ -22,13 +22,27 @@ export const CHALLENGE_TTL_MS = 10 * 60_000;
 
 // The shop's open challenges: one per payment, kept by the shop, used once and expiring after `ttlMs`.
 // In memory, so a restart drops every open challenge; `now` is injectable for tests.
+// The store remembers every nonce it has issued until the process ends, so no nonce is ever issued twice. That memory
+// grows by one short entry per challenge; a restart forgets it, which is safe only because `issueChallenge` always
+// draws 16 random bytes. Open challenges nobody answered are pruned once they expire.
 export function challengeStore({ now = Date.now, ttlMs = CHALLENGE_TTL_MS } = {}) {
-  const open = new Map();
+  const open = new Map(); // nonce -> record, oldest first
+  const closed = new Map(); // nonce -> 'expired' (pruned unanswered) | 'used'
+  const isLate = (record) => now() - Date.parse(record.issuedAt) > ttlMs;
+  function prune() {
+    for (const [nonce, record] of open) {
+      if (!isLate(record)) break;
+      open.delete(nonce);
+      closed.set(nonce, 'expired');
+    }
+  }
   return {
     // `hex` is what the agent's owner proves against. The statement is fixed here, so a payment that crosses
     // midnight is checked against the age threshold the shop actually asked for.
+    // `nonce` is for tests that replay recorded proofs; shops call `issueChallenge`, which never takes one.
     issue(shopKey, agentId, nonce = randomBytes(16).toString('hex')) {
-      if (open.has(nonce)) throw new Error('nonce already open');
+      prune();
+      if (open.has(nonce) || closed.has(nonce)) throw new Error('nonce already issued');
       const issuedAt = new Date(now()).toISOString();
       const record = {
         shop: shopKey, agentId: String(agentId), nonce, issuedAt,
@@ -37,24 +51,34 @@ export function challengeStore({ now = Date.now, ttlMs = CHALLENGE_TTL_MS } = {}
       open.set(nonce, record);
       return record;
     },
-    // -> { status: 'open', record } once; then { status: 'unknown' }. { status: 'expired', record } after `ttlMs`.
-    consume(nonce) {
+    // Synchronous, so a check can consume before its first await. Given the payment's shop and agent, a nonce issued
+    // for another shop or agent comes back as { status: 'mismatch', record } and stays open for its real payment.
+    // Otherwise -> { status: 'open', record } once, then { status: 'unknown' }; { status: 'expired' } after `ttlMs`.
+    consume(nonce, payment) {
       const record = open.get(nonce);
-      if (!record) return { status: 'unknown' };
+      if (!record) {
+        if (closed.get(nonce) !== 'expired') return { status: 'unknown' };
+        closed.set(nonce, 'used');
+        return { status: 'expired' };
+      }
+      if (payment && (record.shop !== payment.shop || record.agentId !== String(payment.agentId))) return { status: 'mismatch', record };
       open.delete(nonce);
-      return { status: now() - Date.parse(record.issuedAt) > ttlMs ? 'expired' : 'open', record };
+      closed.set(nonce, 'used');
+      return { status: isLate(record) ? 'expired' : 'open', record };
     },
+    openCount: () => open.size,
   };
 }
 
 const challenges = challengeStore();
-export const issueChallenge = (shopKey, agentId, nonce) => challenges.issue(shopKey, agentId, nonce);
+export const issueChallenge = (shopKey, agentId) => challenges.issue(shopKey, agentId);
 
 const grpc = grpcHolderLookup();
 export const closeOwnerLookup = () => grpc.close();
 
-// TODO: read consent from an owner-only registry key per shop (gate 0's mechanism, RESULTS-gate0.md). Until then the
-// default reader reports "not checked", and a demo that wants every fact counted as lent passes `consentStub`.
+// TODO: read consent from an owner-only registry key per shop, built on the owner-only pause key gate 0 tested
+// (RESULTS-gate0.md); per-shop keys aren't tested yet. Until then the default reader reports "not checked", and a demo
+// that wants every fact counted as lent passes `consentStub`.
 const consentNotWired = async () => {};
 export const consentStub = Object.assign(async () => true, { stub: true });
 
@@ -69,14 +93,15 @@ function settleNow(fn) {
 }
 const isText = (v) => typeof v === 'string' && v !== '';
 const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isStatement = (v) => Array.isArray(v) && v.length > 0;
 function parseRecord(text) {
   const value = settleNow(() => JSON.parse(text));
   return isRecord(value) ? value : undefined;
 }
 
 // payment: { shop: 'wine' | 'rail' | 'broker', agentId, payer (base58), proof (presentation JSON), nonce (from the shop's challenge) }
-// deps: { challenges: { consume(nonce) }, verify(presentationJson) -> { status, text }, read(tool, args) (registry MCP),
-//         holderOf(credId) -> address, consent({ shop, agentId, fact }) -> boolean }
+// deps: { challenges: { consume(nonce, { shop, agentId }) } (synchronous), verify(presentationJson) -> { status, text },
+//         read(tool, args) (registry MCP), holderOf(credId) -> address, consent({ shop, agentId, fact }) -> boolean }
 export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce }, deps = {}) {
   const shop = shopOf(shopKey);
   const {
@@ -91,15 +116,22 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce
 
   // 0. The nonce is one this shop issued for this agent, still open and not expired. Consumed before any await,
   // so two payments carrying the same nonce can't both pass.
-  const opened = settleNow(() => store.consume(nonce));
+  const opened = settleNow(() => store.consume(nonce, { shop: shopKey, agentId: String(agentId) }));
   const challenge = opened?.status === 'open' ? opened.record : undefined;
-  if (!isRecord(opened)) {
-    add('challenge', { ok: null, reason: 'not checked: challenge store unavailable', says: `The ${shop.noun} couldn’t check its own request.` });
+  const cantCheckAsk = `The ${shop.noun} couldn’t check what it asked for.`;
+  if (typeof opened?.then === 'function') {
+    settleNow(() => opened.then(undefined, () => {})); // its answer comes too late to use; never let it reject unhandled
+    add('challenge', { ok: null, reason: 'not checked: challenge store must answer synchronously', says: cantCheckAsk });
+  } else if (!isRecord(opened)) {
+    add('challenge', { ok: null, reason: 'not checked: challenge store unavailable', says: cantCheckAsk });
+  } else if (opened.status === 'mismatch' || (isRecord(challenge) && (challenge.shop !== shopKey || challenge.agentId !== String(agentId)))) {
+    add('challenge', { ok: false, reason: `issued for ${opened.record?.shop}, Agent ${opened.record?.agentId}`, says: notForThisPayment });
   } else if (opened.status === 'expired') {
-    add('challenge', { ok: false, reason: `expired: issued ${opened.record?.issuedAt}`, says: `The proof came back too late. The ${shop.noun} didn’t sign.` });
+    const issuedAt = opened.record?.issuedAt;
+    add('challenge', { ok: false, reason: issuedAt ? `expired: issued ${issuedAt}` : 'expired', says: `The proof came back too late. The ${shop.noun} didn’t sign.` });
   } else if (!challenge) add('challenge', { ok: false, reason: 'not issued by this shop, or already used', says: notForThisPayment });
-  else if (challenge.shop !== shopKey || challenge.agentId !== String(agentId)) {
-    add('challenge', { ok: false, reason: `issued for ${challenge.shop}, Agent ${challenge.agentId}`, says: notForThisPayment });
+  else if (challenge.nonce !== nonce || !isText(nonce) || Number.isNaN(Date.parse(challenge.issuedAt)) || !isStatement(challenge.statement)) {
+    add('challenge', { ok: false, reason: 'the shop’s record is incomplete', says: cantCheckAsk });
   } else if (!sameStatement(challenge.statement, settleNow(() => statementFor(shopKey, challenge.issuedAt)))) {
     add('challenge', { ok: false, reason: 'asks another statement than this shop’s rule', says: shop.cantProve(agent) });
   } else add('challenge', { ok: true, reason: `issued by ${shop.id} for ${agent}, used once` });
