@@ -122,7 +122,8 @@ try {
     revokeFinalizedSeenToRefusal: seconds(revokeFinalizedAt, refused.answeredAt),
     revokeSubmittedToRefusal: seconds(revokeSubmittedAt, refused.answeredAt),
   };
-  check(refused.status === 403 && refused.body.failed?.join() === 'status', `refused: HTTP ${refused.status}, failed only: ${refused.body.failed}`);
+  // A revoked agent is also no longer an Active agent of its own wallet.
+  check(refused.status === 403 && refused.body.failed?.join() === 'status,walletAgents', `refused: HTTP ${refused.status}, failed only: ${refused.body.failed}`);
   run.balances.afterRefusal = await snapshot();
   // Same payment, same checks as before the revoke, to show it had not expired or gone stale when the broker refused it.
   run.refused.x402VerifyAfterRefusal = await isPayable(next.headers['PAYMENT-SIGNATURE'], next.accepts[0]);
