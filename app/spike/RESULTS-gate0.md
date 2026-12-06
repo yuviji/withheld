@@ -64,12 +64,12 @@ The agent's own wallet and the unrelated account each tried to un-pause the agen
   - batch 3 (20): p50 270 ms, p90 683 ms, max 908 ms
   - 10 parallel reads: 861 ms and 787 ms all told. An unset key: about 240 to 270 ms.
   - So about **0.25 s warm, under 1 s cold**. The facilitator already makes several registry reads per payment, and an accepted deposit took 14.2 to 17.5 s end to end (`RESULTS-retiming.md`). One more read fits.
-- **When a pause takes effect:** timed from the PUT, `get_metadata` showed the new value after **5.85 s** (pause) and **5.57 s** (resume). The proxy reported the transaction finalized after 5.84 s and 5.60 s. The MCP shows the change when it finalizes, not before.
+- **When the MCP shows a write:** timed from the PUT, `get_metadata` showed the new value after **5.85 s** (pause) and **5.57 s** (resume), over 2 writes. The proxy reported the transaction finalized after 5.84 s and 5.60 s. The MCP shows the change when it finalizes, not before. This is the MCP read, not a pause-to-refused-payment time. No pause timing goes into any copy until it has its own timed runs, as the revoke figure did.
 - **Clearing:** `setMetadata` can't delete a key. Writing an empty value is the closest thing: it reads back as `value_hex: ""`, not `null`. Pause → resume → pause works as plain overwrites (pause and resume both above).
 
-**For B′:** read the key on every payment. "Not paused" means `null` or empty. The owner's pause takes effect at finalization, about 6 s after it is sent, in this run.
+**For B′:** read the key on every payment. "Not paused" means `null` or empty. The owner's pause was visible to `get_metadata` about 5.6 to 5.9 s after it was sent (2 writes, MCP read, not a refusal time).
 
-## 4. A public Concordium facilitator? **No: Concordium's is closed, Fizzl's is public.**
+## 4. A Concordium facilitator open without a key? **None found. Fizzl's is open.**
 
 Read-only GETs, 9:45 PM PT. No payment was sent anywhere.
 
@@ -84,7 +84,7 @@ Read-only GETs, 9:45 PM PT. No payment was sent anywhere.
 - `@x402/concordium` 2.33.0 (our `node_modules`) names no hosted facilitator. Its README shows how to run your own with your own sponsor key. The only URL in the `@x402` packages is `https://x402.org/facilitator`.
 - Side check for scope-v2 fact 3 (one sponsor per merchant, where the broker is payee and sponsor at once): the stock facilitator refuses only `sponsor_as_sender` (rule 9). It has no rule against the sponsor also being the payee. That matches the gate 5 run.
 
-**For B′:** no public Concordium-run facilitator exists that we could use or compete with. Fizzl's is the only public one on Concordium testnet. Running our own facilitator, with one sponsor account per merchant, stays the plan.
+**For B′:** we found no Concordium facilitator open without a key. One Concordium host (`x402-facilitator.testnet.concordium.com`) is live and answers 401; we don't know who can get a key. We only tried the five host names above, and other teams' READMEs disagree on whether Concordium runs one (five say it does, four say it doesn't; `research/scope-v2.md` §3). Fizzl's is the only open one on Concordium testnet that we found. Running our own facilitator, with one sponsor account per merchant, stays the plan.
 
 ## 5. Vercel function duration? **Fits on both plans.**
 
@@ -104,12 +104,17 @@ From Vercel's docs ([duration](https://vercel.com/docs/functions/configuring-fun
 
 ## Cost
 
-Network fees on gate 0: **186.76 CCD** in total. That is four transfers at 5.29 each, register 23.00, set wallet 21.97, the seven metadata and operator calls (93.66), and 26.97 for three duplicate rejected writes (below). The main owner sent 1,100 CCD to the two gate-0 accounts, and 1,030 CCD of it is still there (`gate0-owner` 688.34, `gate0-wallet` 342.08). The owner now holds 17,847.79 CCD and `sponsor` 19,885.77. #1799 is still Active, with no `sameHands.paused` key (`get_metadata` → `null`).
+Network fees on gate 0: **195.72 CCD** in total. That is four transfers at 5.29 each, register 23.00, set wallet 21.97, the seven metadata and operator calls (93.66), and 35.93 for four duplicate rejected writes (below). The main owner sent 1,160 CCD to the two gate-0 accounts (300 + 500 to `gate0-owner`, 60 + 300 to `gate0-wallet`), and 1,030 CCD of it is still there (`gate0-owner` 688.34, `gate0-wallet` 342.08). The owner now holds 17,847.79 CCD and `sponsor` 19,885.77. #1799 is still Active, with no `sameHands.paused` key (`get_metadata` → `null`).
 
-**Duplicate writes.** The first version of `30-gate0-metadata.mjs` skipped only the steps that had succeeded (as `sendOnce` does). Re-running it to check a tidy-up resent the rejected writes. Three extra transactions went out, all rejected with `-7201` and no state change: [`012b3161…dcc7df`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df) from the agent wallet, and [`00a4e627…485aa7`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7) and [`a2795e79…6f98247`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247) from `sponsor`. The last one went out **after** the operator approval had been removed, so it is not operator evidence. Only `eafb2180…` is. They are logged under `gate0-rerun-duplicates` in `registry-record.json`. The script now skips any step that has a recorded outcome: a further re-run sent nothing, and the account nonces stayed the same.
+**Duplicate writes.** The first version of `30-gate0-metadata.mjs` skipped only the steps that had succeeded (as `sendOnce` does). Two re-runs to check a tidy-up, at 05:57Z and 06:00Z, resent rejected writes. Four extra transactions went out, all rejected with `-7201` and no state change:
+
+- 05:57 re-run: [`012b3161…dcc7df`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df) from the agent wallet (05:57:12Z), and [`f0affe93…de28409`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f0affe93a417fb13dc5c95ea93db1dd10209da1489678b4f3c4b2ccdfde28409) from `sponsor` (05:57:32Z; from its cost, a repeat of the unrelated-account write).
+- 06:00 re-run: [`00a4e627…485aa7`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7) (06:00:00Z) and [`a2795e79…6f98247`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247) (06:00:08Z), both from `sponsor`.
+
+All four went out 25 to 28 min after the operator approval was removed ([`acceb98f…`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=acceb98ffd12f75efcc34ab9669ef7b8bdc975ef2bf57d025df6df52e3241299), 05:32:34Z), so none is evidence about operators. Only `eafb2180…` (05:32:28Z, between the add at 05:32:22Z and the removal) is. They are logged under `gate0-rerun-duplicates` in `registry-record.json`. The script now skips any step that has a recorded outcome: a further re-run sent nothing, and the account nonces stayed the same. A timed owner write whose hash is recorded without an outcome is now checked with `submissionStatus` first, as `sendOnce` does, instead of being signed again.
 
 ## Summary
 
-1. Pause works: the owner writes `sameHands.paused` and the MCP reads it back, about 0.25 s per read, taking effect at finalization (about 6 s). The agent's wallet, an unrelated account and an approved operator are all rejected with `-7201 Unauthorized`.
+1. Pause works: the owner writes `sameHands.paused` and the MCP reads it back, about 0.25 s per read. The new value was visible to `get_metadata` about 5.6 to 5.9 s after it was sent (2 writes, MCP read, not a refusal time; no pause timing in copy until it has its own timed runs). The agent's wallet, an unrelated account and an approved operator are all rejected with `-7201 Unauthorized`.
 2. Resume is an overwrite with an empty value (no delete), and `agent_history`'s `MetadataSet` gives the block time for "Owner paused this agent at HH:MM CET".
-3. Concordium runs no public facilitator: its testnet host answers 401, and Fizzl's public one answers 200. Vercel allows 300 s (Hobby) or 800 s (Pro), so a 14 to 18 s settlement fits on either.
+3. We found no Concordium facilitator open without a key; one Concordium host answers 401, and we don't know who can get a key. Fizzl's open one answers 200. Vercel allows 300 s (Hobby) or 800 s (Pro), so a 14 to 18 s settlement fits on either.
