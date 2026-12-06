@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { grpcHolderLookup } from '../spike/owner-lookup.mjs';
+import { sameStatement } from '../spike/zk.mjs';
 import { challengeStore, checkPayment, consentStub, issueChallenge, SHOPS, statementFor } from './cosigner.mjs';
 import { ageCutoff } from './policies.mjs';
 
@@ -140,13 +142,25 @@ test('replays: the wine shop\'s proof is refused at another shop, for another ag
   }
 });
 
-test('a nonce the shop issued for another shop or agent is refused, not thrown', async () => {
+test('a nonce sent to the wrong shop or with the wrong agent is refused and does not burn the real payment\'s challenge', async () => {
   for (const overrides of [{ shop: 'rail' }, { agentId: 1800 }]) {
-    const result = await checkPayment(pay('wine-owner', overrides), deps());
-    assert.equal(byId(result).challenge.ok, false);
-    assert.equal(result.sign, false);
-    assert.equal(result.reason, 'The proof wasn’t made for this payment.');
+    const label = JSON.stringify(overrides);
+    const d = deps();
+    const wrong = await checkPayment(pay('wine-owner', overrides), d);
+    assert.equal(byId(wrong).challenge.ok, false, label);
+    assert.equal(byId(wrong).challenge.reason, 'issued for wine, Agent 1799', label);
+    assert.equal(wrong.sign, false, label);
+    assert.equal(wrong.reason, 'The proof wasn’t made for this payment.', label);
+    const real = await checkPayment(pay('wine-owner'), d);
+    assert.equal(real.sign, true, label);
   }
+});
+
+test('an expired nonce sent to another shop is "not for this payment", not "too late"', async () => {
+  const late = openDesk();
+  late.clock.now += 11 * MINUTE;
+  const result = await checkPayment(pay('wine-owner', { shop: 'rail' }), deps({ desk: late }));
+  assert.equal(result.reason, 'The proof wasn’t made for this payment.');
 });
 
 test('the same challenge used twice: the first payment signs, the replay is refused', async () => {
@@ -162,6 +176,92 @@ test('two payments with the same challenge at the same moment: only one signs', 
   const d = deps();
   const results = await Promise.all([checkPayment(pay('wine-owner'), d), checkPayment(pay('wine-owner'), d)]);
   assert.deepEqual(results.map((r) => r.sign).sort(), [false, true]);
+});
+
+test('a nonce is never issued twice: a used nonce issued again throws, and the old proof stays refused', async () => {
+  const d = openDesk();
+  const nonce = recorded.cases['wine-owner'].challenge.nonce;
+  assert.throws(() => d.challenges.issue('wine', AGENT, nonce), /nonce already issued/); // still open
+  assert.equal((await checkPayment(pay('wine-owner'), deps({ desk: d }))).sign, true);
+  assert.throws(() => d.challenges.issue('wine', AGENT, nonce), /nonce already issued/); // used
+  const replay = await checkPayment(pay('wine-owner'), deps({ desk: d }));
+  assert.equal(replay.sign, false);
+  assert.equal(replay.reason, 'The proof wasn’t made for this payment.');
+});
+
+test('issueChallenge draws its own nonce and takes none from the caller', () => {
+  assert.equal(issueChallenge.length, 2);
+  const { nonce } = issueChallenge('wine', AGENT, 'chosen-by-the-agent');
+  assert.notEqual(nonce, 'chosen-by-the-agent');
+  assert.match(nonce, /^[0-9a-f]{32}$/);
+});
+
+test('sameStatement: two missing or empty statements are never the same', () => {
+  const wine = statementFor('wine', recorded.recordedAt);
+  assert.equal(sameStatement(wine, structuredClone(wine)), true);
+  for (const [a, b] of [[undefined, undefined], [null, null], [[], []], [{}, {}], ['', ''], [wine, undefined], [undefined, wine]]) {
+    assert.equal(sameStatement(a, b), false, JSON.stringify([a, b]));
+  }
+});
+
+test('an incomplete challenge record is refused, never "issued … used once"', async () => {
+  const { nonce } = recorded.cases['wine-owner'].challenge;
+  const records = {
+    'no issuedAt or statement': { shop: 'wine', agentId: String(AGENT) },
+    'no statement': { shop: 'wine', agentId: String(AGENT), nonce, issuedAt: recorded.recordedAt },
+    'empty statement': { shop: 'wine', agentId: String(AGENT), nonce, issuedAt: recorded.recordedAt, statement: [] },
+    'bad issuedAt': { shop: 'wine', agentId: String(AGENT), nonce, issuedAt: 'garbage', statement: statementFor('wine', recorded.recordedAt) },
+    'another nonce': { shop: 'wine', agentId: String(AGENT), nonce: 'x', issuedAt: recorded.recordedAt, statement: statementFor('wine', recorded.recordedAt) },
+  };
+  for (const [label, record] of Object.entries(records)) {
+    const result = await checkPayment(pay('wine-owner'), { ...deps(), challenges: { consume: () => ({ status: 'open', record }) } });
+    assert.equal(byId(result).challenge.ok, false, label);
+    assert.equal(result.sign, false, label);
+    assert.equal(result.reason, 'The shop couldn’t check what it asked for.', label);
+  }
+  assert.equal(byId(await checkPayment(pay('wine-owner'), {
+    ...deps(), challenges: { consume: () => ({ status: 'open', record: records['no statement'] }) },
+  })).challenge.reason, 'the shop’s record is incomplete');
+});
+
+test('expired challenges nobody answered are pruned, and their nonces are still never issued again', async () => {
+  const d = openDesk();
+  for (let i = 0; i < 1000; i++) d.challenges.issue('wine', AGENT);
+  assert.equal(d.challenges.openCount(), 1000 + Object.keys(recorded.cases).length);
+  d.clock.now += 10 * MINUTE + 1;
+  d.challenges.issue('rail', AGENT);
+  assert.equal(d.challenges.openCount(), 1);
+  const nonce = recorded.cases['wine-owner'].challenge.nonce;
+  assert.throws(() => d.challenges.issue('wine', AGENT, nonce), /nonce already issued/);
+  // A late answer to a pruned challenge still reads "too late", once.
+  const late = await checkPayment(pay('wine-owner'), deps({ desk: d }));
+  assert.deepEqual(byId(late).challenge, { id: 'challenge', ok: false, reason: 'expired' });
+  assert.equal(late.reason, 'The proof came back too late. The shop didn’t sign.');
+  const again = await checkPayment(pay('wine-owner'), deps({ desk: d }));
+  assert.equal(byId(again).challenge.reason, 'not issued by this shop, or already used');
+});
+
+test('a challenge store that answers with a promise is not checked, and the shop does not sign', async () => {
+  const d = openDesk();
+  for (const consume of [async (n, p) => d.challenges.consume(n, p), async () => { throw new Error('shared store down'); }]) {
+    const result = await checkPayment(pay('wine-owner'), { ...deps(), challenges: { consume } });
+    assert.deepEqual(byId(result).challenge, { id: 'challenge', ok: null, reason: 'not checked: challenge store must answer synchronously' });
+    assert.equal(byId(result).binding.ok, null);
+    assert.equal(result.sign, false);
+    assert.equal(result.reason, 'The shop couldn’t check what it asked for.');
+  }
+});
+
+test('the owner lookup closes without throwing, whatever the client looks like', async () => {
+  for (const client of [{}, { client: {} }, { client: { _transport: {} } }]) {
+    const lookup = grpcHolderLookup({ connect: () => ({ ...client, getAccountInfo: async () => { throw new Error('offline'); } }) });
+    await assert.rejects(lookup.holderOf('a'.repeat(96)));
+    assert.doesNotThrow(() => lookup.close(), JSON.stringify(client));
+  }
+  // The real SDK client still has the private close the lookup relies on (no network: the bad credId throws first).
+  const real = grpcHolderLookup();
+  await assert.rejects(real.holderOf('zz'), /invalid/);
+  assert.doesNotThrow(() => real.close());
 });
 
 test('a nonce the shop never issued is refused', async () => {
@@ -191,7 +291,7 @@ test('challenge store unavailable or malformed: not checked, and the shop does n
     assert.equal(byId(result).challenge.ok, null);
     assert.equal(byId(result).binding.ok, null);
     assert.equal(result.sign, false);
-    assert.equal(result.reason, 'The shop couldn’t check its own request.');
+    assert.equal(result.reason, 'The shop couldn’t check what it asked for.');
   }
 });
 
