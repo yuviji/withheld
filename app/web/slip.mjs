@@ -78,7 +78,9 @@ export function slipFor(outcome) {
   }
   const [reason] = outcome.reasons ?? []; // from refusalReasons, on the broker's own check map
   if (!reason) return { slip: null, reason: 'Our broker gave no reason this page can name.' };
-  return { hash: '#refused', slip: { ...refused, revokedAtLocal: null, reason } };
+  // Our broker never ran its checks when it couldn't read the registry, so that slip must not say it checked.
+  const tail = (outcome.failed ?? []).includes('registry') ? 'The broker did not sign.' : 'The broker checked and did not sign.';
+  return { hash: '#refused', slip: { ...refused, revokedAtLocal: null, reason, reasonTail: tail } };
 }
 
 // The slip before our broker has answered: '#blank' (nothing signed yet) or '#held' (the agent signed, not sent).
