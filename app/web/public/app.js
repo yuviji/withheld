@@ -216,7 +216,7 @@ async function act(name, text, path, body) {
   }
   await loadState().catch(() => {});
   // A send error that kept the deposit is already on the held deposit; show it once.
-  if (name === 'send' && state.held?.sendError) errors.send = '';
+  if (name === 'send' && errors.send === state.held?.sendError?.message) errors.send = '';
   paintErrors();
   idle();
 }
