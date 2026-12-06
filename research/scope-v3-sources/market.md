@@ -4,11 +4,11 @@ Researched Dec 5-6, 2026. Read-only. Supporting files are in `raw/` next to this
 
 | File | Contents |
 |---|---|
-| `partA-protocols.md` | Full protocol notes, (spec clones were not kept) |
-| `partB-legal.md` | Full legal quotes |
-| `partC-market.md` | Full market numbers |
-| `readmes/` | Fresh rival READMEs (Dec 6) |
-| `fizzl-facilitator-README.md`, `fizzl-spec.md`, `ccd-x402-integration.rst` | Raw sources |
+| `raw/partA-protocols.md` | Full protocol notes (spec clones were not kept) |
+| `raw/partB-legal.md` | Full legal quotes |
+| `raw/partC-market.md` | Full market numbers |
+| `raw/readmes/` | Fresh rival READMEs (Dec 6) |
+| `raw/fizzl-facilitator-README.md`, `raw/fizzl-spec.md`, `raw/ccd-x402-integration.rst` | Raw sources |
 
 The earlier sweep (156 READMEs, Dec 5) was in `/tmp/rivals/readmes/` and is not kept.
 
@@ -251,6 +251,8 @@ Whichever path we take, the copy must say which one it is.
 ---
 
 ## 5. The rival field: entries that already do attribute proofs
+
+> Superseded wording: `research/scope-v3.md` §2 is the current version (three shops shown one at a time, a ledger not a feed, "with one revoke", never "at once").
 
 The field is crowded. At least 15 public entries use Verify & Access or a Web3 ID ZKP for an owner or buyer attribute. Most use a single 18+ gate.
 
