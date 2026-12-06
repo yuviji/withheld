@@ -1,0 +1,11 @@
+{
+  "name": "trusted-agents-cosigner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Skeleton of the shops' co-signer policy check. No dependencies of its own: it imports app/spike (run npm ci there first).",
+  "scripts": {
+    "test": "node --test",
+    "test:live": "LIVE=1 node --test cosigner.live.test.mjs"
+  }
+}

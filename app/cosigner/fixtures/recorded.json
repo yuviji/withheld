@@ -1,0 +1,236 @@
+{
+ "note": "Recorded from Concordium testnet by record-fixtures.mjs: hosted web3id verifier answers (no presentation saved) and hosted Agent Registry MCP reads. holders: the account each test credential was deployed on (03-deploy-account.mjs), the same answer gRPC getAccountInfo(credId) gave in gate 0c (RESULTS-gate0c-grpc.md, Actions run 47631603321).",
+ "recordedAt": "2026-12-06T18:29:55.590Z",
+ "registry": {
+  "is_active": {
+   "exists": true,
+   "status": "Active",
+   "active": true
+  },
+  "agent_of": {
+   "network": "testnet",
+   "token_address": "JyP9U26JEmrW2MmEkefbm",
+   "token_id": "1799",
+   "token_id_u64": 1799,
+   "owner_account": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+   "agent_uri": "https://gist.githubusercontent.com/yuviji/2654ca3ef764a2734fd05014b120ed51/raw/a929f5cc786e387cc9bcfe55b30f307695432e0c/agent-card-1799.json",
+   "metadata_hash_hex": "f2518bbce1619e58d99e12afceb696e4522ea041a3d24576d12fc1f90f71aaf6",
+   "agent_wallet": "4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg",
+   "status": "Active",
+   "registered_at": "2026-12-05T23:42:34.604+00:00"
+  }
+ },
+ "holders": {
+  "a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+  "b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17": "3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na"
+ },
+ "cases": {
+  "wine-owner": {
+   "prover": "owner",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "wine",
+    "nonce": "10054ebd1912137e6cb828cd6d2e27ad",
+    "hex": "95d6fdd723fea86c386c92a711e415ed451d7d8ee83d02249a2efa755a20b12b",
+    "statement": [
+     {
+      "type": "AttributeInRange",
+      "attributeTag": "dob",
+      "lower": "18000101",
+      "upper": "20051207"
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"627147ed28109e523fbaa48f40589aa9eaf4c3b97b8f8dfb9a466a0a96d006d1\",\"blockTime\":\"2026-12-06T18:29:47.033Z\",\"challenge\":\"95d6fdd723fea86c386c92a711e415ed451d7d8ee83d02249a2efa755a20b12b\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478\",\"statement\":[{\"attributeTag\":\"dob\",\"lower\":\"18000101\",\"type\":\"AttributeInRange\",\"upper\":\"20051207\"}]}]}"
+   }
+  },
+  "wine-owner2": {
+   "prover": "owner2",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "wine",
+    "nonce": "afb5add21d3e9c79ff2f30c582ee4441",
+    "hex": "88fc444f20a1c12ea8a4e6b8ae32c0bb838af01f1187a24ee6da2f4272886097",
+    "statement": [
+     {
+      "type": "AttributeInRange",
+      "attributeTag": "dob",
+      "lower": "18000101",
+      "upper": "20051207"
+     }
+    ]
+   },
+   "answer": {
+    "status": 400,
+    "text": "\"Invalid cryptographic proofs: The credential was not valid..\""
+   }
+  },
+  "wine-owner2-18plus": {
+   "prover": "owner2",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "wine",
+    "nonce": "7588088eea574a2bc1bfea4456aa70fe",
+    "hex": "6d393a4ae5d210429b0b24c9652c596c386fee7aabbd627b4309c9421946758b",
+    "statement": [
+     {
+      "type": "AttributeInRange",
+      "attributeTag": "dob",
+      "lower": "18000101",
+      "upper": "20051207"
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"ff77182b91b7ea5a6fa7abbc2b42039f77b42a8e5e1c2d9f7eaa8b8f379a5098\",\"blockTime\":\"2026-12-06T18:29:49.033Z\",\"challenge\":\"6d393a4ae5d210429b0b24c9652c596c386fee7aabbd627b4309c9421946758b\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17\",\"statement\":[{\"attributeTag\":\"dob\",\"lower\":\"18000101\",\"type\":\"AttributeInRange\",\"upper\":\"20081207\"}]}]}"
+   }
+  },
+  "rail-owner": {
+   "prover": "owner",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "rail",
+    "nonce": "3812866b505bd9e71d46166dbb508123",
+    "hex": "29a394871eb60b709c334f806f8b05c2ae71f8bf52cbb61b4eea82f4887b759e",
+    "statement": [
+     {
+      "type": "AttributeInSet",
+      "attributeTag": "countryOfResidence",
+      "set": [
+       "AT",
+       "BE",
+       "BG",
+       "CY",
+       "CZ",
+       "DK",
+       "EE",
+       "FI",
+       "FR",
+       "DE",
+       "GR",
+       "HU",
+       "IE",
+       "IT",
+       "LV",
+       "LT",
+       "LU",
+       "MT",
+       "NL",
+       "PL",
+       "PT",
+       "RO",
+       "SK",
+       "SI",
+       "ES",
+       "SE",
+       "HR",
+       "IS",
+       "LI",
+       "NO"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"ff77182b91b7ea5a6fa7abbc2b42039f77b42a8e5e1c2d9f7eaa8b8f379a5098\",\"blockTime\":\"2026-12-06T18:29:49.033Z\",\"challenge\":\"29a394871eb60b709c334f806f8b05c2ae71f8bf52cbb61b4eea82f4887b759e\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478\",\"statement\":[{\"attributeTag\":\"countryOfResidence\",\"set\":[\"AT\",\"BE\",\"BG\",\"CY\",\"CZ\",\"DE\",\"DK\",\"EE\",\"ES\",\"FI\",\"FR\",\"GR\",\"HR\",\"HU\",\"IE\",\"IS\",\"IT\",\"LI\",\"LT\",\"LU\",\"LV\",\"MT\",\"NL\",\"NO\",\"PL\",\"PT\",\"RO\",\"SE\",\"SI\",\"SK\"],\"type\":\"AttributeInSet\"}]}]}"
+   }
+  },
+  "rail-owner2": {
+   "prover": "owner2",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "rail",
+    "nonce": "8fd27dcbb3a62a2893b1e7dbe9157728",
+    "hex": "e865beed2e9b1473469aa9a470ec051241e7d1516a1bf651a65c3d5aa0d6883d",
+    "statement": [
+     {
+      "type": "AttributeInSet",
+      "attributeTag": "countryOfResidence",
+      "set": [
+       "AT",
+       "BE",
+       "BG",
+       "CY",
+       "CZ",
+       "DK",
+       "EE",
+       "FI",
+       "FR",
+       "DE",
+       "GR",
+       "HU",
+       "IE",
+       "IT",
+       "LV",
+       "LT",
+       "LU",
+       "MT",
+       "NL",
+       "PL",
+       "PT",
+       "RO",
+       "SK",
+       "SI",
+       "ES",
+       "SE",
+       "HR",
+       "IS",
+       "LI",
+       "NO"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"73c668dab5df72faaddd7021d30b1e029e6ef77278b88d94b53f44bb8074b268\",\"blockTime\":\"2026-12-06T18:29:51.033Z\",\"challenge\":\"e865beed2e9b1473469aa9a470ec051241e7d1516a1bf651a65c3d5aa0d6883d\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17\",\"statement\":[{\"attributeTag\":\"countryOfResidence\",\"set\":[\"AT\",\"BE\",\"BG\",\"CY\",\"CZ\",\"DE\",\"DK\",\"EE\",\"ES\",\"FI\",\"FR\",\"GR\",\"HR\",\"HU\",\"IE\",\"IS\",\"IT\",\"LI\",\"LT\",\"LU\",\"LV\",\"MT\",\"NL\",\"NO\",\"PL\",\"PT\",\"RO\",\"SE\",\"SI\",\"SK\"],\"type\":\"AttributeInSet\"}]}]}"
+   }
+  },
+  "broker-owner": {
+   "prover": "owner",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "broker",
+    "nonce": "50774b59e14f33a1a509170018da29cc",
+    "hex": "25e2f79dfdf70b778ab18260445f2955a69d2838896509dba3a583589cf25556",
+    "statement": [
+     {
+      "type": "AttributeInRange",
+      "attributeTag": "dob",
+      "lower": "18000101",
+      "upper": "99991231"
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"73c668dab5df72faaddd7021d30b1e029e6ef77278b88d94b53f44bb8074b268\",\"blockTime\":\"2026-12-06T18:29:51.033Z\",\"challenge\":\"25e2f79dfdf70b778ab18260445f2955a69d2838896509dba3a583589cf25556\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478\",\"statement\":[{\"attributeTag\":\"dob\",\"lower\":\"18000101\",\"type\":\"AttributeInRange\",\"upper\":\"99991231\"}]}]}"
+   }
+  },
+  "broker-owner2": {
+   "prover": "owner2",
+   "agentId": 1799,
+   "challenge": {
+    "shop": "broker",
+    "nonce": "5012c9714d3e0de640e0a05245026ad7",
+    "hex": "75924f36f9a6a2eb7d4535f7149da2ca5a500b3cb8bced0d90ba8414ff973c57",
+    "statement": [
+     {
+      "type": "AttributeInRange",
+      "attributeTag": "dob",
+      "lower": "18000101",
+      "upper": "99991231"
+     }
+    ]
+   },
+   "answer": {
+    "status": 200,
+    "text": "{\"block\":\"4416d032ca8e523d9da384574064edadd15e2cc46d04191c838ba3eba4b00e8b\",\"blockTime\":\"2026-12-06T18:29:53.033Z\",\"challenge\":\"75924f36f9a6a2eb7d4535f7149da2ca5a500b3cb8bced0d90ba8414ff973c57\",\"credentialStatements\":[{\"id\":\"did:ccd:testnet:cred:b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17\",\"statement\":[{\"attributeTag\":\"dob\",\"lower\":\"18000101\",\"type\":\"AttributeInRange\",\"upper\":\"99991231\"}]}]}"
+   }
+  }
+ }
+}
