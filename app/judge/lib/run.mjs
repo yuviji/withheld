@@ -24,9 +24,17 @@ export function checkLabels(agentName) {
     consent: `Owner still lends ‘${shop.fact}’ to this shop`,
   };
 }
+// The verifier's refusal in plain words for the page; its own message stays in `detail`. A 400 means the proof
+// doesn't establish the shop's statement, whatever the cause, so the plain line says only that.
+export function plainReason({ id, reason }) {
+  if (id === 'proof' && typeof reason === 'string' && reason.startsWith('verifier 400:')) {
+    return { reason: `Concordium’s verifier rejected the proof: it doesn’t show ‘${shop.fact}’.`, detail: reason };
+  }
+  return { reason };
+}
 export const labelled = (checks, agentName) => {
   const labels = checkLabels(agentName);
-  return checks.map(({ id, ok, reason }) => ({ id, label: labels[id] ?? id, ok, reason }));
+  return checks.map(({ id, ok, ...rest }) => ({ id, label: labels[id] ?? id, ok, ...plainReason({ id, reason: rest.reason }) }));
 };
 
 export function baseResult(agent, at = new Date().toISOString()) {

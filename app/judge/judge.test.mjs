@@ -1,6 +1,9 @@
 // Unit tests for the judge path on recorded answers: no network, no keys. Run: node --test (in app/judge).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { AGENTS, ccdexplorerTx, KEY_ENV, SHOP } from './lib/config.mjs';
@@ -11,7 +14,7 @@ import { loadKeys } from './lib/keys.mjs';
 import { LIMITS, lockFrom, memoryLock } from './lib/lock.mjs';
 import { memoMatches, memoOf, memoText } from './lib/pay.mjs';
 import { readRecorded } from './lib/recorded.mjs';
-import { checkLabels, labelled } from './lib/run.mjs';
+import { checkLabels, labelled, plainReason } from './lib/run.mjs';
 
 const recorded = JSON.parse(fs.readFileSync(new URL('./fixtures/recorded.json', import.meta.url), 'utf8'));
 const NO_FOLDER = { folder: '/nonexistent' };
@@ -334,4 +337,37 @@ test('recorded runs: real, public values only, in the contract\'s shape', () => 
   const owner2 = runs.find((r) => r.owner === 'owner2');
   assert.equal(owner2.slipLine, 'Can’t prove 21 or older. The shop didn’t sign.');
   assert.deepEqual(owner2.checks.filter((c) => c.ok === false).map((c) => c.id), ['proof']);
+  const proof = owner2.checks.find((c) => c.id === 'proof');
+  assert.equal(proof.reason, 'Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.');
+  assert.equal(proof.detail, 'verifier 400: "Invalid cryptographic proofs: The credential was not valid.."');
+});
+
+test('verifier refusal: plain words on the page, the verifier\'s own message kept as detail', () => {
+  const raw = 'verifier 400: "Invalid cryptographic proofs: The credential was not valid.."';
+  assert.deepEqual(plainReason({ id: 'proof', reason: raw }), { reason: 'Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.', detail: raw });
+  assert.deepEqual(plainReason({ id: 'proof', reason: 'not checked: verifier unavailable' }), { reason: 'not checked: verifier unavailable' });
+  assert.deepEqual(plainReason({ id: 'status', reason: 'Active' }), { reason: 'Active' });
+  const [row] = labelled([{ id: 'proof', ok: false, reason: raw }], 'Agent 1849');
+  assert.equal(row.detail, raw);
+  assert.doesNotMatch(row.reason, /400|cryptographic/);
+});
+
+test('the page\'s copies of the slip, signature drawer, badge and clock match their sources (sync-slip.sh -c)', () => {
+  const run = spawnSync('bash', [new URL('./public/dev/sync-slip.sh', import.meta.url).pathname, '-c'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, `drifted copies; run app/judge/public/dev/sync-slip.sh\n${run.stdout}${run.stderr}`);
+});
+
+test('the deployed site is public/ without public/dev/ (no fixture server, no fixture data)', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-site-'));
+  const run = spawnSync(process.execPath, [new URL('./scripts/build-site.mjs', import.meta.url).pathname, out], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const files = fs.readdirSync(out, { recursive: true });
+  assert.ok(files.includes('index.html') && files.includes('judge.js'));
+  assert.ok(!files.some((f) => f === 'dev' || f.startsWith(`dev${path.sep}`)), 'public/dev/ was copied');
+  for (const f of files.filter((x) => /\.(js|mjs|html)$/.test(x))) assert.doesNotMatch(fs.readFileSync(path.join(out, f), 'utf8'), /FIXTURE SERVER|fixture-server/, f);
+  const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+  assert.equal(vercel.buildCommand, 'node scripts/build-site.mjs');
+  assert.equal(vercel.outputDirectory, 'site');
+  assert.match(fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8'), /^public\/dev\/$/m);
+  fs.rmSync(out, { recursive: true, force: true });
 });
