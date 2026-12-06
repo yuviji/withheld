@@ -915,5 +915,276 @@
       "f1080707000000000000018c00000068747470733a2f2f676973742e67697468756275736572636f6e74656e742e636f6d2f797576696a692f32363534636133656637363461323733346664303530313462313230656435312f7261772f613932396635636337383665333837636339626366653535623330663330373639353433326530632f6167656e742d636172642d313739392e6a736f6e01f2518bbce1619e58d99e12afceb696e4522ea041a3d24576d12fc1f90f71aaf69c7a9748a2010000"
     ],
     "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a948f0d0fbdcc22ff1d165c9d2f6b67ddb620e2ece35955bc1dfd716d60c7d2e"
+  },
+  "fund-gate0-owner": {
+    "hash": "0535f6f5990a866fb00de7585a32d1a7d14f21fa2e7c787c2723721ccec41881",
+    "sender": "owner",
+    "to": "3DhHCd92qBbt6LjAe63ApLiKsxLcZsjeHbJLk5kDSRkK82CAmB",
+    "microCcd": "300000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "6f9f772c657f8547f5e010c4038db12f46d11fca79d64ce2d2e7b28bd00e5aa7"
+    ],
+    "costCcd": 5.289009,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=0535f6f5990a866fb00de7585a32d1a7d14f21fa2e7c787c2723721ccec41881",
+    "balanceAfter": "300000000"
+  },
+  "fund-gate0-wallet": {
+    "hash": "76d8f94110895afecf9fe2ed20de5a0b8871184f3aa7c8c78d88a0308b623f0b",
+    "sender": "owner",
+    "to": "3EYg8rsKrgUvJRj7MgwYUgsrnnN2h5wDNXFVAJZRRS1vj7F4iP",
+    "microCcd": "60000000",
+    "balanceBefore": "0",
+    "outcome": "success",
+    "blocks": [
+      "6e0095767b4c287246c5d1454fc761c6ff2d43600c8892287639c77df8daa04c"
+    ],
+    "costCcd": 5.289009,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=76d8f94110895afecf9fe2ed20de5a0b8871184f3aa7c8c78d88a0308b623f0b",
+    "balanceAfter": "60000000"
+  },
+  "registerM": {
+    "hash": "375e6b621fea905c6f10283ed5458c45eb9e8143e354936ff4559c6eeb7fdd1b",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.register",
+    "parameterHex": "00000000000000",
+    "outcome": "success",
+    "blocks": [
+      "42ea2aaa48d884bc0ed939f9ef035ada71147dc4522e496f540fb2a7999af92b"
+    ],
+    "costCcd": 23.003493,
+    "events": [
+      "fe080f07000000000000010024376f29af14c4659a12603340f1eb2de1cfc8b6297ffde5fd1b40137d7e383f",
+      "f0080f0700000000000024376f29af14c4659a12603340f1eb2de1cfc8b6297ffde5fd1b40137d7e383f000000ac80d549a2010000",
+      "f5080f070000000000000124376f29af14c4659a12603340f1eb2de1cfc8b6297ffde5fd1b40137d7e383fac80d549a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=375e6b621fea905c6f10283ed5458c45eb9e8143e354936ff4559c6eeb7fdd1b",
+    "tokenId": 1807,
+    "badge": "JyP9UAr9gyqvfMfUcNcKZ"
+  },
+  "topup-gate0-owner": {
+    "hash": "cea430a094e5018dfbe5d6ae7498ac0d567ffd9c26005c9663bf16c98dd56efa",
+    "sender": "owner",
+    "to": "3DhHCd92qBbt6LjAe63ApLiKsxLcZsjeHbJLk5kDSRkK82CAmB",
+    "microCcd": "500000000",
+    "outcome": "success",
+    "blocks": [
+      "d3dcb49818e6668881ce7027a308d496cf317013ed2e3eeba3683e5f5cfbe5ed"
+    ],
+    "costCcd": 5.289009,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=cea430a094e5018dfbe5d6ae7498ac0d567ffd9c26005c9663bf16c98dd56efa"
+  },
+  "topup-gate0-wallet": {
+    "hash": "5f4c72ee4176ec066b222798817c1abffe61747fc53be76c3d7c0edf8885844f",
+    "sender": "owner",
+    "to": "3EYg8rsKrgUvJRj7MgwYUgsrnnN2h5wDNXFVAJZRRS1vj7F4iP",
+    "microCcd": "300000000",
+    "outcome": "success",
+    "blocks": [
+      "611540d19e60ae7eb2e7d3e5e7acd575505fae3c0dc2674215237cf6e7fc384f"
+    ],
+    "costCcd": 5.289009,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=5f4c72ee4176ec066b222798817c1abffe61747fc53be76c3d7c0edf8885844f"
+  },
+  "setAgentWalletM-gate0-wallet": {
+    "hash": "a73aae1cb9a3d61ab77742a96e8b415db858f8dd3e07d08dc40e046b192ab67d",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.setAgentWallet",
+    "parameterHex": "080f0700000000000026267a63c2fdb0481f5830c0daa725a0252660098d30266d4c0e5f86753885aecdd9de49a2010000450000000100010000b3bb8f3d23ede2cc114154a4e3c60871b9b368f831e08140b6a0080eaab1caaf095c20ca8367a99e4e0fad3a96ccd9d756436174a65e81ea04265d9cc91d8403",
+    "outcome": "success",
+    "blocks": [
+      "ba2eb441257c70ccecfdc6c8e015ef4b4a7b2f6870c8d84413cb0e69870f93c2"
+    ],
+    "costCcd": 21.968916,
+    "events": [
+      "f5080f070000000000000126267a63c2fdb0481f5830c0daa725a0252660098d30266d4c0e5f86753885aefcc6d549a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a73aae1cb9a3d61ab77742a96e8b415db858f8dd3e07d08dc40e046b192ab67d",
+    "tokenId": 1807,
+    "agentWallet": "3EYg8rsKrgUvJRj7MgwYUgsrnnN2h5wDNXFVAJZRRS1vj7F4iP",
+    "walletNonce": 1
+  },
+  "gate0-pause": {
+    "hash": "64cd3336398ff7a8402af4939287e4c7443a816ce257dc31c0c5fe6fdb789a6a",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.setMetadata",
+    "parameterHex": "080f070000000000001000000073616d6548616e64732e70617573656406000000706175736564",
+    "timing": {
+      "submittedAt": "2026-12-06T05:31:57.451Z",
+      "visibleMs": 5852,
+      "finalizedMs": 5842
+    },
+    "outcome": "success",
+    "blocks": [
+      "d31ac98f93e5b23ea38b065daada17c53f6e3aab68bfac216a60f55a4ed4d57c"
+    ],
+    "costCcd": 17.851724,
+    "events": [
+      "f3080f070000000000001000000073616d6548616e64732e70617573656406000000706175736564dc72d649a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=64cd3336398ff7a8402af4939287e4c7443a816ce257dc31c0c5fe6fdb789a6a"
+  },
+  "gate0-write-agent-wallet": {
+    "hash": "cea7e914e6a7922cae405dfb69893d84fa3964f1b85ce4265d8de3d9b7c56c04",
+    "sender": "gate0-wallet",
+    "receiveName": "CIS-8004.setMetadata",
+    "parameterHex": "080f070000000000001000000073616d6548616e64732e70617573656407000000726573756d6564",
+    "outcome": "reject",
+    "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+    "blocks": [
+      "6290b8e910a2b87ed4be38514737921a5fb901999350d799b5200cd47271fd1d"
+    ],
+    "costCcd": 8.962811,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=cea7e914e6a7922cae405dfb69893d84fa3964f1b85ce4265d8de3d9b7c56c04"
+  },
+  "gate0-write-unrelated": {
+    "hash": "d46ea12ba41cc716b485298093759f838a4f6984d1348becc59ead260a398058",
+    "sender": "sponsor",
+    "receiveName": "CIS-8004.setMetadata",
+    "parameterHex": "080f070000000000001000000073616d6548616e64732e70617573656407000000726573756d6564",
+    "outcome": "reject",
+    "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+    "blocks": [
+      "a5338b97ef84cca7df293f9e2425f54a4abc8b74d03c0a8313697234a22d14af"
+    ],
+    "costCcd": 8.962811,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=d46ea12ba41cc716b485298093759f838a4f6984d1348becc59ead260a398058"
+  },
+  "gate0-operator-add": {
+    "hash": "3f4c3593ed97f181ddbc78f15d90079beec5de1c61afd0143eab0cbe2b7a2bed",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.updateOperator",
+    "parameterHex": "01000100499793aa2afa3ca6697a005af127dd2e677589890a63c5826cfab32e1bb42607",
+    "outcome": "success",
+    "blocks": [
+      "c026a87008f0405446f140f6d4b388891fb129c22cb5d245bc1e9318fd897b1c"
+    ],
+    "costCcd": 16.891046,
+    "events": [
+      "fc010024376f29af14c4659a12603340f1eb2de1cfc8b6297ffde5fd1b40137d7e383f00499793aa2afa3ca6697a005af127dd2e677589890a63c5826cfab32e1bb42607"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=3f4c3593ed97f181ddbc78f15d90079beec5de1c61afd0143eab0cbe2b7a2bed"
+  },
+  "gate0-write-operator": {
+    "hash": "eafb2180b185b21a8bc91b6508fb1ff56126d48d6e04ff1e73318106f50b7e11",
+    "sender": "sponsor",
+    "receiveName": "CIS-8004.setMetadata",
+    "parameterHex": "080f070000000000001000000073616d6548616e64732e7061757365640e0000006f70657261746f722d77726f7465",
+    "outcome": "reject",
+    "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+    "blocks": [
+      "a16758d1906f0bf1a07a98a87cb341a0b015ed6dd9e63435bf3d2cfe3052f4b0"
+    ],
+    "costCcd": 9.047267,
+    "events": [],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=eafb2180b185b21a8bc91b6508fb1ff56126d48d6e04ff1e73318106f50b7e11"
+  },
+  "gate0-operator-remove": {
+    "hash": "acceb98ffd12f75efcc34ab9669ef7b8bdc975ef2bf57d025df6df52e3241299",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.updateOperator",
+    "parameterHex": "01000000499793aa2afa3ca6697a005af127dd2e677589890a63c5826cfab32e1bb42607",
+    "outcome": "success",
+    "blocks": [
+      "a4a5bc06d8f648ca52385231e97bf083a7016f286ff7681d136fdb93f4926b5f"
+    ],
+    "costCcd": 14.209592,
+    "events": [
+      "fc000024376f29af14c4659a12603340f1eb2de1cfc8b6297ffde5fd1b40137d7e383f00499793aa2afa3ca6697a005af127dd2e677589890a63c5826cfab32e1bb42607"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=acceb98ffd12f75efcc34ab9669ef7b8bdc975ef2bf57d025df6df52e3241299"
+  },
+  "gate0-resume": {
+    "hash": "b896a2cbbe361bca846f66d597cedc4fdf698377e392e1646869374f8da4b399",
+    "sender": "gate0-owner",
+    "receiveName": "CIS-8004.setMetadata",
+    "parameterHex": "080f070000000000001000000073616d6548616e64732e70617573656400000000",
+    "timing": {
+      "submittedAt": "2026-12-06T05:32:39.864Z",
+      "visibleMs": 5574,
+      "finalizedMs": 5595
+    },
+    "outcome": "success",
+    "blocks": [
+      "6efb6157052e4d32b4e3067524b16bd0020a6bc2e8e643daab9760c686719357"
+    ],
+    "costCcd": 17.735598,
+    "events": [
+      "f3080f070000000000001000000073616d6548616e64732e70617573656400000000ec16d749a2010000"
+    ],
+    "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b896a2cbbe361bca846f66d597cedc4fdf698377e392e1646869374f8da4b399"
+  },
+  "gate0-summary": {
+    "tokenId": 1807,
+    "key": "sameHands.paused",
+    "readSamplesMs": [
+      693,
+      266,
+      246,
+      270,
+      239,
+      265,
+      239,
+      263,
+      245,
+      263
+    ],
+    "finalValue": {
+      "value_hex": "",
+      "value_text": ""
+    }
+  },
+  "gate0-rerun-duplicates": {
+    "note": "Two re-runs of 30-gate0-metadata.mjs (05:57Z and 06:00Z), before the skip fix, resent rejected writes. All four went out 25-28 min after the operator approval was removed (gate0-operator-remove, acceb98f, 05:32:34Z), so none is evidence about operators. Only gate0-write-operator (eafb2180, 05:32:28Z, between the add at 05:32:22Z and the removal) is.",
+    "txs": [
+      {
+        "hash": "012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df",
+        "sender": "gate0-wallet",
+        "repeats": "gate0-write-agent-wallet",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "blockTime": "2026-12-06T05:57:12Z",
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df"
+      },
+      {
+        "hash": "f0affe93a417fb13dc5c95ea93db1dd10209da1489678b4f3c4b2ccdfde28409",
+        "sender": "sponsor",
+        "repeats": "gate0-write-unrelated",
+        "repeatsInferredFrom": "cost: same as 00a4e627 (the proxy shows no parameter for a rejected transaction)",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "blockTime": "2026-12-06T05:57:32Z",
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f0affe93a417fb13dc5c95ea93db1dd10209da1489678b4f3c4b2ccdfde28409"
+      },
+      {
+        "hash": "00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7",
+        "sender": "sponsor",
+        "repeats": "gate0-write-unrelated",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "blockTime": "2026-12-06T06:00:00Z",
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7"
+      },
+      {
+        "hash": "a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247",
+        "sender": "sponsor (no longer an operator)",
+        "repeats": "gate0-write-operator",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 9.046168,
+        "blockTime": "2026-12-06T06:00:08Z",
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247"
+      }
+    ]
   }
 }
