@@ -1140,5 +1140,37 @@
       "value_hex": "",
       "value_text": ""
     }
+  },
+  "gate0-rerun-duplicates": {
+    "note": "Re-runs of 30-gate0-metadata.mjs before the skip fix resent the rejected writes. Not part of the operator test: the operator approval had already been removed when the third one was sent.",
+    "txs": [
+      {
+        "hash": "012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df",
+        "sender": "gate0-wallet",
+        "repeats": "gate0-write-agent-wallet",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=012b31618c57c3b0e8e04469e3c06a5a116525cb34888ac832ee836d6bdcc7df"
+      },
+      {
+        "hash": "00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7",
+        "sender": "sponsor",
+        "repeats": "gate0-write-unrelated",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 8.961723,
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=00a4e627abb7846f17fe0c04097bb0aa2c8853c38563ebcbd18d4c4186485aa7"
+      },
+      {
+        "hash": "a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247",
+        "sender": "sponsor (no longer an operator)",
+        "repeats": "gate0-write-operator",
+        "outcome": "reject",
+        "rejectReason": "Failed contract receive invocation due to contract logic with reason -7201",
+        "costCcd": 9.046168,
+        "explorer": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=a2795e796560ad21660e9ec961083efd37bb92b32edc1f54e53fd97bc6f98247"
+      }
+    ]
   }
 }

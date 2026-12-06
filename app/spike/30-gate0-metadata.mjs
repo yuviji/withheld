@@ -5,7 +5,7 @@
 // Re-runs skip every step already on chain (registry-record.json).
 import { proxy, sleep } from './lib.mjs';
 import { mcp } from './mcp.mjs';
-import { addressOf, readRecord, recordFinal, saveRecord, sendOnce, signUpdate, submitRaw } from './registry.mjs';
+import { addressOf, CIS8004, readRecord, recordFinal, saveRecord, sendOnce, signUpdate, submitRaw } from './registry.mjs';
 
 const KEY = 'sameHands.paused';
 const { tokenId } = readRecord().registerM;
@@ -21,11 +21,14 @@ const operatorUpdate = (op) => () => mcp('build_update_operator', {
 });
 
 // A rejected transaction is an answer here, not a failure: sendOnce has already recorded it.
+// sendOnce only skips steps that succeeded, so a recorded rejection must be skipped here, or a re-run sends it again.
 async function attempt(step, role, build) {
-  try {
-    await sendOnce(step, role, build);
-  } catch (e) {
-    if (!/finalized but rejected/.test(e.message)) throw e;
+  if (!readRecord()[step]?.outcome) {
+    try {
+      await sendOnce(step, role, build);
+    } catch (e) {
+      if (!/finalized but rejected/.test(e.message)) throw e;
+    }
   }
   const { hash, outcome, rejectReason, costCcd, explorer } = readRecord()[step];
   const result = { step, sender: `${role} ${addressOf(role)}`, hash, outcome, rejectReason, costCcd, explorer };
@@ -35,9 +38,9 @@ async function attempt(step, role, build) {
 
 // An owner write, timed from the PUT until get_metadata shows the new value and until the proxy says finalized.
 async function timedOwnerWrite(step, value) {
-  if (readRecord()[step]?.outcome === 'success') return attempt(step, 'gate0-owner', null);
+  if (readRecord()[step]?.outcome) return attempt(step, 'gate0-owner', null);
   const built = await setMetadata('gate0-owner', value)();
-  const { hash, raw } = await signUpdate('gate0-owner', built, { index: 12802, subindex: 0 });
+  const { hash, raw } = await signUpdate('gate0-owner', built, CIS8004);
   saveRecord(step, { hash, sender: 'gate0-owner', receiveName: built.receive_name, parameterHex: built.parameter_hex });
   const submittedAt = new Date().toISOString();
   const t0 = performance.now();
@@ -51,7 +54,7 @@ async function timedOwnerWrite(step, value) {
     return null;
   };
   const [visibleMs, finalizedMs] = await Promise.all([
-    watch(async () => ((await read())?.value_hex ?? null) === hex(value)),
+    watch(async () => (await read())?.value_hex === hex(value)),
     watch(async () => (await proxy(`/v0/submissionStatus/${hash}`)).body.status === 'finalized'),
   ]);
   saveRecord(step, { timing: { submittedAt, visibleMs, finalizedMs } });
@@ -85,7 +88,7 @@ console.log('after the non-owner attempts', await read());
 results.push(await timedOwnerWrite('gate0-resume', ''));
 const samples = await readSamples(10);
 const history = await mcp('agent_history', { token_id: tokenId });
-saveRecord('gate0-summary', { tokenId, key: KEY, readSamplesMs: samples, finalValue: await read() });
+if (!readRecord()['gate0-summary']) saveRecord('gate0-summary', { tokenId, key: KEY, readSamplesMs: samples, finalValue: await read() });
 console.log('final', await read());
 console.log('get_metadata ms', samples);
 console.log(JSON.stringify(history, null, 1));
