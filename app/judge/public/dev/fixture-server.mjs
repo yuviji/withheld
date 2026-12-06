@@ -1,6 +1,6 @@
 // FIXTURE SERVER, DESIGN ONLY. Serves app/judge/public and a stub of app/judge/CONTRACT.md so the page can be built and
-// screenshotted before the real API exists. Nothing here touches testnet; every hash, key and run below is a fixture
-// except Agent 1799's name, badge and public key. Never deploy this folder (exclude public/dev/ from the build).
+// screenshotted before the real API exists. Nothing here touches testnet. Live runs below are fixtures (only the agents'
+// names, badges and Agent 1799's public key are real); the recorded runs are the builder's real ones. Never deploy this folder (exclude public/dev/ from the build).
 //
 //   node app/judge/public/dev/fixture-server.mjs [port=4431] [mode=live|recorded|busy|down|error] [holdAfter=<event>]
 //
@@ -25,7 +25,7 @@ const TX = '9d4c7e21b0a35f68c1e2d9a47b3f0c56e8a1d2b39c4f5e6a7b8c9d0e1f2a3b4c'; /
 
 const agents = [
   { key: 'owner', agentId: 1799, name: 'Agent 1799', badge: 'JyP9U26JEmrW2MmEkefbm', wallet: '4RdnFixtureWallet', ownerLabel: 'Fictional test identity', status: 'Active', statusReadAt: new Date().toISOString() },
-  { key: 'owner2', agentId: 0, name: 'Agent NNNN', badge: 'JyP9Uxxxxxxxxxxxxxxxx', wallet: '3xFixtureWallet', ownerLabel: 'Fictional test identity, born 2008', status: 'Active', statusReadAt: new Date().toISOString() },
+  { key: 'owner2', agentId: 1849, name: 'Agent 1849', badge: 'JyP9UxpNp4nuWbeM6VbBa', wallet: '3NQq1rF1…eckyM', ownerLabel: 'Fictional test identity, born 2008', status: 'Active', statusReadAt: new Date().toISOString() },
 ];
 const shop = { id: 'wine', name: 'Demo wine shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: '3ShopFixtureSponsor' };
 
@@ -33,6 +33,7 @@ const checks = (owner) => {
   const a = agents.find((x) => x.key === owner).name;
   const ok = owner === 'owner';
   return [
+    { id: 'payment', label: 'x402 payment signed for this order', ok: true, reason: 'valid x402 payment' },
     { id: 'challenge', label: 'One-time challenge for this payment', ok: true, reason: 'Issued and unused' },
     { id: 'proof', label: 'Proof of 21 or older at Concordium’s verifier', ok, reason: ok ? 'Accepted' : 'The credential was not valid.' },
     { id: 'binding', label: 'Proof made for this shop and this agent', ok: ok ? true : null, reason: ok ? 'Matches' : 'Not checked: the proof failed first.' },
@@ -58,7 +59,8 @@ const result = (owner, recorded, at = new Date()) => {
   };
 };
 
-const recorded = [result('owner', true, new Date('2026-12-07T20:41:12Z')), result('owner2', true, new Date('2026-12-07T20:39:02Z'))];
+// The real recorded runs the builder ships (app/judge/recorded-runs.json): real testnet values.
+const recorded = JSON.parse(fs.readFileSync(path.join(PUBLIC, '..', 'recorded-runs.json'), 'utf8')).runs;
 
 function state() {
   return {

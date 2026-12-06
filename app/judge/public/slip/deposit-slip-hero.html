@@ -10,7 +10,7 @@
   #unsigned (refused at the terms step, so nothing was signed) and #settled (the accepted twin for an agent the
   registry now shows Revoked: the deposit stands, the official badge leaves the stub).
   The judge page (app/judge) adds four wine-shop states, also never exported as approved frames:
-  #shop-blank, #shop-held, #shop-accepted and #shop-refused. They have their own geometry: a 1600x1000 frame with
+  #shop-blank, #shop-held, #shop-accepted, #shop-refused and #shop-stopped (the run broke on our side; the shop didn't answer). They have their own geometry: a 1600x1000 frame with
   larger small type (shown at about 0.64 on a laptop) and, when the frame is narrower than 1000 px, a portrait slip
   drawn at its own size for tablets and phones. In the page's frame they take their data from postMessage, so the
   run fills the slip in place; opened alone they read shop-run.json beside this file.
@@ -75,7 +75,7 @@ const frames = {
 const accepted = location.hash === '#accepted' || location.hash === '#settled';
 // App-only states; each is null for every approved frame, so those draw exactly as before.
 const state = { '#blank': 'blank', '#held': 'held', '#refused': 'refused', '#unsigned': 'unsigned' }[location.hash] ?? null;
-const SHOP_STATES = { '#shop-blank': 'blank', '#shop-held': 'held', '#shop-accepted': 'accepted', '#shop-refused': 'refused' };
+const SHOP_STATES = { '#shop-blank': 'blank', '#shop-held': 'held', '#shop-accepted': 'accepted', '#shop-refused': 'refused', '#shop-stopped': 'stopped' };
 const at = frames[location.hash] ?? (SHOP_STATES[location.hash] ? shopFrame() : frames['#1600x1000']);
 const { stub, stubEnd, left, right, column, signLine, type, nib } = at;
 
@@ -331,10 +331,26 @@ function shopFrame() {
 
 const shop = { state: SHOP_STATES[location.hash], run: null, written: new Set() };
 const curly = s => String(s ?? '').replace(/'/g, '’');
-// "21 or older. Name withheld." -> two lines, one sentence each; one sentence gets the shop's tail.
+// Under the shop's line, at 600 weight in the slip's text size, within its column.
+function measure(s) {
+  const ctx = (measure.ctx || (measure.ctx = document.createElement('canvas').getContext('2d')));
+  ctx.font = `600 ${type.text}px Inter`;
+  return ctx.measureText(s).width;
+}
+// "21 or older. Name withheld." -> one sentence per line when each fits. A one-sentence line that fits gets the
+// shop's tail ("Owner revoked this agent." / "The shop didn't sign."); a longer one wraps by measurement instead.
 function twoLines(line, tail) {
+  const width = at.column - 8;
   const parts = curly(line).match(/[^.]+\.?/g)?.map(s => s.trim()).filter(Boolean) ?? [];
-  return parts.length >= 2 ? [parts[0], parts.slice(1).join(' ')] : [parts[0] ?? '', tail];
+  if (parts.length >= 2 && parts.every(p => measure(p) <= width)) return parts;
+  if (parts.length === 1 && measure(parts[0]) <= width) return tail ? [parts[0], tail] : parts;
+  const lines = [''];
+  for (const word of curly(line).split(/\s+/)) {
+    const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+    if (measure(next) <= width || !lines.at(-1)) lines[lines.length - 1] = next;
+    else lines.push(word);
+  }
+  return lines;
 }
 const DIDNT = '<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>';
 
@@ -364,15 +380,17 @@ function drawShop() {
   // Refused before the agent signed (no ink): the headline must not say the AI signed.
   const head = state === 'refused' && !signed ? [`No one signed${stop}`, `The shop said no${stop}`] : [
     state === 'blank' ? `The AI signs${stop}` : `The AI signed${stop}`,
-    { blank: `The shop checks${stop}`, held: `Over to the shop${stop}`, accepted: `So did the shop${stop}` }[state]
+    { blank: `The shop checks${stop}`, held: `Over to the shop${stop}`, accepted: `So did the shop${stop}`, stopped: `The run stopped${stop}` }[state]
       ?? `The shop didn${DIDNT}`,
   ];
   const rule = ['Signs only if the agent’s owner', `proves ${curly(run.asks ?? '21 or older')}.`];
   const under = state === 'blank' || state === 'held' ? rule
+    : state === 'stopped' ? twoLines(run.reason ?? 'Something broke on our side.', '')
     : accepted ? twoLines(run.slipLine ?? '21 or older. Name withheld.', '')
     : twoLines(run.slipLine ?? 'Can’t prove 21 or older. The shop didn’t sign.', 'The shop didn’t sign.');
   const small = run.note ?? {
-    held: run.signedAtLocal ? `Signed at ${run.signedAtLocal}. Not sent yet.` : 'Not sent yet.',
+    held: run.signedAtLocal ? `Signed at ${run.signedAtLocal}. Waiting for the shop.` : 'Waiting for the shop.',
+    stopped: run.txHash ? `Tx ${run.txHash.slice(0, 8)}…${run.txHash.slice(-6)} sent, not confirmed.` : 'No transaction.',
     accepted: run.txHash ? `Tx ${run.txHash.slice(0, 8)}…${run.txHash.slice(-6)}` : '',
     refused: 'No transaction.',
   }[state] ?? '';
@@ -409,8 +427,8 @@ function drawShop() {
       line(right, signLine, right + column, signLine, 'sign'),
       accepted && run.shopSigHex ? ink(right + 14, signLine, column - 35, g.mark, run.shopKeyHex, run.shopSigHex, 'shop') : '',
       text(right, g.under[0], 'strong', under[0]),
-      text(right, g.under[1], 'strong', under[1]),
-      text(right, g.small, smallClass, small),
+      text(right, g.under[1], 'strong', under[1] ?? ''),
+      under[2] ? text(right, g.under[1] + (g.under[1] - g.under[0]), 'strong', under[2]) : text(right, g.small, smallClass, small),
       text(stub, g.paidBy.caption, 'caption', 'Paid by'),
       line(stub, g.paidBy.rule, stubEnd, g.paidBy.rule, 'write'),
       text(stub, g.paidTo.caption, 'caption', 'Paid to'),
@@ -447,8 +465,8 @@ function drawShop() {
       line(left, g.shop.line, right, g.shop.line, 'sign thin'),
       accepted && run.shopSigHex ? ink(left + 6, g.shop.line, column - 16, g.mark, run.shopKeyHex, run.shopSigHex, 'shop') : '',
       text(left, g.shop.under[0], 'strong', under[0]),
-      text(left, g.shop.under[1], 'strong', under[1]),
-      text(left, g.shop.small, smallClass, small),
+      text(left, g.shop.under[1], 'strong', under[1] ?? ''),
+      under[2] ? text(left, g.shop.under[1] + (g.shop.under[1] - g.shop.under[0]), 'strong', under[2]) : text(left, g.shop.small, smallClass, small),
       line(6, g.tear, g.width - 6, g.tear, 'tear thin'),
       text(left, g.receipt, 'strong', 'Receipt'),
       text(left, g.paidBy.caption, 'caption', 'Paid by'),
@@ -550,7 +568,7 @@ async function startShop() {
     return;
   }
   const runs = await fetch('shop-run.json').then(r => r.json());
-  shop.run = runs[shop.state] ?? runs.accepted;
+  shop.run = runs[new URLSearchParams(location.search).get('run') ?? shop.state] ?? runs.accepted; // ?run= picks another recorded run
   drawShop();
 }
 

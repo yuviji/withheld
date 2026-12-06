@@ -26,6 +26,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--black); outline
 .runs { margin-top: 26px; display: flex; flex-direction: column; }
 .run { border-top: 2px solid var(--red); padding: 14px 0 18px; display: flex; flex-direction: column; gap: 4px; }
 .who { font-weight: 600; }
+.next { font-weight: 600; margin-top: 6px; }
 .run button { margin-top: 10px; align-self: stretch; }
 .off { background: var(--white); border: 2px solid var(--red); padding: 12px 16px; margin-bottom: 18px; }
 .disclose { border-top: 2px solid var(--red); padding-top: 14px; }
@@ -38,7 +39,8 @@ button {
   min-height: 52px; padding: 14px 20px; border-radius: 0; background: var(--white); border: 2px solid var(--black); text-align: left;
 }
 button.primary:not(:disabled) { background: var(--black); color: var(--white); }
-button:disabled { background: transparent; border: 2px dotted rgba(27, 39, 53, 0.5); color: rgba(27, 39, 53, 0.62); cursor: not-allowed; }
+button:disabled { background: transparent; border: 2px solid rgba(27, 39, 53, 0.3); color: rgba(27, 39, 53, 0.6); cursor: not-allowed; }
+button.primary:disabled { background: rgba(27, 39, 53, 0.08); }
 button:active:not(:disabled) { transform: scale(0.98); }
 
 /* The slip: a 1600x1000 frame scaled as a figure on a laptop, or the portrait slip at its own size. */
@@ -55,10 +57,10 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .result .links { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .result .hash { overflow-wrap: anywhere; }
 .checks-wrap { border-top: 2px solid var(--red); padding: 14px 0 22px; }
-.checks { border-collapse: collapse; width: 100%; margin-top: 6px; }
+.checks { border-collapse: collapse; width: 100%; margin-top: 6px; table-layout: fixed; }
 .checks td { padding: 9px 16px 9px 0; border-bottom: 2px dotted var(--red); vertical-align: top; }
-.checks td:first-child { width: 58%; }
-.checks td.verdict { width: 1%; white-space: nowrap; font-weight: 600; }
+.checks td.label { width: 46%; }
+.checks td.verdict { width: 128px; white-space: nowrap; font-weight: 600; }
 .checks td.why { padding-right: 0; }
 .checks tr.not-checked td.verdict { font-weight: 400; }
 .fails { display: inline-block; font-weight: 700; background: var(--white); border: 2px solid var(--red); padding: 0 8px; }
@@ -88,6 +90,14 @@ button:active:not(:disabled) { transform: scale(0.98); }
   .how { order: 7; }
   .footer { order: 8; }
   .how dl > div { grid-template-columns: 1fr; row-gap: 2px; }
+  /* Checks: the label, then the verdict and its reason under it. */
+  .checks, .checks tbody, .checks tr { display: block; }
+  .checks tr { padding: 9px 0; border-bottom: 2px dotted var(--red); }
+  .checks td { display: inline; padding: 0; border: 0; }
+  .checks td.label { display: block; width: auto; }
+  .checks td.why:not(:empty)::before { content: ' '; }
+  .checks tr.not-checked td.verdict::after { content: '.'; }
+  .head .lede { display: none; } /* the rows under the slip say it; the phone's first screen keeps the hook, the runs and the slip's top */
   .result .say { font-size: 24px; }
 }
 

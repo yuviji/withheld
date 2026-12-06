@@ -18,7 +18,7 @@
     <header class="head">
       <p class="name">Same Hands</p>
       <h1>The shop needs one fact<span class="stop">.</span> Not your name<span class="stop">.</span></h1>
-      <p class="lede">An AI agent pays a demo wine shop over x402. The shop’s own key co-signs only if the agent’s owner proves 21 or older with a Concordium ID proof, and the Agent Registry shows the agent Active, paying from its registered wallet.</p>
+      <p class="lede">An AI agent pays a demo wine shop over x402. The shop’s own key co-signs only when the owner proves 21 or older and the agent checks out in the Agent Registry.</p>
     </header>
 
     <section class="runs" aria-labelledby="runs-title">
@@ -32,6 +32,7 @@
       <div class="run" id="run-owner2">
         <p class="who"><span class="agent-name" data-agent="owner2">The second owner’s agent</span></p>
         <p class="owner" data-owner="owner2">Owner: fictional test identity, born 2008</p>
+        <p class="next" id="next" hidden>Now try the owner who can’t prove it.</p>
         <button type="button" class="go" data-run="owner2">Its agent pays 1.00 CCD</button>
       </div>
       <p class="disclose">Demo: a test key proves for a fictional owner.</p>
@@ -63,7 +64,7 @@
       <dl>
         <div><dt>Concordium ID proof</dt><dd>The owner proves 21 or older. The shop learns that fact, not a name or a birth date.</dd></div>
         <div><dt>Agent Registry</dt><dd>The shop reads the agent live: Active, paying from its registered wallet, and owned by the account that made the proof.</dd></div>
-        <div><dt>x402, the shop’s fee</dt><dd>The agent signs the payment. The shop’s own key co-signs it as sponsor and pays the fee. Testnet rejects this payment without that second signature.</dd></div>
+        <div><dt>x402, fee sponsored by the shop</dt><dd>The agent signs the payment. The shop’s own key co-signs it as sponsor and pays the fee. Testnet rejects this payment without that second signature.</dd></div>
         <div><dt>Concordium testnet</dt><dd>Each accepted payment is a real testnet transaction, linked to CCDScan and CCDExplorer.</dd></div>
       </dl>
     </section>
