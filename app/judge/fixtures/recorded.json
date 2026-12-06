@@ -1,0 +1,116 @@
+{
+ "recordedAt": "2026-12-06T23:25:02.255Z",
+ "note": "Real answers from the wallet proxy, CCDScan and the Agent Registry MCP (testnet), for unit tests.",
+ "lookups": {
+  "owner": {
+   "credId": "a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478",
+   "address": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+   "holder": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ",
+   "walletProxy": {
+    "status": 200,
+    "body": {
+     "finalizedBalance": {
+      "accountIndex": 20288
+     }
+    }
+   },
+   "ccdscan": {
+    "data": {
+     "accountByAddress": {
+      "transactions": {
+       "nodes": [
+        {
+         "transaction": {
+          "transactionHash": "765bcac25780f13dafaa07d5bf084ae731488d1052cf6c3d11488d724198581f",
+          "result": {
+           "__typename": "Success",
+           "events": {
+            "nodes": [
+             {
+              "__typename": "CredentialDeployed",
+              "regId": "a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478",
+              "accountAddress": {
+               "asString": "462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ"
+              }
+             },
+             {
+              "__typename": "AccountCreated"
+             }
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "owner2": {
+   "credId": "b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17",
+   "address": "3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na",
+   "holder": "3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na",
+   "walletProxy": {
+    "status": 200,
+    "body": {
+     "finalizedBalance": {
+      "accountIndex": 20405
+     }
+    }
+   },
+   "ccdscan": {
+    "data": {
+     "accountByAddress": {
+      "transactions": {
+       "nodes": [
+        {
+         "transaction": {
+          "transactionHash": "92941b75da54f2ad0566fce8159d96f5db0e49a934df66b3539e501f3fa57600",
+          "result": {
+           "__typename": "Success",
+           "events": {
+            "nodes": [
+             {
+              "__typename": "CredentialDeployed",
+              "regId": "b5d488a772e9977c6928cb4cffd7d92d213734f9f143f0ed2988c712902c5c34dd80891605fb39273faede7da8867d17",
+              "accountAddress": {
+               "asString": "3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na"
+              }
+             },
+             {
+              "__typename": "AccountCreated"
+             }
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "registry": {
+  "is_active_1799": {
+   "exists": true,
+   "status": "Active",
+   "active": true
+  },
+  "is_active_1849": {
+   "exists": true,
+   "status": "Active",
+   "active": true
+  },
+  "consent_1799_wine_after_restore": {
+   "value_hex": "",
+   "value_text": ""
+  },
+  "paused_1807_after_resume": {
+   "value_hex": "",
+   "value_text": ""
+  }
+ }
+}

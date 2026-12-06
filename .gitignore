@@ -32,3 +32,6 @@ secrets/
 *.idreq.json
 *.identity.json
 *-secrets/
+
+# Vercel CLI link and local build output
+.vercel/
