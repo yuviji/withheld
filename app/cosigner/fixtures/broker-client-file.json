@@ -1,0 +1,10 @@
+{
+ "note": "Demo broker's client file. Fictional. Keyed by the public account credential ID the client proved with at onboarding (a one-time lastName reveal, not run here; the revealed value is not stored). The one entry is the credential of agent #1799's registry owner (RESULTS-gate0c-grpc.md).",
+ "clients": [
+  {
+   "clientNo": "DB-0001",
+   "credId": "a3227b83153a864b15068f309fd3205c2350347e6524b387d3ec3b3abc33e6eb5b40fdc70c7f657cf934293dd7afa478",
+   "onboarded": "2026-12-06"
+  }
+ ]
+}
