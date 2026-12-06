@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sat Dec 5, 2026, ~11:45 PM PT (America/Los_Angeles) by the Claude Code lead (concept reel of scope B′ + gate 0, PR `lead/concept`)
+Last updated: Sun Dec 6, 2026, early morning PT (America/Los_Angeles) by the Claude Code lead (scope v3 + its concept reel, PR `lead/scope-v3`)
+Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~11:45 PM PT (concept reel of scope B′ + gate 0, PR `lead/concept`)
 Last updated previously by Jony: Sat Dec 5, 2026, ~9:35 PM PT (`scope-v2`, PR #48, now on main at `344e507`)
 Last updated previously by the Claude Code lead: Sat Dec 5, 2026, ~5:30 PM PT (session 1: README teaser r3, PR `lead/teaser`)
 Last updated previously by Jony: Sat Dec 5, 2026, 4:10 PM PT (Dec 5 handoff; merged `origin/main` into `worktree-jony`)
@@ -26,10 +27,34 @@ Last sessions kept from all sides:
 - Jony, Dec 5, 4:10 PM PT, handoff on `worktree-jony`. Merged `origin/main`. README `teaser.gif` from the Same Hands reel (`6aa002a`, `9d3a2c7`, Refs #14). See Jony handoff (Dec 5, 2026).
 - Lead session 1, Dec 5, 4:11 PM PT on. Teaser r3 (crop fix plus Simon's reel notes) merged with Jony's branch by PR. See "Lead session 1 (Dec 5)" below.
 - Jony, Dec 5, 5:30 to 9:35 PM PT, `scope-v2` on `worktree-scope-v2` (PR #48, merged at `344e507`, docs only). See "Scope v2 (Jony, Dec 5)" below.
-- Lead, Dec 5, 9:25 to 11:45 PM PT, `lead/concept`: B′ concept reel (critic PASS r3), gate 0 on testnet. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" below.
+- Lead, Dec 5, 9:25 to 11:45 PM PT, `lead/concept`: B′ concept reel (critic PASS r3), gate 0 on testnet. See "Lead: B′ concept reel and gate 0 (Dec 5 night)" below. **Superseded by scope v3** (Yuvraj: CHANGES, 11:51 PM).
+- Lead, Dec 6 from 12:00 AM PT, `lead/scope-v3`: scope v3, gate 0b, concept reel. See "Lead: scope v3 (Dec 6)" below.
 
 
-## Lead: B′ concept reel and gate 0 (Dec 5 night) — waiting on Yuvraj's approval of the reel
+## Lead: scope v3 (Dec 6) — waiting on Yuvraj's approval of the v3 concept reel
+
+**Why:** Yuvraj's verdict on the B′ concept reel (Dec 5, 11:51 PM PT) was CHANGES: B′ "looks dumb" (pause a flag, agent can't pay), and the name Same Hands is "boring". Show what the identity proof **unlocks**. Do not start the B′ build.
+
+**Done:**
+- `research/scope-v3.md` (branch `lead/scope-v3`): two options, critic's pick, name shortlist, mainnet and architecture answers. Sources: `research/scope-v3-sources/{market,platform,names}.md` plus `raw/`.
+- **Gate 0b** (`8a124a1`, `app/spike/32-gate0b-policies.mjs`, `RESULTS-gate0b.md`): 26/26 on Concordium's hosted testnet verifier. 21+, EU/EEA residence, a demo country list (not a sanctions screen), a one-attribute reveal (`lastName`), all three in one presentation, challenge binding (replay to another shop refused by our merchant check, not by the verifier), false claims refused. Our Test IDP identities hold only `countryOfResidence, dob, firstName, lastName, nationality`, and differ only in `lastName`, so none can fail an age or residence rule. A 200 from the verifier means only "valid": each shop must compare the challenge and statement itself. No CCD spent.
+- **Critic** (`critique/verdicts/2026-12-06-scope-v3.md`): round 1 REVISE (C1 copy facts: Fizzl's agent-held CIS-4 mandate already exists, hook false on Concordium, etc.), 15 must-fixes applied; **re-check 1 PASS (plan stage), contest PLACE**. Pick: **Option A trimmed to three shops** (Demo wine shop, sells to 21 or older; Demo rail pass, EU/EEA residents; Demo broker, existing customers), Option B (the agent holds the fact as its own CIS-4 credential) only as a gated upgrade (gate 0c, 3 h timebox, by Sun 2 PM PT, Concordium's own issuer code only, never Fizzl's WASM; plus A's deployed judge run passing by Mon 8 PM).
+- **Pitch:** "Lend your AI agent one fact about you. Each shop learns that, and nothing else." Hook: "ChatGPT's checkout won't sell your agent wine." **New hero: the accepted slip, shop line "21 or older. Name withheld."**; the refused slip is the revoke beat, last. Owner page = latest slip as hero + one ledger ("Learned / Didn't learn") + Take back per shop.
+- **Names:** only **Name Withheld** passes the gate (narrowly); Need to Know, On Good Authority, Good For It, Spoken For fail; retire Same Hands. Yuvraj picks.
+- **Mainnet:** the Agent Registry is live on mainnet (CIS-8004 `<10082,0>`, 5,763 agents); P10 sponsored transactions since Mar 10, 2026; hosted mainnet verifier exists. A full run costs under $1 but needs a KYC'd Concordium identity (Notabene/DTS, up to 7 days) and bought CCD: Yuvraj only. Free: read real mainnet agents' status. Correction: Fizzl's mainnet facilitator is `checkout.fizzl.eu`, not `ccd-facilitator.fizzl.eu` (that one is testnet only).
+- Critic agent synced from `/workspace/claude-leads/agents/critic.md` (`1f3fba5`).
+- Issue #49 comment with the summary and the real-wallet question (critic condition C2).
+- TTS for approval reels: no xAI key on this box. Local Kokoro (`/tmp/kokoro/`, `say.py`, voices `am_michael`/`af_heart`) with a faster-whisper check. AI voice only in approval cuts; the submission video uses Yuvraj's voice.
+
+**New copy rules (v3):** no jurisdiction or statute on screen; "Name withheld." only after the proven fact and never on the broker's slip; never "at once" (say "with one revoke"); never say our flow removes the owner's tap unless B ships; never call B the Agent ID Service or a version of "AI Agent IDP"; never name a rival in public copy; the country list is "a demo list".
+
+**Next (in order):**
+1. Concept reel of v3 (designer, pitch-videos branch `lead/concordium-v3`) → critic gate (structure, text density, scope; plus the doc's conditions C1/C2) → `notify-farmer.sh trusted-agents milestone`.
+2. Wait for Yuvraj: approve A, the pitch, the name, the real-wallet path, `vercel login`, mainnet.
+3. Meanwhile only work that survives any answer: credential→owner link over gRPC (gate; fallback: owner signs the shop's challenge with the registry owner account), a second Test IDP identity that fails a rule, a Verify & Access V1 check, `lead/app-e2e`, email rewrite, card re-host.
+4. After approval: build order in `research/scope-v3.md` §10.
+
+## Lead: B′ concept reel and gate 0 (Dec 5 night) — superseded by scope v3 (Yuvraj: CHANGES)
 
 **Concept reel: done, critic PASS (round 3), sent to Yuvraj via Farmer. The scope-v2 build waits for his approval (8:56 PM rule).**
 - File: `/workspace/pitch-videos/concordium/same-hands-concept.mp4`, 75.0 s, 1080x1920, 60 fps, h264/AAC, −14 LUFS, 5.5 MB, no voice (CC0 music bed "Data Packet", listed in `LICENSE.txt`). Stills: `/workspace/pitch-videos/concordium/frames/concept/`. Storyboard, every on-screen line, real vs concept table: `/workspace/pitch-videos/concordium/critique/concept-notes.md`.
@@ -249,7 +274,7 @@ Bob never changes the visibility. Work through these, then flip it yourself.
 1. **Read `app/SECRET-SCAN-2026-12-05.md`.** No secret was found, so nothing needs rotating.
 2. **Work email in two merge commits.** `a82e2b2` (PR #21) and `6415653` (PR #27) are authored with your `x.ai` address; it shows in `git log` once public. **Yuvraj approved a one-time email-only rewrite (Dec 5, 4:05 PM PT)**; it is Lead plan step 2 in CLAUDE.md (mailmap to `11yuviji@gmail.com`, mirror backup first). Old `refs/pull/*` on GitHub keep the old commits. The xAI agreement question (open question 5) is still open.
 3. **Work email in the Agent Card gist.** All gist revisions show the same address, and the gist URL is on chain, so it is readable now. **Approved:** re-host the cards in a new secret gist committed as `11yuviji@gmail.com` and re-pin the Active agents (#1735, #1799): Lead plan step 3. Deleting the old gist is Yuvraj's call (it breaks the old pins).
-4. **Third-party content under `design/` and `research/`.** `design/anti-slop-references/_src/*.html` are saved copies of other sites (two contain other people's email addresses); `design/anti-slop-references/shots/` and `research/references/img/` are screenshots of other products. Decide with Jony whether to remove them from the tree (history keeps them).
+4. **Third-party content under `design/` and `research/`.** `design/anti-slop-references/_src/*.html` are saved copies of other sites (two contain other people's email addresses); `design/anti-slop-references/shots/` and `research/references/img/` are screenshots of other products. Decide with Jony whether to remove them from the tree (history keeps them). Also `research/scope-v3-sources/raw/` (nine rival READMEs copied verbatim, saved Concordium docs pages): remove from the tree before the flip, or keep only our notes with links (critic R2, Dec 6).
 5. **Local paths in public docs.** `design/readme/MANIFEST.md` cites `/workspace/pitch-videos/...`; replace it with a public link or the repo path of the reel.
 6. **Rival badge.** Remove CipherHouse's badge string from `design/pitches/src/killswitch-wip.html` (or the file), as earlier handoffs ask.
 7. **Branches and issues go public too.** 16 branches are on `origin` (scanned, no secrets), with old drafts on them. Delete merged ones you don't want shown (never unmerged work). Check GitHub Issues hold nothing private.
