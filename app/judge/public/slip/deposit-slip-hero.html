@@ -1,0 +1,566 @@
+<!doctype html>
+<!--
+  Every run value on this slip (name, badge, currency, amount, time, hash, signatures) comes from run.json beside this file.
+  If run.json says "status": "DRAFT-PLACEHOLDER", the values are not from a real run and the render is internal only.
+  If it says "REAL-RUN", they come from one accept, revoke, refuse run; see design/pitches/hero-brief.md.
+  To fill it: replace every value in run.json, then run design/build-from-run.sh.
+  The URL hash picks the frame: none is 1600x1000, then #1600x900, #1200x630, and #accepted (the twin).
+  The app (app/web) adds four 1600x1000 states that are never exported as approved frames:
+  #blank (nothing signed yet), #held (the AI signed, not sent), #refused (refused for run.reason, not a revoke),
+  #unsigned (refused at the terms step, so nothing was signed) and #settled (the accepted twin for an agent the
+  registry now shows Revoked: the deposit stands, the official badge leaves the stub).
+  The judge page (app/judge) adds four wine-shop states, also never exported as approved frames:
+  #shop-blank, #shop-held, #shop-accepted and #shop-refused. They have their own geometry: a 1600x1000 frame with
+  larger small type (shown at about 0.64 on a laptop) and, when the frame is narrower than 1000 px, a portrait slip
+  drawn at its own size for tablets and phones. In the page's frame they take their data from postMessage, so the
+  run fills the slip in place; opened alone they read shop-run.json beside this file.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The AI signed. The broker didn’t.</title>
+<style>
+  :root { --pink: #F4D6D4; --red: #C9565B; --white: #FFFFFF; --black: #1B2735; --ink: #2667FF; }
+  html, body { margin: 0; overflow: hidden; background: var(--pink); }
+  svg { display: block; }
+  text { fill: var(--black); font: 400 var(--text) 'Inter', sans-serif; letter-spacing: -0.01em; }
+  .headline { font: 800 var(--headline) 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.022em; }
+  .strong { font-weight: 600; }
+  .caption { font-size: var(--small); font-weight: 600; letter-spacing: 0; }
+  .small { font-size: var(--small); letter-spacing: 0; }
+  .mono { font-family: 'Geist Mono', monospace; letter-spacing: 0; }
+  .amount { font: 500 var(--amount) 'Geist Mono', monospace; font-feature-settings: 'ss09'; letter-spacing: 0; text-anchor: middle; }
+  .amount.stub { font-size: var(--text); }
+  .rule { stroke: var(--red); stroke-width: 2; }
+  .write { stroke: var(--red); stroke-width: 2; stroke-dasharray: 2 4; }
+  .tear { stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 12; }
+  .place { fill: none; stroke: var(--red); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 1; }
+  .box { fill: var(--white); stroke: var(--red); stroke-width: 2; }
+  .sign { stroke: var(--black); stroke-width: 5; }
+  .ink { fill: var(--ink); }
+  .sign.thin { stroke-width: 3; }
+  .tear.thin { stroke-width: 4; stroke-dasharray: 0 9; }
+  .place.thin { stroke-width: 2; }
+</style>
+</head>
+<body>
+<svg></svg>
+<script src="sig-path.js"></script>
+<script>
+// One slip at three sizes. All numbers are px. Single y values are text baselines or rules.
+const wide = {
+  width: 1600, type: { headline: 132, amount: 44, text: 28, small: 18 }, nib: 1,
+  stub: 36, stubEnd: 264, tear: 300, left: 348, right: 982, column: 570,
+  currency: [150, 68], digit: 46, amountGap: 24, stubCurrency: [80, 44], stubDigit: 22, stubGap: 8, circle: 113,
+  title: 46, titleRule: 68, paidBy: { caption: 104, value: 150, rule: 160 }, paidTo: { caption: 204, value: 250, rule: 260 },
+};
+const frames = {
+  '#1600x1000': {
+    ...wide, height: 1000,
+    headline: [213, 347], caption: 396, boxes: 410, label: 540, signLine: 800, mark: 215, under: [848, 882], hash: [880, 904], noTx: 922, footer: 956,
+  },
+  '#1600x900': {
+    ...wide, height: 900, titleRule: 60, currency: [150, 60],
+    headline: [206, 336], caption: 374, boxes: 386, label: 478, signLine: 684, mark: 200, under: [728, 756], hash: [758, 780], noTx: 778, footer: 800,
+  },
+  '#1200x630': {
+    width: 1200, height: 630, type: { headline: 96, amount: 32, text: 22, small: 16 }, nib: 0.75,
+    stub: 28, stubEnd: 204, tear: 232, left: 260, right: 732, column: 440,
+    currency: [108, 42], digit: 32, amountGap: 18, stubCurrency: [60, 34], stubDigit: 17, stubGap: 5, circle: 70,
+    title: 34, titleRule: 48, paidBy: { caption: 76, value: 110, rule: 118 }, paidTo: { caption: 146, value: 180, rule: 188 },
+    headline: [154, 250], caption: 282, boxes: 291, label: 356, signLine: 498, mark: 138, under: [539, 562], hash: [560, 577], noTx: 586, footer: 604,
+  },
+};
+// The accepted twin is this same file with #accepted, so the two frames cannot drift apart.
+const accepted = location.hash === '#accepted' || location.hash === '#settled';
+// App-only states; each is null for every approved frame, so those draw exactly as before.
+const state = { '#blank': 'blank', '#held': 'held', '#refused': 'refused', '#unsigned': 'unsigned' }[location.hash] ?? null;
+const SHOP_STATES = { '#shop-blank': 'blank', '#shop-held': 'held', '#shop-accepted': 'accepted', '#shop-refused': 'refused' };
+const at = frames[location.hash] ?? (SHOP_STATES[location.hash] ? shopFrame() : frames['#1600x1000']);
+const { stub, stubEnd, left, right, column, signLine, type, nib } = at;
+
+const text = (x, y, cls, s) => `<text x="${x}" y="${y}" class="${cls}">${s}</text>`;
+const line = (x1, y1, x2, y2, cls) => `<path d="M${x1} ${y1}L${x2} ${y2}" class="${cls}"/>`;
+
+const box = (x, y, w, h, cls, s) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`
+  + text(x + w / 2, y + h / 2 + 0.36 * (cls === 'amount' ? type.amount : type.text), cls, s);
+
+// A printed form keeps a fixed number of amount boxes. The integer side is
+// always three boxes; leading ones stay blank when the amount is small (1.00).
+function digitBoxes(x, y, w, h, cls, value) {
+  const [whole, frac] = String(value).split('.');
+  const padded = whole.padStart(3, ' ') + (frac == null ? '' : '.' + frac);
+  let out = '';
+  for (const ch of padded) {
+    if (ch === '.') {
+      out += `<circle cx="${x + w * 0.2}" cy="${y + h - 4}" r="${w * 0.075}" fill="var(--black)"/>`;
+      x += w * 0.46;
+    } else if (ch === ' ') {
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="box"/>`;
+      x += w + 4;
+    } else {
+      out += box(x, y, w, h, cls, ch);
+      x += w + 4;
+    }
+  }
+  return out;
+}
+
+const onReceipt = s => accepted ? s : s.replace(/\w/g, ' ');
+
+const sign = (x, keyHex, paymentSigHex) => {
+  const d = sigPath(keyHex, paymentSigHex, { x: x + 14 * nib, ruleY: signLine, width: column - 35 * nib, height: at.mark, nib });
+  return `<path class="ink" d="${d}"/>`;
+};
+
+const NAME_CLEAR = 12;
+
+function textInk(el) {
+  const cs = getComputedStyle(el);
+  const ctx = (textInk.ctx || (textInk.ctx = document.createElement('canvas').getContext('2d')));
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = ctx.measureText(el.textContent);
+  const baseline = +el.getAttribute('y');
+  return { el, x: +el.getAttribute('x'), y: baseline - m.actualBoundingBoxAscent, y2: baseline + m.actualBoundingBoxDescent, baseline };
+}
+
+// A mark may cross its sign line slightly, but must stay NAME_CLEAR above the name (or "Deposit received.") below it.
+function fitSignatures(svg) {
+  const paths = [...svg.querySelectorAll('path.ink')];
+  if (!paths.length) return;
+  const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim()).map(textInk);
+  const lines = [...svg.querySelectorAll('path.sign')];
+  for (const path of paths) {
+    const pb = path.getBBox();
+    const mid = pb.x + pb.width / 2;
+    const line = lines.find(l => {
+      const b = l.getBBox();
+      return mid >= b.x - 1 && mid <= b.x + b.width + 1;
+    });
+    const ruleY = line ? line.getBBox().y : signLine;
+    const below = texts
+      .filter(t => t.y >= ruleY - 4 && t.x < pb.x + pb.width && t.x + 40 > pb.x)
+      .sort((a, b) => a.y - b.y)[0];
+    if (!below) continue;
+    const limit = below.y - NAME_CLEAR;
+    const bottom = pb.y + pb.height;
+    if (bottom <= limit) continue;
+    if (limit > ruleY) {
+      const s = (limit - ruleY) / (bottom - ruleY);
+      path.setAttribute('transform', `translate(0 ${ruleY}) scale(1 ${s}) translate(0 ${-ruleY})`);
+    } else {
+      path.setAttribute('transform', `translate(0 ${limit - bottom})`);
+    }
+  }
+}
+
+// App only: the newest signature writes itself on, once. #held writes the AI agent's line, #accepted the broker's
+// (the agent's is already there). The ink is one filled outline per pen sample, in writing order and evenly spaced in
+// pen time, so showing the first n samples is the hand at that moment, pressure and all; the last frame is the
+// static ink. It never runs from a file (render.sh, so never on an approved frame), under reduced motion, or for a
+// signature this tab has already written (a reload, or the same deposit redrawn after a registry read).
+// In the app's frame it waits until the page shows the frame (class "on"). <html data-ink="done"> once the ink is final.
+const WRITE_MS = 600;
+function writeOn(svg, run) {
+  const html = document.documentElement;
+  const which = { '#held': [0, run.heldPaymentSigHex], '#accepted': [1, run.brokerSigHex] }[location.hash];
+  const path = which && svg.querySelectorAll('path.ink')[which[0]];
+  const seen = `ink:${which?.[1]}`;
+  let host = null, fresh = false;
+  try {
+    host = frameElement;
+    fresh = !sessionStorage.getItem(seen);
+  } catch {}
+  if (!path || !fresh || !location.protocol.startsWith('http') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    html.dataset.ink = 'done';
+    return;
+  }
+  const d = path.getAttribute('d');
+  const ends = [...d.matchAll(/M/g)].map(m => m.index).slice(1).concat(d.length);
+  path.setAttribute('d', '');
+  html.dataset.ink = 'waiting';
+
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    watch.disconnect();
+    clearTimeout(giveUp);
+    try { sessionStorage.setItem(seen, '1'); } catch {}
+    html.dataset.ink = 'writing';
+    const t0 = performance.now();
+    const frame = now => {
+      const p = Math.min(1, (now - t0) / WRITE_MS);
+      const shown = 1 - (1 - p) ** 2;
+      if (p < 1) {
+        path.setAttribute('d', d.slice(0, ends[Math.floor(shown * (ends.length - 1))]));
+        requestAnimationFrame(frame);
+      } else {
+        path.setAttribute('d', d);
+        html.dataset.ink = 'done';
+      }
+    };
+    requestAnimationFrame(frame);
+  };
+  // The page fades a new frame in over 180 ms; the pen touches down as it becomes clear.
+  const shownNow = () => !host || host.classList.contains('on');
+  const watch = new MutationObserver(() => shownNow() && setTimeout(start, 100));
+  if (host) watch.observe(host, { attributes: true, attributeFilter: ['class'] });
+  // A frame the page never shows keeps its finished ink, without writing it.
+  const giveUp = setTimeout(() => { if (!started) { watch.disconnect(); path.setAttribute('d', d); html.dataset.ink = 'done'; } }, 6000);
+  if (shownNow()) setTimeout(start, 100);
+}
+
+function draw(run) {
+  const svg = document.querySelector('svg');
+  svg.setAttribute('width', at.width);
+  svg.setAttribute('height', at.height);
+  for (const [role, px] of Object.entries(type)) svg.style.setProperty(`--${role}`, `${px}px`);
+
+  const [currencyWidth, boxHeight] = at.currency;
+  const [stubCurrencyWidth, stubBoxHeight] = at.stubCurrency;
+  const amountX = left + currencyWidth + at.amountGap;
+  // Circle sits on the sign line, but never closer to "Badge" than "Currency and amount" is to its boxes.
+  const badgeX = (stub + stubEnd) / 2;
+  const fieldGap = at.boxes - at.caption + 4;
+  const badgeY = Math.max(signLine - at.circle, at.label + fieldGap + at.circle);
+  const stop = '<tspan dx="-0.121em">.</tspan>';
+
+  svg.innerHTML = [
+    line(at.tear, 6, at.tear, at.height, 'tear'),
+    line(stub, at.titleRule, stubEnd, at.titleRule, 'rule'),
+    line(left, at.titleRule, right + column, at.titleRule, 'rule'),
+    text(stub, at.title, 'strong', 'Receipt'),
+    text(left, at.title, 'strong', 'Deposit slip'),
+
+    text(left - 1, at.headline[0], 'headline', {
+      blank: `The AI signs${stop}`,
+      unsigned: `No one signed${stop}`,
+    }[state] ?? `The AI signed${stop}`),
+    text(left - 1, at.headline[1], 'headline', {
+      blank: `The broker checks${stop}`,
+      held: `Over to the broker${stop}`,
+      unsigned: `The broker said no${stop}`,
+    }[state] ?? (accepted
+      ? `So did the broker${stop}`
+      : `The broker didn<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>`)),
+
+    text(left, at.caption, 'caption', 'Currency'),
+    box(left, at.boxes, currencyWidth, boxHeight, 'amount', run.currency),
+    text(amountX, at.caption, 'caption', 'Amount'),
+    digitBoxes(amountX, at.boxes, at.digit, boxHeight, 'amount', run.amount),
+
+    text(left, at.label, 'strong', 'AI agent'),
+    line(left, signLine, left + column, signLine, 'sign'),
+    state === 'blank' || state === 'unsigned' ? ''
+      : sign(left, run.agentKeyHex, accepted ? run.acceptedPaymentSigHex : state === 'held' ? run.heldPaymentSigHex : run.refusedPaymentSigHex),
+    text(left, at.under[0], '', run.agentName),
+    text(left, at.under[1], 'mono', run.badgeShort),
+
+    text(right, at.label, 'strong', 'Broker'),
+    line(right, signLine, right + column, signLine, 'sign'),
+    state === 'blank' || state === 'held'
+      ? text(right, at.under[0], '', `Co-signs only while ${run.agentName} is Active`)
+        + text(right, at.under[1], '', 'and pays from its own registered wallet.')
+        + (state === 'held' ? text(right, at.noTx, 'small', `Signed at ${run.signedAtLocal}. Not sent yet.`) : '')
+    : state === 'refused'
+      ? text(right, at.under[0], 'strong', run.reason)
+        + text(right, at.under[1], 'strong', run.reasonTail ?? 'The broker checked and did not sign.')
+        + text(right, at.noTx, 'small', 'No transaction.')
+    : state === 'unsigned'
+      ? text(right, at.under[0], 'strong', run.reason)
+        + text(right, at.under[1], 'strong', 'The broker gave no payment terms.')
+        + text(right, at.noTx, 'small', 'Nothing to sign. No transaction.')
+    : accepted
+      ? sign(right, run.brokerKeyHex, run.brokerSigHex)
+        + text(right, at.under[0], 'strong', 'Deposit received.')
+        + text(right, at.hash[0], 'small mono', run.acceptHash.slice(0, 32)) + text(right, at.hash[1], 'small mono', run.acceptHash.slice(32))
+      : text(right, at.under[0], 'strong', `Owner revoked this agent at ${run.revokedAtLocal}.`)
+        + text(right, at.under[1], 'strong', 'The broker checked and did not sign.')
+        + text(right, at.noTx, 'small', 'No transaction.'),
+
+    text(stub, at.paidBy.caption, 'caption', 'Paid by'),
+    line(stub, at.paidBy.rule, stubEnd, at.paidBy.rule, 'write'),
+    text(stub, at.paidTo.caption, 'caption', 'Paid to'),
+    line(stub, at.paidTo.rule, stubEnd, at.paidTo.rule, 'write'),
+    accepted ? text(stub, at.paidBy.value, '', run.agentName) + text(stub, at.paidTo.value, '', 'Demo broker') : '',
+    text(stub, at.caption, 'caption', 'Currency and amount'),
+    box(stub, at.boxes, stubCurrencyWidth, stubBoxHeight, 'amount stub', onReceipt(run.currency)),
+    digitBoxes(stub + stubCurrencyWidth + at.stubGap, at.boxes, at.stubDigit, stubBoxHeight, 'amount stub', onReceipt(run.amount)),
+
+    text(stub, at.label, 'strong', 'Badge'),
+    `<circle cx="${badgeX}" cy="${badgeY}" r="${at.circle}" pathLength="90" class="place"/>`,
+    location.hash === '#accepted' || ((state === 'blank' || state === 'held') && run.verified === true) ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
+
+    text(left, at.footer, 'small', run.discloseDisplayName === false
+      ? 'Concordium testnet. Demo broker.'
+      : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
+  ].join('');
+  fitSignatures(svg);
+  writeOn(svg, run);
+}
+
+// ---- Wine-shop states (judge page only) ----
+// Agent N pays a demo wine shop over x402. The shop's own key co-signs only once the owner has proved the one fact the
+// shop asks for, so the shop's line carries what it learned ("21 or older. Name withheld.") or stays empty.
+// Same grammar as the hero; two geometries, chosen by the frame's own width.
+function shopFrame() {
+  if (innerWidth >= 1000) {
+    // 1600x1000. Small sizes are 30 and 24 (the hero's 28 and 18) so that at the page's scale (>= 0.583) nothing is under 14 px.
+    return {
+      kind: 'wide', width: 1600, height: 1000, type: { headline: 132, amount: 44, text: 30, small: 24 }, nib: 1,
+      stub: 36, stubEnd: 264, tear: 300, left: 348, right: 982, column: 570,
+      title: 48, titleRule: 70, headline: [205, 339], caption: 406, boxes: 416, currency: [150, 68], digit: 46, amountGap: 24,
+      label: 540, signLine: 800, mark: 215, under: [850, 888], small: 930, footer: 972,
+      paidBy: { caption: 108, value: 148, rule: 160 }, paidTo: { caption: 208, value: 248, rule: 260 },
+      stubCurrency: [80, 44], stubDigit: 22, stubGap: 8, circle: 113,
+    };
+  }
+  // Portrait, drawn at its own size for tablets and phones (no zoom): the receipt tears off along the bottom.
+  const width = Math.max(320, Math.min(560, innerWidth)), m = 20;
+  return {
+    kind: 'portrait', width, height: 1000, type: { headline: 40, amount: 28, text: 20, small: 15 }, nib: 0.5,
+    left: m, right: width - m, column: width - 2 * m,
+    title: 30, titleRule: 44, headline: [94, 140], caption: 180, boxes: 188, currency: [76, 46], digit: 30, amountGap: 16,
+    agent: { label: 280, line: 392, under: [436, 462] }, shop: { label: 518, line: 630, under: [674, 700], small: 728 }, mark: 92,
+    tear: 760, receipt: 798, paidBy: { caption: 828, value: 854, rule: 862 }, paidTo: { caption: 890, value: 916, rule: 924 },
+    circle: 44, circleY: 878, footer: [960, 980],
+  };
+}
+
+const shop = { state: SHOP_STATES[location.hash], run: null, written: new Set() };
+const curly = s => String(s ?? '').replace(/'/g, '’');
+// "21 or older. Name withheld." -> two lines, one sentence each; one sentence gets the shop's tail.
+function twoLines(line, tail) {
+  const parts = curly(line).match(/[^.]+\.?/g)?.map(s => s.trim()).filter(Boolean) ?? [];
+  return parts.length >= 2 ? [parts[0], parts.slice(1).join(' ')] : [parts[0] ?? '', tail];
+}
+const DIDNT = '<tspan dx="-0.108em">’</tspan><tspan dx="-0.08em">t</tspan><tspan dx="-0.1em">.</tspan>';
+
+// The page may size the frame after the slip loaded (or resize it later): fit the geometry to the frame now.
+function refitShop() {
+  const next = shopFrame();
+  if (next.kind === at.kind && next.width === at.width) return;
+  Object.assign(type, next.type);
+  for (const key of Object.keys(at)) delete at[key];
+  Object.assign(at, next, { type });
+}
+
+function drawShop() {
+  refitShop();
+  const run = shop.run, state = shop.state, g = at, wide = g.kind === 'wide';
+  const svg = document.querySelector('svg');
+  svg.setAttribute('width', g.width);
+  svg.setAttribute('height', g.height);
+  for (const [role, px] of Object.entries(type)) svg.style.setProperty(`--${role}`, `${px}px`);
+  const thin = wide ? '' : ' thin';
+  const stop = '<tspan dx="-0.121em">.</tspan>';
+  const signed = state !== 'blank' && run.paymentSigHex;
+  const accepted = state === 'accepted';
+  const badge = (state === 'blank' || state === 'held' || accepted) && run.verified === true;
+  const name = curly(run.agentName), shopName = curly(run.shopName ?? 'Demo wine shop');
+
+  // Refused before the agent signed (no ink): the headline must not say the AI signed.
+  const head = state === 'refused' && !signed ? [`No one signed${stop}`, `The shop said no${stop}`] : [
+    state === 'blank' ? `The AI signs${stop}` : `The AI signed${stop}`,
+    { blank: `The shop checks${stop}`, held: `Over to the shop${stop}`, accepted: `So did the shop${stop}` }[state]
+      ?? `The shop didn${DIDNT}`,
+  ];
+  const rule = ['Signs only if the agent’s owner', `proves ${curly(run.asks ?? '21 or older')}.`];
+  const under = state === 'blank' || state === 'held' ? rule
+    : accepted ? twoLines(run.slipLine ?? '21 or older. Name withheld.', '')
+    : twoLines(run.slipLine ?? 'Can’t prove 21 or older. The shop didn’t sign.', 'The shop didn’t sign.');
+  const small = run.note ?? {
+    held: run.signedAtLocal ? `Signed at ${run.signedAtLocal}. Not sent yet.` : 'Not sent yet.',
+    accepted: run.txHash ? `Tx ${run.txHash.slice(0, 8)}…${run.txHash.slice(-6)}` : '',
+    refused: 'No transaction.',
+  }[state] ?? '';
+  const smallClass = accepted && !run.note ? 'small mono' : 'small';
+  const ink = (x, ruleY, width, height, keyHex, sigHex, who) =>
+    `<path class="ink" data-who="${who}" data-rule="${ruleY}" d="${sigPath(keyHex, sigHex, { x, ruleY, width, height, nib: g.nib })}"/>`;
+
+  const parts = [];
+  if (wide) {
+    const { stub, stubEnd, left, right, column, signLine } = g;
+    const [currencyWidth, boxHeight] = g.currency, [stubCurrencyWidth, stubBoxHeight] = g.stubCurrency;
+    const amountX = left + currencyWidth + g.amountGap;
+    const badgeX = (stub + stubEnd) / 2;
+    const badgeY = Math.max(signLine - g.circle, g.label + (g.boxes - g.caption + 4) + g.circle);
+    const onReceipt = s => accepted ? s : s.replace(/\w/g, ' ');
+    parts.push(
+      line(g.tear, 6, g.tear, g.height, 'tear'),
+      line(stub, g.titleRule, stubEnd, g.titleRule, 'rule'),
+      line(left, g.titleRule, right + column, g.titleRule, 'rule'),
+      text(stub, g.title, 'strong', 'Receipt'),
+      text(left, g.title, 'strong', 'Payment slip'),
+      text(left - 1, g.headline[0], 'headline', head[0]),
+      text(left - 1, g.headline[1], 'headline', head[1]),
+      text(left, g.caption, 'caption', 'Currency'),
+      box(left, g.boxes, currencyWidth, boxHeight, 'amount', run.currency),
+      text(amountX, g.caption, 'caption', 'Amount'),
+      digitBoxes(amountX, g.boxes, g.digit, boxHeight, 'amount', run.amount),
+      text(left, g.label, 'strong', 'AI agent'),
+      line(left, signLine, left + column, signLine, 'sign'),
+      signed ? ink(left + 14, signLine, column - 35, g.mark, run.agentKeyHex, run.paymentSigHex, 'agent') : '',
+      text(left, g.under[0], '', name),
+      text(left, g.under[1], 'mono', run.badgeShort),
+      text(right, g.label, 'strong', shopName),
+      line(right, signLine, right + column, signLine, 'sign'),
+      accepted && run.shopSigHex ? ink(right + 14, signLine, column - 35, g.mark, run.shopKeyHex, run.shopSigHex, 'shop') : '',
+      text(right, g.under[0], 'strong', under[0]),
+      text(right, g.under[1], 'strong', under[1]),
+      text(right, g.small, smallClass, small),
+      text(stub, g.paidBy.caption, 'caption', 'Paid by'),
+      line(stub, g.paidBy.rule, stubEnd, g.paidBy.rule, 'write'),
+      text(stub, g.paidTo.caption, 'caption', 'Paid to'),
+      line(stub, g.paidTo.rule, stubEnd, g.paidTo.rule, 'write'),
+      accepted ? text(stub, g.paidBy.value, 'small', name) + text(stub, g.paidTo.value, 'small', shopName) : '',
+      text(stub, g.caption, 'caption', 'Amount'),
+      box(stub, g.boxes, stubCurrencyWidth, stubBoxHeight, 'amount stub', onReceipt(run.currency)),
+      digitBoxes(stub + stubCurrencyWidth + g.stubGap, g.boxes, g.stubDigit, stubBoxHeight, 'amount stub', onReceipt(run.amount)),
+      text(stub, g.label, 'strong', 'Badge'),
+      `<circle cx="${badgeX}" cy="${badgeY}" r="${g.circle}" pathLength="90" class="place"/>`,
+      badge ? badgeImage(badgeX, badgeY, 136) : '',
+      text(left, g.footer, 'small', `Concordium testnet. ${shopName}. Fictional test identities.`),
+    );
+  } else {
+    const { left, right, column } = g;
+    const [currencyWidth, boxHeight] = g.currency;
+    const amountX = left + currencyWidth + g.amountGap;
+    const cx = right - g.circle, paidEnd = cx - g.circle - 20;
+    parts.push(
+      line(left, g.titleRule, right, g.titleRule, 'rule'),
+      text(left, g.title, 'strong', 'Payment slip'),
+      text(left - 1, g.headline[0], 'headline', head[0]),
+      text(left - 1, g.headline[1], 'headline', head[1]),
+      text(left, g.caption, 'caption', 'Currency'),
+      box(left, g.boxes, currencyWidth, boxHeight, 'amount', run.currency),
+      text(amountX, g.caption, 'caption', 'Amount'),
+      digitBoxes(amountX, g.boxes, g.digit, boxHeight, 'amount', run.amount),
+      text(left, g.agent.label, 'strong', 'AI agent'),
+      line(left, g.agent.line, right, g.agent.line, 'sign thin'),
+      signed ? ink(left + 6, g.agent.line, column - 16, g.mark, run.agentKeyHex, run.paymentSigHex, 'agent') : '',
+      text(left, g.agent.under[0], '', name),
+      text(left, g.agent.under[1], 'mono', run.badgeShort),
+      text(left, g.shop.label, 'strong', shopName),
+      line(left, g.shop.line, right, g.shop.line, 'sign thin'),
+      accepted && run.shopSigHex ? ink(left + 6, g.shop.line, column - 16, g.mark, run.shopKeyHex, run.shopSigHex, 'shop') : '',
+      text(left, g.shop.under[0], 'strong', under[0]),
+      text(left, g.shop.under[1], 'strong', under[1]),
+      text(left, g.shop.small, smallClass, small),
+      line(6, g.tear, g.width - 6, g.tear, 'tear thin'),
+      text(left, g.receipt, 'strong', 'Receipt'),
+      text(left, g.paidBy.caption, 'caption', 'Paid by'),
+      line(left, g.paidBy.rule, paidEnd, g.paidBy.rule, 'write'),
+      text(left, g.paidTo.caption, 'caption', 'Paid to'),
+      line(left, g.paidTo.rule, paidEnd, g.paidTo.rule, 'write'),
+      accepted ? text(left, g.paidBy.value, '', name) + text(left, g.paidTo.value, '', shopName) : '',
+      text(cx - g.circle, g.receipt, 'caption', 'Badge'),
+      `<circle cx="${cx}" cy="${g.circleY}" r="${g.circle}" pathLength="90" class="place thin"/>`,
+      badge ? badgeImage(cx, g.circleY, Math.round(g.circle * 1.2)) : '',
+      text(left, g.footer[0], 'small', `Concordium testnet. ${shopName}.`),
+      text(left, g.footer[1], 'small', 'Fictional test identities.'),
+    );
+  }
+  svg.innerHTML = parts.join('');
+  fitShopInk(svg);
+  inkShop(svg, run);
+  // Anything wider than its column is a copy bug; the page and the checks read this.
+  const overflow = [...svg.querySelectorAll('text')].filter(t => {
+    const b = t.getBBox();
+    return b.width && b.x + b.width > g.width - (wide ? 36 : 12);
+  }).map(t => t.textContent);
+  document.documentElement.dataset.overflow = overflow.join(' | ');
+  try {
+    if (frameElement || parent !== window) parent.postMessage({ slipDrawn: { state, kind: g.kind, width: g.width, height: g.height } }, location.origin);
+  } catch {}
+}
+
+// fitSignatures, but each mark knows its own rule: in portrait the two sign lines share the same x span.
+function fitShopInk(svg) {
+  const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim()).map(textInk);
+  for (const path of svg.querySelectorAll('path.ink')) {
+    const ruleY = +path.dataset.rule, pb = path.getBBox();
+    const below = texts.filter(t => t.y >= ruleY - 4 && t.x < pb.x + pb.width && t.x + 40 > pb.x).sort((a, b) => a.y - b.y)[0];
+    if (!below) continue;
+    const limit = below.y - NAME_CLEAR, bottom = pb.y + pb.height;
+    if (bottom <= limit) continue;
+    path.setAttribute('transform', limit > ruleY
+      ? `translate(0 ${ruleY}) scale(1 ${(limit - ruleY) / (bottom - ruleY)}) translate(0 ${-ruleY})`
+      : `translate(0 ${limit - bottom})`);
+  }
+}
+
+function badgeImage(cx, cy, size) {
+  return `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}"/>`;
+}
+
+// The newest ink writes itself on, once per signature per tab: the agent's when the slip turns held, the shop's when
+// it turns accepted. Same method as writeOn (the first n pen samples), never from a file or under reduced motion.
+function inkShop(svg, run) {
+  const html = document.documentElement;
+  const newest = svg.querySelector(shop.state === 'accepted' ? 'path.ink[data-who="shop"]' : shop.state === 'held' ? 'path.ink[data-who="agent"]' : null);
+  const seen = `ink:${shop.state === 'accepted' ? run.shopSigHex : run.paymentSigHex}`;
+  let fresh = false;
+  try { fresh = !sessionStorage.getItem(seen) && !shop.written.has(seen); } catch { fresh = !shop.written.has(seen); }
+  if (!newest || !fresh || !location.protocol.startsWith('http') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    html.dataset.ink = 'done';
+    return;
+  }
+  shop.written.add(seen);
+  try { sessionStorage.setItem(seen, '1'); } catch {}
+  const d = newest.getAttribute('d');
+  const ends = [...d.matchAll(/M/g)].map(m => m.index).slice(1).concat(d.length);
+  newest.setAttribute('d', '');
+  html.dataset.ink = 'writing';
+  const t0 = performance.now();
+  const frame = now => {
+    if (!newest.isConnected) return;
+    const p = Math.min(1, (now - t0) / WRITE_MS);
+    if (p < 1) {
+      newest.setAttribute('d', d.slice(0, ends[Math.floor((1 - (1 - p) ** 2) * (ends.length - 1))]));
+      requestAnimationFrame(frame);
+    } else {
+      newest.setAttribute('d', d);
+      html.dataset.ink = 'done';
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+async function startShop() {
+  // Deployed, the slip can't rely on installed fonts: the judge page serves them beside it. Missing here, that's fine.
+  await new Promise(done => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '../fonts/fonts.css', onload: done, onerror: done });
+    document.head.append(link);
+  });
+  await Promise.all(['800 132px "Plus Jakarta Sans"', '400 20px Inter', '600 20px Inter', '500 20px "Geist Mono"', '400 20px "Geist Mono"']
+    .map(f => document.fonts.load(f).catch(() => {})));
+  addEventListener('message', e => {
+    if (e.source !== parent || e.origin !== location.origin || !e.data?.slip) return;
+    const { state, run } = e.data.slip;
+    if (!Object.values(SHOP_STATES).includes(state) || !run) return;
+    Object.assign(shop, { state, run });
+    drawShop();
+  });
+  addEventListener('resize', () => { if (shop.run) drawShop(); });
+  if (parent !== window) {
+    parent.postMessage({ slipReady: true }, location.origin);
+    return;
+  }
+  const runs = await fetch('shop-run.json').then(r => r.json());
+  shop.run = runs[shop.state] ?? runs.accepted;
+  drawShop();
+}
+
+if (SHOP_STATES[location.hash]) {
+  startShop().catch(error => { document.body.textContent = `Could not draw the slip: ${error.message}.`; });
+} else {
+  fetch('run.json').then(r => r.json()).then(draw).catch(error => {
+    document.body.textContent = `Could not draw the slip: ${error.message}. Chrome blocks run.json when this file is opened directly, so use design/render.sh.`;
+  });
+}
+</script>
+</body>
+</html>
