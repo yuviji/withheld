@@ -8,13 +8,13 @@ import fs from 'node:fs';
 import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
 import { claimIndex } from './lib/product/accounts.mjs';
-import { recordActivity } from './lib/product/activity.mjs';
+import { receiptsOf, recordActivity } from './lib/product/activity.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet, fundingSender } from './lib/product/activity.mjs';
-import { agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
+import { agentView, agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
@@ -415,4 +415,37 @@ test('networks: testnet and mainnet read through the same reader, read-only, cac
   const both = await call(down, 'GET', '/api/v1/networks');
   assert.equal(both.status, 503);
   assert.deepEqual(Object.keys(JSON.parse(both.body)).sort(), ['code', 'line']);
+});
+
+// One agent, one hand: the wallet's public key comes from its own on-chain credential, in AgentView and in the receipts.
+test('agent view and receipts: the hand is drawn from the wallet’s on-chain public key, never an address stand-in', async () => {
+  const WALLET = '3YTnPsquKnx6ZFZE8MaY5jxxBn4qFtTXkWnPUpC1wyAbUWTbr'.padEnd(50, 'x');
+  const KEY = 'ab'.repeat(32);
+  const asked = [];
+  const read = async (tool) => ({
+    agent_of: { owner_account: 'owner', agent_wallet: WALLET, agent_uri: null },
+    is_active: { exists: true, status: 'Active' },
+    token_address: { token_address: 'JyP9Xtest' },
+  }[tool] ?? null);
+  const ctx = { read, shops: {}, accountKey: async (a) => { asked.push(a); return KEY; } };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 404 }); // the wallet proxy: no balance, no transfers
+  try {
+    const view = await agentView(ctx, 7);
+    assert.equal(view.walletPublicKey, KEY);
+    assert.deepEqual(asked, [WALLET]);
+    assert.equal((await agentView({ ...ctx, accountKey: async () => { throw new Error('node down'); } }, 7)).walletPublicKey, null, 'an unreadable key is null, not a guess');
+    assert.equal((await agentView({ read, shops: {} }, 7)).walletPublicKey, null);
+    const transfer = { transactionHash: 'h'.repeat(64), blockTime: 1, details: { transferSource: WALLET, type: 'transferWithMemo', outcome: 'success', transferDestination: 'SHOP', transferAmount: '18000000' } };
+    globalThis.fetch = async (url) => (String(url).includes('accTransactions')
+      ? new Response(JSON.stringify({ transactions: [transfer] }), { status: 200 }) : new Response('{}', { status: 404 }));
+    const shop = { key: 'wine', sponsor: 'SHOP', sponsorPublicKey: 'cd'.repeat(32), policy: { name: 'Demo wine shop' } };
+    const [receipt] = await receiptsOf({ ...ctx, shops: { wine: shop } }, view);
+    assert.equal(receipt.agentPublicKey, KEY);
+    assert.equal(receipt.sponsorPublicKey, 'cd'.repeat(32));
+    const [fromChain] = await receiptsOf({ ...ctx, shops: { wine: shop } }, { ...view, walletPublicKey: null });
+    assert.equal(fromChain.agentPublicKey, KEY, 'a view without a key asks the chain');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

@@ -91,14 +91,14 @@ function finish(result) {
     slot.append(receiptView({
       shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
       line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
-      agentKey: r.agentPublicKey ?? signed?.agentPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
+      agentKey: r.agentPublicKey ?? signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
       shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
     }));
   } else if (result.outcome === 'refused' && !planner) {
     slot.append(receiptView({
       refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
       line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
-      agentKey: signed?.agentPublicKey, agentSig: signed?.paymentSigHex, payer: view?.wallet,
+      agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
     }));
   }
   if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {

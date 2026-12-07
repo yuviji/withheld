@@ -5,6 +5,7 @@
 // The shop keeps no state: orders and grants are HMAC-sealed tokens, receipts are read back from the chain, and the
 // chain's nonce rule stops a signed payment from settling twice.
 import { createHash, randomBytes } from 'node:crypto';
+import { accountKey } from './account-key.mjs';
 import { checkPayment, GRANT_TTL_MS } from './cosign.mjs';
 import { checkGrant } from './grant.mjs';
 import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
@@ -54,6 +55,7 @@ export function createShop({
   read = network === 'testnet' ? readRegistry : registryReader({ network }),
   verify = hostedVerify,
   lookup = ownerLookup(),
+  accountKeyOf = accountKey, // an account's public key from its on-chain credential, for the receipt's hands
   consent = registryConsent({ read }),
   limits = registryLimits({ read }),
   spentToday = walletSpentToday(),
@@ -267,7 +269,7 @@ export function createShop({
           : `The payment didn’t go through. The ${noun} didn’t sign. Try again in a minute.`;
         return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer, ...(submitted ? { tx: txLinks(submitted.hash) } : {}) }) };
       }
-      const receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines });
+      const receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines, accountKeyOf });
       // The signatures of this very payment: the agent's (its key confirmed on chain for the paying account) and the shop's.
       Object.assign(receipt, {
         checks, agentPublicKey: payload.senderPublicKey ?? null, paymentSigHex: payload.signedTransaction?.signatures?.sender?.[0]?.[0] ?? null,
@@ -280,7 +282,7 @@ export function createShop({
     },
 
     // A receipt read back from the chain: a finalized, sponsored transfer to this shop whose memo names an agent.
-    receipt: (hash) => (/^[0-9a-f]{64}$/.test(hash ?? '') ? receiptOf(hash, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey }).catch(() => null) : null),
+    receipt: (hash) => (/^[0-9a-f]{64}$/.test(hash ?? '') ? receiptOf(hash, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, accountKeyOf }).catch(() => null) : null),
   };
 }
 
@@ -296,9 +298,9 @@ function memoOf(hex) {
 }
 
 // -> receipt or null when the transaction isn't a finalized payment to this shop. Read back over HTTPS, the receipt has
-// the shop's public key but not the two signatures: the wallet proxy and CCDScan don't expose them (the pay response
+// both signers' public keys (the payer's from its on-chain credential) but not the two signatures: the wallet proxy and CCDScan don't expose them (the pay response
 // carries them; `signaturesRecovered` says which kind this is).
-async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = null, lines = null }) {
+async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = null, lines = null, accountKeyOf = async () => null }) {
   const { body: tx } = await proxy(`/v0/submissionStatus/${hash}`);
   if (tx?.status !== 'finalized' || tx.outcome !== 'success' || tx.to !== sponsor) return null;
   const payer = tx.sender;
@@ -312,6 +314,6 @@ async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = nu
     lines, amountCcd: ccdText(tx.amount), currency: 'CCD', slipLine: policy.slipLine, memo: memoText(memo[1], shopKey, memo[3]),
     tx: { ...txLinks(hash), sponsor: tx.sponsor?.sponsor ?? null, sponsorFeeCcd: tx.sponsor?.cost != null ? ccdText(tx.sponsor.cost) : null, senderFeeCcd: ccdText(tx.cost ?? '0') },
     sponsoredByShop: tx.sponsor?.sponsor === sponsor && tx.cost === '0', finalizedAt,
-    sponsorPublicKey, agentPublicKey: null, paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
+    sponsorPublicKey, agentPublicKey: await accountKeyOf(payer).catch(() => null), paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
   };
 }

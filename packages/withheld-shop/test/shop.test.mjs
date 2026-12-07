@@ -291,3 +291,28 @@ test('network: the shop reads the registry on testnet by default and on mainnet 
     globalThis.fetch = original;
   }
 });
+
+test('a receipt read back from the chain carries the payer wallet’s own public key, so the shop page draws the same hand as the console', async () => {
+  const KEY = '0f'.repeat(32);
+  const hash = 'ab'.repeat(32);
+  const sponsor = { address: 'S'.repeat(50), signingKey: '11'.repeat(32) };
+  const nonce = '0123456789abcdef0123456789abcdef';
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const body = String(url).includes('submissionStatus')
+      ? { status: 'finalized', outcome: 'success', to: sponsor.address, sender: WALLET, amount: '18000000', cost: '0', blockHashes: ['b'], sponsor: { sponsor: sponsor.address, cost: '7000000' } }
+      : { transactions: [{ transactionHash: hash, blockHash: 'b', blockTime: 1, details: { memo: memoHex(AGENT, 'wine', nonce) } }] };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  try {
+    const shop = (accountKeyOf) => createShop({ key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }], sponsor, accountKeyOf });
+    const asked = [];
+    const receipt = await shop(async (a) => { asked.push(a); return KEY; }).receipt(hash);
+    assert.equal(receipt.agentPublicKey, KEY);
+    assert.deepEqual(asked, [WALLET]);
+    assert.equal(receipt.signaturesRecovered, false);
+    assert.equal((await shop(async () => { throw new Error('node down'); }).receipt(hash)).agentPublicKey, null, 'an unreadable key is null, not an address stand-in');
+  } finally {
+    globalThis.fetch = original;
+  }
+});
