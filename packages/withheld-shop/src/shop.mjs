@@ -10,7 +10,7 @@ import { checkGrant } from './grant.mjs';
 import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
 import { SHOPS } from './policies.mjs';
 import { ccdText, microCcdOf, registryConsent, registryLimits, walletSpentToday } from './readers.mjs';
-import { readRegistry } from './registry.mjs';
+import { readRegistry, registryReader } from './registry.mjs';
 import { signer } from './tokens.mjs';
 import { accountOf, memoHex, memoJson, memoText, NETWORK, orderPaywall, proxy } from './x402.mjs';
 import { challengeFor, hostedVerify, statementOf, web3Statements } from './zk.mjs';
@@ -50,7 +50,8 @@ export function createShop({
   catalog,
   sponsor,
   secret = sponsor?.signingKey && createHash('sha256').update(`withheld-shop:${key}:${sponsor.signingKey}`).digest('hex'),
-  read = readRegistry,
+  network = 'testnet', // which Agent Registry the checks read: 'testnet' or 'mainnet' (read-only either way)
+  read = network === 'testnet' ? readRegistry : registryReader({ network }),
   verify = hostedVerify,
   lookup = ownerLookup(),
   consent = registryConsent({ read }),
@@ -63,6 +64,7 @@ export function createShop({
   now = Date.now,
 }) {
   if (!policy) throw new TypeError(`unknown shop policy ${key}`);
+  if (!['testnet', 'mainnet'].includes(network)) throw new TypeError('network must be "testnet" or "mainnet"');
   if (!sponsor?.address || !/^[0-9a-f]{64}$/.test(sponsor.signingKey ?? '')) throw new TypeError('the shop needs its sponsor account address and signing key');
   const tokens = signer(secret);
   const items = new Map(catalog.map((item) => [item.sku, { ...item, priceMicroCcd: microCcdOf(item.priceCcd) }]));
