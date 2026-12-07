@@ -1,5 +1,6 @@
 // The agent's planner: from a typed instruction and the shop's catalog to an order, checked against the owner's
-// limit. Rule-based; anything with the same plan(instruction, catalog, limits) signature can replace it.
+// limit. Rule-based; anything with the same plan(instruction, catalog, limits) signature can replace it (Grok does on
+// Vercel, grok-planner.mjs, and falls back to this one).
 // catalog: [{ sku, name, kind, colour, priceCcd }]; limits: { perPaymentMicroCcd, perDayMicroCcd, spentTodayMicroCcd } | null.
 // -> { ok: true, items: [{ sku, qty }], picks, totalCcd, summary, criteria }
 //  | { ok: false, reason: 'unparsed' | 'no-match' | 'too-many' | 'no-limit' | 'over-payment' | 'over-day', line, items?, criteria? }
@@ -87,12 +88,18 @@ export function plan(instruction, catalog, limits) {
   if (!candidates.length) return { ok: false, reason: 'no-match', criteria, line: `Nothing in this shop matches: ${describe(c)}.` };
   // Default: the best bottle the instruction allows (the priciest within it); "cheapest" picks the lowest price.
   candidates.sort((a, b) => (c.sort === 'cheapest' ? Number(a.micro - b.micro) : Number(b.micro - a.micro)));
-  const pick = candidates[0];
-  const total = pick.micro * BigInt(qty);
-  const items = [{ sku: pick.sku, qty }];
-  const summary = `${qty > 1 ? `${qty} × ` : ''}${pick.name} at ${ccdText(pick.micro)} CCD${qty > 1 ? ` (${ccdText(total)} CCD)` : ''}`;
-  const { micro, ...item } = pick;
-  const base = { items, picks: [{ ...item, qty }], totalCcd: ccdText(total), summary, criteria };
+  return checkedOrder([{ sku: candidates[0].sku, qty }], catalog, limits, { criteria });
+}
+
+// An order (lines of catalog skus) priced from the catalog and checked against the owner's limit: the same answer
+// whichever planner chose the lines (the rule-based one above, or Grok through grok-planner.mjs).
+export function checkedOrder(items, catalog, limits, extra = {}) {
+  const bySku = new Map(catalog.map((i) => [i.sku, i]));
+  const picks = items.map(({ sku, qty }) => ({ ...bySku.get(sku), qty }));
+  const total = picks.reduce((sum, p) => sum + microCcdOf(p.priceCcd) * BigInt(p.qty), 0n);
+  const one = (p) => `${p.qty > 1 ? `${p.qty} × ` : ''}${p.name} at ${ccdText(microCcdOf(p.priceCcd))} CCD${p.qty > 1 ? ` (${ccdText(microCcdOf(p.priceCcd) * BigInt(p.qty))} CCD)` : ''}`;
+  const summary = picks.length === 1 ? one(picks[0]) : `${picks.map(one).join(', ')}: ${ccdText(total)} CCD`;
+  const base = { items, picks, totalCcd: ccdText(total), summary, ...extra };
 
   if (!limits) return { ok: false, reason: 'no-limit', ...base, line: 'This agent has no spending limit, so it won’t pay.' };
   if (total > limits.perPaymentMicroCcd) {

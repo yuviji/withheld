@@ -15,3 +15,6 @@
 /scripts/e2e-product.mjs
 /E2E-RESULTS.md
 /scripts/wallet-owner-check.mjs
+/tests/
+/planner.test.mjs
+/scripts/planner-smoke.mjs

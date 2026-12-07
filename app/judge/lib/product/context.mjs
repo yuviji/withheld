@@ -8,6 +8,7 @@ import { consentKeysFor } from './agents.mjs';
 import { publicUrl } from './card.mjs';
 import { budgetFor, writeBudget } from './budget.mjs';
 import { accountFromKey, globalOf } from './chain.mjs';
+import { plannerFromEnv } from './grok-planner.mjs';
 import { DEFAULT_SECRETS, loadIdentities } from './identities.mjs';
 import { SHOP_CONFIGS } from './shops.mjs';
 
@@ -59,6 +60,8 @@ export async function productContext(env = process.env) {
   let treasury = null;
   return {
     ids, store, budget, read, lookup, shops, publicUrl: publicUrl(env), missing, ready: missing.length === 0,
+    // The agent's planner: Grok through api/planner.py on Vercel, else (and on any failure) rule-based.
+    plan: plannerFromEnv(env),
     // Agent wallets never use the treasury's index (0) or a shop sponsor's.
     reservedAgentIndexes: [0, ...Object.values(SHOP_CONFIGS).map((c) => c.sponsorIndex).filter(Number.isInteger)],
     caps: capsFrom(env, { agentSkip: [0, ...Object.values(SHOP_CONFIGS).map((c) => c.sponsorIndex).filter(Number.isInteger)] }),

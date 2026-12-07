@@ -61,6 +61,17 @@ jobs:
       - name: agent-card (reads the public hosted registry)
         run: node --test serve.test.mjs
         working-directory: app/agent-card
+      # The Grok planner function (app/judge/api/planner.py): xAI client and Redis are stand-ins, no key, no network.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: app/judge/requirements.txt
+      - name: planner (python)
+        run: |
+          pip install -q -r requirements.txt pytest==8.4.2
+          python -m pytest -q -p no:cacheprovider tests
+        working-directory: app/judge
       - name: build the judge site (Vercel's buildCommand)
         run: node scripts/build-site.mjs
         working-directory: app/judge

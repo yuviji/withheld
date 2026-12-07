@@ -7,10 +7,12 @@ import { memoHex, microCcdOf, ShopError, walletSpentToday } from '../../../../pa
 import { recordActivity } from './activity.mjs';
 import { agentView, agentWalletAccount } from './agents.mjs';
 import { AuthError } from './owners.mjs';
+import { PLANNERS } from './grok-planner.mjs';
 import { plan as rulePlan } from './planner.mjs';
 import { createRequest, openAnswer, openRequest } from './requests.mjs';
 
 export const MAX_INSTRUCTION = 280;
+const labelledRules = async (...args) => ({ ...rulePlan(...args), planner: 'rules', plannerLabel: PLANNERS.rules });
 
 // How the agent reaches a shop: over HTTP (the shop's public routes) or, where a deploy can't call itself, in process.
 export function shopClient(ctx, key, { baseUrl } = {}) {
@@ -91,7 +93,7 @@ export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', 
   return { view, wallet, resumed, shopKey };
 }
 
-export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, grant = null, baseUrl, plan = rulePlan }, emit) {
+export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, grant = null, baseUrl, plan = labelledRules }, emit) {
   const agentId = view.agentId;
   const agent = view.name;
   const result = { agentId, agentName: agent, shop: shopKey, instruction, outcome: 'error', line: null, tx: null, receipt: null };
@@ -114,13 +116,19 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     if (instruction.length > MAX_INSTRUCTION) return finish({ outcome: 'refused', line: `Keep the instruction under ${MAX_INSTRUCTION} characters.` });
     const shop = shopClient(ctx, shopKey, { baseUrl });
     const [info, catalog, spentToday] = await Promise.all([
-      shop.info(), shop.catalog(), walletSpentToday()({ payer: wallet.address }).catch(() => undefined),
+      shop.info(), shop.catalog(), (ctx.spentToday ?? walletSpentToday())({ payer: wallet.address }).catch(() => undefined),
     ]);
     const limits = view.limit
       ? { perPaymentMicroCcd: microCcdOf(view.limit.perPaymentCcd), perDayMicroCcd: microCcdOf(view.limit.perDayCcd), spentTodayMicroCcd: spentToday }
       : null;
-    const planned = plan(instruction, catalog, limits);
-    emit({ event: 'planned', ok: planned.ok, plan: planned, line: planned.ok ? `Buying ${planned.summary}.` : planned.line });
+    const planned = await plan(instruction, catalog, limits);
+    result.planner = planned.planner;
+    // The line is built from the plan's structured fields (lines and prices priced here), never from the model's prose;
+    // `why` is Grok's one short reason, shown beside it.
+    emit({
+      event: 'planned', ok: planned.ok, plan: planned, planner: planned.planner, plannerLabel: planned.plannerLabel,
+      why: planned.why ?? null, line: planned.ok ? `Buying ${planned.summary}.` : planned.line,
+    });
     const overLimit = ['over-payment', 'over-day', 'no-limit'].includes(planned.reason);
     if (!planned.ok && !(ignoreLimit && overLimit)) return finish({ outcome: 'refused', line: planned.line, stage: 'planner' }, { kind: 'agent-refused', shop: shopKey });
     if (!planned.ok) emit({ event: 'note', line: 'Ignoring my own limit check, as a misbehaving agent would. The shop checks the limit too.' });

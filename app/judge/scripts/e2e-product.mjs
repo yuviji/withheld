@@ -36,7 +36,7 @@ function showStream(name, r) {
   for (const e of r.events ?? []) {
     if (e.event === 'step' && e.status === 'done') say(`  ${name} step`, { label: e.label, tx: txOf(e) });
     if (['planned', 'checkout', 'needs-owner', 'signed', 'note', 'resumed', 'error'].includes(e.event)) {
-      say(`  ${name} ${e.event}`, { line: e.line, amountCcd: e.amountCcd, proofNeeded: e.proofNeeded, request: e.request?.id, transport: e.transport });
+      say(`  ${name} ${e.event}`, { line: e.line, planner: e.plannerLabel, why: e.why ?? undefined, tokens: e.plan?.tokens, plannerMs: e.plan?.ms, fallback: e.plan?.fallback, amountCcd: e.amountCcd, proofNeeded: e.proofNeeded, request: e.request?.id, transport: e.transport });
     }
     if (e.event === 'checked') say(`  ${name} checked`, Object.fromEntries(e.checks.map((c) => [c.id, c.ok])));
     if (e.event === 'submitted') say(`  ${name} submitted`, e.tx?.ccdexplorer);

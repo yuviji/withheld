@@ -166,7 +166,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
   const routes = [
     ['GET', /^\/api\/v1$/, async (req, res) => send(res, 200, {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
-      shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind,
+      shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind, planner: ctx.plan?.kind ?? 'rules',
     })],
     // The store-backed write budget (budget.mjs): counted writes this month, day and hour, against the caps; with Redis
     // also the month's command count. At most one store read a minute per instance (state() is cached).
@@ -277,7 +277,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const baseUrl = await shopBase(req);
       return stream(res, async (step, emit) => {
         try {
-          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, ignoreLimit: body.ignoreLimit === true, grant: body.grant ?? null, baseUrl }, emit);
+          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, ignoreLimit: body.ignoreLimit === true, grant: body.grant ?? null, baseUrl, plan: ctx.plan }, emit);
         } finally {
           running.delete(id);
         }
