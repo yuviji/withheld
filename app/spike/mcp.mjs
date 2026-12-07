@@ -31,6 +31,7 @@ export async function checkBadge(id) {
   return { status: res.status, body: await res.json() };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Guarded: a host may start Node without a script path (e.g. a serverless runtime), and this file is imported there.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(JSON.stringify(await mcp(process.argv[2], JSON.parse(process.argv[3] ?? '{}')), null, 1));
 }
