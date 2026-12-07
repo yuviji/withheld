@@ -117,6 +117,12 @@ export function createShop({
     });
   }
 
+  // Which source answered the owner lookup (the gRPC node or the wallet proxy), on the owner check's reason.
+  const withSource = (checks) => {
+    const owner = checks.find((c) => c.id === 'owner');
+    if (owner && owner.ok !== null && lookup.lastSource) owner.reason += `; read from ${lookup.lastSource}`;
+  };
+
   function refusal(order, line, checks, extra = {}) {
     const record = {
       id: `ref-${stamp(now())}-${randomBytes(3).toString('hex')}`, type: 'refusal', at: new Date(now()).toISOString(), shop: key, shopName: policy.name,
@@ -175,6 +181,7 @@ export function createShop({
       if (now() - Date.parse(asked.issuedAt) > PROOF_REQUEST_TTL_MS) throw new ShopError(400, 'The proof request expired. Ask the agent to check out again.');
       if (typeof presentation !== 'string' && (typeof presentation !== 'object' || presentation === null)) throw new ShopError(400, 'Send the presentation.');
       const result = await checkGrant({ request: asked, policy, presentation }, { verify, read, holderOf: (c) => lookup.holderOf(c) });
+      withSource(result.checks);
       if (!result.ok) {
         refusal({ agentId }, result.line, result.checks, { stage: 'proof' });
         return result;
@@ -243,6 +250,7 @@ export function createShop({
         { challenges: oneShot, verify, read, holderOf: (c) => lookup.holderOf(c), consent, limits, spentToday, now },
       );
       verdict.payer = payer;
+      withSource(verdict.checks);
       if (!memoOk) verdict.sign = false;
       const checks = [paymentCheck, ...verdict.checks];
       onEvent({ event: 'checked', checks, sign: verdict.sign });

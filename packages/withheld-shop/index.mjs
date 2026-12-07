@@ -12,7 +12,9 @@ export {
 } from './src/readers.mjs';
 export { readRegistry, registryReader, metadataText, REGISTRY_MCP } from './src/registry.mjs';
 export { ownerLookup, proxyHolderOf, accountCreatedBy, WALLET_PROXY } from './src/owner-lookup.mjs';
-export { fileStore, memoryStore, vercelBlobStore, storeFromEnv, unavailableStore, StoreUnavailable } from './src/store.mjs';
+export {
+  fileStore, memoryStore, vercelBlobStore, upstashStore, redisEnv, storeFromEnv, unavailableStore, StoreUnavailable, REDIS_COMMAND_CAP,
+} from './src/store.mjs';
 export { signer as tokenSigner } from './src/tokens.mjs';
 export { NETWORK, memoHex, memoJson, memoText, sponsorSigner, waitFinalized } from './src/x402.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';

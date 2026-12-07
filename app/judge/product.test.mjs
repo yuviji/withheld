@@ -5,10 +5,11 @@ import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { serializeTypeValue } from '../spike/sdk.mjs';
 import fs from 'node:fs';
-import { memoryStore, storeFromEnv, tokenSigner } from '../../packages/withheld-shop/index.mjs';
+import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
+import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
 import { claimIndex } from './lib/product/accounts.mjs';
 import { recordActivity } from './lib/product/activity.mjs';
-import { BudgetExhausted, writeBudget } from './lib/product/budget.mjs';
+import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet } from './lib/product/activity.mjs';
@@ -170,6 +171,11 @@ test('router: plain { line } refusals, and no store operation on any unauthentic
   const forged = await call(route, 'GET', '/api/v1/owners/me', { headers: { authorization: 'Bearer abc.def' } });
   assert.equal(forged.status, 401);
   assert.deepEqual(ops, []);
+  // The public budget route reads the store at most once a minute per instance, however often it is called.
+  ctx.budget = writeBudget(store);
+  for (let i = 0; i < 5; i += 1) assert.equal((await call(route, 'GET', '/api/v1/budget')).status, 200);
+  assert.deepEqual(ops, ['get']);
+  ops.length = 0;
   const info = await call(route, 'GET', '/api/v1');
   assert.equal(JSON.parse(info.body).ready, false);
   assert.equal(await route({ method: 'GET', url: '/index.html', headers: {} }, {}, '/index.html'), false);
@@ -205,6 +211,8 @@ test('claimIndex: next free index past the chain and the claims, skip list, hour
   const old = memoryStore();
   for (const i of [1, 2]) await old.put(`accounts/test-id/000${i}`, { index: i, at: new Date(Date.now() - 2 * 3600_000).toISOString() });
   assert.equal(await claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), 3);
+  // Daily cap: the same over 24 hours (the two-hour-old claims count).
+  await assert.rejects(claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2, dailyCap: 2 }), /most new accounts for today/);
   // Reserve: with 20 accounts and a reserve of 17, index 4 leaves 16: refused.
   await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
 });
@@ -235,6 +243,57 @@ test('write budget: leases count against the month and the hour, and a spent bud
   await c.bump('treasury fundings', 2);
   await c.bump('treasury fundings', 2);
   await assert.rejects(c.bump('treasury fundings', 2), /most treasury fundings this hour/);
+});
+
+test('write budget: the day cap holds on both backends; Redis counters are atomic and cost one request per lease', async () => {
+  const day = writeBudget(memoryStore(), { monthCap: 1000, dayCap: 12, hourCap: 1000, lease: 5 });
+  for (let i = 0; i < 10; i += 1) await day.spend();
+  await assert.rejects(day.spend(), /The live demo is paused for now/);
+  const fake = fakeUpstash();
+  const redis = upstashStore({ url: fake.url, token: fake.token, fetchImpl: fake.fetchImpl });
+  assert.deepEqual(budgetFor(redis, {}), { monthCap: 60000, dayCap: 3000, hourCap: 600, lease: 5 });
+  assert.equal(budgetFor(memoryStore(), { WITHHELD_WRITES_PER_DAY: '50' }).dayCap, 50);
+  const b = writeBudget(redis, { monthCap: 100, dayCap: 10, hourCap: 100, lease: 5 });
+  assert.equal(b.kind, 'redis-counters');
+  for (let i = 0; i < 10; i += 1) await b.spend();
+  assert.equal(fake.stats.calls, 2);
+  await assert.rejects(b.spend(), BudgetExhausted);
+  assert.equal((await b.state()).day, 15); // the refused lease stays counted
+  await b.bump('treasury fundings', 1);
+  await assert.rejects(b.bump('treasury fundings', 1), /most treasury fundings this hour/);
+});
+
+test('router: a spent budget or a store over quota answers 503 with the paused line and the recorded run', async () => {
+  const tokens = tokenSigner('t'.repeat(64));
+  const session = tokens.seal('session', { kind: 'wallet', label: 'x', account: ACCOUNT, credId: CRED, createdAt: new Date().toISOString() });
+  const auth = { authorization: `Bearer ${session}` };
+  const base = memoryStore();
+  const ctx = { store: { ...base, put: async () => { throw new BudgetExhausted('x'); } }, shops: {}, ready: true, missing: [], tokens, caps: {}, read: async () => { throw new Error('no network'); } };
+  const out = await call(productRouter(ctx), 'POST', '/api/v1/owners/logout', { headers: auth });
+  assert.equal(out.status, 503);
+  assert.deepEqual(JSON.parse(out.body), { line: 'The live demo is paused for now. Watch the recorded run:', code: 'budget', recordedUrl: '/judge' });
+  const fake = fakeUpstash({ failWith: 'ERR max requests limit exceeded' });
+  const quota = { ...ctx, store: upstashStore({ url: fake.url, token: fake.token, fetchImpl: fake.fetchImpl }) };
+  const out2 = await call(productRouter(quota), 'POST', '/api/v1/owners/logout', { headers: auth });
+  assert.equal(out2.status, 503);
+  assert.equal(JSON.parse(out2.body).code, 'store');
+});
+
+test('router: with Redis, write caps are shared across instances', async () => {
+  const fake = fakeUpstash();
+  const store = upstashStore({ url: fake.url, token: fake.token, fetchImpl: fake.fetchImpl });
+  const tokens = tokenSigner('t'.repeat(64));
+  const ctx = { store, shops: {}, ready: true, missing: [], tokens, caps: {}, read: async () => { throw new Error('no network'); } };
+  const session = tokens.seal('session', { kind: 'wallet', label: 'x', account: ACCOUNT, credId: CRED, createdAt: new Date().toISOString() });
+  const auth = { authorization: `Bearer ${session}` };
+  // 30 writes per owner per 10 minutes: 15 on each of two instances pass, the 31st is refused on either.
+  const a = productRouter(ctx);
+  const b = productRouter(ctx);
+  for (let i = 0; i < 15; i += 1) {
+    assert.equal((await call(a, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 400);
+    assert.equal((await call(b, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 400);
+  }
+  assert.equal((await call(a, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 429);
 });
 
 test('activity: approve or decline replays write nothing once the request is answered', async () => {

@@ -38,7 +38,7 @@ export const STATES = [
 ];
 
 async function loadChromium() {
-  const specs = [process.env.PLAYWRIGHT_CORE, 'playwright-core', '/workspace/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs'];
+  const specs = [process.env.PLAYWRIGHT_CORE, 'playwright-core', '/Users/yuvraj/Projects/hackathon-hq/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs'];
   for (const spec of specs.filter(Boolean)) {
     try {
       const mod = await import(spec);

@@ -33,7 +33,7 @@ Source of truth is symlinked under `design/` and `research/` (originals stay put
 - `critique/simon-critique.md` — Simon's review
 - Type: Plus Jakarta Sans + Inter; mono Geist Mono or JetBrains Mono. Badge: official assets only, never on an unverified / refused agent.
 
-**Direction v3 (2026-12-04, from Simon via Farmer; REPLACES Direction v2 / the kill-switch hero).** Full brief: `critique/jony-hero-brief.md` (read it in full, it is the spec). Reasoning: `critique/simon-critique-r2.md`. Standards: `/workspace/design-kb/anti-slop.md` (27-item checklist, percentage rubric, 92%+ ships) and `/workspace/design-kb/references/anti-slop/droov/APPLY.md`.
+**Direction v3 (2026-12-04, from Simon via Farmer; REPLACES Direction v2 / the kill-switch hero).** Full brief: `critique/jony-hero-brief.md` (read it in full, it is the spec). Reasoning: `critique/simon-critique-r2.md`. Standards: `/Users/yuvraj/Projects/hackathon-hq/design-kb/anti-slop.md` (27-item checklist, percentage rubric, 92%+ ships) and `/Users/yuvraj/Projects/hackathon-hq/design-kb/references/anti-slop/droov/APPLY.md`.
 
 - **Hero = ONE frame, 1600x1000:** a Swiss pay-in slip, edge to edge (no desk, card or shadow), with two signature lines. The AI agent's line is signed in blue ink (`#2667FF`, the ONLY blue we draw; the official badge keeps its own colours). The broker's line is empty and is the focal point. Headline "The AI signed. / The broker didn't." (Plus Jakarta Sans 800, 132 px, print black). Under the empty line: "Owner revoked this agent at HH:MM CET. The broker checked and did not sign." (Never "The payment was never sent": the agent does send it to the broker.)
 - **Not in the frame:** the kill switch/Revoke button, the working title "Second Signature", any study citation, any real broker/bank/Swiss-cross/PostFinance/Swiss Post marks, FINMA claims, spend caps, model fingerprints, a live stream, rubber stamps, Papers Please.
@@ -59,7 +59,7 @@ Source of truth is symlinked under `design/` and `research/` (originals stay put
 This project is never worked in a single long-lived Claude Code session. Each session is one scoped job.
 
 - Read `CLAUDE.md` and `STATE.md` at the start; rewrite stale sections of `STATE.md` at the end.
-- Launch through `/workspace/claude-bots/bob.sh`, `simon.sh`, or `jony.sh`. See `/workspace/claude-bots/PLAYBOOK.md`.
+- Launch through `/Users/yuvraj/Projects/hackathon-hq/claude-bots/bob.sh`, `simon.sh`, or `jony.sh`. See `/Users/yuvraj/Projects/hackathon-hq/claude-bots/PLAYBOOK.md`.
 - **Per-bot worktrees** (playbook path `.claude/worktrees/<name>`, branch `worktree-<name>`):
 
   | Bot | Worktree | Branch |
@@ -100,13 +100,13 @@ Reference issue numbers in commits and PRs (for example `Fixes #12` or `Refs #4`
 
 ## Canonical path vs older checkout
 
-This repo is the canonical project home: `/workspace/projects/trusted-agents/`.
+This repo is the canonical project home: `/Users/yuvraj/Projects/withheld/`.
 
-An earlier design checkout still exists at `/workspace/projects/concordium-trusted-agents/` (Jony had an active `hero-rerender` session there when this scaffold was created). Do not move or delete it. New work should land here.
+An earlier design checkout still exists at `/Users/yuvraj/Projects/hackathon-hq/research/concordium-trusted-agents/` (Jony had an active `hero-rerender` session there when this scaffold was created). Do not move or delete it. New work should land here.
 
 ## Lead workflow (team workflow from Dec 5, 2026)
 
-A Claude Code lead now drives this project: `/workspace/claude-leads/lead.sh start <project>`. Each lead session takes the next item in "Lead plan" below, delegates to the subagents in `.claude/agents/` (`builder`, `designer`, `critic`), loops until the critic passes, merges, and rewrites `STATE.md`. The teammate bots (Bob, Jony, Simon, Sherlock) are on call for browser and account work and final reviews. If one of their jobs is running on this repo, leave its worktree and files alone.
+A Claude Code lead now drives this project: `/Users/yuvraj/Projects/hackathon-hq/claude-leads/lead.sh start <project>`. Each lead session takes the next item in "Lead plan" below, delegates to the subagents in `.claude/agents/` (`builder`, `designer`, `critic`), loops until the critic passes, merges, and rewrites `STATE.md`. The teammate bots (Bob, Jony, Simon, Sherlock) are on call for browser and account work and final reviews. If one of their jobs is running on this repo, leave its worktree and files alone.
 
 ### Rules (non-negotiable)
 
@@ -114,7 +114,7 @@ A Claude Code lead now drives this project: `/workspace/claude-leads/lead.sh sta
 - **Identity:** every commit is authored and committed as `Yuvraj Lakhotia <11yuviji@gmail.com>` (already in the repo's git config). Merge PRs with `gh pr merge --merge --author-email 11yuviji@gmail.com`. No `Co-authored-by` trailer, no "Generated with" line, no AI attribution anywhere.
 - **History:** never fake, backdate, squash-to-hide or rewrite history, and never force-push, except for a rewrite Yuvraj approved by name and listed in "Lead plan".
 - **Git rhythm:** work in a worktree off `origin/main`, commit and push often, open a PR, merge to main once the critic has passed it. Never commit secrets (keys, wallet files, `.env`, tokens); scan the staged diff first.
-- **Design bar:** no AI slop. Apple-grade, one opinionated hero moment, real data and copy. Follow `/workspace/design-kb/anti-slop.md` and the rest of `/workspace/design-kb/`.
+- **Design bar:** no AI slop. Apple-grade, one opinionated hero moment, real data and copy. Follow `/Users/yuvraj/Projects/hackathon-hq/design-kb/anti-slop.md` and the rest of `/Users/yuvraj/Projects/hackathon-hq/design-kb/`.
 - **Reels:** vertical 9:16, 15 to 30 s, hook in the first 2 s, big captions, works with the sound off. No AI or TTS voice. Demo videos and screenshots are professional-grade.
 - **READMEs:** a curated set of visuals (hero, key screens, teaser), moving from mocks to real screenshots and recordings as the build matures.
 - **Names:** tough or aesthetic, never AI-sounding. Yuvraj picks names; leads never do.
@@ -126,7 +126,7 @@ A Claude Code lead now drives this project: `/workspace/claude-leads/lead.sh sta
 For a milestone (reel rendered and passed, feature merged, critic verdict, deploy), a human decision, or a blocker, and never for routine progress:
 
 1. Open one short, plain-English GitHub issue labelled `farmer` (or comment on the open `farmer` issue for the same topic), linking the artifacts: file paths, commit SHA, PR.
-2. Run `/workspace/claude-leads/notify-farmer.sh <project> <milestone|decision|blocked> "<summary>" "<artifact paths, commit, issue url>"`.
+2. Run `/Users/yuvraj/Projects/hackathon-hq/claude-leads/notify-farmer.sh <project> <milestone|decision|blocked> "<summary>" "<artifact paths, commit, issue url>"`.
 
 Replies from Yuvraj or Farmer arrive as comments on those issues. Read them at the start of every session.
 
@@ -138,14 +138,14 @@ Official deadline **Wed Dec 9, 2026, 3:59 PM PT**; our internal target is **noon
 2. **Email rewrite: DONE (Dec 6, 2026, lead session 2).** PR #21's and PR #27's merge commits now carry `11yuviji@gmail.com`; trees, dates and messages unchanged. Backup mirror, SHA map and the `refs/pull/*` caveat: `docs/history-rewrite-2026-12-06.md`, issue #52. Don't push any local branch that predates the rewrite; re-create it from `origin`. The old address is still in CLAUDE.md's *content* from `566a2af` until `607c8e6` (every `main` commit in between); Yuvraj decides on #52. No further rewrite is approved.
 3. **Re-host the Agent Cards (approved).** Create a new **secret** gist whose revisions never contained the old work email, committed as `11yuviji@gmail.com`. Put the cards still in use there, re-pin them on testnet (Active agents: #1735, #1799), and update every reference and SHA-256 in the repo, the README and the slip data, then re-render anything that shows a pinned URL or hash. Leave the old gist alone; deleting it is Yuvraj's call. **BLOCKED (Dec 6):** GitHub stamps a new gist's first revision with the account's commit email, still the work one; needs Yuvraj's GitHub email setting, or Vercel hosting (issue #52).
 4. **Live revoke filming.** Filming agent **#1799** is ready and still Active (badge starts `JyP9U`). First open the slip render in a real browser (headless Chrome screenshot is fine) and confirm it shows the `JyP9U` badge. Then record the real flow: deposit, owner revoke, refused payment, at professional-grade quality (`demo-video` skill). The 3-minute submission video needs Yuvraj's own voice: produce a captioned silent cut plus a voiceover script, and escalate the recording as a decision.
-5. **Reel.** The 9:16 reel is `/workspace/pitch-videos/concordium/same-hands.mp4` (Same Hands on the end card). Finish the REVISE pass from step 1 and get a critic PASS. Then report it as a milestone.
+5. **Reel.** The 9:16 reel is `/Users/yuvraj/Projects/hackathon-hq/pitch-videos/concordium/same-hands.mp4` (Same Hands on the end card). Finish the REVISE pass from step 1 and get a critic PASS. Then report it as a milestone.
 6. **README:** curated real screenshots (hero slip, key app screens, the teaser GIF), with conditions from `design/readme/MANIFEST.md`.
 7. **Pre-public cleanup (the repo stays private):** remove other people's email addresses from saved third-party pages under `design/` and `research/`; remove CipherHouse's badge string from `design/pitches/src/killswitch-wip.html`; prune the stale branches after merging anything still needed; draft `DISCLOSURE.md` with prior work and AI use per the event rules. Work through STATE.md "Before making this repo public (Yuvraj)".
 8. **Milestone:** call `notify-farmer.sh trusted-agents milestone` with a summary of what is ready, what Yuvraj must do (voiceover, flip to public, submit), and links. Never submit or flip visibility yourself.
 
 ### Critic rubrics (Same Hands)
 
-- `/workspace/design-kb/anti-slop.md` sections 6 and 7: 27 items; 25 of 27 is the least that ships unless a verdict says otherwise.
+- `/Users/yuvraj/Projects/hackathon-hq/design-kb/anti-slop.md` sections 6 and 7: 27 items; 25 of 27 is the least that ships unless a verdict says otherwise.
 - `critique/simon-critique-r2.md` (the canonical verdict log and design gates), `critique/simon-critique.md`, `critique/jony-hero-brief.md`, `critique/naming.md`.
 - `design/readme/MANIFEST.md`: conditions of use for README visuals.
-- Reel: `/workspace/pitch-videos/concordium/critique/reel-measurements-r2.md` and `/workspace/projects/pitch-videos/STATE.md` (Concordium section).
+- Reel: `/Users/yuvraj/Projects/hackathon-hq/pitch-videos/concordium/critique/reel-measurements-r2.md` and `/Users/yuvraj/Projects/hackathon-hq/pitch-videos-engine/STATE.md` (Concordium section).

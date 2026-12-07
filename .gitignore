@@ -40,3 +40,10 @@ app/judge/site/
 
 # withheld-shop example data
 packages/withheld-shop/shop-data/
+
+# Local secrets for the Mac lead (vercel bypass); never commit
+.secrets/
+
+# Python caches (app/judge/api/planner.py, its tests)
+__pycache__/
+.pytest_cache/

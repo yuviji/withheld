@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Demo wine shop</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  body { background: var(--counter); }
+  .checkout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 440px); justify-content: space-between; gap: var(--space-8); padding-top: var(--space-7); padding-bottom: var(--space-8); align-items: start; }
+  .step { color: var(--withheld); }
+  .checkout h1 { margin-top: var(--space-2); }
+  .explain { margin-top: var(--space-4); max-width: 32em; }
+  .disclosure { margin-top: var(--space-6); display: grid; grid-template-columns: 200px 1fr; gap: var(--space-5); background: var(--paper); border-radius: var(--radius-group); padding: var(--space-5); }
+  .disclosure .fact { font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: var(--weight-strong); }
+  .withheld-list .attr { width: 180px; color: var(--withheld); }
+  .state { margin-top: var(--space-5); display: flex; gap: var(--space-4); align-items: baseline; }
+  .state .t-ui { color: var(--ink); }
+  .summary .group { padding: var(--space-1) 0; }
+  .summary .total .row-main, .summary .total .row-trail { font-weight: var(--weight-strong); }
+  .payer { display: flex; align-items: center; gap: var(--space-3); }
+  .payer svg { width: 72px; height: 30px; }
+  .summary .demo-note { margin-top: var(--space-3); padding: 0 var(--space-1); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 72px; }
+    .topbar > div { flex-direction: column; gap: 0 !important; }
+    .checkout { display: flex; flex-direction: column; gap: var(--space-6); padding-top: var(--space-5); }
+    .checkout h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    .disclosure { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-4); }
+    .withheld-list .attr { width: 168px; }
+    .state { flex-direction: column; gap: var(--space-1); }
+  }
+</style>
+</head>
+<body>
+<header class="shopbar">
+  <div class="frame topbar">
+    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="shop-product.html">Demo wine shop</a><span class="shop-note">A fictional shop on Concordium testnet</span></div>
+    <nav class="navlinks" aria-label="Shop"><a class="order" href="#" aria-current="page">Order (1)</a></nav>
+  </div>
+</header>
+
+<main class="frame checkout">
+  <section aria-labelledby="need">
+    <p class="step t-small">Checkout · an agent is buying</p>
+    <h1 id="need" class="t-display">This shop needs one fact: <span class="nb">21 or older.</span></h1>
+    <p class="explain reading muted">This shop answered Agent 1865 with 402 Payment Required and, because its owner hasn’t proved it yet, one question for the owner. The shop’s key <span class="nb">co-signs</span> once the owner proves it with a Concordium ID proof and all 9 checks pass.</p>
+
+    <dl class="disclosure">
+      <div>
+        <dt>This shop learns</dt>
+        <dd class="fact">21 or older.</dd>
+      </div>
+      <div>
+        <dt>It doesn’t learn</dt>
+        <dd>
+          <ul class="withheld-list">
+            <li><span class="attr">Name</span><span class="bar" style="width:112px"></span></li>
+            <li><span class="attr">Birth date</span><span class="bar" style="width:72px"></span></li>
+            <li><span class="attr">Nationality</span><span class="bar" style="width:60px"></span></li>
+            <li><span class="attr">Country of residence</span><span class="bar" style="width:84px"></span></li>
+            <li><span class="attr">ID document number</span><span class="bar" style="width:104px"></span></li>
+          </ul>
+        </dd>
+      </div>
+    </dl>
+
+    <p class="state"><span class="t-ui">Waiting for the owner: Demo wine shop asks: are you 21 or older?</span><a class="t-small" href="owner-proof.html">What the owner sees</a></p>
+  </section>
+
+  <aside class="summary" aria-labelledby="order">
+    <div class="group-head"><h2 id="order">Agent 1865’s order</h2></div>
+    <div class="group">
+      <div class="row"><div class="row-main"><p class="row-title">Ridge Line Red 2019</p><p class="row-detail">Red · 1 bottle</p></div><p class="row-trail num">18 CCD</p></div>
+      <div class="row"><p class="row-main">Network fee</p><p class="row-trail muted">paid by the shop</p></div>
+      <div class="row total"><p class="row-main">Total</p><p class="row-trail num">18 CCD</p></div>
+    </div>
+    <div class="group-head" style="margin-top:var(--space-5)"><h2>Paying</h2></div>
+    <div class="group">
+      <div class="row"><div class="row-main payer"><svg class="hand" data-key="a1865" aria-hidden="true"></svg><span><span class="row-title">Agent 1865</span><span class="row-detail" style="display:block">Active in the Agent Registry</span></span></div><img src="../brand/Badge_Light_Square_Logomark.svg" alt="Verified by Concordium" width="44" height="44"></div>
+      <div class="row"><p class="row-main">From</p><p class="row-trail mono muted">3vprYkcT…Mhr625V</p></div>
+      <div class="row"><p class="row-main">With</p><p class="row-trail muted">x402 on Concordium testnet</p></div>
+    </div>
+    <p class="demo-note">Agent 1865’s owner is a fictional test identity; a test key proves for them.</p>
+  </aside>
+</main>
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

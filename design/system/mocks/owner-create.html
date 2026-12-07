@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create an agent · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .create { max-width: 560px; margin: 0 auto; padding: var(--space-7) 0 var(--space-8); }
+  .create .sub { margin-top: var(--space-3); }
+  .create section { margin-top: var(--space-6); }
+  .create .note { margin-top: var(--space-2); padding: 0 var(--space-1); }
+  .go { margin-top: var(--space-6); }
+  .go .btn { width: 100%; }
+  .go p { margin-top: var(--space-3); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .wordmark .where { display: none; }
+    .create { padding: var(--space-4) var(--gutter-phone) var(--space-7); }
+    .go .btn { height: var(--button-phone); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a>
+  <a class="t-small" href="owner-empty.html">Cancel</a>
+</div>
+<main class="create">
+  <h1 class="t-title">Create an agent</h1>
+  <p class="sub reading muted">It gets a number in Concordium’s Agent Registry, a wallet of its own and an Agent Card. You set what it may spend; shops that use Withheld won’t sign a payment over it, or for an agent with no limit.</p>
+
+  <section aria-labelledby="limits">
+    <div class="group-head"><h2 id="limits">Spending limits</h2></div>
+    <div class="fieldset">
+      <div class="f-row"><label for="pp">Each payment<span class="hint">Most it may pay in one payment</span></label><span class="amount-input"><input id="pp" inputmode="decimal" value="25.00"><span class="muted">CCD</span></span></div>
+      <div class="f-row"><label for="pd">Each day<span class="hint">Counted from its wallet’s payments, UTC day</span></label><span class="amount-input"><input id="pd" inputmode="decimal" value="60.00"><span class="muted">CCD</span></span></div>
+    </div>
+    <p class="note t-small muted">Written to the Agent Registry as metadata the owner alone can write. You can change it later.</p>
+  </section>
+
+  <section aria-labelledby="fund">
+    <div class="group-head"><h2 id="fund">Start its wallet with</h2></div>
+    <div class="fieldset">
+      <div class="f-row"><label for="fc">Test CCD<span class="hint">From your testnet account</span></label><span class="amount-input"><input id="fc" inputmode="decimal" value="100.00"><span class="muted">CCD</span></span></div>
+    </div>
+  </section>
+
+  <div class="go">
+    <a class="btn btn-primary" href="owner-creating.html">Create agent</a>
+    <p class="t-small muted">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
+  </div>
+</main>
+</body>
+</html>

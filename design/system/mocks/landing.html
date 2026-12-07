@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 500px); align-content: center; justify-content: space-between; align-items: center; column-gap: var(--space-8); padding-top: var(--space-5); padding-bottom: var(--space-7); }
+  h1.t-hero { text-wrap: initial; }
+  .lede { margin-top: var(--space-5); max-width: 27em; }
+  .act { margin-top: var(--space-6); display: flex; align-items: center; gap: var(--space-5); }
+  .act .t-small { max-width: 19em; }
+  figcaption { margin-top: var(--space-4); }
+  body > footer { padding-top: var(--space-5); padding-bottom: var(--space-5); display: flex; justify-content: space-between; gap: var(--space-5); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    main { display: block; padding-top: var(--space-4); padding-bottom: var(--space-6); }
+    h1.t-hero { font-size: var(--text-display); line-height: var(--lh-display); letter-spacing: var(--track-display); }
+    .lede { margin-top: var(--space-4); font-size: var(--text-body); line-height: var(--lh-reading); font-weight: var(--weight-text); letter-spacing: 0; }
+    .act { flex-direction: column; align-items: stretch; gap: var(--space-3); margin-top: var(--space-5); }
+    .act .btn { height: var(--button-phone); }
+    .act .t-small { max-width: none; }
+    figure { margin-top: var(--space-6); }
+    body > footer.frame { flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--rule); padding: var(--space-5) var(--gutter-phone) var(--space-6); margin-top: var(--space-5); }
+    .topbar.has-nav .navlinks a.wide, .navlinks .long { display: none; }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar has-nav">
+  <a class="wordmark" href="#">Withheld</a>
+  <nav class="navlinks" aria-label="Product">
+    <a class="wide" href="agent-empty.html">Agent console</a>
+    <a href="owner-connect.html">Owner app</a>
+    <a href="shop-product.html">Demo wine shop</a>
+    <a href="docs.html">Docs<span class="long">&nbsp;for shops</span></a>
+  </nav>
+</div>
+
+<main class="frame">
+  <section>
+    <h1 class="t-hero">The shop needs<br> one fact.<br> Not your name.</h1>
+    <p class="t-lead lede muted">Withheld lets an agent pay for you. A shop asks for the one fact it needs, like 21 or older, and you prove it with a Concordium ID proof. Then the shop’s own key <span class="nb">co-signs</span> the payment.</p>
+    <div class="act">
+      <a class="btn btn-primary" href="owner-connect.html">Start as a demo owner</a>
+      <p class="t-small muted">Pick a fictional owner, create your own agent on testnet, then tell it what to buy.</p>
+    </div>
+  </section>
+
+  <figure>
+    <div data-receipt="r1799" data-floating></div>
+    <figcaption class="t-small muted">A recorded payment: Agent 1799 paid the Demo wine shop on Concordium testnet. Blue is ink: each hand is drawn from the signer’s own key.</figcaption>
+  </figure>
+</main>
+
+<footer class="frame t-small muted">
+  <span>Concordium testnet. Demo shop, fictional owners, test identities.</span>
+  <span>Concordium ID proofs · Agent Registry · x402, fee sponsored by the shop</span>
+</footer>
+
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="receipt.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

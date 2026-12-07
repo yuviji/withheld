@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo wine shop asks · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .behind { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .sheet { display: flex; flex-direction: column; }
+  .asker { color: var(--withheld); font-weight: var(--weight-ui); }
+  .sheet h1 { margin-top: var(--space-1); }
+  .for { margin-top: var(--space-2); }
+  .disclosure { margin-top: var(--space-6); }
+  .disclosure dd + dt { margin-top: var(--space-5); }
+  .withheld-list .attr { width: 176px; color: var(--withheld); }
+  .honest { margin-top: var(--space-5); }
+  .actions { margin-top: var(--space-6); display: grid; gap: var(--space-3); }
+  .actions .btn { height: var(--button-desktop); }
+  .sheet .demo-note { margin-top: var(--space-4); text-align: center; }
+  @media (max-width: 700px) {
+    .sheet-desk { display: none; }
+    .actions .btn { height: var(--button-phone); }
+    .withheld-list .attr { width: 168px; }
+    .disclosure { margin-top: var(--space-5); }
+  }
+  @media (min-width: 701px) { .sheet-phone { display: none; } }
+</style>
+</head>
+<body>
+<iframe class="behind" src="owner-home.html" title="Owner app" inert aria-hidden="true" tabindex="-1"></iframe>
+<div class="scrim"></div>
+
+<template id="sheet-body">
+  <p class="t-small asker">Demo wine shop asks</p>
+  <h1 class="t-title" id="ask">Are you 21 or older?</h1>
+  <p class="for muted">Agent 1865 is checking out there: Ridge Line Red 2019, 18 CCD.</p>
+
+  <dl class="disclosure">
+    <dt>The shop learns</dt>
+    <dd class="fact t-lead">21 or older.</dd>
+    <dt>It doesn’t learn</dt>
+    <dd>
+      <ul class="withheld-list">
+        <li><span class="attr">Name</span><span class="bar" style="width:112px" aria-label="withheld"></span></li>
+        <li><span class="attr">Birth date</span><span class="bar" style="width:72px" aria-label="withheld"></span></li>
+        <li><span class="attr">Nationality</span><span class="bar" style="width:60px" aria-label="withheld"></span></li>
+        <li><span class="attr">Country of residence</span><span class="bar" style="width:84px" aria-label="withheld"></span></li>
+        <li><span class="attr">ID document number</span><span class="bar" style="width:104px" aria-label="withheld"></span></li>
+      </ul>
+    </dd>
+  </dl>
+
+  <p class="honest reading muted">You prove it once for Agent 1865; the shop keeps the proof and re-checks it on every payment. Private, not anonymous: the proof carries a credential ID.</p>
+
+  <div class="actions">
+    <button class="btn btn-primary btn-block" type="button">Prove 21 or older</button>
+    <button class="btn btn-secondary btn-block" type="button">Not now</button>
+  </div>
+  <p class="demo-note">Demo: a test key proves for a fictional owner.</p>
+</template>
+
+<section class="sheet sheet-desk" role="dialog" aria-modal="true" aria-labelledby="ask"></section>
+<section class="sheet sheet-phone" role="dialog" aria-modal="true" aria-labelledby="ask"><div class="grabber"></div></section>
+
+<script>
+  const body = document.getElementById('sheet-body').content;
+  document.querySelector('.sheet-desk').append(body.cloneNode(true));
+  document.querySelector('.sheet-phone').append(body.cloneNode(true));
+</script>
+</body>
+</html>

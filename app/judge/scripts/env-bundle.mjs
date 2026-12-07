@@ -31,7 +31,7 @@ if (args.includes('--sizes')) {
 } else if (outAt >= 0) {
   const file = path.resolve(args[outAt + 1] ?? '');
   if (!args[outAt + 1] || file.startsWith(`${repo}${path.sep}`)) {
-    console.error('--out needs a file outside the repo, e.g. /workspace/trusted-agents-spike-secrets/withheld-env.txt');
+    console.error('--out needs a file outside the repo, e.g. ~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt');
     process.exit(2);
   }
   fs.writeFileSync(file, `${Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n')}\n`, { mode: 0o600 });

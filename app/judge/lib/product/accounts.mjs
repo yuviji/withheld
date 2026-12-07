@@ -8,6 +8,7 @@ import { balanceOf, deployAccount, faucetDrop, globalOf, waitFinal } from './cha
 export class AccountsExhausted extends Error {}
 
 const HOUR = 3600_000;
+const DAY = 24 * HOUR;
 const pad = (i) => String(i).padStart(4, '0');
 const tops = new WeakMap(); // store -> Map(identity name -> highest index known to be used)
 
@@ -29,10 +30,11 @@ async function highestUsed(used, max) {
 
 // -> credential index, claimed for `purpose`.
 //   hourlyCap: at most this many claims on this identity in an hour (the claim `hourlyCap` indexes back is under an hour old).
+//   dailyCap: the same over 24 hours.
 //   reserve: stop when fewer than this many indexes remain (WITHHELD_ACCOUNT_RESERVE; DEPLOY.md says how to release it).
 //   skip: indexes never handed out (the treasury, shop sponsors).
 export async function claimIndex(identity, store, purpose, {
-  hourlyCap = Infinity, reserve = 0, skip = [], now = Date.now, globalContext = globalOf,
+  hourlyCap = Infinity, dailyCap = Infinity, reserve = 0, skip = [], now = Date.now, globalContext = globalOf,
   exists = async (address) => (await balanceOf(address)) !== null,
 } = {}) {
   const global = await globalContext();
@@ -41,10 +43,13 @@ export async function claimIndex(identity, store, purpose, {
   if (!tops.has(store)) tops.set(store, new Map());
   const known = tops.get(store);
   let top = known.get(identity.name) ?? (await highestUsed(used, identity.maxAccounts));
-  if (Number.isFinite(hourlyCap) && top - hourlyCap + 1 > 0) {
-    const old = await store.get(claimKey(top - hourlyCap + 1));
-    if (old?.at && now() - Date.parse(old.at) < HOUR) throw new AccountsExhausted('That’s a lot of new accounts this hour. Try again later.');
-  }
+  const recent = async (cap, window) => {
+    if (!Number.isFinite(cap) || top - cap + 1 <= 0) return false;
+    const old = await store.get(claimKey(top - cap + 1));
+    return Boolean(old?.at && now() - Date.parse(old.at) < window);
+  };
+  if (await recent(hourlyCap, HOUR)) throw new AccountsExhausted('That’s a lot of new accounts this hour. Try again later.');
+  if (await recent(dailyCap, DAY)) throw new AccountsExhausted('That’s the most new accounts for today. Try again tomorrow.');
   for (let i = top + 1; i < identity.maxAccounts; i += 1) {
     if (identity.maxAccounts - i < reserve) throw new AccountsExhausted('New test accounts are paused to keep the rest for judges.');
     if (skip.includes(i) || (await exists(identity.addressOf(i, global)))) {

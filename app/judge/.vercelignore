@@ -19,3 +19,6 @@
 /browser-deps/
 /scripts/ui-smoke.mjs
 /UI-SMOKE.md
+/tests/
+/planner.test.mjs
+/scripts/planner-smoke.mjs
