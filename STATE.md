@@ -2,7 +2,7 @@
 
 Living handoff. Every session reads this first and rewrites stale sections before exiting. Current truth only; older text is in git history (the long pre-rewrite file: `git show d6ce720:STATE.md`).
 
-Last updated: Mon Dec 7, 2026, ~2:00 AM PT by the Claude Code lead (session 6, finished on Yuvraj's MacBook).
+Last updated: Mon Dec 7, 2026, ~1:20 AM PT by the Claude Code lead (session 7, on Yuvraj's MacBook).
 
 ## What we are building
 
@@ -14,29 +14,30 @@ Last updated: Mon Dec 7, 2026, ~2:00 AM PT by the Claude Code lead (session 6, f
 
 ## Live now
 
-- **Repo:** github.com/yuviji/withheld (renamed from trusted-agents; private until Yuvraj flips it Wed).
-- **`main` = the product** (`65cd52d`, PR #62 merged Dec 7, ~12:55 AM PT): owner app, agent console (Grok planner), Demo wine shop checkout, receipts, docs, old judge page at `/judge`. CI green.
-- **Production is NOT on `main` yet:** https://withheld-omega.vercel.app still serves the old judge page (healthy). Vercel refused the build of `65cd52d`: "Deployment rate limited — retry in 24 hours" (Hobby team daily cap, shared with every linked repo). Farmer was asked on #49 to redeploy `main` when the quota clears. Since `86194e1`, `vercel.json` `git.deploymentEnabled` stops `lead/**`, `worktree-*`, `simon/**`, `jony/**` pushes from building; preview a change by pushing to `release/<name>`.
-- **First thing next session:** once production serves `/owner` (200), run the release gate r3 check (critic, 10 min): landing, one full demo-owner run, a revoked receipt, `/judge` plus one Agent 1849 refusal, `/api/state`, `/api/planner` unsigned → 401. Rollback target if broken: the previous production deployment (ask Farmer).
-- **Env on Vercel (Production + Preview, Farmer):** 5 `SH_*` judge-page keys; `SH_ID_DEMO_ADULT`, `SH_ID_DEMO_BORN2008`, `SH_ID_DEMO_AGENTS` (three fresh fictional test identities, no seed behind #1799/#1849); `WITHHELD_PUBLIC_URL`; Blob `withheld-blob` (fallback only); Upstash `withheld-redis` (`KV_REST_API_*`, the live store); `XAI_API_KEY` (only on Vercel). Values: `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt` (chmod 600). Preview bypass: `~/Projects/withheld/.secrets/vercel-bypass.txt` (gitignored).
-- **Local run with Grok:** `SPIKE_SECRETS=~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets`, the three `SH_ID_DEMO_*` values from `withheld-env.txt` in the environment, `WITHHELD_PLANNER_URL=<a deployed preview>/api/planner`, `VERCEL_AUTOMATION_BYPASS_SECRET` from the bypass file; `node app/judge/dev-server.mjs`.
-- **History rewrite (Bob, Dec 6 night, Yuvraj approved):** all authors/committers are `Yuvraj Lakhotia <11yuviji@gmail.com>`; every hash changed (old main tip `68b40c3`). Pre-rewrite local worktrees (`lead-approval`, old gate/spike ones, `/tmp/ta-hero-fixes`) must never be pushed. Worktrees `lead-product`, `lead-ui`, `lead-ui-style` hold someone else's uncommitted `.claude/agents/{builder,designer}.md` edits (model sonnet, effort high); left untouched.
+- **Repo:** github.com/yuviji/withheld (private until Yuvraj flips it Wed).
+- **Production = `main`, live and passed.** https://withheld-omega.vercel.app serves the product (owner app `/owner`, agent console `/agent`, Demo wine shop `/shop/wine`, `/docs`, `/judge`, `/cards/<id>.json`, `/api/v1/networks`). Release gate r3 on production: r3 REVISE-narrow → r3b/r3c fixes (PR #67, `c36654b`) → **r3d PASS 27/27 on production** (`critique/verdicts/2026-12-07-product-release-r3d-production.md`): demo owner ~15 s (was 64 s), Grok planning, same agent hand on every surface (key read over gRPC from Vercel), sponsored payment `bbf25cb7…cfe0d`.
+- **Vercel deploys:** only `main` (production) and `release/**` (preview) build (`app/judge/vercel.json` `git.deploymentEnabled` with a `"**": false` catch-all; Vercel: a branch matching any `true` key deploys). The Hobby daily deploy cap refused `863c03d` and `d02056d` early Dec 7; it cleared by ~12:45 AM PT. Batch merges to `main`.
+- **CI:** `.github/workflows/ci.yml` ends with `ci-ok` (needs every job; skipped = success; a `changes` job skips tests for docs-only changes). First green on main: https://github.com/yuviji/withheld/actions/runs/47775835827. Farmer asked to make it a required check (#49).
+- **Env on Vercel (Production + Preview, Farmer):** 5 `SH_*` judge-page keys; `SH_ID_DEMO_ADULT`, `SH_ID_DEMO_BORN2008`, `SH_ID_DEMO_AGENTS` (three fictional test identities, no seed behind #1799/#1849); `WITHHELD_PUBLIC_URL`; Blob `withheld-blob` (fallback only); Upstash `withheld-redis` (`KV_REST_API_*`, the live store); `XAI_API_KEY` (only on Vercel). Values: `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt` (chmod 600). Preview bypass: `~/Projects/withheld/.secrets/vercel-bypass.txt` (gitignored).
+- **Local run with Grok:** `SPIKE_SECRETS=~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets`, the three `SH_ID_DEMO_*` values from `withheld-env.txt` in the environment, `WITHHELD_PLANNER_URL=<a deployed preview>/api/planner` (the `lead-product` preview answered on Dec 7), `VERCEL_AUTOMATION_BYPASS_SECRET` from the bypass file; `node app/judge/dev-server.mjs`.
+- **History rewrite (Bob, Dec 6 night, Yuvraj approved):** all authors/committers are `Yuvraj Lakhotia <11yuviji@gmail.com>`. Pre-rewrite local worktrees (`lead-approval`, old gate/spike ones) must never be pushed. The main checkout holds someone else's uncommitted `.claude/agents/{builder,designer}.md` edits (same content now on `main` via PR #64), so `git pull --ff-only` there refuses; left untouched.
 
-## Done in session 6 (Dec 6–7)
+## Done in session 7 (Dec 7, ~12 AM–1:20 AM PT)
 
-- **PR #60:** rename to Withheld, CI, STATE rewrite, production 500 fix (`.vercelignore` anchoring).
-- **PR #61:** design system `design/system/` (critic r2 PASS 26/27).
-- **PR #62:** the product. Backend `app/judge/lib/product/*`, `api/product.mjs`, `api/planner.py` (xai-sdk, HMAC-guarded, daily caps, 24 h cache in Redis, rule-based fallback; sees only instruction, catalog, limit), `packages/withheld-shop/` (middleware, 9 checks, sealed HMAC tokens, Redis/Blob/file stores, write budget, caps, paused-demo 503 → `/judge`). Contract `app/judge/ARCHITECTURE.md`, deploy `DEPLOY.md`, evidence `E2E-RESULTS.md` (Vercel preview 14/14 with Grok and Redis), `UI-SMOKE.md`, `design/system/shots-live/`, `DESIGN-NOTES.md` "Product pages (Dec 7)". Core critic r1→r3; release gate r1 FAIL (C1) → r2 27/27 on renders (`critique/verdicts/2026-12-07-product-release-r1.md`; r3 = live check after deploy).
-- **Product reel** `~/Projects/hackathon-hq/pitch-videos/concordium/withheld-product-v2.mp4` (2:02.6; real testnet recordings, Grok planning; critic r1 FAIL → r2 PASS 26/27, `critique/withheld-product-v2-verdict-r2.md` there). Sent to Farmer for Simon, then Yuvraj (#49). Source: pitch-videos-engine branch `lead/withheld-product-v1` (unmerged). Queued polish for the next cut: Grok beat before the tap, why-line wording, a signature draw-on; public cuts need Yuvraj's voice and the live URL.
-- **Testnet (product):** treasury `35pmwttfT6Sf8k75g3rSCbetCzZRmpyHJj4XQwRXJjFFxkTqec`, product sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (~20,000 CCD, 50 CCD floor). Demo identities ~190 accounts each left; 40-account reserve (`WITHHELD_ACCOUNT_RESERVE`). Agents 1859–1917 are demo/test agents from e2e, UI smoke, critic and reel runs.
-- **Submission video plan:** `~/Projects/hackathon-hq/pitch-videos/concordium/submission-video-plan.md` (re-walk against the real UI before filming).
+- **PR #64** (`863c03d`): `ci-ok` required-check job; builder.md sonnet/high, designer.md effort medium; critic.md already in sync with claude-leads.
+- **PR #65** (`d02056d`): read-only mainnet registry check. `createShop({ network: 'mainnet' })`; `GET /api/v1/networks` reads both registries live through the hosted Agent Registry MCP (mainnet CIS-8004 `<10082,0>`, 5,820 agents on Dec 7; testnet `<12802,0>`). No key, no transaction. Mainnet agent #0's URI is an XSS payload, so no agent text is passed on.
+- **PR #67** (`c36654b`): release r3 fixes: owner-creation progress on the button (wraps on phones, retry carried into the label), one hand per agent from its on-chain key (`packages/withheld-shop/src/account-key.mjs`, gRPC only; no hand rather than a wrong one), activity newest first, 2-decimal balances and fees, signed-out shop links to the Owner app, one focus ring, 44 px phone nav, docs install line, checks-ran count against 9, internal names out of public docs. Verdicts r3, r3b, r3c in `critique/verdicts/`.
+- **PR #66** (this PR): README rewritten for the product (critic r1 REVISE → r2 REVISE → **r3 PASS 27/27**, `critique/verdicts/2026-12-07-readme-r*.md`). Curated 2x shots in `design/readme/` (01-receipt = Agent 1926's purchase `6725b25e…`, also now the landing's recorded receipt so the shop signs in one hand everywhere; 02/04 pair; 03 pair; 05-bought.gif from the product reel), testnet table on CCDExplorer, components incl. the registry MCP, path to production (fee economics sourced, sponsor-key safety, mainnet read-only).
+- **Testnet use this session:** demo agents 1918–1933 (critic, builder and shot runs). Agent 1932 stays Active with 60 CCD (its demo session was closed); harmless.
 
 ## Next (in order)
 
-1. Production deploy of `main` (Farmer, after the quota) → release gate r3 on the live URL → fix anything → milestone to Farmer.
-2. Concordium Wallet for Web with the real extension (Farmer drives a browser with our testnet owner; never Yuvraj's wallet). The server and payload path is proven with a stand-in wallet (Agent 1900).
-3. README rewrite: Withheld pitch with a "vs. badge gates" line (no rival names), real screenshots from `design/system/shots-live/`, CCDExplorer links (sponsored transaction), Concordium components list, path to production; read-only mainnet registry check (approved, no spend); Agent Card re-pin of #1735/#1799 to `/cards/…` (#52).
-4. ≤3:00 submission cut from the plan (Yuvraj's voice), Simon gate; pre-public checklist below by Tue night.
+1. **After this merge deploys:** confirm production `/` shows Agent 1926's receipt (README r3 condition before the flip).
+2. **Polish from r3d (production) and README r3:** phone busy label shown twice (short label under 700 px); shop receipt page lacks the item row and badge (look the order up from the memo); same-block activity order random (tie-break by send order); signed-out console says why after a new tab; `/judge`'s shop is also named "Demo wine shop" with a different key (rename e.g. "Demo wine shop (judge page)"); "Agent Registry: Active" repeats "Active".
+3. **Concordium Wallet for Web with the real extension** (Farmer drives a browser with our testnet owner; never Yuvraj's wallet). Server and payload path proven with a stand-in wallet (Agent 1900).
+4. **Agent Card re-pin** of #1735/#1799 to `/cards/…` (#52; option 2, Vercel hosting). `/cards/<id>.json` works on production for product agents.
+5. **≤3:00 submission video** from `~/Projects/hackathon-hq/pitch-videos/concordium/submission-video-plan.md` (re-walk against the live UI; Yuvraj's voice), Simon gate; add the video link to the README.
+6. **Pre-public checklist** below by Tue night.
 
 ## Waiting on Simon (via Farmer)
 
@@ -68,7 +69,7 @@ Last updated: Mon Dec 7, 2026, ~2:00 AM PT by the Claude Code lead (session 6, f
 
 - Commits authored and committed as `Yuvraj Lakhotia <11yuviji@gmail.com>`, no AI attribution. Pushes work again (since ~5:50 PM PT Dec 6).
 - Every critic run loads `critique/CRITIC.md` and `critique/anti-slop.md` first. Reels: critic, then Simon, then Yuvraj via Farmer. Milestone reel when owner app + shop checkout work end to end (shows the new UI direction).
-- CI: `.github/workflows/ci.yml` runs on pull requests and on pushes to `main` (open a PR to get CI on a branch); gate merges to `main` on green. Docs-only PRs get no `test` check by design. `main` has no branch protection.
+- CI: `.github/workflows/ci.yml` runs on pull requests and on pushes to `main` (open a PR to get CI on a branch); gate merges to `main` on a green `ci-ok`. Docs-only changes skip the `test` job (skipped counts as success).
 - `DISCLOSURE.md` was dropped (`bda748a`) per Farmer on #52: no AI-tool disclosure unless the rules require it. CLAUDE.md still points to it (Yuvraj's file); don't recreate it.
 - CLAUDE.md and `critique/CRITIC.md` still name the product Same Hands (Yuvraj's and Simon's files; flagged to Farmer). Withheld wins.
 - Never: sign up, accept terms, contact organizers, post publicly, submit, flip visibility, spend real money, touch KYC/payouts. Mainnet, the LLM planner key, and the real-wallet filming tap are Yuvraj's calls (the testnet-mnemonic restore into Concordium Wallet for Web is approved; ask Farmer to drive the browser extension).
@@ -82,11 +83,10 @@ Last updated: Mon Dec 7, 2026, ~2:00 AM PT by the Claude Code lead (session 6, f
 5. Local paths: `git grep -l -e '/workspace/' -e '/home/'`.
 6. Employer name and old work email: `git grep -I -n -i 'xai\|x\.ai'`; history questions on #52 are Yuvraj's (old CLAUDE.md content `566a2af`..`607c8e6`; GitHub `refs/pull/*` for #21/#27).
 7. Stale branches on origin (`worktree-gate1-wallet`, `worktree-gate2-card`, `worktree-spike-identity`: old STATE-only commits) and issues.
-8. README: Withheld pitch, live URL, real screenshots, CCDExplorer links, path to production, Concordium components list.
+8. README: done (PR #66, critic r3 PASS); add the submission video link and re-check the live landing receipt before the flip.
 
 ## Open questions (humans)
 
-2. Farmer: a Vercel Blob store for refusals and pending proof requests (request comes with the product core).
-3. Yuvraj: agent planner rule-based (recommended) or an LLM key with a cost cap.
-4. Yuvraj: mainnet (recommend a read-only mainnet registry check, no spend).
-5. Yuvraj: #52 history questions; the employer side-project agreement.
+1. Yuvraj: the README and app name "Grok (xAI)" for the planner; the pre-public checklist greps for `xai`. Keep or reword before the flip (his employer and side-project agreement).
+2. Yuvraj: #52 history questions; the employer side-project agreement.
+3. Yuvraj: mainnet beyond the read-only registry check (no spend so far).

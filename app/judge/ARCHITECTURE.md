@@ -10,7 +10,7 @@ The product a judge drives on Concordium testnet: an **owner app** (own wallet o
 | Shop | `packages/withheld-shop/` (middleware), mounted at `/shops/<shop>/*` | Catalog, x402 checkout (402 + proof request), grants, pay (co-sign or refuse), receipts |
 | Agent | `lib/product/grok-planner.mjs` → `api/planner.py`, `planner.mjs`, `runner.mjs` | `plan(instruction, catalog, limits)`: Grok (xAI) through a Python function, the rule-based planner as fallback; then a real checkout over HTTP |
 | Agent Cards | `/cards/<agentId>.json` | Rebuilt from public facts, served only when the bytes hash to the agent's on-chain pin |
-| Old judge page | `/` and `/judge` (`api/state.mjs`, `api/run.mjs`) | Unchanged, its own shop sponsor `2zJA3Lpa…` |
+| Old judge page | `/judge` (`api/state.mjs`, `api/run.mjs`) | Unchanged, its own shop sponsor `2zJA3Lpa…` |
 
 Vercel Hobby allows 12 functions: the whole product is **one** function, `api/product.mjs`, reached through rewrites in `vercel.json` (`/api/v1/*`, `/shops/*`, `/cards/*` → `/api/product?route=…`), plus the planner `api/planner.py` (Python), which only the product function calls. Total: 4 functions.
 
