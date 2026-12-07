@@ -41,6 +41,7 @@ for (const t of document.querySelectorAll('table[data-checks]')) {
   t.innerHTML = '<tbody>' + CHECKS[t.dataset.checks].map(([id, ok, reason]) => {
     const word = ok === true ? 'passes' : ok === false ? 'fails' : 'not checked';
     const cls = ok === false ? ' class="verdict-fails"' : ok === null ? ' class="verdict-none"' : '';
-    return `<tr><td>${CHECK_LABELS[id]}</td><td${cls}>${word}</td><td class="reason">${reason.replace(/^not checked: /, '')}</td></tr>`;
+    const text = reason.replace(/^not checked: /, '').replace(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g, (a) => `<span class="mono" title="${a}">${a.slice(0, 8)}…${a.slice(-5)}</span>`);
+    return `<tr><td>${CHECK_LABELS[id]}</td><td${cls}>${word}</td><td class="reason">${text}</td></tr>`;
   }).join('') + '</tbody>';
 }

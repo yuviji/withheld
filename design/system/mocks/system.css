@@ -130,9 +130,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 /* ---------- sheet ---------- */
 .scrim { position: fixed; inset: 0; background: var(--scrim); }
 .sheet { background: var(--paper); box-shadow: var(--shadow-float); }
-.sheet-phone { position: fixed; left: 0; right: 0; bottom: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: var(--space-2) var(--gutter-phone) var(--space-6); }
+.sheet-phone { position: fixed; left: 0; right: 0; bottom: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: var(--space-2) var(--gutter-phone) 0; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-phone .actions { position: sticky; bottom: 0; background: var(--paper); padding: var(--space-3) 0 var(--space-5); margin-bottom: 0; box-shadow: 0 -12px 12px -12px rgb(21 23 28 / 0.12); }
+.sheet-phone > :last-child { padding-bottom: var(--space-5); }
 .grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto var(--space-5); }
-.sheet-desk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; border-radius: var(--radius-sheet); padding: var(--space-6); }
+.sheet-desk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; border-radius: var(--radius-sheet); padding: var(--space-6); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------- instruction field ---------- */
 .field { display: flex; gap: var(--space-2); align-items: center; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-control); padding: 6px 6px 6px var(--space-4); }
@@ -337,3 +339,8 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 
 .stream .t { display: block; }
 .stream .d { display: block; }
+
+.checks { table-layout: fixed; }
+.checks td:first-child { width: 34%; }
+.checks td:nth-child(2) { width: 120px; }
+.stream .mono, .checks .mono { white-space: nowrap; }
