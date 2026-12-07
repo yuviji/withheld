@@ -9,11 +9,19 @@ export const DEFAULT_PUBLIC_URL = 'https://withheld-omega.vercel.app';
 export const publicUrl = (env = process.env) => (env.WITHHELD_PUBLIC_URL ?? DEFAULT_PUBLIC_URL).replace(/\/$/, '');
 export const cardUrl = (agentId, base = publicUrl()) => `${base}/cards/${agentId}.json`;
 
-export function cardBytes({ agentId, badge, owner, wallet, base = publicUrl() }) {
+// Card descriptions by version. New cards use the newest. Version 1 stays only so the cards pinned with it on Dec 6,
+// 2026 (Agents 1860 to 1873) still hash to their pin.
+const DESCRIPTIONS = {
+  2: 'Withheld test agent on Concordium testnet. It pays shops over x402, and a shop co-signs once the agent’s owner has proved the one fact the shop needs.',
+  1: 'Withheld test agent on Concordium testnet. It pays shops over x402; a shop co-signs only after its owner proves the one fact the shop needs.',
+};
+export const CARD_VERSIONS = [2, 1];
+
+export function cardBytes({ agentId, badge, owner, wallet, base = publicUrl(), version = CARD_VERSIONS[0] }) {
   const card = {
     type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1',
     name: `Agent ${agentId}`,
-    description: 'Withheld test agent on Concordium testnet. It pays shops over x402; a shop co-signs only after its owner proves the one fact the shop needs.',
+    description: DESCRIPTIONS[version],
     url: cardUrl(agentId, base),
     version: '1.0.0',
     defaultInputModes: ['text/plain', 'application/json'],

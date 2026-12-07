@@ -80,10 +80,22 @@ export async function vercelBlobStore({ token = process.env.BLOB_READ_WRITE_TOKE
   };
 }
 
-// The store for this environment: Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else files.
-export const storeFromEnv = async (env = process.env) => (env.BLOB_READ_WRITE_TOKEN
-  ? vercelBlobStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS ?? 'private' })
-  : fileStore(env.WITHHELD_STORE_DIR || undefined));
+export class StoreUnavailable extends Error {}
+
+// A store that refuses every operation: on Vercel without a Blob store, so a per-instance temp directory never
+// silently stands in for shared state.
+export const unavailableStore = (missing) => {
+  const refuse = async () => { throw new StoreUnavailable(`no shared store (${missing})`); };
+  return { kind: 'unavailable', missing, put: refuse, get: refuse, list: refuse };
+};
+
+// The store for this environment: Vercel Blob when BLOB_READ_WRITE_TOKEN is set; on Vercel without it, none; files
+// elsewhere (local development).
+export const storeFromEnv = async (env = process.env) => {
+  if (env.BLOB_READ_WRITE_TOKEN) return vercelBlobStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS ?? 'private' });
+  if (env.VERCEL) return unavailableStore('BLOB_READ_WRITE_TOKEN');
+  return fileStore(env.WITHHELD_STORE_DIR || undefined);
+};
 
 export function memoryStore() {
   const map = new Map();

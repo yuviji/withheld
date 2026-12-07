@@ -3,14 +3,14 @@
 //          the server signs and proves for it, and every answer says so.
 //   wallet the judge's own Concordium Wallet for Web account; the browser signs and proves, the server only builds
 //          payloads, checks and reads the chain. Sign-in is a Concordium ID proof from a credential of that account.
-// A session is a random bearer token; the store keeps only its SHA-256, with public facts.
+// A session is a sealed token (HMAC with the deploy's secret, context.mjs) holding public facts only; nothing is stored.
 import { createHash, randomBytes } from 'node:crypto';
 import { AttributesKeys, createAccountCommitmentInput, createAccountDID, getVerifiablePresentation } from '../../../spike/sdk.mjs';
 import { credentialOf, hostedVerify, proxyHolderOf, web3Statements } from '../../../../packages/withheld-shop/index.mjs';
 import { fundNew, newAccount } from './accounts.mjs';
 import { accountFromKey, globalOf, sendTransfer } from './chain.mjs';
 
-export const DEMO_LABEL = 'Demo owner: a test key proves for a fictional owner';
+export const DEMO_LABEL = 'Demo: a test key proves for a fictional owner';
 export const WALLET_LABEL = 'Your Concordium wallet (testnet)';
 export const PERSONAS = {
   adult: { identity: 'owner', label: 'Fictional test identity, 21 or older' },
@@ -20,8 +20,6 @@ export const SESSION_TTL_MS = 24 * 3600_000;
 const SIGN_IN_TTL_MS = 10 * 60_000;
 const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence'];
 
-const hashOf = (token) => createHash('sha256').update(String(token)).digest('hex');
-const newToken = () => randomBytes(24).toString('base64url');
 
 export class AuthError extends Error {
   constructor(status, message) {
@@ -33,7 +31,7 @@ export class AuthError extends Error {
 // The public face of an owner, on every answer.
 export const ownerView = (o) => ({
   kind: o.kind, label: o.label, account: o.account, persona: o.persona ?? null, personaLabel: o.persona ? PERSONAS[o.persona].label : null,
-  credIndex: o.credIndex ?? null, createdAt: o.createdAt,
+  credIndex: o.credIndex ?? null, createdAt: o.createdAt, deployTx: o.deployTx ?? null, fundTx: o.fundTx ?? null,
 });
 
 // A new demo owner: deploy, fund from the faucet, open a session. -> { token, owner }.
@@ -41,27 +39,26 @@ export async function createDemoOwner(ctx, persona, { onStep = () => {} } = {}) 
   const p = PERSONAS[persona];
   if (!p) throw new AuthError(400, 'persona must be "adult" or "born2008"');
   const identity = ctx.ids[p.identity];
-  const acct = await newAccount(identity, ctx.store, `demo owner (${persona})`, { onStep });
-  const fund = await fundNew(acct.address, { treasury: ctx.treasury, sendTransfer, onStep });
-  const token = newToken();
+  const acct = await newAccount(identity, ctx.store, `demo owner (${persona})`, { onStep, ...ctx.caps.demoOwners });
+  const fund = await fundNew(acct.address, { treasury: await ctx.treasury().catch(() => null), sendTransfer, onStep });
   const session = {
     kind: 'demo', label: DEMO_LABEL, persona, identity: p.identity, account: acct.address, credIndex: acct.credIndex, credId: acct.credId,
-    deployTx: acct.deployTx, fundTx: fund.hash, fundedFrom: fund.from, createdAt: new Date().toISOString(),
+    deployTx: acct.deployTx, fundTx: fund.hash, createdAt: new Date().toISOString(),
   };
-  await ctx.store.put(`sessions/${hashOf(token)}`, session);
-  return { token, owner: ownerView(session), txs: { deploy: acct.deployTx, fund: fund.hash } };
+  return { token: ctx.tokens.seal('session', session), owner: ownerView(session), txs: { deploy: acct.deployTx, fund: fund.hash }, fundedFrom: fund.from };
 }
 
 // Sign-in for a wallet owner, step 1: a challenge and a statement that reveals nothing (a birth date in a range every
-// birth date is in), for the wallet's requestVerifiablePresentation.
-export async function walletChallenge(ctx, account) {
+// birth date is in), for the wallet's requestVerifiablePresentation. The challenge travels as a sealed token.
+const signInChallenge = (account, nonce) => createHash('sha256').update(JSON.stringify(['withheld-sign-in', account, nonce])).digest('hex');
+
+export function walletChallenge(ctx, account) {
   if (!/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(account ?? '')) throw new AuthError(400, 'Send your testnet account address.');
   const nonce = randomBytes(16).toString('hex');
   const issuedAt = new Date().toISOString();
-  const challenge = createHash('sha256').update(JSON.stringify(['withheld-sign-in', account, nonce])).digest('hex');
-  await ctx.store.put(`sign-in/${challenge}`, { account, nonce, issuedAt });
   return {
-    challenge,
+    challenge: signInChallenge(account, nonce),
+    token: ctx.tokens.seal('sign-in', { account, nonce, issuedAt }),
     credentialStatements: web3Statements((b) => b.addRange('dob', '18000101', '99991231')),
     expiresAt: new Date(Date.parse(issuedAt) + SIGN_IN_TTL_MS).toISOString(),
   };
@@ -69,31 +66,36 @@ export async function walletChallenge(ctx, account) {
 
 // Step 2: the presentation must be valid at Concordium's verifier, answer our challenge, and come from the
 // credential that created `account` (wallet accounts are created by their own credential). -> { token, owner }.
-export async function walletSession(ctx, { account, challenge, presentation }, { verify = hostedVerify, holderOf = proxyHolderOf } = {}) {
-  const asked = /^[0-9a-f]{64}$/.test(challenge ?? '') ? await ctx.store.get(`sign-in/${challenge}`) : null;
+// A replayed sign-in within its 10 minutes only opens another session for the same account, so none is recorded.
+export async function walletSession(ctx, { account, token, presentation }, { verify = hostedVerify, holderOf = proxyHolderOf } = {}) {
+  const asked = ctx.tokens.open('sign-in', token);
   if (!asked || asked.account !== account) throw new AuthError(400, 'Ask for a sign-in challenge first.');
   if (Date.now() - Date.parse(asked.issuedAt) > SIGN_IN_TTL_MS) throw new AuthError(400, 'The sign-in challenge expired. Ask again.');
-  if (!(await ctx.store.put(`sign-in-used/${challenge}`, { at: new Date().toISOString() }))) throw new AuthError(400, 'This sign-in challenge was already used.');
+  if (typeof presentation !== 'string' && (typeof presentation !== 'object' || presentation === null)) throw new AuthError(400, 'Send the presentation from your wallet.');
   const answer = await verify(typeof presentation === 'string' ? presentation : JSON.stringify(presentation));
   if (answer.status !== 200) throw new AuthError(403, 'Concordium’s verifier didn’t accept the sign-in proof.');
-  if (JSON.parse(answer.text).challenge !== challenge) throw new AuthError(403, 'The proof wasn’t made for this sign-in.');
+  let echoed;
+  try {
+    echoed = JSON.parse(answer.text).challenge;
+  } catch {
+    throw new AuthError(403, 'Concordium’s verifier didn’t accept the sign-in proof.');
+  }
+  if (echoed !== signInChallenge(account, asked.nonce)) throw new AuthError(403, 'The proof wasn’t made for this sign-in.');
   const credId = credentialOf(answer.text);
-  const holder = credId ? await holderOf(credId) : undefined;
+  const holder = credId ? await holderOf(credId).catch(() => undefined) : undefined;
   if (holder !== account) throw new AuthError(403, 'The proof isn’t from a credential of this account.');
-  const token = newToken();
   const session = { kind: 'wallet', label: WALLET_LABEL, account, credId, createdAt: new Date().toISOString() };
-  await ctx.store.put(`sessions/${hashOf(token)}`, session);
-  return { token, owner: ownerView(session) };
+  return { token: ctx.tokens.seal('session', session), owner: ownerView(session) };
 }
 
 // The session behind a request's bearer token, with the signing account for a demo owner. Throws AuthError 401.
-export async function ownerOf(ctx, req) {
+export function ownerOf(ctx, req) {
   const auth = String(req.headers?.authorization ?? '');
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  const session = token ? await ctx.store.get(`sessions/${hashOf(token)}`) : null;
-  if (!session || Date.now() - Date.parse(session.createdAt) > SESSION_TTL_MS) throw new AuthError(401, 'Start an owner session first.');
+  const session = auth.startsWith('Bearer ') ? ctx.tokens.open('session', auth.slice(7).trim()) : null;
+  if (!session || !(Date.now() - Date.parse(session.createdAt) <= SESSION_TTL_MS)) throw new AuthError(401, 'Start an owner session first.');
   if (session.kind !== 'demo') return session;
-  const identity = ctx.ids[session.identity];
+  const identity = ctx.ids?.[session.identity];
+  if (!identity) throw new AuthError(401, 'Start an owner session first.');
   return { ...session, signer: accountFromKey(identity.signingKey(session.credIndex), session.account), identityRef: identity };
 }
 

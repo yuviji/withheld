@@ -1,22 +1,30 @@
 // The product's HTTP surface (ARCHITECTURE.md): /api/v1/*, /shops/*, /cards/*. One Node (req, res) handler, the same
 // on Vercel (api/product.mjs) and in dev-server.mjs. Chain writes stream NDJSON: step events, then done.
-import { ccdText, readJson, sendJson, shopHandler } from '../../../../packages/withheld-shop/index.mjs';
+// Every error is { line, code? } in plain words; internal detail never reaches a visitor.
+import { createHash } from 'node:crypto';
+import { ccdText, clientIp, readJson, shopHandler, StoreUnavailable, txLinks } from '../../../../packages/withheld-shop/index.mjs';
 import { AccountsExhausted } from './accounts.mjs';
-import { activityOf } from './activity.mjs';
+import { activityOf, receiptsOf } from './activity.mjs';
 import {
-  agentsOf, agentView, attachWalletAgent, createAgentDemo, fundAgent, prepareWalletAgent, revokeAgent, setConsent, setLimit,
+  agentsOf, agentView, attachWalletAgent, cardFor, createAgentDemo, fundAgent, prepareWalletAgent, revokeAgent, setConsent, setLimit,
 } from './agents.mjs';
-import { cardBytes } from './card.mjs';
-import { balanceOf, CIS8004, globalOf } from './chain.mjs';
+import { balanceOf, waitFinal } from './chain.mjs';
 import { AuthError, createDemoOwner, ownerOf, ownerView, walletChallenge, walletSession } from './owners.mjs';
-import { approve, decline, requestsFor } from './requests.mjs';
+import { approve, decline } from './requests.mjs';
 import { prepareRun, runAgent } from './runner.mjs';
 
-// Per instance. Demo owners and agents spend account budget (200 credentials per test identity), so they are capped.
-const LIMITS = { owner: [3, 3600], ownerAll: [40, 3600], agent: [6, 3600], run: [30, 600] };
-function limiter(now = Date.now) {
+// Per instance, in memory (no store operations). The store-backed caps on new accounts are in accounts.mjs.
+const LIMITS = {
+  owner: [3, 3600], ownerAll: [40, 3600],
+  signIn: [10, 600], signInAll: [300, 600],
+  agent: [6, 3600],
+  run: [30, 600], runAgent: [20, 3600], runAll: [150, 3600],
+  shop: [60, 600], shopAll: [600, 600], grant: [10, 600],
+  write: [30, 600], read: [120, 600], readAll: [1500, 600],
+};
+export function limiter(now = Date.now) {
   const counts = new Map();
-  return (kind, who) => {
+  return (kind, who = 'all') => {
     const [max, windowS] = LIMITS[kind];
     const key = `${kind}:${who}:${Math.floor(now() / 1000 / windowS)}`;
     if (counts.size > 20_000) counts.clear();
@@ -26,28 +34,61 @@ function limiter(now = Date.now) {
   };
 }
 
-const clientIp = (req) => String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
+const TX_KEYS = new Set(['tx', 'fundTx', 'deployTx']);
+const isHash = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
+// One transaction shape everywhere: { hash, ccdexplorer, ccdscan }.
+export function linked(value) {
+  if (Array.isArray(value)) return value.map(linked);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => {
+    if (TX_KEYS.has(k) && isHash(v)) return [k, txLinks(v)];
+    if (k === 'txs' && v && typeof v === 'object' && !Array.isArray(v)) return [k, Object.fromEntries(Object.entries(v).map(([n, h]) => [n, isHash(h) ? txLinks(h) : linked(h)]))];
+    return [k, linked(v)];
+  }));
+}
 
-// NDJSON: run(emit) emits step lines; its return value is the final `done`. Errors end with `error` then `done`.
+function send(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(linked(body)));
+}
+const fail = (res, status, line, code) => send(res, status, { line, ...(code ? { code } : {}) });
+
+const plainError = (err) => {
+  if (err instanceof AuthError) return { status: err.status, line: err.message };
+  if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts' };
+  if (err instanceof StoreUnavailable) return { status: 503, line: 'This deploy has no shared store yet, so it can’t save that.', code: 'store' };
+  if (err instanceof SyntaxError) return { status: 400, line: 'Send JSON.' };
+  return { status: 500, line: 'Something broke on our side. Try again in a minute.' };
+};
+
+// NDJSON: run(step, emit) emits step lines; its return value is the final `done`. Errors end with `error` then `done`.
 async function stream(res, run) {
   res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
-  const emit = (event) => res.writableEnded || res.write(`${JSON.stringify(event)}\n`);
+  const emit = (event) => res.writableEnded || res.write(`${JSON.stringify(linked(event))}\n`);
   try {
     const result = await run((step) => emit({ event: 'step', ...step }), emit);
     if (result !== undefined) emit({ event: 'done', result: { ok: true, ...result } });
   } catch (err) {
-    const message = err instanceof AuthError || err instanceof AccountsExhausted ? err.message : `Something broke on our side: ${String(err.message ?? err).slice(0, 240)}`;
-    emit({ event: 'error', message });
-    emit({ event: 'done', result: { ok: false, message } });
+    const { line, code } = plainError(err);
+    emit({ event: 'error', line, ...(code ? { code } : {}) });
+    emit({ event: 'done', result: { ok: false, line, ...(code ? { code } : {}) } });
   } finally {
     res.end();
   }
 }
 
+const tokenOf = (req) => {
+  const auth = String(req.headers?.authorization ?? '');
+  return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+};
+const tokenId = (token) => createHash('sha256').update(token).digest('hex').slice(0, 32);
+
 export function productRouter(ctx, { selfUrl } = {}) {
   const allow = limiter();
-  const shopRoutes = Object.values(ctx.shops).map((shop) => shopHandler(shop));
+  const shopAllow = (route, ip) => (route === 'POST /grants' ? allow('grant', ip) : true) && allow('shop', ip) && allow('shopAll');
+  const shopRoutes = Object.values(ctx.shops).map((shop) => shopHandler(shop, { allow: shopAllow }));
   const running = new Set();
+  const loggedOut = new Map(); // token id -> checked-at ms (true) for this instance; the store holds the shared list
   let transport; // the agent reaches the shops over HTTP when this deploy can call itself, else in process
 
   async function shopBase(req) {
@@ -59,105 +100,172 @@ export function productRouter(ctx, { selfUrl } = {}) {
     return ok ? base : undefined;
   }
 
-  const owned = async (req) => ownerOf(ctx, req);
-  const needsReady = (owner) => {
-    if (!ctx.ready) throw new AuthError(503, 'This deploy has no test identities, so it can’t create accounts.');
+  // The owner behind the bearer token, unless that session logged out. The logout list is read at most once a minute
+  // per token per instance (one simple store read).
+  async function owned(req) {
+    const owner = ownerOf(ctx, req);
+    const id = tokenId(tokenOf(req));
+    const seen = loggedOut.get(id);
+    if (seen === true) throw new AuthError(401, 'Start an owner session first.');
+    if (seen === undefined || Date.now() - seen > 60_000) {
+      const out = await ctx.store.get(`logout/${id}`).catch(() => null);
+      if (out) {
+        loggedOut.set(id, true);
+        throw new AuthError(401, 'Start an owner session first.');
+      }
+      if (loggedOut.size > 10_000) loggedOut.clear();
+      loggedOut.set(id, Date.now());
+    }
     return owner;
+  }
+  const optionalOwner = (req) => (tokenOf(req) ? owned(req).catch(() => null) : null);
+  const ready = () => {
+    if (!ctx.ready) throw new AuthError(503, `This deploy isn’t set up for that yet (missing ${ctx.missing.join(', ')}).`);
+  };
+  const capped = (kind, who) => {
+    if (!allow(kind, who)) throw new AuthError(429, 'That’s a lot of requests. Try again in a few minutes.');
+  };
+  const readCap = (req) => {
+    capped('read', clientIp(req));
+    capped('readAll');
   };
 
   const routes = [
-    ['GET', /^\/api\/v1$/, async (req, res) => sendJson(res, 200, {
+    ['GET', /^\/api\/v1$/, async (req, res) => send(res, 200, {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
       shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind,
     })],
     ['POST', /^\/api\/v1\/owners\/demo$/, async (req, res) => {
-      if (!ctx.ready) return sendJson(res, 503, { message: 'This deploy has no test identities, so it can’t create demo owners.' });
+      ready();
       const body = await readJson(req);
-      if (!['adult', 'born2008'].includes(body.persona)) return sendJson(res, 400, { message: 'persona must be "adult" or "born2008"' });
-      if (!allow('owner', clientIp(req)) || !allow('ownerAll', 'all')) return sendJson(res, 429, { message: 'That’s a lot of demo owners. Try again in an hour.' });
+      if (!['adult', 'born2008'].includes(body.persona)) return fail(res, 400, 'persona must be "adult" or "born2008"');
+      if (!allow('owner', clientIp(req)) || !allow('ownerAll')) return fail(res, 429, 'That’s a lot of demo owners. Try again in an hour.');
       return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step }));
     }],
-    ['POST', /^\/api\/v1\/owners\/wallet\/challenge$/, async (req, res) => sendJson(res, 200, await walletChallenge(ctx, (await readJson(req)).account))],
-    ['POST', /^\/api\/v1\/owners\/wallet\/session$/, async (req, res) => sendJson(res, 200, await walletSession(ctx, await readJson(req)))],
+    ['POST', /^\/api\/v1\/owners\/wallet\/challenge$/, async (req, res) => {
+      ready();
+      capped('signIn', clientIp(req));
+      capped('signInAll');
+      return send(res, 200, walletChallenge(ctx, (await readJson(req)).account));
+    }],
+    ['POST', /^\/api\/v1\/owners\/wallet\/session$/, async (req, res) => {
+      ready();
+      capped('signIn', clientIp(req));
+      capped('signInAll');
+      return send(res, 200, await walletSession(ctx, await readJson(req)));
+    }],
+    ['POST', /^\/api\/v1\/owners\/logout$/, async (req, res) => {
+      await owned(req);
+      const id = tokenId(tokenOf(req));
+      await ctx.store.put(`logout/${id}`, { at: new Date().toISOString() });
+      loggedOut.set(id, true);
+      return send(res, 200, { loggedOut: true });
+    }],
     ['GET', /^\/api\/v1\/owners\/me$/, async (req, res) => {
       const owner = await owned(req);
+      readCap(req);
       const [balance, agents] = await Promise.all([balanceOf(owner.account).catch(() => null), agentsOf(ctx, owner)]);
-      return sendJson(res, 200, { owner: ownerView(owner), balanceCcd: balance != null ? ccdText(balance) : null, agents });
+      return send(res, 200, { owner: ownerView(owner), balanceCcd: balance != null ? ccdText(balance) : null, agents });
     }],
     ['POST', /^\/api\/v1\/agents$/, async (req, res) => {
-      const owner = needsReady(await owned(req));
+      const owner = await owned(req);
+      ready();
       const body = await readJson(req);
-      if (!allow('agent', owner.account)) return sendJson(res, 429, { message: 'That’s a lot of agents for one owner. Try again in an hour.' });
-      if (owner.kind === 'wallet') return sendJson(res, 200, await prepareWalletAgent(ctx, owner, body));
+      if (!allow('agent', owner.account)) return fail(res, 429, 'That’s a lot of agents for one owner. Try again in an hour.');
+      if (owner.kind === 'wallet') return send(res, 200, await prepareWalletAgent(ctx, owner, body));
       return stream(res, (step) => createAgentDemo(ctx, owner, body, { onStep: step }));
     }],
     ['POST', /^\/api\/v1\/agents\/attach$/, async (req, res) => {
       const owner = await owned(req);
+      ready();
       if (owner.kind !== 'wallet') throw new AuthError(400, 'Only a wallet owner attaches an agent.');
-      return sendJson(res, 200, await attachWalletAgent(ctx, owner, await readJson(req)));
+      const body = await readJson(req);
+      capped('write', owner.account);
+      return stream(res, (step) => attachWalletAgent(ctx, owner, body, { onStep: step }));
+    }],
+    // A wallet owner's transaction, signed in the browser: stream until Concordium finalizes it.
+    ['POST', /^\/api\/v1\/tx\/confirm$/, async (req, res) => {
+      const owner = await owned(req);
+      const { txHash } = await readJson(req);
+      if (!isHash(txHash)) throw new AuthError(400, 'Send the transaction hash.');
+      capped('write', owner.account);
+      return stream(res, async (step) => {
+        step({ id: 'finalize', status: 'started', label: 'Waiting for Concordium testnet to finalize it', tx: txHash });
+        const final = await waitFinal(txHash).catch((err) => err.final ?? null);
+        if (!final) throw new AuthError(504, 'Concordium testnet didn’t finalize it in time. It may still land.');
+        if (final.sender !== owner.account) throw new AuthError(403, 'That transaction isn’t from your account.');
+        step({ id: 'finalize', status: 'done', label: final.outcome === 'success' ? 'Finalized' : 'Finalized, but the chain rejected it', tx: txHash });
+        return { tx: txHash, outcome: final.outcome, rejected: final.outcome === 'success' ? null : 'The chain rejected the transaction.' };
+      });
     }],
     ['GET', /^\/api\/v1\/agents\/(\d+)$/, async (req, res, [id]) => {
+      readCap(req);
       const view = await agentView(ctx, id);
-      return sendJson(res, view ? 200 : 404, view ?? { message: `The Agent Registry has no Agent ${id}.` });
+      return view ? send(res, 200, view) : fail(res, 404, `The Agent Registry has no Agent ${id}.`);
     }],
     ['GET', /^\/api\/v1\/agents\/(\d+)\/activity$/, async (req, res, [id]) => {
-      const out = await activityOf(ctx, id);
-      return sendJson(res, out ? 200 : 404, out ?? { message: `The Agent Registry has no Agent ${id}.` });
+      readCap(req);
+      const since = new URL(req.url, 'http://x').searchParams.get('since');
+      const out = await activityOf(ctx, id, { owner: await optionalOwner(req), since });
+      return out ? send(res, 200, out) : fail(res, 404, `The Agent Registry has no Agent ${id}.`);
     }],
-    ['GET', /^\/api\/v1\/agents\/(\d+)\/requests$/, async (req, res, [id]) => {
+    ['GET', /^\/api\/v1\/agents\/(\d+)\/receipts$/, async (req, res, [id]) => {
       const owner = await owned(req);
+      readCap(req);
       const view = await agentView(ctx, id);
       if (view?.owner !== owner.account) throw new AuthError(403, `Agent ${id} belongs to another owner.`);
-      return sendJson(res, 200, { requests: await requestsFor(ctx, id) });
+      return send(res, 200, { receipts: await receiptsOf(ctx, view) });
     }],
     ...[['limit', setLimit], ['consent', setConsent], ['revoke', revokeAgent], ['fund', fundAgent]].map(([name, action]) => [
       'POST', new RegExp(`^/api/v1/agents/(\\d+)/${name}$`), async (req, res, [id]) => {
         const owner = await owned(req);
+        ready();
         const body = name === 'revoke' ? {} : await readJson(req);
-        if (owner.kind === 'wallet') return sendJson(res, 200, await action(ctx, owner, id, body));
-        return stream(res, (step) => (name === 'revoke' ? action(ctx, owner, id, { onStep: step }) : action(ctx, owner, id, body, { onStep: step })));
+        capped('write', owner.account);
+        if (owner.kind === 'wallet') return send(res, 200, await action(ctx, owner, id, body));
+        return stream(res, (step) => action(ctx, owner, id, body, { onStep: step }));
       }]),
     ['POST', /^\/api\/v1\/agents\/(\d+)\/run$/, async (req, res, [id]) => {
       const owner = await owned(req);
+      ready();
       const body = await readJson(req);
-      const prepared = await prepareRun(ctx, owner, id, { shop: body.shop ?? 'wine', resume: body.resume });
-      if (running.has(id)) return sendJson(res, 409, { busy: true, message: `Agent ${id} is already working on something. Try again in a few seconds.` });
-      if (!allow('run', clientIp(req))) return sendJson(res, 429, { message: 'That’s a lot of runs. Try again in a few minutes.' });
+      const prepared = await prepareRun(ctx, owner, id, { shop: body.shop ?? 'wine', resume: body.resume, answer: body.answer });
+      if (running.has(id)) return fail(res, 409, `Agent ${id} is already working on something. Try again in a few seconds.`, 'busy');
+      if (!allow('run', clientIp(req)) || !allow('runAgent', id) || !allow('runAll')) return fail(res, 429, 'That’s a lot of runs. Try again in a few minutes.');
       running.add(id);
       const baseUrl = await shopBase(req);
       return stream(res, async (step, emit) => {
         try {
-          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, ignoreLimit: body.ignoreLimit === true, baseUrl }, emit);
+          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, ignoreLimit: body.ignoreLimit === true, grant: body.grant ?? null, baseUrl }, emit);
         } finally {
           running.delete(id);
         }
       });
     }],
-    ['POST', /^\/api\/v1\/requests\/(req-[0-9a-z]+-[0-9a-f]{8})\/approve$/, async (req, res, [rid]) => {
+    ['POST', /^\/api\/v1\/requests\/approve$/, async (req, res) => {
       const owner = await owned(req);
-      const out = await approve(ctx, owner, rid, await readJson(req));
-      return sendJson(res, out.status === 'approved' ? 200 : 403, out);
+      ready();
+      capped('write', owner.account);
+      // A refused proof is an answer (200, status "refused"); 403 means the request isn't this owner's.
+      return send(res, 200, await approve(ctx, owner, await readJson(req)));
     }],
-    ['POST', /^\/api\/v1\/requests\/(req-[0-9a-z]+-[0-9a-f]{8})\/decline$/, async (req, res, [rid]) => sendJson(res, 200, await decline(ctx, await owned(req), rid))],
+    ['POST', /^\/api\/v1\/requests\/decline$/, async (req, res) => {
+      const owner = await owned(req);
+      capped('write', owner.account);
+      return send(res, 200, await decline(ctx, owner, await readJson(req)));
+    }],
     ['GET', /^\/cards\/(\d+)\.json$/, async (req, res, [id]) => {
-      let record;
-      let badge;
-      let walletIndex;
+      readCap(req);
+      let card;
       try {
-        [record, badge, walletIndex] = await Promise.all([
-          ctx.read('agent_of', { token_id: Number(id) }),
-          ctx.read('token_address', { contract_index: CIS8004.index, contract_subindex: CIS8004.subindex, token_id: Number(id) }),
-          ctx.read('get_metadata', { token_id: Number(id), key: 'withheld.walletIndex' }),
-        ]);
+        card = await cardFor(ctx, id);
       } catch {
         // A failed read isn't "no card": a badge check that gets 404 would call the card missing.
-        return sendJson(res, 503, { message: 'The Agent Registry couldn’t be read. Try again in a moment.' });
+        return fail(res, 503, 'The Agent Registry couldn’t be read. Try again in a moment.');
       }
-      const index = walletIndex?.value_hex ? Number(Buffer.from(walletIndex.value_hex, 'hex').toString('utf8')) : NaN;
-      if (!record?.owner_account || !badge?.token_address || !Number.isInteger(index) || !ctx.ids) return sendJson(res, 404, { message: 'No Withheld Agent Card for this agent.' });
-      const { bytes } = cardBytes({ agentId: id, badge: badge.token_address, owner: record.owner_account, wallet: ctx.ids.agent.addressOf(index, await globalOf()), base: ctx.publicUrl });
+      if (!card) return fail(res, 404, 'This deploy doesn’t serve a card matching this agent’s pin.', 'no-card');
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
-      return res.end(bytes);
+      return res.end(card.bytes);
     }],
   ];
 
@@ -165,24 +273,22 @@ export function productRouter(ctx, { selfUrl } = {}) {
     try {
       if (pathname.startsWith('/shops/')) {
         for (const handle of shopRoutes) if (await handle(req, res, pathname)) return true;
-        sendJson(res, 404, { line: 'No such shop.' });
+        fail(res, 404, 'No such shop.');
         return true;
       }
       for (const [method, pattern, handle] of routes) {
         const m = pattern.exec(pathname);
         if (!m) continue;
-        if (req.method !== method) return sendJson(res, 405, { message: `${method} only` }), true;
+        if (req.method !== method) return fail(res, 405, `${method} only.`), true;
         await handle(req, res, m.slice(1));
         return true;
       }
-      if (pathname.startsWith('/api/v1') || pathname.startsWith('/cards/')) return sendJson(res, 404, { message: 'No such route.' }), true;
+      if (pathname.startsWith('/api/v1') || pathname.startsWith('/cards/')) return fail(res, 404, 'No such route.', 'not-found'), true;
       return false;
     } catch (err) {
       if (res.headersSent) return res.end(), true;
-      if (err instanceof AuthError) sendJson(res, err.status, { message: err.message });
-      else if (err instanceof AccountsExhausted) sendJson(res, 503, { message: err.message });
-      else if (err instanceof SyntaxError) sendJson(res, 400, { message: 'Send JSON.' });
-      else sendJson(res, 500, { message: 'Something broke on our side.', detail: String(err.message ?? err).slice(0, 200) });
+      const { status, line, code } = plainError(err);
+      fail(res, status, line, code);
       return true;
     }
   };

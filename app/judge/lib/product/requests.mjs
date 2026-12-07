@@ -1,70 +1,57 @@
 // The shop's proof request, as the owner app sees it: "Demo wine shop asks: are you 21 or older?". The agent's run
 // stops there; the owner approves (one tap: a demo owner's proof is made here, a wallet owner's in the browser) or
-// declines; then the agent's run resumes. Requests and answers are write-once store records.
+// declines; then the agent's run resumes. Requests and answers are sealed tokens the owner app carries; nothing is
+// stored. An approval also returns the shop's grant token, which the agent carries to that shop from then on.
 import { randomBytes } from 'node:crypto';
+import { PROOF_REQUEST_TTL_MS } from '../../../../packages/withheld-shop/index.mjs';
+import { recordActivity } from './activity.mjs';
 import { AuthError, demoProve } from './owners.mjs';
 
-const rid = () => `req-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
-const isRid = (v) => /^req-[0-9a-z]+-[0-9a-f]{8}$/.test(v ?? '');
-
-export async function createRequest(ctx, { agentId, owner, shopKey, shopRequest, instruction, ignoreLimit }) {
+export function createRequest(ctx, { agentId, owner, shopKey, shopRequest, instruction, ignoreLimit }) {
   const policy = ctx.shops[shopKey].policy;
   const request = {
-    id: rid(), agentId: String(agentId), owner, shop: shopKey, shopName: policy.name, asks: policy.fact,
-    question: `${policy.name} asks: are you ${policy.fact}?`,
+    id: `req-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`, agentId: String(agentId), owner, shop: shopKey,
+    shopName: policy.name, asks: policy.fact, question: `${policy.name} asks: are you ${policy.fact}?`,
     instruction, ignoreLimit: Boolean(ignoreLimit), createdAt: new Date().toISOString(),
     // What a wallet owner's browser proves: requestVerifiablePresentation(challenge, credentialStatements).
-    challenge: shopRequest.challenge, credentialStatements: shopRequest.credentialStatements, token: shopRequest.token,
+    challenge: shopRequest.challenge, credentialStatements: shopRequest.credentialStatements, shopToken: shopRequest.token,
   };
-  await ctx.store.put(`requests/${request.id}`, request);
-  await ctx.store.put(`requests-by-agent/${agentId}/${request.id}`, { id: request.id });
+  return { ...request, token: ctx.tokens.seal('request', request) };
+}
+
+export function openRequest(ctx, token, owner) {
+  const request = ctx.tokens.open('request', token);
+  if (!request) throw new AuthError(400, 'Send the request token from the agent’s run.');
+  if (owner && request.owner !== owner.account) throw new AuthError(403, 'This request is for another owner.');
   return request;
 }
 
-export async function requestOf(ctx, id) {
-  const request = isRid(id) ? await ctx.store.get(`requests/${id}`) : null;
-  if (!request) throw new AuthError(404, 'No such request.');
-  return { request, answer: await ctx.store.get(`answers/${id}`) };
+// The owner's answer, sealed, for the agent's run to resume from. -> { status, line, ... } | null
+export function openAnswer(ctx, token, request) {
+  const answer = token ? ctx.tokens.open('answer', token) : null;
+  return answer?.requestId === request.id ? answer : null;
 }
 
-const publicRequest = (r, answer) => ({
-  id: r.id, agentId: r.agentId, shop: r.shop, shopName: r.shopName, asks: r.asks, question: r.question, instruction: r.instruction,
-  createdAt: r.createdAt, challenge: r.challenge, credentialStatements: r.credentialStatements, answer: answer ?? null,
-});
-
-export async function requestsFor(ctx, agentId, { open = true } = {}) {
-  const keys = await ctx.store.list(`requests-by-agent/${agentId}/`);
-  const all = await Promise.all(keys.map(async (k) => {
-    const id = k.split('/').pop();
-    const [r, a] = await Promise.all([ctx.store.get(`requests/${id}`), ctx.store.get(`answers/${id}`)]);
-    return r ? publicRequest(r, a) : null;
-  }));
-  return all.filter((r) => r && (!open || !r.answer)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-// -> { status: 'approved' | 'refused', line, checks, grant? }
-export async function approve(ctx, owner, id, { presentation } = {}) {
-  const { request, answer } = await requestOf(ctx, id);
-  if (request.owner !== owner.account) throw new AuthError(403, 'This request is for another owner.');
-  if (answer) throw new AuthError(409, 'This request was already answered.');
+// -> { status: 'approved' | 'refused', line, checks, grant: { token, ... } | null, answer (token) }
+export async function approve(ctx, owner, { request: token, presentation } = {}) {
+  const request = openRequest(ctx, token, owner);
+  if (Date.now() - Date.parse(request.createdAt) > PROOF_REQUEST_TTL_MS) throw new AuthError(400, 'This request expired. Ask the agent again.');
   let proof = presentation;
   if (owner.kind === 'demo') proof = await demoProve(owner, request);
   else if (!proof) throw new AuthError(400, 'Send the presentation from your wallet.');
-  const shop = ctx.shops[request.shop];
-  const result = await shop.grant({ agentId: request.agentId, request: request.token, presentation: proof });
-  const out = {
-    status: result.ok ? 'approved' : 'refused', line: result.line, checks: result.checks, grant: result.grant ?? null,
+  const result = await ctx.shops[request.shop].grant({ agentId: request.agentId, request: request.shopToken, presentation: proof });
+  const status = result.ok ? 'approved' : 'refused';
+  await recordActivity(ctx, request.agentId, result.ok ? null : { kind: 'refused', shop: request.shop, line: result.line, instruction: request.instruction }, { resolves: request.id });
+  return {
+    status, line: result.line, checks: result.checks, grant: result.grant ?? null,
     provedBy: owner.kind === 'demo' ? 'Demo: a test key proves for a fictional owner' : 'Your Concordium wallet',
-    at: new Date().toISOString(),
+    answer: ctx.tokens.seal('answer', { requestId: request.id, status, line: result.line, checks: result.checks, at: new Date().toISOString() }),
   };
-  if (!(await ctx.store.put(`answers/${id}`, out))) throw new AuthError(409, 'This request was already answered.');
-  return out;
 }
 
-export async function decline(ctx, owner, id) {
-  const { request } = await requestOf(ctx, id);
-  if (request.owner !== owner.account) throw new AuthError(403, 'This request is for another owner.');
-  const out = { status: 'declined', line: `The owner said no. Nothing was proved to the ${request.shopName}.`, at: new Date().toISOString() };
-  if (!(await ctx.store.put(`answers/${id}`, out))) throw new AuthError(409, 'This request was already answered.');
-  return out;
+export async function decline(ctx, owner, { request: token } = {}) {
+  const request = openRequest(ctx, token, owner);
+  const line = `The owner said no. Nothing was proved to the ${request.shopName}.`;
+  await recordActivity(ctx, request.agentId, { kind: 'declined', shop: request.shop, line, instruction: request.instruction }, { resolves: request.id });
+  return { status: 'declined', line, answer: ctx.tokens.seal('answer', { requestId: request.id, status: 'declined', line, at: new Date().toISOString() }) };
 }

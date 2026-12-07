@@ -29,7 +29,7 @@ export async function balanceOf(address) {
 }
 
 // Finalized outcome, or throws. A rejected transaction throws with the chain's reason.
-export async function waitFinal(hash, { timeoutMs = 180_000, absentMs = 20_000 } = {}) {
+export async function waitFinal(hash, { timeoutMs = 75_000, absentMs = 20_000 } = {}) {
   const start = Date.now();
   const deadline = start + timeoutMs;
   while (Date.now() < deadline) {

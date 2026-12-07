@@ -1,6 +1,8 @@
-// An agent's activity, newest first, one plain line each. From the chain: the registry's history of the agent (its
-// registration, wallet, card, limit and consent changes, revoke) and its wallet's transfers (funding in, payments
-// out). From the store: what never reaches the chain (refusals, the agent's own refusals, waits for the owner).
+// An agent's activity, newest first, one plain line each. From the chain, public: the registry's history of the agent
+// (its registration, wallet, card, limit and consent changes, revoke) and its wallet's transfers (funding in, payments
+// out). From the store, to the agent's owner only: what never reaches the chain (refusals, the agent's own refusals,
+// waits for the owner, the instructions typed). One store record per agent holds the newest 30 of those.
+import { randomBytes } from 'node:crypto';
 import { ccdText, txLinks } from '../../../../packages/withheld-shop/index.mjs';
 import { proxy } from '../../../spike/lib.mjs';
 import { agentView, agentWalletAccount, WALLET_INDEX_KEY } from './agents.mjs';
@@ -42,57 +44,81 @@ function registryLine(ctx, event) {
   return `Owner set ${m.key}.`;
 }
 
-export async function activityOf(ctx, agentId, { limit = 50 } = {}) {
+const KEEP = 30;
+const iso = (t) => new Date(t).toISOString(); // every time in Z
+
+// Adds one off-chain item to the agent's record (one read and one write); `resolves` marks that request's waiting item
+// answered. Never throws: a missing store or a failed write loses the line, not the run.
+export async function recordActivity(ctx, agentId, item, { resolves } = {}) {
+  try {
+    const key = `activity/${agentId}`;
+    let kept = (await ctx.store.get(key))?.items ?? [];
+    if (resolves) kept = kept.map((k) => (k.requestId === resolves && !k.resolved ? { ...k, resolved: { status: item?.kind ?? 'approved', at: iso(Date.now()) } } : k));
+    const entry = item ? [{ id: `act-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`, at: iso(Date.now()), source: 'agent', tx: null, ...item }] : [];
+    await ctx.store.put(key, { items: [...entry, ...kept].slice(0, KEEP) }, { once: false });
+  } catch { /* see above */ }
+}
+
+// A shop's refusal reads as the shop's act, distinct from the registry event behind it:
+// "Owner revoked this agent." (registry) vs "The Demo wine shop refused: owner revoked this agent." (shop).
+function refusalLine(ctx, item) {
+  const name = ctx.shops[item.shop]?.policy.name ?? 'The shop';
+  const reason = String(item.line ?? '').replace(/ The (shop|broker) didn’t sign\.$/, '');
+  return `${name.startsWith('The') ? name : `The ${name}`} refused: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
+}
+
+// The wallet's transfers to this deploy's shops: one receipt link each (the receipt is read back from the chain).
+function paymentsOf(ctx, transfers, wallet) {
+  const sponsors = Object.fromEntries(Object.values(ctx.shops).map((s) => [s.sponsor, s]));
+  return (transfers?.status === 200 ? transfers.body.transactions ?? [] : [])
+    .filter((t) => t.details?.transferSource === wallet && /^transfer(WithMemo)?$/.test(t.details.type) && t.details.outcome === 'success' && sponsors[t.details.transferDestination])
+    .map((t) => {
+      const shop = sponsors[t.details.transferDestination];
+      return {
+        id: t.transactionHash, at: iso(t.blockTime * 1000), shop: shop.key, shopName: shop.policy.name, amountCcd: ccdText(t.details.transferAmount),
+        tx: txLinks(t.transactionHash), receiptId: t.transactionHash, receiptUrl: `/shops/${shop.key}/receipts/${t.transactionHash}`, slipLine: shop.policy.slipLine,
+      };
+    });
+}
+
+const walletTransfers = (wallet) => (wallet ? proxy(`/v1/accTransactions/${wallet}?order=descending&limit=100`).catch(() => undefined) : undefined);
+
+export async function receiptsOf(ctx, view) {
+  const wallet = (await agentWalletAccount(ctx, view))?.address ?? view.wallet;
+  return paymentsOf(ctx, await walletTransfers(wallet), wallet);
+}
+
+// owner: the caller's session, or null. Stored items only when it is the agent's registry owner. since: ISO time.
+export async function activityOf(ctx, agentId, { owner = null, since = null, limit = 50 } = {}) {
   const view = await agentView(ctx, agentId);
   if (!view) return null;
   const wallet = (await agentWalletAccount(ctx, view))?.address ?? view.wallet;
-  const sponsors = Object.fromEntries(Object.values(ctx.shops).map((s) => [s.sponsor, s]));
-  const settle = (p) => p.then((v) => v, () => undefined);
-  const [history, transfers, stored, ...shopRecords] = await Promise.all([
+  const settle = (p) => Promise.resolve(p).then((v) => v, () => undefined);
+  const mine = Boolean(owner?.account && owner.account === view.owner);
+  const [history, transfers, stored] = await Promise.all([
     settle(ctx.read('agent_history', { token_id: Number(agentId), limit: 200 })),
-    wallet ? settle(proxy(`/v1/accTransactions/${wallet}?order=descending&limit=100`)) : undefined,
-    settle(ctx.store.list(`activity/${agentId}/`).then((keys) => Promise.all(keys.map((k) => ctx.store.get(k))))),
-    ...Object.values(ctx.shops).map((s) => settle(s.recordsFor(agentId))),
+    settle(walletTransfers(wallet)),
+    mine ? settle(ctx.store.get(`activity/${agentId}`)) : undefined,
   ]);
   const items = [];
-  const receiptsByTx = new Map(shopRecords.flat().filter((r) => r?.type === 'receipt').map((r) => [r.tx?.hash, r]));
-
   const events = history?.events ?? [];
   // register also emits AgentWalletSet (the owner, until the agent's own wallet is bound): only the later one counts.
   const registerTx = new Set(events.filter((e) => e.event_name === 'Registered' || e.event_name === 'Mint').map((e) => e.tx_hash));
   for (const e of events) {
     if (e.event_name === 'AgentWalletSet' && registerTx.has(e.tx_hash)) continue;
     const line = registryLine(ctx, e);
-    if (line) items.push({ at: e.timestamp, kind: e.event_name === 'Revoked' ? 'revoked' : 'registry', line, tx: txLinks(e.tx_hash), source: 'chain' });
+    if (line) items.push({ id: `${e.tx_hash}:${e.event_index}`, at: iso(e.timestamp), kind: e.event_name === 'Revoked' ? 'revoked' : 'registry', line, tx: txLinks(e.tx_hash), source: 'chain' });
+  }
+  for (const p of paymentsOf(ctx, transfers, wallet)) {
+    items.push({ ...p, kind: 'payment', source: 'chain', line: `Paid ${p.amountCcd} CCD to the ${p.shopName}. ${p.slipLine}` });
   }
   for (const t of transfers?.status === 200 ? transfers.body.transactions ?? [] : []) {
     const d = t.details ?? {};
-    if (!/^transfer(WithMemo)?$/.test(d.type) || d.outcome !== 'success') continue;
-    const at = new Date(Math.round(t.blockTime * 1000)).toISOString();
-    if (d.transferSource === wallet) {
-      const shop = sponsors[d.transferDestination];
-      const receipt = receiptsByTx.get(t.transactionHash);
-      const what = receipt?.lines?.map((l) => `${l.qty > 1 ? `${l.qty} × ` : ''}${l.name}`).join(', ');
-      items.push({
-        at, kind: 'payment', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), shop: shop?.key ?? null,
-        sponsoredBy: t.sponsor?.sponsor ?? null,
-        line: shop
-          ? `Paid ${ccdText(d.transferAmount)} CCD to the ${shop.policy.name}${what ? ` for ${what}` : ''}. ${shop.policy.slipLine}`
-          : `Sent ${ccdText(d.transferAmount)} CCD to ${d.transferDestination}.`,
-      });
-    } else {
-      items.push({ at, kind: 'funding', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), line: `Received ${ccdText(d.transferAmount)} CCD from ${d.transferSource === view.owner ? 'its owner' : d.transferSource}.` });
-    }
+    if (d.transferDestination !== wallet || !/^transfer(WithMemo)?$/.test(d.type) || d.outcome !== 'success') continue;
+    items.push({ id: t.transactionHash, at: iso(t.blockTime * 1000), kind: 'funding', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), line: `Received ${ccdText(d.transferAmount)} CCD from ${d.transferSource === view.owner ? 'its owner' : 'the demo treasury or another account'}.` });
   }
-  for (const r of shopRecords.flat().filter((x) => x?.type === 'refusal')) {
-    items.push({ at: r.at, kind: 'refused', source: 'shop', shop: r.shop, line: r.line, amountCcd: r.amountCcd !== '0' ? r.amountCcd : null, checks: r.checks, tx: null });
-  }
-  for (const a of stored ?? []) {
-    if (!a) continue;
-    const kind = { 'planner-refused': 'agent-refused', waiting: 'waiting', declined: 'declined', 'proof-refused': 'refused' }[a.type] ?? a.type;
-    if (a.type === 'proof-refused') continue; // the shop's own refusal record says it
-    items.push({ at: a.at, kind, source: 'agent', shop: a.shop ?? null, line: a.line, instruction: a.instruction ?? null, tx: null });
-  }
-  items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return { agent: view, items: items.slice(0, limit), readAt: new Date().toISOString() };
+  for (const a of stored?.items ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
+  const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;
+  const shown = items.filter((i) => after === null || Date.parse(i.at) > after).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { agent: view, items: shown.slice(0, limit), private: mine, readAt: iso(Date.now()) };
 }

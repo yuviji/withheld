@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { serializeTypeValue } from '../spike/sdk.mjs';
-import { memoryStore } from '../../packages/withheld-shop/index.mjs';
+import { memoryStore, tokenSigner } from '../../packages/withheld-shop/index.mjs';
 import { decodeMetadataSet } from './lib/product/activity.mjs';
 import { consentKeysFor, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
 import { parseInstruction, plan } from './lib/product/planner.mjs';
-import { productRouter } from './lib/product/router.mjs';
+import { linked, productRouter } from './lib/product/router.mjs';
 import { SHOP_CONFIGS } from './lib/product/shops.mjs';
 
 const CCD = 1_000_000n;
@@ -72,10 +72,13 @@ test('wallet payload: the ByteArray type schema serializes to exactly the regist
 
 test('Agent Card: deterministic bytes, its own URL, the badge and the wallet at creation', () => {
   const input = { agentId: 1865, badge: 'JyP9VGL5iUmknbSqkcn7S', owner: '3c3MhG5fPQMcvGV1R8Hj1waEqZf5kapLSTpXbWTXKGou4smTCZ', wallet: '3vprYkcT6Fwht7JBBSmsvD8SQjm8h37sx3paEtXowLuMhr625V', base: 'https://withheld-omega.vercel.app' };
-  const a = cardBytes(input);
-  assert.equal(a.sha256, cardBytes(input).sha256);
-  // The hash pinned on chain for Agent 1865 on Dec 7, 2026 (E2E-RESULTS.md).
+  const a = cardBytes({ ...input, version: 1 });
+  assert.equal(a.sha256, cardBytes({ ...input, version: 1 }).sha256);
+  // The hash pinned on chain for Agent 1865 on Dec 7, 2026 (E2E-RESULTS.md): version 1 still reproduces it.
   assert.equal(a.sha256, 'a2fc6bc3c5f0ac20b50c3984b6c54e1b9f9d3581056ecce5b3203a61f8cc31dd');
+  const current = JSON.parse(cardBytes(input).bytes);
+  assert.doesNotMatch(current.description, /\bonly\b/);
+  assert.notEqual(cardBytes(input).sha256, a.sha256);
   const card = JSON.parse(a.bytes);
   assert.equal(card.url, 'https://withheld-omega.vercel.app/cards/1865.json');
   assert.equal(card.name, 'Agent 1865');
@@ -98,22 +101,21 @@ test('Vercel rewrites reach the product function with the original path', () => 
 const ACCOUNT = '3c3MhG5fPQMcvGV1R8Hj1waEqZf5kapLSTpXbWTXKGou4smTCZ';
 const CRED = 'a'.repeat(96);
 
-test('wallet sign-in: valid proof, our challenge, from this account’s credential; once', async () => {
-  const ctx = { store: memoryStore() };
-  const { challenge, credentialStatements } = await walletChallenge(ctx, ACCOUNT);
+test('wallet sign-in: valid proof, our sealed challenge, from this account’s credential; nothing stored', async () => {
+  const ctx = { tokens: tokenSigner('t'.repeat(64)), store: { put: async () => { throw new Error('no store writes'); }, get: async () => { throw new Error('no store reads'); } } };
+  const { challenge, token, credentialStatements } = walletChallenge(ctx, ACCOUNT);
   assert.equal(credentialStatements[0].idQualifier.type, 'cred');
   const answer = (ch) => ({ status: 200, text: JSON.stringify({ challenge: ch, credentialStatements: [{ id: `did:ccd:testnet:cred:${CRED}` }] }) });
   const deps = { verify: async () => answer(challenge), holderOf: async (c) => (c === CRED ? ACCOUNT : undefined) };
-  const { token, owner } = await walletSession(ctx, { account: ACCOUNT, challenge, presentation: '{}' }, deps);
-  assert.equal(owner.kind, 'wallet');
-  assert.equal((await ownerOf(ctx, { headers: { authorization: `Bearer ${token}` } })).account, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge, presentation: '{}' }, deps), /already used/);
-
-  const second = await walletChallenge(ctx, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge: second.challenge, presentation: '{}' }, { ...deps, verify: async () => answer(second.challenge), holderOf: async () => 'someone else' }), /isn’t from a credential of this account/);
-  const third = await walletChallenge(ctx, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge: third.challenge, presentation: '{}' }, { ...deps, verify: async () => ({ status: 400, text: 'bad' }) }), /verifier didn’t accept/);
-  await assert.rejects(ownerOf(ctx, { headers: {} }), /Start an owner session/);
+  const session = await walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, deps);
+  assert.equal(session.owner.kind, 'wallet');
+  assert.equal(ownerOf(ctx, { headers: { authorization: `Bearer ${session.token}` } }).account, ACCOUNT);
+  await assert.rejects(walletSession(ctx, { account: 'X'.repeat(50), token, presentation: '{}' }, deps), /Ask for a sign-in challenge/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, holderOf: async () => 'someone else' }), /isn’t from a credential of this account/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, verify: async () => ({ status: 400, text: 'bad' }) }), /verifier didn’t accept/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, verify: async () => answer('f'.repeat(64)) }), /wasn’t made for this sign-in/);
+  assert.throws(() => ownerOf(ctx, { headers: {} }), /Start an owner session/);
+  assert.throws(() => ownerOf(ctx, { headers: { authorization: `Bearer ${tokenSigner('u'.repeat(64)).seal('session', { kind: 'wallet', account: ACCOUNT, createdAt: new Date().toISOString() })}` } }), /Start an owner session/);
 });
 
 // A request/response pair for the router, without a server.
@@ -132,17 +134,46 @@ function call(route, method, path, { body, headers = {} } = {}) {
   });
 }
 
-test('router: plain refusals before anything touches the chain', async () => {
-  const ctx = { store: memoryStore(), shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], read: async () => { throw new Error('no network in tests'); } };
+test('router: plain { line } refusals, and no store operation on any unauthenticated or failed request', async () => {
+  const ops = [];
+  const base = memoryStore();
+  const store = Object.fromEntries(['put', 'get', 'list'].map((op) => [op, (...a) => { ops.push(op); return base[op](...a); }]));
+  const ctx = { store, shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], tokens: tokenSigner('t'.repeat(64)), caps: {}, read: async () => { throw new Error('no network in tests'); } };
   const route = productRouter(ctx);
-  assert.equal((await call(route, 'POST', '/api/v1/owners/demo', { body: { persona: 'adult' } })).status, 503);
-  assert.equal((await call(route, 'POST', '/api/v1/agents', { body: {} })).status, 401);
-  assert.equal((await call(route, 'POST', '/api/v1/agents/1865/run', { body: { instruction: 'buy a red' } })).status, 401);
-  assert.equal((await call(route, 'GET', '/api/v1/owners/me')).status, 401);
-  assert.equal((await call(route, 'GET', '/api/v1/agents/1865/run')).status, 405);
-  assert.equal((await call(route, 'GET', '/api/v1/nothing')).status, 404);
+  const cases = [
+    ['POST', '/api/v1/owners/demo', { persona: 'adult' }, 503],
+    ['POST', '/api/v1/owners/wallet/challenge', { account: 'x' }, 503],
+    ['POST', '/api/v1/agents', {}, 401],
+    ['POST', '/api/v1/agents/1865/run', { instruction: 'buy a red' }, 401],
+    ['POST', '/api/v1/requests/approve', { request: 'forged' }, 401],
+    ['POST', '/api/v1/owners/logout', undefined, 401],
+    ['GET', '/api/v1/owners/me', undefined, 401],
+    ['GET', '/api/v1/agents/1865/receipts', undefined, 401],
+    ['GET', '/api/v1/agents/1865/run', undefined, 405],
+    ['GET', '/api/v1/nothing', undefined, 404],
+    ['GET', '/shops/wine/catalog', undefined, 404],
+  ];
+  for (const [method, path, body, status] of cases) {
+    const out = await call(route, method, path, { body });
+    assert.equal(out.status, status, `${method} ${path}`);
+    const parsed = JSON.parse(out.body);
+    assert.equal(typeof parsed.line, 'string', `${method} ${path} has a line`);
+    assert.ok(!('detail' in parsed) && !('message' in parsed), `${method} ${path} has no internal detail`);
+  }
+  assert.deepEqual(ops, []);
+  const forged = await call(route, 'GET', '/api/v1/owners/me', { headers: { authorization: 'Bearer abc.def' } });
+  assert.equal(forged.status, 401);
+  assert.deepEqual(ops, []);
   const info = await call(route, 'GET', '/api/v1');
   assert.equal(JSON.parse(info.body).ready, false);
   assert.equal(await route({ method: 'GET', url: '/index.html', headers: {} }, {}, '/index.html'), false);
-  assert.match(DEMO_LABEL, /^Demo owner: a test key proves for a fictional owner$/);
+  assert.equal(DEMO_LABEL, 'Demo: a test key proves for a fictional owner');
+});
+
+test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () => {
+  const h = 'ab'.repeat(32);
+  const out = linked({ tx: h, txs: { register: h }, steps: [{ fundTx: h }], walletTx: { type: 'update' }, other: h });
+  for (const t of [out.tx, out.txs.register, out.steps[0].fundTx]) assert.deepEqual(Object.keys(t), ['hash', 'ccdexplorer', 'ccdscan']);
+  assert.equal(out.other, h);
+  assert.deepEqual(out.walletTx, { type: 'update' });
 });
