@@ -82,7 +82,7 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .how dt { font-weight: 600; }
 .footer { border-top: 2px solid var(--red); padding: 14px 0 36px; }
 .footer .product { margin-top: 4px; }
-.footer .product a, .name a { display: inline-block; padding: 10px 0; } /* 44 px tall hit areas */
+.footer .product-link, .name a { display: inline-block; padding: 10px 0; } /* 44 px tall hit areas */
 .name a { margin: -10px 0; }
 
 /* Tablet and narrow laptops: the portrait slip, the runs beside it. */

@@ -97,7 +97,7 @@ http.createServer(async (req, res) =&gt; {
       <li><span><code>status</code> Agent Registry: Active</span><span>The registry (CIS-8004) shows the agent Active. Any other status is refused.</span></li>
       <li><span><code>payer</code> Paid from the agent’s registered wallet</span><span>The payer is the wallet the registry holds for the agent.</span></li>
       <li><span><code>owner</code> Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
-      <li><span><code>consent</code> Owner still lends this fact to this shop</span><span>Registry metadata only the owner can write, <code>withheld.consent.wine</code>; absent or empty means lent.</span></li>
+      <li><span><code>consent</code> Owner still lends this fact to this shop</span><span>Registry metadata the owner alone can write, <code>withheld.consent.wine</code>; absent or empty means lent.</span></li>
       <li><span><code>limit</code> Within the agent’s spending limit</span><span><code>withheld.limit</code>, written by the owner alone, e.g. <code>25/60</code>: CCD per payment and per day, summed against the wallet’s transfers today. No limit set means the shop refuses.</span></li>
     </ul>
     <p class="after reading">A check that fails or can’t run leaves the key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
@@ -106,8 +106,8 @@ http.createServer(async (req, res) =&gt; {
     <ul class="limits reading">
       <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so a shop can tell when the same owner pays again.</li>
       <li><strong>It gates sponsored payments.</strong> Refusing to co-sign stops the sponsored payment, not the wallet: an agent’s key could still send a plain transfer, and a shop can’t refuse an incoming transfer today.</li>
-      <li><strong>The owner check reads the credential’s account</strong> over gRPC, falling back to the wallet proxy, which sees an account’s first credential only (the case for wallet-created accounts).</li>
-      <li><strong>A grant token is a bearer token</strong> for that agent and shop only; a payment still needs the agent’s wallet signature.</li>
+      <li><strong>The owner check reads the credential’s account</strong> over gRPC, falling back to the wallet proxy, which sees the credential that created an account (the case for wallet-created accounts).</li>
+      <li><strong>A grant token is a bearer token</strong> scoped to that agent and shop; a payment still needs the agent’s wallet signature.</li>
       <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner. An owner with Concordium Wallet for Web proves in the wallet.</li>
       <li><strong>Concordium testnet.</strong> The owners are test identities: their attributes were set by us, and no document was checked.</li>
     </ul>
@@ -129,7 +129,7 @@ http.createServer(async (req, res) =&gt; {
       <li><code>POST /agents/:id/limit · consent · revoke · fund</code><span>the owner’s registry writes</span></li>
       <li><code>POST /agents/:id/run</code><span>an instruction of up to 280 characters; the agent’s steps (stream)</span></li>
       <li><code>POST /requests/approve · decline</code><span>the owner’s answer to a shop’s proof request</span></li>
-      <li><code>GET /agents/:id/activity</code><span>chain events and the owner’s own records, newest first; <code>?since=</code></span></li>
+      <li><code>GET /agents/:id/activity</code><span>chain events and the owner’s own records, newest at the top; <code>?since=</code></span></li>
       <li><code>GET /agents/:id/receipts</code><span>the agent’s payments, with receipt links</span></li>
       <li><code>GET /cards/:id.json</code><span>at the site root: the Agent Card whose SHA-256 is pinned on chain</span></li>
     </ul>

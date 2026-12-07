@@ -210,7 +210,7 @@ function renderAgent(v) {
       h('p', { class: 'fact t-display' }, lent === false ? h('s', {}, `${cap(name(k).asks)}.`) : `${cap(name(k).asks)}.`),
       h('p', { class: 'how reading muted' }, lent === null
         ? 'The registry couldn’t be read just now.'
-        : lent ? 'You prove it once for this agent when the shop first asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
+        : lent ? 'You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
           : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
       h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` })))),
       h('button', {

@@ -25,6 +25,8 @@
   .limits li { padding-left: var(--space-5); position: relative; }
   .limits li + li { margin-top: var(--space-3); }
   .limits li::before { content: ''; position: absolute; left: 4px; top: 12px; width: 6px; height: 6px; background: var(--ink); }
+  /* long inline code (a wallet call's signature, routes) wraps instead of running out of its line */
+  article code { white-space: normal; overflow-wrap: anywhere; }
   .limits strong { font-weight: var(--weight-strong); }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }

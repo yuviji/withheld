@@ -188,7 +188,7 @@ async function boot() {
   }
   const agents = (me.agents ?? []).filter(Boolean);
   if (!agents.length) {
-    $('#no-session-next').textContent = 'You’re signed in as an owner with no agent yet. Create one in the owner app first.';
+    $('#no-session-next').textContent = 'You’re signed in as an owner with no agent yet. Create one in the owner app.';
     $('#no-session-go').textContent = 'Create an agent';
     show($('#no-session'), true);
     return;
