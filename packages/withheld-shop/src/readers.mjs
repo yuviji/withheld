@@ -21,17 +21,20 @@ export function ccdText(micro) {
   return frac ? `${whole}.${frac.length === 1 ? `${frac}0` : frac}` : `${whole}`;
 }
 
-// The limit's on-chain value: {"perPayment":"25","perDay":"60","currency":"CCD"}.
+// The limit's on-chain value, CCD per payment / CCD per day: "25/60". Short on purpose: the testnet registry refuses
+// longer metadata values (a 49-byte value was rejected with InvalidMetadata, -7208, on Dec 6, 2026; 9 bytes pass).
+const LIMIT_AMOUNT = /^\d{1,6}(\.\d{1,2})?$/;
 export function limitValue({ perPaymentCcd, perDayCcd }) {
+  if (!LIMIT_AMOUNT.test(String(perPaymentCcd ?? '')) || !LIMIT_AMOUNT.test(String(perDayCcd ?? ''))) throw new TypeError('limit amounts: up to 6 digits and 2 decimals');
   const perPayment = microCcdOf(perPaymentCcd);
   const perDay = microCcdOf(perDayCcd);
   if (perPayment <= 0n || perDay < perPayment) throw new RangeError('the limit needs 0 < per payment <= per day');
-  return JSON.stringify({ perPayment: ccdText(perPayment), perDay: ccdText(perDay), currency: 'CCD' });
+  return `${ccdText(perPayment)}/${ccdText(perDay)}`;
 }
 export function parseLimit(text) {
-  const v = JSON.parse(text);
-  if (v?.currency !== 'CCD') throw new TypeError('limit currency must be CCD');
-  return { perPaymentMicroCcd: microCcdOf(v.perPayment), perDayMicroCcd: microCcdOf(v.perDay) };
+  const m = /^([0-9.]+)\/([0-9.]+)$/.exec(String(text));
+  if (!m) throw new TypeError('limit unreadable');
+  return { perPaymentMicroCcd: microCcdOf(m[1]), perDayMicroCcd: microCcdOf(m[2]) };
 }
 
 // -> ({ agentId }) => { perPaymentMicroCcd, perDayMicroCcd } | null (no limit set). Throws when unreadable.
