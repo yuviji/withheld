@@ -21,6 +21,7 @@ for (const file of mocks) {
     await page.waitForTimeout(600);
     const report = await page.evaluate(() => {
       const sizes = [];
+      const distinct = new Set();
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         const n = walker.currentNode;
@@ -30,15 +31,16 @@ for (const file of mocks) {
         const cs = getComputedStyle(el);
         if (!r.width || cs.visibility === 'hidden' || cs.display === 'none' || el.closest('[aria-hidden="true"]')) continue;
         sizes.push([parseFloat(cs.fontSize), n.textContent.trim().slice(0, 30)]);
+        distinct.add(parseFloat(cs.fontSize));
       }
       sizes.sort((a, b) => a[0] - b[0]);
       const families = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
-      return { min: sizes[0], max: sizes.at(-1), overflowX: document.documentElement.scrollWidth - innerWidth, families: [...new Set(families)] };
+      return { sizes: [...distinct].sort((a, b) => b - a).join('/'), min: sizes[0], max: sizes.at(-1), overflowX: document.documentElement.scrollWidth - innerWidth, families: [...new Set(families)] };
     });
     const name = file.replace('.html', '');
     await page.screenshot({ path: path.join(here, 'shots', `${name}-${w}.png`) });
     if (process.env.FULL) await page.screenshot({ path: path.join(here, 'shots', `${name}-${w}-full.png`), fullPage: true });
-    console.log(`${name}-${w}`.padEnd(32), 'min', report.min?.[0], JSON.stringify(report.min?.[1]), '| max', report.max?.[0], '| overflowX', report.overflowX, '|', report.families.join(','));
+    console.log(`${name}-${w}`.padEnd(32), 'min', report.min?.[0], JSON.stringify(report.min?.[1]), '| max', report.max?.[0], '| overflowX', report.overflowX, '| sizes', report.sizes, '|', report.families.join(','));
     await page.close();
   }
 }

@@ -20,8 +20,9 @@
   .navlinks a.order { font-weight: var(--weight-ui); }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }
-    .topbar { height: 60px; }
-    .shop-note, .navlinks .cat { display: none; }
+    .topbar { height: 72px; }
+    .navlinks .cat { display: none; }
+    .topbar > div { flex-direction: column; gap: 0 !important; }
     .product { display: block; padding-top: var(--space-4); }
     .bottle-stage { height: 340px; }
     .bottle { --h: 300px !important; }
@@ -58,12 +59,12 @@
 
     <div class="fact-box">
       <p class="t-lead">This shop needs one fact: <span class="nb">21 or older.</span></p>
-      <p class="t-small muted">The buyer’s owner proves it with a Concordium ID proof when an agent pays. We learn that fact. Not their name.</p>
+      <p class="reading muted">An agent’s owner proves it once, with a Concordium ID proof. This shop learns that fact. Not their name.</p>
     </div>
 
     <div class="buy">
       <a class="btn btn-primary" href="shop-checkout.html">Add to order</a>
-      <p class="t-small muted">Agents pay here with x402. The shop sponsors the network fee.</p>
+      <p class="t-small muted">Agents pay here with x402. This shop pays the network fee.</p>
     </div>
 
     <section class="also" aria-labelledby="also">
