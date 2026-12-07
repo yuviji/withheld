@@ -14,7 +14,10 @@ import { AuthError, createDemoOwner, ownerOf, ownerView, walletChallenge, wallet
 import { approve, decline } from './requests.mjs';
 import { prepareRun, runAgent } from './runner.mjs';
 
-// Per instance, in memory (no store operations). The store-backed caps on new accounts are in accounts.mjs.
+// Per instance, in memory (no store operations); with a Redis store the SHARED kinds are also counted across every
+// server (one request per check). Reads and shop routes stay per instance: an owner page polls, and Redis commands
+// are the free plan's budget. The store-backed caps on new accounts are in accounts.mjs.
+const SHARED = new Set(['owner', 'ownerAll', 'signIn', 'signInAll', 'agent', 'run', 'runAgent', 'runAll', 'write']);
 const LIMITS = {
   owner: [3, 3600], ownerAll: [40, 3600],
   signIn: [10, 600], signInAll: [300, 600],
@@ -52,16 +55,20 @@ function send(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(linked(body)));
 }
-const fail = (res, status, line, code) => send(res, status, { line, ...(code ? { code } : {}) });
+const fail = (res, status, line, code, extra = {}) => send(res, status, { line, ...(code ? { code } : {}), ...extra });
+
+// When the demo's storage or accounts run out, the page points at the recorded run instead of a dead end.
+const PAUSED = 'The live demo is paused for now. Watch the recorded run:';
+const RECORDED = { recordedUrl: '/judge' };
 
 const plainError = (err) => {
   if (err instanceof AuthError) return { status: err.status, line: err.message };
-  if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts' };
-  if (err instanceof StoreUnavailable) return { status: 503, line: 'This deploy has no shared store yet, so it can’t save that.', code: 'store' };
-  if (err instanceof BudgetExhausted) return { status: 503, line: err.message, code: 'budget' };
-  // Vercel Blob: a suspended store (over its quota), rate limits, an outage.
-  if (/^Blob(StoreSuspended|ServiceRateLimited|ServiceNotAvailable|StoreNotFound)/.test(err?.name ?? '') || /suspended|quota|rate.?limit/i.test(String(err?.message ?? ''))) {
-    return { status: 503, line: 'The demo’s storage isn’t available right now. Try again later.', code: 'store' };
+  if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts', extra: RECORDED };
+  if (err instanceof BudgetExhausted) return { status: 503, line: err.message.startsWith('That’s the most') ? err.message : PAUSED, code: 'budget', extra: RECORDED };
+  // No shared store, Redis over its command quota or down; Vercel Blob suspended (over its quota), rate-limited or down.
+  if (err instanceof StoreUnavailable || /^Blob(StoreSuspended|ServiceRateLimited|ServiceNotAvailable|StoreNotFound)/.test(err?.name ?? '')
+    || /suspended|quota|rate.?limit/i.test(String(err?.message ?? ''))) {
+    return { status: 503, line: PAUSED, code: 'store', extra: RECORDED };
   }
   if (err instanceof SyntaxError) return { status: 400, line: 'Send JSON.' };
   return { status: 500, line: 'Something broke on our side. Try again in a minute.' };
@@ -75,9 +82,9 @@ async function stream(res, run) {
     const result = await run((step) => emit({ event: 'step', ...step }), emit);
     if (result !== undefined) emit({ event: 'done', result: { ok: true, ...result } });
   } catch (err) {
-    const { line, code } = plainError(err);
-    emit({ event: 'error', line, ...(code ? { code } : {}) });
-    emit({ event: 'done', result: { ok: false, line, ...(code ? { code } : {}) } });
+    const { line, code, extra } = plainError(err);
+    emit({ event: 'error', line, ...(code ? { code } : {}), ...extra });
+    emit({ event: 'done', result: { ok: false, line, ...(code ? { code } : {}), ...extra } });
   } finally {
     res.end();
   }
@@ -91,6 +98,20 @@ const tokenId = (token) => createHash('sha256').update(token).digest('hex').slic
 
 export function productRouter(ctx, { selfUrl } = {}) {
   const allow = limiter();
+  // Every check must pass in memory first; then the shared ones once more in Redis (one request), when there is Redis.
+  // A Redis error doesn't block: the per-instance caps already held.
+  const allowAll = async (...checks) => {
+    if (!checks.every(([kind, who]) => allow(kind, who))) return false;
+    const shared = checks.filter(([kind]) => SHARED.has(kind));
+    if (!ctx.store.count || !shared.length) return true;
+    const t = Date.now() / 1000;
+    const adds = shared.map(([kind, who = 'all']) => {
+      const [, windowS] = LIMITS[kind];
+      return [`rate/${kind}/${String(who).replace(/[^a-z0-9._-]/gi, '-').slice(0, 80)}/${Math.floor(t / windowS)}`, 1, windowS];
+    });
+    const counts = await ctx.store.count(adds).catch(() => null);
+    return !counts || counts.every((n, i) => n <= LIMITS[shared[i][0]][0]);
+  };
   const shopAllow = (route, ip) => (route === 'POST /grants' ? allow('grant', ip) : true) && allow('shop', ip) && allow('shopAll');
   const shopRoutes = Object.values(ctx.shops).map((shop) => shopHandler(shop, { allow: shopAllow }));
   const running = new Set();
@@ -117,7 +138,8 @@ export function productRouter(ctx, { selfUrl } = {}) {
       let out;
       try {
         out = await ctx.store.get(`logout/${id}`);
-      } catch {
+      } catch (err) {
+        if (plainError(err).code === 'store') throw err; // over quota or no store: the paused line
         throw new AuthError(503, 'The demo couldn’t check this session just now. Try again in a moment.');
       }
       if (out) {
@@ -134,12 +156,11 @@ export function productRouter(ctx, { selfUrl } = {}) {
   const ready = () => {
     if (!ctx.ready) throw new AuthError(503, `This deploy isn’t set up for that yet (missing ${ctx.missing.join(', ')}).`);
   };
-  const capped = (kind, who) => {
-    if (!allow(kind, who)) throw new AuthError(429, 'That’s a lot of requests. Try again in a few minutes.');
+  const capped = async (...checks) => {
+    if (!(await allowAll(...checks))) throw new AuthError(429, 'That’s a lot of requests. Try again in a few minutes.');
   };
   const readCap = (req) => {
-    capped('read', clientIp(req));
-    capped('readAll');
+    if (!allow('read', clientIp(req)) || !allow('readAll')) throw new AuthError(429, 'That’s a lot of requests. Try again in a few minutes.');
   };
 
   const routes = [
@@ -147,36 +168,37 @@ export function productRouter(ctx, { selfUrl } = {}) {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
       shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind,
     })],
-    // The store-backed write budget (budget.mjs): counted writes this month and hour, against the caps. One store read.
+    // The store-backed write budget (budget.mjs): counted writes this month, day and hour, against the caps; with Redis
+    // also the month's command count. At most one store read a minute per instance (state() is cached).
     ['GET', /^\/api\/v1\/budget$/, async (req, res) => {
       readCap(req);
       const rec = ctx.budget ? await ctx.budget.state() : null;
-      const hour = new Date().toISOString().slice(0, 13);
-      return send(res, 200, rec ? { month: rec.month, hour: rec.hours?.[hour] ?? 0, counters: rec.counters ?? {}, caps: ctx.budget.caps } : { month: null });
+      const redis = ctx.store.commands ? await ctx.store.commands() : undefined;
+      return send(res, 200, rec ? { month: rec.month, day: rec.day, hour: rec.hour, counters: rec.counters ?? {}, caps: ctx.budget.caps, store: ctx.store.kind, redisCommands: redis } : { month: null });
     }],
     ['POST', /^\/api\/v1\/owners\/demo$/, async (req, res) => {
       ready();
       const body = await readJson(req);
       if (!['adult', 'born2008'].includes(body.persona)) return fail(res, 400, 'persona must be "adult" or "born2008"');
-      if (!allow('owner', clientIp(req)) || !allow('ownerAll')) return fail(res, 429, 'That’s a lot of demo owners. Try again in an hour.');
+      if (!(await allowAll(['owner', clientIp(req)], ['ownerAll']))) return fail(res, 429, 'That’s a lot of demo owners. Try again in an hour.');
       return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step }));
     }],
     ['POST', /^\/api\/v1\/owners\/wallet\/challenge$/, async (req, res) => {
       ready();
-      capped('signIn', clientIp(req));
-      capped('signInAll');
+      await capped(['signIn', clientIp(req)], ['signInAll']);
       return send(res, 200, walletChallenge(ctx, (await readJson(req)).account));
     }],
     ['POST', /^\/api\/v1\/owners\/wallet\/session$/, async (req, res) => {
       ready();
-      capped('signIn', clientIp(req));
-      capped('signInAll');
+      await capped(['signIn', clientIp(req)], ['signInAll']);
       return send(res, 200, await walletSession(ctx, await readJson(req)));
     }],
     ['POST', /^\/api\/v1\/owners\/logout$/, async (req, res) => {
-      await writer(req);
+      const owner = await writer(req);
+      await capped(['write', owner.account]);
       const id = tokenId(tokenOf(req));
-      await ctx.store.put(`logout/${id}`, { at: new Date().toISOString() });
+      // Kept a little longer than a session lives (24 h), where the store can expire records.
+      await ctx.store.put(`logout/${id}`, { at: new Date().toISOString() }, { ttlSeconds: 25 * 3600 });
       loggedOut.set(id, true);
       return send(res, 200, { loggedOut: true });
     }],
@@ -190,7 +212,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const owner = await writer(req);
       ready();
       const body = await readJson(req);
-      if (!allow('agent', owner.account)) return fail(res, 429, 'That’s a lot of agents for one owner. Try again in an hour.');
+      if (!(await allowAll(['agent', owner.account]))) return fail(res, 429, 'That’s a lot of agents for one owner. Try again in an hour.');
       if (owner.kind === 'wallet') return send(res, 200, await prepareWalletAgent(ctx, owner, body));
       return stream(res, (step) => createAgentDemo(ctx, owner, body, { onStep: step }));
     }],
@@ -199,7 +221,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       ready();
       if (owner.kind !== 'wallet') throw new AuthError(400, 'Only a wallet owner attaches an agent.');
       const body = await readJson(req);
-      capped('write', owner.account);
+      await capped(['write', owner.account]);
       return stream(res, (step) => attachWalletAgent(ctx, owner, body, { onStep: step }));
     }],
     // A wallet owner's transaction, signed in the browser: stream until Concordium finalizes it.
@@ -207,7 +229,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const owner = await owned(req);
       const { txHash } = await readJson(req);
       if (!isHash(txHash)) throw new AuthError(400, 'Send the transaction hash.');
-      capped('write', owner.account);
+      await capped(['write', owner.account]);
       return stream(res, async (step) => {
         step({ id: 'finalize', status: 'started', label: 'Waiting for Concordium testnet to finalize it', tx: txHash });
         const final = await waitFinal(txHash).catch((err) => err.final ?? null);
@@ -240,7 +262,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
         const owner = await writer(req);
         ready();
         const body = name === 'revoke' ? {} : await readJson(req);
-        capped('write', owner.account);
+        await capped(['write', owner.account]);
         if (owner.kind === 'wallet') return send(res, 200, await action(ctx, owner, id, body));
         return stream(res, (step) => action(ctx, owner, id, body, { onStep: step }));
       }]),
@@ -250,7 +272,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const body = await readJson(req);
       const prepared = await prepareRun(ctx, owner, id, { shop: body.shop ?? 'wine', resume: body.resume, answer: body.answer });
       if (running.has(id)) return fail(res, 409, `Agent ${id} is already working on something. Try again in a few seconds.`, 'busy');
-      if (!allow('run', clientIp(req)) || !allow('runAgent', id) || !allow('runAll')) return fail(res, 429, 'That’s a lot of runs. Try again in a few minutes.');
+      if (!(await allowAll(['run', clientIp(req)], ['runAgent', id], ['runAll']))) return fail(res, 429, 'That’s a lot of runs. Try again in a few minutes.');
       running.add(id);
       const baseUrl = await shopBase(req);
       return stream(res, async (step, emit) => {
@@ -264,13 +286,13 @@ export function productRouter(ctx, { selfUrl } = {}) {
     ['POST', /^\/api\/v1\/requests\/approve$/, async (req, res) => {
       const owner = await writer(req);
       ready();
-      capped('write', owner.account);
+      await capped(['write', owner.account]);
       // A refused proof is an answer (200, status "refused"); 403 means the request isn't this owner's.
       return send(res, 200, await approve(ctx, owner, await readJson(req)));
     }],
     ['POST', /^\/api\/v1\/requests\/decline$/, async (req, res) => {
       const owner = await writer(req);
-      capped('write', owner.account);
+      await capped(['write', owner.account]);
       return send(res, 200, await decline(ctx, owner, await readJson(req)));
     }],
     ['GET', /^\/cards\/(\d+)\.json$/, async (req, res, [id]) => {
@@ -306,8 +328,8 @@ export function productRouter(ctx, { selfUrl } = {}) {
       return false;
     } catch (err) {
       if (res.headersSent) return res.end(), true;
-      const { status, line, code } = plainError(err);
-      fail(res, status, line, code);
+      const { status, line, code, extra } = plainError(err);
+      fail(res, status, line, code, extra);
       return true;
     }
   };

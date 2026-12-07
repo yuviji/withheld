@@ -30,7 +30,7 @@ Contract: [`ARCHITECTURE.md`](ARCHITECTURE.md). On top of the judge page's five 
 | `WITHHELD_PUBLIC_URL` | the production URL, written into Agent Cards (`https://withheld-omega.vercel.app`) | 33 bytes |
 | `BLOB_READ_WRITE_TOKEN` | set by Vercel when a Blob store is connected to the project (Storage → Blob, private). **Required**: without it `/api/v1` answers `ready:false` with this name in `missing`, and every write answers 503 | set by Vercel |
 
-All nine variables together are **30,699 bytes** of the 64 KB limit (`node app/judge/scripts/env-bundle.mjs --sizes`). `node app/judge/scripts/env-bundle.mjs --out /workspace/trusted-agents-spike-secrets/withheld-env.txt` writes them (chmod 600, refuses a path in the repo). Optional: `BLOB_ACCESS=public` for a public store, `WITHHELD_ACCOUNT_RESERVE` (default 40), `WITHHELD_DEMO_OWNERS_PER_HOUR` (30), `WITHHELD_AGENTS_PER_HOUR` (40), `WITHHELD_TREASURY_FUNDINGS_PER_HOUR` (10), `WITHHELD_WRITES_PER_MONTH` (1,900) and `WITHHELD_WRITES_PER_HOUR` (120), `WITHHELD_SHOP_TRANSPORT=inprocess`.
+All nine variables together are **30,699 bytes** of the 64 KB limit (`node app/judge/scripts/env-bundle.mjs --sizes`). `node app/judge/scripts/env-bundle.mjs --out ~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt` writes them (chmod 600, refuses a path in the repo). Optional: `BLOB_ACCESS=public` for a public store, `WITHHELD_ACCOUNT_RESERVE` (default 40), `WITHHELD_DEMO_OWNERS_PER_HOUR` (30), `WITHHELD_AGENTS_PER_HOUR` (40), `WITHHELD_TREASURY_FUNDINGS_PER_HOUR` (10), `WITHHELD_WRITES_PER_MONTH` (1,900) and `WITHHELD_WRITES_PER_HOUR` (120), `WITHHELD_SHOP_TRANSPORT=inprocess`.
 
 **The reserve, and releasing it for judging.** New demo owners and agents stop when fewer than `WITHHELD_ACCOUNT_RESERVE` (40) of an identity's 200 test accounts remain; everyone gets the same plain line ("New test accounts are paused to keep the rest for judges."). To let judges use the rest on Dec 10 and 11: set `WITHHELD_ACCOUNT_RESERVE=0` in Production and redeploy (`/api/v1` shows nothing different; new accounts just start again). To go further, issue another deploy-only Test IDP identity with `app/spike/01*.mjs` (no sign-up) and swap it into the env.
 
@@ -60,7 +60,7 @@ Neither the owners' seeds nor the owner accounts' keys go to Vercel: the deploye
 
 ### Printing the values
 
-On the machine that holds `/workspace/trusted-agents-spike-secrets/` (outside the repo):
+On the machine that holds `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/` (outside the repo):
 
 ```
 cd app/spike && npm ci                               # once

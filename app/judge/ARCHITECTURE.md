@@ -97,7 +97,7 @@ Store: Vercel Blob (private, reads skip the CDN cache) when `BLOB_READ_WRITE_TOK
 
 **Seed isolation.** The three identities were issued on Concordium's Test Identity Provider on Dec 6, 2026 for this deploy alone (`app/spike/01*.mjs`, fictional attributes, no sign-up). None of their seeds controls Agent 1799, Agent 1849, their owners or wallets, or the judge page's shop. The env holds nothing of those owners beyond proof material (`SH_OWNER_PROOF`, `SH_OWNER2_PROOF`: no seed, can't sign). Agents made on the earlier identities (1860 to 1871) still get their pinned card: the card route tries the registry's wallet and each card version and serves only bytes that hash to the pin.
 
-## Env vars (values only in `/workspace/trusted-agents-spike-secrets/withheld-env.txt`, chmod 600; `scripts/env-bundle.mjs --out`)
+## Env vars (values only in `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt`, chmod 600; `scripts/env-bundle.mjs --out`)
 
 Nine, **30,699 bytes** of Vercel's 64 KB (Dec 6): `SH_ID_DEMO_ADULT`, `SH_ID_DEMO_BORN2008`, `SH_ID_DEMO_AGENTS` (about 9.9 KB each), the old page's `SH_OWNER_PROOF`, `SH_OWNER2_PROOF` (350 B), `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY` (64 B), `WITHHELD_PUBLIC_URL` (33 B). Plus **`BLOB_READ_WRITE_TOKEN`** (set by Vercel when a Blob store is connected; required). Optional: `BLOB_ACCESS=public`, `WITHHELD_ACCOUNT_RESERVE`, `WITHHELD_DEMO_OWNERS_PER_HOUR`, `WITHHELD_AGENTS_PER_HOUR`, `WITHHELD_SHOP_TRANSPORT=inprocess`.
 

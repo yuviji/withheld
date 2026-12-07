@@ -6,8 +6,13 @@
 // On a host each comes from one env var: base64 of gzipped JSON { seedHex, idObject }. On our machine, from the
 // secrets folder (<file>.json and <file>.identity.json). Nothing here prints or logs a value.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import { AccountAddress, ConcordiumHdWallet, getAccountAddress } from '../../../spike/sdk.mjs';
+
+// The secrets folder on our machine (outside the repo); SPIKE_SECRETS points elsewhere.
+export const DEFAULT_SECRETS = path.join(os.homedir(), 'Projects/hackathon-hq/secrets/trusted-agents-spike-secrets');
 
 export const IDENTITY_ENV = { owner: 'SH_ID_DEMO_ADULT', owner2: 'SH_ID_DEMO_BORN2008', agent: 'SH_ID_DEMO_AGENTS' };
 export const IDENTITY_FILE = { owner: 'demo-adult', owner2: 'demo-born2008', agent: 'demo-agents' };
@@ -41,7 +46,7 @@ export function identityOf(name, { seedHex, idObject }) {
 }
 
 // -> { owner, owner2, agent } identities, or { missing: [env names] } when some can't be loaded.
-export function loadIdentities(env = process.env, { folder = env.SPIKE_SECRETS ?? '/workspace/trusted-agents-spike-secrets' } = {}) {
+export function loadIdentities(env = process.env, { folder = env.SPIKE_SECRETS ?? DEFAULT_SECRETS } = {}) {
   const out = {};
   const missing = [];
   const fromFolder = !Object.values(IDENTITY_ENV).some((v) => env[v]) && folder && fs.existsSync(`${folder}/${IDENTITY_FILE.agent}.identity.json`);

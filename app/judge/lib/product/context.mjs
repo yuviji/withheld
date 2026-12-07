@@ -6,20 +6,22 @@ import {
 } from '../../../../packages/withheld-shop/index.mjs';
 import { consentKeysFor } from './agents.mjs';
 import { publicUrl } from './card.mjs';
-import { DEFAULT_BUDGET, writeBudget } from './budget.mjs';
+import { budgetFor, writeBudget } from './budget.mjs';
 import { accountFromKey, globalOf } from './chain.mjs';
-import { loadIdentities } from './identities.mjs';
+import { DEFAULT_SECRETS, loadIdentities } from './identities.mjs';
 import { SHOP_CONFIGS } from './shops.mjs';
 
 const isKey = (v) => /^[0-9a-f]{64}$/.test(v ?? '');
 
 // Store-backed caps on new accounts, per identity, across every server (accounts.mjs claimIndex), and the reserve of
-// indexes kept for judges: public creation stops when fewer than `reserve` of the 200 remain.
+// indexes kept for judges: public creation stops when fewer than `reserve` of the 200 remain. The daily cap keeps one
+// day's traffic from spending the accounts judging needs.
 export function capsFrom(env = process.env, { agentSkip = [] } = {}) {
   const reserve = Number(env.WITHHELD_ACCOUNT_RESERVE ?? 40);
+  const dailyCap = Number(env.WITHHELD_ACCOUNTS_PER_DAY ?? 30);
   return {
-    demoOwners: { hourlyCap: Number(env.WITHHELD_DEMO_OWNERS_PER_HOUR ?? 30), reserve },
-    agents: { hourlyCap: Number(env.WITHHELD_AGENTS_PER_HOUR ?? 40), reserve, skip: agentSkip },
+    demoOwners: { hourlyCap: Number(env.WITHHELD_DEMO_OWNERS_PER_HOUR ?? 30), dailyCap, reserve },
+    agents: { hourlyCap: Number(env.WITHHELD_AGENTS_PER_HOUR ?? 40), dailyCap, reserve, skip: agentSkip },
     treasuryFundingsPerHour: Number(env.WITHHELD_TREASURY_FUNDINGS_PER_HOUR ?? 10),
   };
 }
@@ -30,13 +32,11 @@ export function budgetedStore(store, budget) {
 }
 
 export async function productContext(env = process.env) {
-  const folder = env.SPIKE_SECRETS ?? '/workspace/trusted-agents-spike-secrets';
+  const folder = env.SPIKE_SECRETS ?? DEFAULT_SECRETS;
   const loaded = loadIdentities(env, { folder });
   const ids = loaded.missing ? null : loaded;
   const rawStore = await storeFromEnv(env);
-  const budget = writeBudget(rawStore, {
-    monthCap: Number(env.WITHHELD_WRITES_PER_MONTH ?? DEFAULT_BUDGET.monthCap), hourCap: Number(env.WITHHELD_WRITES_PER_HOUR ?? DEFAULT_BUDGET.hourCap),
-  });
+  const budget = writeBudget(rawStore, budgetFor(rawStore, env));
   const store = budgetedStore(rawStore, budget);
   const read = readRegistry;
   const lookup = ownerLookup();
