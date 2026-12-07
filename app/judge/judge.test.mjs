@@ -505,6 +505,15 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
   const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
   assert.equal(vercel.buildCommand, 'node scripts/build-site.mjs');
   assert.equal(vercel.outputDirectory, 'site');
-  assert.match(fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8'), /^public\/dev\/$/m);
+  assert.match(fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8'), /^\/public\/dev\/$/m);
   fs.rmSync(out, { recursive: true, force: true });
+});
+
+// A Git build applies .vercelignore to the whole checkout: a bare "fixtures/" dropped app/cosigner/fixtures/ and
+// every function crashed at import.
+test('.vercelignore names only paths inside app/judge', () => {
+  const patterns = fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8').split('\n')
+    .map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  assert.ok(patterns.length > 0);
+  for (const p of patterns) assert.match(p, /^!?\//, `unanchored pattern: ${p}`);
 });
