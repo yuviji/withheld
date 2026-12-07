@@ -12,7 +12,7 @@ import { recordActivity } from './lib/product/activity.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
-import { decodeMetadataSet } from './lib/product/activity.mjs';
+import { decodeMetadataSet, fundingSender } from './lib/product/activity.mjs';
 import { agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
@@ -215,6 +215,15 @@ test('claimIndex: next free index past the chain and the claims, skip list, hour
   await assert.rejects(claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2, dailyCap: 2 }), /most new accounts for today/);
   // Reserve: with 20 accounts and a reserve of 17, index 4 leaves 16: refused.
   await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
+});
+
+test('fundingSender names the owner and the demo treasury, else gives the full address', () => {
+  const owner = '3'.repeat(50), treasury = '4'.repeat(50), other = '5'.repeat(50);
+  assert.equal(fundingSender(owner, { owner, treasury }), 'its owner');
+  assert.equal(fundingSender(treasury, { owner, treasury }), 'the demo treasury');
+  assert.equal(fundingSender(other, { owner, treasury }), other);
+  assert.equal(fundingSender(other, { owner }), other);
+  assert.equal(fundingSender(undefined, { owner: undefined, treasury: undefined }), 'an unknown account');
 });
 
 test('treasuryFund: once per wallet, above the floor, under the hourly cap', async () => {

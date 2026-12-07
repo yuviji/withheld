@@ -111,6 +111,10 @@ export async function receiptsOf(ctx, view) {
   }));
 }
 
+// Who sent a transfer into an agent's wallet: named when known, else its full address (the page shortens it).
+export const fundingSender = (from, { owner, treasury } = {}) => (
+  from && from === owner ? 'its owner' : from && from === treasury ? 'the demo treasury' : from || 'an unknown account');
+
 // owner: the caller's session, or null. Stored items only when it is the agent's registry owner. since: ISO time.
 export async function activityOf(ctx, agentId, { owner = null, since = null, limit = 50 } = {}) {
   const view = await agentView(ctx, agentId);
@@ -135,10 +139,12 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
   for (const p of paymentsOf(ctx, transfers, wallet)) {
     items.push({ ...p, kind: 'payment', source: 'chain', line: `Paid ${p.amountCcd} CCD to the ${p.shopName}. ${p.slipLine}` });
   }
-  for (const t of transfers?.status === 200 ? transfers.body.transactions ?? [] : []) {
-    const d = t.details ?? {};
-    if (d.transferDestination !== wallet || !/^transfer(WithMemo)?$/.test(d.type) || d.outcome !== 'success') continue;
-    items.push({ id: t.transactionHash, at: iso(t.blockTime * 1000), kind: 'funding', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), line: `Received ${ccdText(d.transferAmount)} CCD from ${d.transferSource === view.owner ? 'its owner' : 'the demo treasury or another account'}.` });
+  const received = (transfers?.status === 200 ? transfers.body.transactions ?? [] : [])
+    .filter((t) => t.details?.transferDestination === wallet && /^transfer(WithMemo)?$/.test(t.details.type) && t.details.outcome === 'success');
+  const treasury = received.some((t) => t.details.transferSource !== view.owner) ? (await settle(ctx.treasury?.()))?.address : undefined;
+  for (const t of received) {
+    const d = t.details;
+    items.push({ id: t.transactionHash, at: iso(t.blockTime * 1000), kind: 'funding', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), line: `Received ${ccdText(d.transferAmount)} CCD from ${fundingSender(d.transferSource, { owner: view.owner, treasury })}.` });
   }
   for (const a of stored ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
   const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;

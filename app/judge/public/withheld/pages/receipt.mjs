@@ -5,7 +5,7 @@
 // and pressure come from the key itself, never from another payment's signature. The agent console's receipt, from
 // the pay response, has both keys and both signatures.
 import { api, session } from '../api.mjs';
-import { checksTable, fee, receiptView, when } from '../receipt-view.mjs';
+import { checksTable, fee, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
 const [, , key, , id] = location.pathname.split('/');
@@ -19,11 +19,12 @@ try {
   document.title = `Receipt ${r.id} · Withheld`;
   $('#receipt-h').textContent = 'Paid.';
   $('#receipt-line').textContent = r.slipLine ?? '';
+  const status = await api.agent(r.agentId).then((a) => a.status ?? null, () => null); // live; unsaid when unread
   $('#receipt-slot').replaceChildren(receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
-    status: await api.agent(r.agentId).then((a) => a.status ?? null, () => null), // live; unsaid when unread
+    status, statusLine: paidStatusLine(status),
   }));
   $('#r-shop').textContent = r.shopName;
   $('#r-agent').replaceChildren(r.agentName, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));

@@ -71,6 +71,10 @@ export function registryStatus(checks = []) {
   return c && c.ok !== null && /^[A-Z][a-z]+$/.test(c.reason ?? '') ? c.reason : null;
 }
 
+// The line under a paid receipt's agent for its live registry status. The shop co-signs only an Active agent, so a
+// paid receipt whose agent now reads Revoked was revoked after this payment.
+export const paidStatusLine = (status) => (status === 'Revoked' ? 'Revoked since this payment' : null);
+
 // "Dec 6, 9:58 PM PST": a record's UTC time in the viewer's zone, for timestamps inside a reason.
 const local = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
@@ -105,9 +109,9 @@ const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', 
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 
 // r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
-//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status? }
+//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine? }
 // status: the agent's registry status as read for this payment or just now; the line under the agent's name says it,
-// and says nothing when it's unknown.
+// and says nothing when it's unknown. statusLine replaces that line (a paid receipt whose agent was revoked since).
 export function receiptView(r) {
   const refused = Boolean(r.refused);
   const agentKey = r.agentKey ?? addressHex(r.payer);
@@ -116,7 +120,7 @@ export function receiptView(r) {
   const badge = !refused && r.badge
     ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
     : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
-      : r.status ? h('p', { class: 'sign-sub muted t-small' }, `${r.status} in the Agent Registry`) : null;
+      : r.statusLine || r.status ? h('p', { class: 'sign-sub muted t-small' }, r.statusLine ?? `${r.status} in the Agent Registry`) : null;
   const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
     h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);

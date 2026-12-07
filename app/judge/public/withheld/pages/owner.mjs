@@ -201,9 +201,12 @@ function renderAgent(v) {
   $('#open-console').href = `/agent?agent=${v.agentId}`;
   const shops = store.get().shops;
   const name = (key) => shops.find((s) => s.key === key) ?? { name: key, asks: 'its fact' };
+  show($('#agent-lending-dt'), !revoked); // a revoked agent lends nothing: no shop co-signs for it
+  show($('#agent-lending'), !revoked);
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
   $('#lend-controls').replaceChildren(...(revoked
-    ? [h('div', { class: 'lend' }, h('p', { class: 'how reading muted' }, `Shops that check the registry refuse its payments. Its wallet still holds its CCD.`),
+    ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'Nothing it signs will be co-signed.'),
+      h('p', { class: 'how reading muted' }, 'Shops that check the Agent Registry refuse its payments. Its wallet still holds its CCD.'),
       h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, 'Create another agent'))]
     : Object.entries(v.consent ?? {}).map(([k, lent]) => h('div', { class: 'lend', dataset: { shop: k } },
       h('p', { class: 'shop' }, name(k).name),

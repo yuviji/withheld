@@ -99,7 +99,7 @@ body.has-agent #create { order: 5; }
 #write-status:empty { display: none; }
 #write-status { margin-top: var(--space-2); }
 .amount-input input:disabled { color: var(--withheld); }
-body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status), body.agent-revoked #limit-form .f-row:last-child { display: none; }
+body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
 .revoke p { margin-top: 2px; }
 
 /* the owner's proof request, as the sheet card */
