@@ -1,6 +1,6 @@
 # Judge path
 
-A page (`public/`, designer) and two functions (`api/`) that let a judge press real buttons on Concordium testnet. The page and the API meet only through [`CONTRACT.md`](CONTRACT.md). Deploying: [`DEPLOY.md`](DEPLOY.md).
+A page (`public/judge.html`, at `/judge`; designer) and two functions (`api/`) that let a judge press real buttons on Concordium testnet. The same deploy serves the Withheld pages (below). The page and the API meet only through [`CONTRACT.md`](CONTRACT.md). Deploying: [`DEPLOY.md`](DEPLOY.md).
 
 ## What one run does
 
@@ -48,3 +48,19 @@ cd ../judge && node --test                   # 28 unit tests on recorded answers
 node scripts/run.mjs owner2                  # one real run from the command line, saved to recorded-runs.json
 node scripts/run.mjs owner                   # spends 1 test CCD from Agent 1799's wallet and a fee from the shop
 ```
+
+## Withheld pages (same deploy)
+
+Static pages in `public/`, reached through the page rewrites in `vercel.json` (the dev server applies the same table, `lib/pages.mjs`). They call the product API in [`ARCHITECTURE.md`](ARCHITECTURE.md) through one client, `public/withheld/api.mjs`. Styles are a placeholder (`public/withheld/base.css` on the design system's `tokens.css` and fonts) until the design system lands.
+
+| Path | File | What it does |
+| --- | --- | --- |
+| `/` | `index.html` | Landing; says whether this deploy can create accounts (`GET /api/v1`) |
+| `/owner` | `owner.html` | Demo owner (21+ or born 2008) or Concordium Wallet for Web sign-in; create agents; per agent: proof requests, lending, limit, fund, revoke, activity (polled every 10 s) |
+| `/agent` | `agent.html` | Instruction → streamed run → the owner's answer → resumed run → result and receipt link. `?agent=&instruction=` prefill, `?resume=<request>` carries on |
+| `/shop/<shop>`, `/shop/<shop>/checkout` | `shop.html` | Policy, catalog and the real x402 402 for an order; hands the order to the agent console |
+| `/shop/<shop>/receipt/<id>` | `receipt.html` | A receipt with CCDExplorer and CCDScan links |
+| `/docs` | `docs.html` | Routes and this deploy's `GET /api/v1` |
+| `/judge` | `judge.html` | The judge page above, unchanged (`/api/state`, `/api/run`) |
+
+`public/withheld/vendor/concordium-web-sdk.mjs` is the few web-sdk types the wallet helper needs, built by `browser-deps/` (`npm ci --ignore-scripts && node bundle.mjs`), so no page loads code from a CDN. Client tests: `ui.test.mjs`. A live browser run of the pages on testnet: `node scripts/ui-smoke.mjs [baseUrl] [outDir]` (results in [`UI-SMOKE.md`](UI-SMOKE.md)).

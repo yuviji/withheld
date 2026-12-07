@@ -50,7 +50,7 @@ export function stepLog(list) {
     li.dataset.status = e.status;
     li.setAttribute('aria-busy', e.status === 'started' ? 'true' : 'false');
     const txs = e.tx ? [txLinks(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => txLinks(v, TX_NAMES[k] ?? k));
-    li.replaceChildren(h('span', { class: 'label' }, e.status === 'started' ? `${e.label}…` : e.label), ...txs.map((t) => [' ', t]));
+    li.replaceChildren(h('span', { class: 'label' }, e.status === 'started' ? `${e.label}…` : e.label), ...txs.flatMap((t) => [' ', t]));
   };
 }
 

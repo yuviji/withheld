@@ -153,7 +153,10 @@ function renderAgent(v) {
   $('#agent-wallet').textContent = v.wallet ?? 'none';
   $('#agent-balance').textContent = v.walletBalanceCcd != null ? `${v.walletBalanceCcd} CCD` : 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
-  $('#agent-card').replaceChildren(v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener' }, 'Agent Card') : 'not pinned yet', v.card?.sha256 ? [' ', h('code', {}, `SHA-256 ${v.card.sha256.slice(0, 12)}…`)] : '');
+  $('#agent-card').replaceChildren(...[
+    v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener' }, 'Agent Card') : 'not pinned yet',
+    v.card?.sha256 ? [' ', h('code', {}, `SHA-256 ${v.card.sha256.slice(0, 12)}…`)] : [],
+  ].flat());
   $('#open-console').href = `/agent?agent=${v.agentId}`;
   const shops = store.get().shops;
   const name = (key) => shops.find((s) => s.key === key) ?? { name: key, asks: 'its fact' };
@@ -251,6 +254,9 @@ async function answer(request, yes, button) {
 }
 
 // ---------- activity ----------
+// A shop's refusal line ("Owner revoked this agent.") reads like the registry event itself without this.
+const KIND_PREFIX = { refused: 'The shop refused a payment: ', 'agent-refused': 'The agent didn’t try: ', declined: 'Declined: ' };
+
 async function loadActivity(agentId, signal) {
   const out = await api.activity(agentId, { signal });
   if (store.get().agentId !== agentId) return;
@@ -260,7 +266,7 @@ async function loadActivity(agentId, signal) {
   // Only new items are added (newest first), so a screen reader hears each once.
   const fresh = items.filter((i) => !known.has(i.key));
   for (const i of fresh.reverse()) {
-    list.prepend(h('li', { dataset: { key: i.key, kind: i.kind } }, h('time', { datetime: i.at }, time(i.at)), ' ', i.line, i.tx ? [' ', txLinks(i.tx)] : ''));
+    list.prepend(h('li', { dataset: { key: i.key, kind: i.kind } }, h('time', { datetime: i.at }, time(i.at)), ' ', KIND_PREFIX[i.kind] ?? '', i.line, i.tx ? [' ', txLinks(i.tx)] : ''));
   }
   say($('#activity-read'), `Read from the chain and the shop at ${time(out.readAt)}.`);
   list.setAttribute('aria-live', 'polite');

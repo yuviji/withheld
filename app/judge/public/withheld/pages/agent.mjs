@@ -11,13 +11,13 @@ let controller = null;
 let pending = null; // the request the run is waiting on
 let me = null;
 
+const checkItems = (checks = []) => checks.map((c) => h('li', { dataset: { ok: String(c.ok) } }, `${c.ok ? 'Yes' : 'No'}: ${c.reason ?? c.id}`));
+const checkList = (checks) => (checks?.length ? h('ul', { class: 'list' }, checkItems(checks)) : '');
+
 function logEvent(e) {
   const line = runLine(e);
   if (!line) return;
-  log.append(h('li', { dataset: { event: line.kind } },
-    line.text,
-    line.tx ? [' ', txLinks(line.tx)] : '',
-    line.checks ? h('ul', { class: 'list' }, line.checks.map((c) => h('li', { dataset: { ok: String(c.ok) } }, `${c.ok ? 'Yes' : 'No'}: ${c.reason ?? c.id}`))) : ''));
+  log.append(h('li', { dataset: { event: line.kind } }, line.text, line.tx ? [' ', txLinks(line.tx)] : '', checkList(line.checks)));
   if (e.event === 'needs-owner') pending = e.request;
 }
 
@@ -63,7 +63,7 @@ function finish(result) {
   if (result.outcome === 'refused' && result.stage === 'planner') $('#result-h').textContent = 'Your agent didn’t try';
   $('#result-line').textContent = result.line ?? '';
   const checks = result.checks ?? result.receipt?.checks ?? [];
-  $('#result-checks').replaceChildren(...checks.map((c) => h('li', { dataset: { ok: String(c.ok) } }, `${c.ok ? 'Yes' : 'No'}: ${c.reason ?? c.id}`)));
+  $('#result-checks').replaceChildren(...checkItems(checks));
   $('#result-tx').replaceChildren(accepted && result.tx ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : result.outcome === 'refused' ? 'Nothing was paid.' : '');
   const receipt = $('#result-receipt');
   if (accepted && result.receipt?.id) receipt.href = `/shop/${result.shop}/receipt/${result.receipt.id}`;
@@ -92,7 +92,7 @@ async function answer(yes) {
     return;
   }
   say($('#ask-status'), out.line ?? '');
-  log.append(h('li', { dataset: { event: 'answer', status: out.status } }, `Owner: ${out.line ?? out.status}`));
+  log.append(h('li', { dataset: { event: 'answer', status: out.status } }, `Owner: ${out.line ?? out.status}`, checkList(out.checks)));
   pending = null;
   await run({ resume: rid });
 }
