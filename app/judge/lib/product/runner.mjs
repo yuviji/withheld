@@ -10,6 +10,8 @@ import { AuthError } from './owners.mjs';
 import { plan as rulePlan } from './planner.mjs';
 import { createRequest, openAnswer, openRequest } from './requests.mjs';
 
+export const MAX_INSTRUCTION = 280;
+
 // How the agent reaches a shop: over HTTP (the shop's public routes) or, where a deploy can't call itself, in process.
 export function shopClient(ctx, key, { baseUrl } = {}) {
   if (!baseUrl) {
@@ -109,6 +111,7 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
       emit({ event: 'resumed', request: request.id, line: `The owner proved ‘${request.asks}’ to the ${request.shopName}.` });
     }
     if (typeof instruction !== 'string' || !instruction.trim()) return finish({ outcome: 'refused', line: 'Tell me what to buy.' });
+    if (instruction.length > MAX_INSTRUCTION) return finish({ outcome: 'refused', line: `Keep the instruction under ${MAX_INSTRUCTION} characters.` });
     const shop = shopClient(ctx, shopKey, { baseUrl });
     const [info, catalog, spentToday] = await Promise.all([
       shop.info(), shop.catalog(), walletSpentToday()({ payer: wallet.address }).catch(() => undefined),
@@ -142,7 +145,7 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     const body = paid.body ?? {};
     if (body.checks?.length) emit({ event: 'checked', checks: body.checks, sign: paid.status === 200 });
     if (paid.status === 200) {
-      emit({ event: 'submitted', tx: body.tx });
+      emit({ event: 'submitted', tx: body.tx, agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, sponsorPublicKey: body.sponsorPublicKey ?? null, sponsorSigHex: body.sponsorSigHex ?? null });
       return finish({ outcome: 'accepted', line: body.slipLine, tx: body.tx, receipt: body, amountCcd: body.amountCcd });
     }
     const line = body.line ?? `The shop answered ${paid.status}. Nothing was paid.`;

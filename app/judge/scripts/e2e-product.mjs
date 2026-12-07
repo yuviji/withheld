@@ -1,11 +1,15 @@
 // Live end-to-end run of the product through its HTTP API on Concordium testnet. Start the dev server first
-// (node app/judge/dev-server.mjs), then: node app/judge/scripts/e2e-product.mjs [baseUrl=http://127.0.0.1:4430] [out.json]
+// (node app/judge/dev-server.mjs), then: node app/judge/scripts/e2e-product.mjs [--base <url>] [out.json]
+// Against a protected Vercel preview: VERCEL_BYPASS=<protection-bypass token> node … --base https://<preview>.vercel.app
 // It creates real accounts, registers real agents and makes real payments with test CCD. Prints each step; writes the
 // full transcript (public values only: addresses, tx hashes, lines) to out.json.
 import fs from 'node:fs';
 
-const BASE = (process.argv[2] ?? 'http://127.0.0.1:4430').replace(/\/$/, '');
-const OUT = process.argv[3] ?? '/tmp/withheld-e2e.json';
+const argv = process.argv.slice(2);
+const baseAt = argv.indexOf('--base');
+const BASE = (baseAt >= 0 ? argv[baseAt + 1] : argv.find((a) => /^https?:/.test(a)) ?? 'http://127.0.0.1:4430').replace(/\/$/, '');
+const OUT = argv.filter((a, i) => !/^https?:/.test(a) && a !== '--base' && argv[i - 1] !== '--base')[0] ?? '/tmp/withheld-e2e.json';
+const BYPASS = process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : {};
 const t0 = Date.now();
 const log = [];
 const secs = () => ((Date.now() - t0) / 1000).toFixed(1);
@@ -17,7 +21,7 @@ const say = (label, data) => {
 async function call(method, path, { token, body } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { 'content-type': 'application/json', ...BYPASS, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(300_000),
   });
@@ -98,6 +102,10 @@ expect(approved.status === 'approved' && approved.grant?.token, 'owner’s 21+ p
 const grant = approved.grant.token;
 const paid1 = await run(adult.token, id, { resume: first.request.token, answer: approved.answer, grant });
 expect(paid1.outcome === 'accepted' && paid1.tx?.hash, 'accepted, co-signed by the shop');
+const hex = (v, n) => typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(v);
+const r1 = paid1.receipt ?? {};
+expect(hex(r1.agentPublicKey, 64) && hex(r1.paymentSigHex, 128) && hex(r1.sponsorPublicKey, 64) && hex(r1.sponsorSigHex, 128) && r1.sponsorPublicKey !== r1.agentPublicKey,
+  'the receipt carries both public keys and both signatures of this payment');
 
 // 3. Stop lending; refused with no transaction; restore; accepted again (no new proof needed).
 await ownerAction(adult.token, id, 'consent', { shop: 'wine', lend: false });
@@ -135,6 +143,8 @@ expect(publicView.body.private === false && publicView.body.items.every((i) => i
 const receipts = await call('GET', `/api/v1/agents/${id}/receipts`, { token: adult.token });
 say('receipts', receipts.body.receipts?.map((r) => `${r.amountCcd} CCD ${r.receiptUrl}`));
 const receipt = receipts.body.receipts?.[0] ? await call('GET', receipts.body.receipts[0].receiptUrl) : null;
+const long = await call('POST', `/api/v1/agents/${id}/run`, { token: adult.token, body: { instruction: 'x'.repeat(281) } });
+expect(long.done?.outcome === 'refused' && /280/.test(long.done?.line ?? ''), 'an instruction over 280 characters is refused plainly');
 say('receipt', receipt?.body && { agent: receipt.body.agentName, amountCcd: receipt.body.amountCcd, sponsoredByShop: receipt.body.sponsoredByShop, memo: receipt.body.memo });
 const me = await call('GET', '/api/v1/owners/me', { token: adult.token });
 say('owner', { balanceCcd: me.body.balanceCcd, deployTx: me.body.owner?.deployTx?.hash, fundTx: me.body.owner?.fundTx?.hash, agents: me.body.agents?.map((a) => `${a.name} ${a.status}`) });

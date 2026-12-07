@@ -1,5 +1,6 @@
-// The shop's store: write-once JSON records. `put(key, value, { once })` with once:true fails (returns false) when the
-// key exists, which is how an order is used exactly once. Records are never overwritten, so a cached read is never stale.
+// JSON record stores for a host that keeps records (the shop itself keeps none). `put(key, value)` is write-once by
+// default: it returns false when the key exists (the deploy claims account indexes this way); `{ once: false }`
+// overwrites (the deploy's activity and budget records). Reads skip caches, so a read after a write sees it.
 // Adapters: files (development, one server), Vercel Blob (production) and memory (tests).
 import fs from 'node:fs';
 import os from 'node:os';

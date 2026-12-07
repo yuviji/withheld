@@ -4,9 +4,15 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { serializeTypeValue } from '../spike/sdk.mjs';
-import { memoryStore, tokenSigner } from '../../packages/withheld-shop/index.mjs';
+import fs from 'node:fs';
+import { memoryStore, storeFromEnv, tokenSigner } from '../../packages/withheld-shop/index.mjs';
+import { claimIndex } from './lib/product/accounts.mjs';
+import { recordActivity } from './lib/product/activity.mjs';
+import { BudgetExhausted, writeBudget } from './lib/product/budget.mjs';
+import { createRequest } from './lib/product/requests.mjs';
+import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet } from './lib/product/activity.mjs';
-import { consentKeysFor, walletTx } from './lib/product/agents.mjs';
+import { agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
@@ -176,4 +182,118 @@ test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () =
   for (const t of [out.tx, out.txs.register, out.steps[0].fundTx]) assert.deepEqual(Object.keys(t), ['hash', 'ccdexplorer', 'ccdscan']);
   assert.equal(out.other, h);
   assert.deepEqual(out.walletTx, { type: 'update' });
+});
+
+// A stand-in identity: addresses are labels, nothing is derived.
+const fakeIdentity = (max = 20) => ({ name: 'test-id', maxAccounts: max, addressOf: (i) => `addr-${i}` });
+const noGlobal = async () => ({});
+
+test('claimIndex: next free index past the chain and the claims, skip list, hourly cap and reserve', async () => {
+  const store = memoryStore();
+  const onChain = new Set(['addr-1', 'addr-2', 'addr-3']);
+  const opts = { globalContext: noGlobal, exists: async (a) => onChain.has(a) };
+  assert.equal(await claimIndex(fakeIdentity(), store, 'x', opts), 4);
+  assert.equal(await claimIndex(fakeIdentity(), memoryStore(), 'x', { ...opts, skip: [4, 5] }), 6);
+  // A fresh instance (new store object, same records) finds the top from the claim records.
+  const copy = memoryStore();
+  await copy.put('accounts/test-id/0004', { index: 4, at: new Date().toISOString() });
+  assert.equal(await claimIndex(fakeIdentity(), copy, 'x', opts), 5);
+  // Hourly cap: the claim `cap` indexes back is under an hour old.
+  const capped = memoryStore();
+  for (const i of [1, 2]) await capped.put(`accounts/test-id/000${i}`, { index: i, at: new Date().toISOString() });
+  await assert.rejects(claimIndex(fakeIdentity(), capped, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), /a lot of new accounts this hour/);
+  const old = memoryStore();
+  for (const i of [1, 2]) await old.put(`accounts/test-id/000${i}`, { index: i, at: new Date(Date.now() - 2 * 3600_000).toISOString() });
+  assert.equal(await claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), 3);
+  // Reserve: with 20 accounts and a reserve of 17, index 4 leaves 16: refused.
+  await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
+});
+
+test('treasuryFund: once per wallet, above the floor, under the hourly cap', async () => {
+  const treasury = { address: 'T' };
+  const sent = [];
+  const deps = (over = {}) => ({
+    balanceOf: async () => 10_000_000_000n, receivedFrom: async () => false, bump: async () => {}, send: async (t, w, a) => { sent.push([w, a]); return 'h'.repeat(64); }, ...over,
+  });
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps()), 'h'.repeat(64));
+  assert.deepEqual(sent, [['W', 50_000_000n]]);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); } })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ balanceOf: async () => 1_999_000_000n })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ bump: async () => { throw new Error('cap'); } })), null);
+  assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps()), null);
+  assert.equal(sent.length, 1);
+});
+
+test('write budget: leases count against the month and the hour, and a spent budget refuses plainly', async () => {
+  const store = memoryStore();
+  const b = writeBudget(store, { monthCap: 20, hourCap: 13, lease: 5 });
+  for (let i = 0; i < 10; i += 1) await b.spend();
+  assert.equal((await b.state()).month, 12); // two leases of 5, plus one write each for the lease
+  await assert.rejects(async () => { for (let i = 0; i < 10; i += 1) await b.spend(); }, BudgetExhausted);
+  const c = writeBudget(memoryStore(), { monthCap: 100, hourCap: 100 });
+  await c.bump('treasury fundings', 2);
+  await c.bump('treasury fundings', 2);
+  await assert.rejects(c.bump('treasury fundings', 2), /most treasury fundings this hour/);
+});
+
+test('activity: approve or decline replays write nothing once the request is answered', async () => {
+  let puts = 0;
+  const base = memoryStore();
+  const ctx = { store: { ...base, put: (...a) => { puts += 1; return base.put(...a); } } };
+  await recordActivity(ctx, 7, { kind: 'waiting', requestId: 'req-1', line: 'Waiting' });
+  await recordActivity(ctx, 7, null, { resolves: 'req-1' });
+  assert.equal(puts, 2);
+  await recordActivity(ctx, 7, null, { resolves: 'req-1' });
+  await recordActivity(ctx, 7, { kind: 'declined', line: 'x' }, { resolves: 'req-1' });
+  await recordActivity(ctx, 7, { kind: 'refused', line: 'x' }, { resolves: 'req-unknown' });
+  assert.equal(puts, 2);
+  const { items } = await base.get('activity/7');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].resolved.status, 'approved');
+});
+
+test('storeFromEnv: on Vercel without a Blob token there is no store, never a temp directory', async () => {
+  const s = await storeFromEnv({ VERCEL: '1' });
+  assert.equal(s.kind, 'unavailable');
+  await assert.rejects(s.put('a', {}), /no shared store/);
+  assert.equal((await storeFromEnv({ WITHHELD_STORE_DIR: fs.mkdtempSync('/tmp/wh-test-') })).kind, 'files');
+});
+
+test('logout: honoured by a second instance on its next write, and an unreadable store fails closed', async () => {
+  const shared = memoryStore();
+  const tokens = tokenSigner('t'.repeat(64));
+  const ctx = (store) => ({ store, shops: {}, ready: true, missing: [], tokens, caps: {}, read: async () => { throw new Error('no network'); } });
+  const session = tokens.seal('session', { kind: 'wallet', label: 'x', account: ACCOUNT, credId: CRED, createdAt: new Date().toISOString() });
+  const auth = { authorization: `Bearer ${session}` };
+  const a = productRouter(ctx(shared));
+  const b = productRouter(ctx(shared));
+  // b has seen the session work (a read).
+  assert.equal((await call(b, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 400);
+  assert.equal((await call(a, 'POST', '/api/v1/owners/logout', { headers: auth })).status, 200);
+  // b's next write checks the shared list.
+  assert.equal((await call(b, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 401);
+  const broken = { ...memoryStore(), get: async () => { throw new Error('BlobServiceNotAvailable'); } };
+  const c = productRouter(ctx(broken));
+  const out = await call(c, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth });
+  assert.equal(out.status, 503);
+  assert.match(JSON.parse(out.body).line, /couldn’t check this session/);
+});
+
+test('request tokens: a 280-character instruction fits; a longer one is refused before any token is made', () => {
+  const tokens = tokenSigner('t'.repeat(64));
+  const ctx = { tokens, shops: { wine: { policy: { name: 'Demo wine shop', fact: '21 or older' } } } };
+  const shopRequest = { challenge: 'c'.repeat(64), token: 'x'.repeat(700), credentialStatements: [{ idQualifier: { type: 'cred', issuers: [0] }, statement: [{ type: 'AttributeInRange', attributeTag: 'dob', lower: '18000101', upper: '20051208' }] }] };
+  const r = createRequest(ctx, { agentId: 1882, owner: ACCOUNT, shopKey: 'wine', shopRequest, instruction: 'x'.repeat(MAX_INSTRUCTION) });
+  assert.ok(r.token.length < 8192 * 0.6, `request token ${r.token.length}`);
+  assert.equal(MAX_INSTRUCTION, 280);
+});
+
+test('agent wallets: never the treasury’s or the sponsor’s index; a revoked agent’s wallet must be in its AgentWalletSet history', async () => {
+  const history = { events: [{ event_name: 'AgentWalletSet', payload: { raw_hex: `f508${'00'.repeat(8)}01${'11'.repeat(32)}${'00'.repeat(8)}` } }] };
+  const [addr] = walletsSetIn(history);
+  assert.equal(typeof addr, 'string');
+  const ctx = { ids: {}, reservedAgentIndexes: [0, 3], read: async () => history };
+  assert.equal(await agentWalletAccount(ctx, { walletIndex: 0, wallet: 'anything', status: 'Active' }), null);
+  assert.equal(await agentWalletAccount(ctx, { walletIndex: 3, wallet: null, status: 'Revoked' }), null);
 });

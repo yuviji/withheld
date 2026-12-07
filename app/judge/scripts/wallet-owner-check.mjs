@@ -3,7 +3,8 @@
 // its `json` and type `schema` with the SDK's serializeTypeValue, as Concordium Wallet for Web does. The account it
 // stands in for is an existing demo-owner account of the demo-adult identity (keys from the secrets folder), so it runs
 // on our machine only. Pick an index that is already on chain (the e2e's demo owners are).
-//   node app/judge/scripts/wallet-owner-check.mjs <demo-adult credential index> [baseUrl=http://127.0.0.1:4430]
+//   node app/judge/scripts/wallet-owner-check.mjs <demo-adult credential index> [--base <url>]
+// Against a protected Vercel preview, set VERCEL_BYPASS to its protection-bypass token.
 import {
   AccountAddress, AccountTransactionType, buildBasicAccountSigner, CcdAmount, ContractAddress, Energy, getAccountTransactionHash,
   Parameter, ReceiveName, SequenceNumber, serializeAccountTransaction, serializeTypeValue, signTransaction, TransactionExpiry,
@@ -13,9 +14,12 @@ import { globalOf, submitRaw, waitFinal } from '../lib/product/chain.mjs';
 import { loadIdentities } from '../lib/product/identities.mjs';
 import { demoProve } from '../lib/product/owners.mjs';
 
-const credIndex = Number(process.argv[2]);
-const BASE = (process.argv[3] ?? 'http://127.0.0.1:4430').replace(/\/$/, '');
-if (!Number.isInteger(credIndex)) throw new Error('usage: wallet-owner-check.mjs <owner credential index> [baseUrl]');
+const argv = process.argv.slice(2);
+const credIndex = Number(argv[0]);
+const baseAt = argv.indexOf('--base');
+const BASE = (baseAt >= 0 ? argv[baseAt + 1] : argv.find((a) => /^https?:/.test(a)) ?? 'http://127.0.0.1:4430').replace(/\/$/, '');
+const BYPASS = process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : {};
+if (!Number.isInteger(credIndex)) throw new Error('usage: wallet-owner-check.mjs <demo-adult credential index> [--base <url>]');
 const ids = loadIdentities();
 const global = await globalOf();
 const account = ids.owner.addressOf(credIndex, global);
@@ -27,7 +31,7 @@ const say = (label, data) => console.log(`${label} ${JSON.stringify(data)}`);
 async function api(path, { token, body } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { 'content-type': 'application/json', ...BYPASS, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if ((res.headers.get('content-type') ?? '').includes('ndjson')) {

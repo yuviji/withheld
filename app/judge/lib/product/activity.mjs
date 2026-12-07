@@ -47,15 +47,32 @@ function registryLine(ctx, event) {
 const KEEP = 30;
 const iso = (t) => new Date(t).toISOString(); // every time in Z
 
-// Adds one off-chain item to the agent's record (one read and one write); `resolves` marks that request's waiting item
-// answered. Never throws: a missing store or a failed write loses the line, not the run.
+// The stored record, read at most once per ACTIVITY_TTL_MS per agent per instance (the owner page polls).
+export const ACTIVITY_TTL_MS = 30_000;
+const cached = new Map(); // agentId -> { at, items }
+async function storedItems(ctx, agentId, { fresh = false } = {}) {
+  const hit = cached.get(String(agentId));
+  if (!fresh && hit && Date.now() - hit.at < ACTIVITY_TTL_MS) return hit.items;
+  const items = (await ctx.store.get(`activity/${agentId}`))?.items ?? [];
+  if (cached.size > 5000) cached.clear();
+  cached.set(String(agentId), { at: Date.now(), items });
+  return items;
+}
+
+// Adds one off-chain item to the agent's record (one read and one write). With `resolves`, it answers that request's
+// waiting line, and writes nothing when there is no unanswered waiting line for it (a replayed approve or decline).
+// Never throws: a missing store, a spent budget or a failed write loses the line, not the run.
 export async function recordActivity(ctx, agentId, item, { resolves } = {}) {
   try {
-    const key = `activity/${agentId}`;
-    let kept = (await ctx.store.get(key))?.items ?? [];
-    if (resolves) kept = kept.map((k) => (k.requestId === resolves && !k.resolved ? { ...k, resolved: { status: item?.kind ?? 'approved', at: iso(Date.now()) } } : k));
+    let kept = await storedItems(ctx, agentId, { fresh: true });
+    if (resolves) {
+      if (!kept.some((k) => k.requestId === resolves && !k.resolved)) return;
+      kept = kept.map((k) => (k.requestId === resolves && !k.resolved ? { ...k, resolved: { status: item?.kind ?? 'approved', at: iso(Date.now()) } } : k));
+    }
     const entry = item ? [{ id: `act-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`, at: iso(Date.now()), source: 'agent', tx: null, ...item }] : [];
-    await ctx.store.put(key, { items: [...entry, ...kept].slice(0, KEEP) }, { once: false });
+    const items = [...entry, ...kept].slice(0, KEEP);
+    await ctx.store.put(`activity/${agentId}`, { items }, { once: false });
+    cached.set(String(agentId), { at: Date.now(), items });
   } catch { /* see above */ }
 }
 
@@ -83,9 +100,15 @@ function paymentsOf(ctx, transfers, wallet) {
 
 const walletTransfers = (wallet) => (wallet ? proxy(`/v1/accTransactions/${wallet}?order=descending&limit=100`).catch(() => undefined) : undefined);
 
+// The agent's receipts: payments read from chain, with both public keys (the agent's derived from its wallet index,
+// the shop's sponsor key). Signatures aren't readable over HTTPS (see the shop's receiptOf), so they are null here.
 export async function receiptsOf(ctx, view) {
-  const wallet = (await agentWalletAccount(ctx, view))?.address ?? view.wallet;
-  return paymentsOf(ctx, await walletTransfers(wallet), wallet);
+  const account = await agentWalletAccount(ctx, view);
+  const wallet = account?.address ?? view.wallet;
+  return paymentsOf(ctx, await walletTransfers(wallet), wallet).map((p) => ({
+    ...p, agentPublicKey: account?.publicKey ?? null, sponsorPublicKey: ctx.shops[p.shop]?.sponsorPublicKey ?? null,
+    paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
+  }));
 }
 
 // owner: the caller's session, or null. Stored items only when it is the agent's registry owner. since: ISO time.
@@ -98,7 +121,7 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
   const [history, transfers, stored] = await Promise.all([
     settle(ctx.read('agent_history', { token_id: Number(agentId), limit: 200 })),
     settle(walletTransfers(wallet)),
-    mine ? settle(ctx.store.get(`activity/${agentId}`)) : undefined,
+    mine ? settle(storedItems(ctx, agentId)) : undefined,
   ]);
   const items = [];
   const events = history?.events ?? [];
@@ -117,7 +140,7 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
     if (d.transferDestination !== wallet || !/^transfer(WithMemo)?$/.test(d.type) || d.outcome !== 'success') continue;
     items.push({ id: t.transactionHash, at: iso(t.blockTime * 1000), kind: 'funding', source: 'chain', tx: txLinks(t.transactionHash), amountCcd: ccdText(d.transferAmount), line: `Received ${ccdText(d.transferAmount)} CCD from ${d.transferSource === view.owner ? 'its owner' : 'the demo treasury or another account'}.` });
   }
-  for (const a of stored?.items ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
+  for (const a of stored ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
   const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;
   const shown = items.filter((i) => after === null || Date.parse(i.at) > after).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { agent: view, items: shown.slice(0, limit), private: mine, readAt: iso(Date.now()) };

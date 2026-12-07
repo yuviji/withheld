@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { ccdText, clientIp, readJson, shopHandler, StoreUnavailable, txLinks } from '../../../../packages/withheld-shop/index.mjs';
 import { AccountsExhausted } from './accounts.mjs';
+import { BudgetExhausted } from './budget.mjs';
 import { activityOf, receiptsOf } from './activity.mjs';
 import {
   agentsOf, agentView, attachWalletAgent, cardFor, createAgentDemo, fundAgent, prepareWalletAgent, revokeAgent, setConsent, setLimit,
@@ -57,6 +58,11 @@ const plainError = (err) => {
   if (err instanceof AuthError) return { status: err.status, line: err.message };
   if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts' };
   if (err instanceof StoreUnavailable) return { status: 503, line: 'This deploy has no shared store yet, so it can’t save that.', code: 'store' };
+  if (err instanceof BudgetExhausted) return { status: 503, line: err.message, code: 'budget' };
+  // Vercel Blob: a suspended store (over its quota), rate limits, an outage.
+  if (/^Blob(StoreSuspended|ServiceRateLimited|ServiceNotAvailable|StoreNotFound)/.test(err?.name ?? '') || /suspended|quota|rate.?limit/i.test(String(err?.message ?? ''))) {
+    return { status: 503, line: 'The demo’s storage isn’t available right now. Try again later.', code: 'store' };
+  }
   if (err instanceof SyntaxError) return { status: 400, line: 'Send JSON.' };
   return { status: 500, line: 'Something broke on our side. Try again in a minute.' };
 };
@@ -100,15 +106,20 @@ export function productRouter(ctx, { selfUrl } = {}) {
     return ok ? base : undefined;
   }
 
-  // The owner behind the bearer token, unless that session logged out. The logout list is read at most once a minute
-  // per token per instance (one simple store read).
-  async function owned(req) {
+  // The owner behind the bearer token, unless that session logged out. Writes check the shared logout list every time;
+  // reads at most once a minute per token per instance. A store that can't answer fails closed.
+  async function owned(req, { fresh = false } = {}) {
     const owner = ownerOf(ctx, req);
     const id = tokenId(tokenOf(req));
     const seen = loggedOut.get(id);
     if (seen === true) throw new AuthError(401, 'Start an owner session first.');
-    if (seen === undefined || Date.now() - seen > 60_000) {
-      const out = await ctx.store.get(`logout/${id}`).catch(() => null);
+    if (fresh || seen === undefined || Date.now() - seen > 60_000) {
+      let out;
+      try {
+        out = await ctx.store.get(`logout/${id}`);
+      } catch {
+        throw new AuthError(503, 'The demo couldn’t check this session just now. Try again in a moment.');
+      }
       if (out) {
         loggedOut.set(id, true);
         throw new AuthError(401, 'Start an owner session first.');
@@ -118,6 +129,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
     }
     return owner;
   }
+  const writer = (req) => owned(req, { fresh: true });
   const optionalOwner = (req) => (tokenOf(req) ? owned(req).catch(() => null) : null);
   const ready = () => {
     if (!ctx.ready) throw new AuthError(503, `This deploy isn’t set up for that yet (missing ${ctx.missing.join(', ')}).`);
@@ -155,7 +167,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       return send(res, 200, await walletSession(ctx, await readJson(req)));
     }],
     ['POST', /^\/api\/v1\/owners\/logout$/, async (req, res) => {
-      await owned(req);
+      await writer(req);
       const id = tokenId(tokenOf(req));
       await ctx.store.put(`logout/${id}`, { at: new Date().toISOString() });
       loggedOut.set(id, true);
@@ -168,7 +180,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       return send(res, 200, { owner: ownerView(owner), balanceCcd: balance != null ? ccdText(balance) : null, agents });
     }],
     ['POST', /^\/api\/v1\/agents$/, async (req, res) => {
-      const owner = await owned(req);
+      const owner = await writer(req);
       ready();
       const body = await readJson(req);
       if (!allow('agent', owner.account)) return fail(res, 429, 'That’s a lot of agents for one owner. Try again in an hour.');
@@ -176,7 +188,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       return stream(res, (step) => createAgentDemo(ctx, owner, body, { onStep: step }));
     }],
     ['POST', /^\/api\/v1\/agents\/attach$/, async (req, res) => {
-      const owner = await owned(req);
+      const owner = await writer(req);
       ready();
       if (owner.kind !== 'wallet') throw new AuthError(400, 'Only a wallet owner attaches an agent.');
       const body = await readJson(req);
@@ -218,7 +230,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
     }],
     ...[['limit', setLimit], ['consent', setConsent], ['revoke', revokeAgent], ['fund', fundAgent]].map(([name, action]) => [
       'POST', new RegExp(`^/api/v1/agents/(\\d+)/${name}$`), async (req, res, [id]) => {
-        const owner = await owned(req);
+        const owner = await writer(req);
         ready();
         const body = name === 'revoke' ? {} : await readJson(req);
         capped('write', owner.account);
@@ -226,7 +238,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
         return stream(res, (step) => action(ctx, owner, id, body, { onStep: step }));
       }]),
     ['POST', /^\/api\/v1\/agents\/(\d+)\/run$/, async (req, res, [id]) => {
-      const owner = await owned(req);
+      const owner = await writer(req);
       ready();
       const body = await readJson(req);
       const prepared = await prepareRun(ctx, owner, id, { shop: body.shop ?? 'wine', resume: body.resume, answer: body.answer });
@@ -243,14 +255,14 @@ export function productRouter(ctx, { selfUrl } = {}) {
       });
     }],
     ['POST', /^\/api\/v1\/requests\/approve$/, async (req, res) => {
-      const owner = await owned(req);
+      const owner = await writer(req);
       ready();
       capped('write', owner.account);
       // A refused proof is an answer (200, status "refused"); 403 means the request isn't this owner's.
       return send(res, 200, await approve(ctx, owner, await readJson(req)));
     }],
     ['POST', /^\/api\/v1\/requests\/decline$/, async (req, res) => {
-      const owner = await owned(req);
+      const owner = await writer(req);
       capped('write', owner.account);
       return send(res, 200, await decline(ctx, owner, await readJson(req)));
     }],

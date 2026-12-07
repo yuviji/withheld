@@ -8,6 +8,7 @@ import {
 } from '../../../../packages/withheld-shop/index.mjs';
 import { claimIndex } from './accounts.mjs';
 import { CARD_VERSIONS, cardBytes } from './card.mjs';
+import { proxy } from '../../../spike/lib.mjs';
 import { accountFromKey, balanceOf, CIS8004, deployAccount, globalOf, mintedTokenId, sendTransfer, sendUpdate, waitFinal } from './chain.mjs';
 import { AuthError } from './owners.mjs';
 
@@ -45,6 +46,7 @@ export const MAX_PER_DAY_CCD = 1000n;
 const OWNER_FUND_MAX = 200_000_000n;
 export const TREASURY_FUND_CCD = '50';
 export const TREASURY_FLOOR_CCD = '2000';
+export const RESERVATION_TTL_MS = 3600_000;
 
 function limitInput({ perPaymentCcd, perDayCcd }) {
   const bad = new AuthError(400, `Send perPaymentCcd and perDayCcd in CCD, with 0 < per payment ≤ per day, at most ${MAX_PER_PAYMENT_CCD} a payment and ${MAX_PER_DAY_CCD} a day.`);
@@ -182,23 +184,36 @@ export async function prepareWalletAgent(ctx, owner, { perPaymentCcd, perDayCcd 
   return { reservation, wallet, walletTx: walletTx(await registerBuild(ctx, owner.account, limit, walletIndex), 'Register your agent') };
 }
 
-// Treasury funding for a wallet owner's agent: a fixed amount, only while the treasury is above its floor and the wallet
-// holds less than that amount, so a repeated attach funds nothing. Submitted, not awaited. -> tx hash or null.
-async function treasuryFund(ctx, wallet) {
-  const treasury = await ctx.treasury().catch(() => null);
+// Treasury funding for a wallet owner's agent: a fixed amount, once per wallet (the wallet's chain history must show no
+// earlier transfer from the treasury), only while the treasury is above its floor, and at most `perHour` fundings an
+// hour across the deploy (a store-backed counter). Submitted, not awaited. -> tx hash or null.
+export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send }) {
   if (!treasury) return null;
   const amount = microCcdOf(TREASURY_FUND_CCD);
-  const [left, has] = await Promise.all([balanceOf(treasury.address).catch(() => null), balanceOf(wallet).catch(() => null)]);
-  if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || has === null || has >= amount) return null;
-  return sendTransfer(treasury, wallet, amount).catch(() => null);
+  const [left, earlier] = await Promise.all([balance(treasury.address).catch(() => null), receivedFrom(wallet, treasury.address).catch(() => null)]);
+  if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || earlier !== false) return null;
+  try {
+    await bump('treasury fundings', perHour);
+  } catch {
+    return null;
+  }
+  return send(treasury, wallet, amount).catch(() => null);
+}
+
+// Has `wallet` ever received a transfer from `from`? From the wallet proxy's list of its transactions.
+async function receivedFrom(wallet, from) {
+  const { status, body } = await proxy(`/v1/accTransactions/${wallet}?order=ascending&limit=100`);
+  if (status !== 200) throw new Error(`wallet proxy ${status}`);
+  return (body.transactions ?? []).some((t) => t.details?.transferSource === from && t.details?.outcome === 'success');
 }
 
 // Wallet owner, step 2: after the browser's register finalized. Checks the mint, deploys the agent's wallet if it isn't
 // on chain yet, returns the wallet and card transactions to sign, and funds the wallet from the demo treasury.
-// Repeating it for the same register is harmless: the deploy and the funding happen once.
+// Repeating it for the same register is harmless: the deploy and the funding happen once. A reservation lasts 1 hour.
 export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { onStep = () => {} } = {}) {
   const r = ctx.tokens.open('reservation', reservation);
   if (!r || r.owner !== owner.account) throw new AuthError(400, 'Unknown reservation.');
+  if (!(Date.now() - Date.parse(r.at) <= RESERVATION_TTL_MS)) throw new AuthError(400, 'This reservation expired. Start the agent again.');
   if (!/^[0-9a-f]{64}$/.test(txHash ?? '')) throw new AuthError(400, 'Send the register transaction hash.');
   onStep({ id: 'register', status: 'started', label: 'Waiting for your registration to finalize', tx: txHash });
   const final = await waitFinal(txHash, { timeoutMs: 60_000 }).catch((err) => {
@@ -217,7 +232,10 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
     onStep({ id: 'wallet', status: 'done', label: `The agent’s wallet ${wallet.address}`, tx: deployTx });
   }
   const { setWallet, setUri, card } = await afterMint(ctx, { agentId, owner: owner.account, wallet });
-  const fundTx = await treasuryFund(ctx, wallet.address);
+  const fundTx = await treasuryFund(
+    { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, perHour: ctx.caps.treasuryFundingsPerHour },
+    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer },
+  );
   if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the demo treasury, sent`, tx: fundTx });
   return {
     agentId, wallet: wallet.address, deployTx, card: { url: card.url, sha256: card.sha256 },
@@ -307,12 +325,24 @@ export async function cardFor(ctx, agentId) {
   return null;
 }
 
-// The agent wallet's signing account, from the agent identity and the index on chain. Refuses an agent whose
-// registered wallet isn't the one the index derives (so only our agents' wallets are ever signed for). A revoke clears
-// the registered wallet; the agent can still try to pay from the derived one, and the shop refuses it.
+// The agent wallet's signing account, from the agents identity and the index on chain. Never the treasury's or a
+// sponsor's index. With a registered wallet, the index must derive exactly it. A revoke clears the registered wallet:
+// then the derived wallet must appear in the agent's own AgentWalletSet history (the agent can still try to pay from
+// it, and the shop refuses it).
 export async function agentWalletAccount(ctx, view) {
   if (!Number.isInteger(view?.walletIndex) || !ctx.ids) return null;
-  if (!view.wallet && view.status !== 'Revoked') return null;
+  if ((ctx.reservedAgentIndexes ?? [0]).includes(view.walletIndex)) return null;
   const account = agentWalletOf(ctx, view.walletIndex, await globalOf());
-  return !view.wallet || account.address === view.wallet ? account : null;
+  if (view.wallet) return account.address === view.wallet ? account : null;
+  if (view.status !== 'Revoked') return null;
+  const history = await ctx.read('agent_history', { token_id: view.agentId, limit: 200 }).catch(() => null);
+  return walletsSetIn(history).includes(account.address) ? account : null;
+}
+
+// AgentWalletSet events: f5 | 08 + u64 token id | 01 | 32-byte account | u64 block time. -> base58 addresses.
+export function walletsSetIn(history) {
+  return (history?.events ?? []).filter((e) => e.event_name === 'AgentWalletSet').map((e) => {
+    const b = Buffer.from(e.payload?.raw_hex ?? '', 'hex');
+    return b[0] === 0xf5 && b[1] === 0x08 && b[10] === 1 && b.length >= 43 ? AccountAddress.toBase58(AccountAddress.fromBuffer(b.subarray(11, 43))) : null;
+  }).filter(Boolean);
 }

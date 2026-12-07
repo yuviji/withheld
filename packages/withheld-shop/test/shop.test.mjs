@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import {
-  ccdText, checkGrant, checkPayment, fileStore, GRANT_TTL_MS, limitValue, memoHex, memoJson, memoryStore, microCcdOf, parseLimit,
+  ccdText, checkGrant, checkPayment, createShop, fileStore, GRANT_TTL_MS, limitValue, memoHex, memoJson, memoryStore, microCcdOf, parseLimit,
   registryConsent, registryLimits, SHOPS, walletSpentToday,
 } from '../index.mjs';
 import { createHash } from 'node:crypto';
-import { createShop } from '../index.mjs';
+
 import { signer } from '../src/tokens.mjs';
 
 const recorded = JSON.parse(fs.readFileSync(new URL('../../../app/cosigner/fixtures/recorded.json', import.meta.url), 'utf8'));
@@ -221,4 +221,39 @@ test('createShop keeps no state: the grant is a sealed token the agent carries, 
   assert.equal(kept.body.proof.needed, false);
   await assert.rejects(shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red', qty: 4 }] }), /Quantity must be 1 to 3/);
   await assert.rejects(shop.pay({ order: 'forged', paymentHeader: 'x' }), /didn’t issue this order/);
+});
+
+const SPONSOR_KEY = '11'.repeat(32);
+const shopSecret = createHash('sha256').update(`withheld-shop:wine:${SPONSOR_KEY}`).digest('hex');
+const sealedOrder = () => signer(shopSecret).seal('order', {
+  v: 1, shop: 'wine', agentId: '1882', nonce: 'ab'.repeat(16), lines: [], amountMicroCcd: '18000000',
+  issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600_000).toISOString(),
+});
+const floorShop = (sponsorBalance) => createShop({
+  key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }], sponsor: { address: WALLET, signingKey: SPONSOR_KEY }, sponsorBalance,
+});
+
+test('sponsor floor: under 50 CCD, or unreadable, the shop refuses before checking or signing anything', async () => {
+  const low = await floorShop(async () => 49_000_000n).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(low.status, 503);
+  assert.equal(low.body.line, 'The shop’s test CCD is running low. The shop didn’t sign.');
+  assert.equal(low.body.checks[0].ok, false);
+  const unread = await floorShop(async () => { throw new Error('proxy down'); }).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(unread.status, 503);
+  assert.equal(unread.body.line, 'The shop couldn’t read its own balance. The shop didn’t sign.');
+  // Above the floor it goes on to x402, which refuses a header that isn't a payment.
+  const fine = await floorShop(async () => 20_000_000_000n).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(fine.status, 402);
+});
+
+test('token sizes: a grant with a real 21+ presentation fits under the token limit with headroom', () => {
+  const { presentation, verifierStatus } = JSON.parse(fs.readFileSync(new URL('../fixtures/presentation-21plus.json', import.meta.url), 'utf8'));
+  assert.equal(verifierStatus, 200);
+  const s = signer('k'.repeat(64));
+  const grantToken = s.seal('grant', {
+    agentId: '1882', shop: 'wine', nonce: 'ab'.repeat(16), issuedAt: new Date().toISOString(),
+    statement: JSON.parse(presentation).verifiableCredential[0].credentialSubject.statement, presentation, credId: 'c'.repeat(96),
+  });
+  assert.ok(grantToken.length < 8192 * 0.7, `grant token ${grantToken.length} characters`);
+  assert.ok(s.open('grant', grantToken));
 });
