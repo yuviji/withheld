@@ -1,4 +1,4 @@
-# Same Hands
+# Withheld
 
 **A deposit check for brokers whose clients pay through AI agents.**
 
@@ -12,7 +12,7 @@ Both slips come from one completed testnet run on December 4, 2026. The refused 
 
 ## What it does
 
-When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Same Hands checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
+When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Withheld checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
 > **Status (Dec 5, 2026):** the whole loop works on Concordium testnet with real transactions. A local one-page app in [`app/web/`](app/web/) shows an agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is **not deployed**. Through the app, deposits from two agents were accepted and co-signed on testnet, and an agent that was already revoked was refused. **The owner's revoke step has not yet been run live in the app.** It is kept for the filmed take with agent #1799, which the registry shows as Active today. The revoke-then-refuse sequence itself has run on testnet many times through the scripts in `app/spike/`, as listed below.
 

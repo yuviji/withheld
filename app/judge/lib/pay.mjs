@@ -37,7 +37,7 @@ const context = (paymentHeader) => ({
     getPath: () => ROUTE,
     getUrl: () => `https://judge.invalid${ROUTE}`,
     getAcceptHeader: () => 'application/json',
-    getUserAgent: () => 'same-hands-agent',
+    getUserAgent: () => 'withheld-agent',
   },
 });
 
