@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner app · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .connect { max-width: 540px; margin: 0 auto; padding: var(--space-7) 0 var(--space-8); }
+  .connect .sub { margin-top: var(--space-3); }
+  .connect section { margin-top: var(--space-6); }
+  .connect .group { margin-top: var(--space-2); }
+  .connect .btn { margin-top: var(--space-4); width: 100%; }
+  .connect .note { margin-top: var(--space-2); padding: 0 var(--space-1); }
+  .or { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--rule); }
+  .or p { margin-top: var(--space-1); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .connect { padding: var(--space-4) var(--gutter-phone) var(--space-7); }
+    .connect h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    .connect .btn { height: var(--button-phone); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar"><a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a></div>
+<main class="connect">
+  <h1 class="t-display">Be the owner.</h1>
+  <p class="sub reading muted">An owner creates agents, sets what each may spend, and decides which shop learns which fact. Start with a fictional owner on Concordium testnet.</p>
+
+  <section aria-labelledby="persona">
+    <div class="group-head"><h2 id="persona">Demo owner</h2></div>
+    <div class="group" role="radiogroup" aria-labelledby="persona">
+      <label class="choice-row"><input type="radio" name="persona" value="adult" checked><span><span class="t">Fictional test identity, 21 or older</span><span class="d">Its proof shows 21 or older. The wine shop signs.</span></span></label>
+      <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Fictional test identity, born 2008</span><span class="d">Its proof can’t show 21 or older. The wine shop refuses.</span></span></label>
+    </div>
+    <button class="btn btn-primary" type="button">Start as demo owner</button>
+    <p class="note t-small muted">We open a new testnet account for this owner and fund it from the testnet faucet. A test key on our server proves and signs for them.</p>
+  </section>
+
+  <div class="or">
+    <p class="t-ui">Have Concordium Wallet for Web?</p>
+    <p class="reading muted">Sign in with a Concordium ID proof made for this sign-in. You sign every registry write in the wallet.</p>
+    <button class="btn btn-secondary" type="button">Connect Concordium Wallet</button>
+  </div>
+</main>
+</body>
+</html>

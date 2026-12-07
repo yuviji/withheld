@@ -40,3 +40,6 @@ app/judge/site/
 
 # withheld-shop example data
 packages/withheld-shop/shop-data/
+
+# Local secrets for the Mac lead (vercel bypass); never commit
+.secrets/
