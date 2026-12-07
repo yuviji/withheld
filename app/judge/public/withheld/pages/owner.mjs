@@ -77,7 +77,7 @@ function render() {
   show($('#start'), !me);
   if (me) $('#demo-steps').replaceChildren(); // the owner exists: its creation steps are done
   show($('#owner'), Boolean(me));
-  show($('#agents'), Boolean(me));
+  show($('#agents'), Boolean(me) && me.agents.length !== 1); // one agent: nothing to pick, so no empty gap above it
   show($('#create'), Boolean(me));
   if (!me) {
     show($('#agent'), false);
