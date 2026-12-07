@@ -76,7 +76,6 @@ body:not(.has-agent) .owner-grid { grid-template-columns: minmax(0, 560px); just
 .create .stream { margin-top: var(--space-4); }
 body.has-agent #create { order: 5; }
 .lend-list { display: flex; flex-direction: column; gap: var(--space-4); }
-/* the one raised object on the owner home */
 .lend { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-group); box-shadow: var(--shadow-float); padding: var(--space-6); }
 .lend .shop { font-weight: var(--weight-ui); }
 .lend .fact { margin-top: var(--space-1); }
@@ -188,7 +187,7 @@ dialog p.t-small { margin-top: var(--space-3); }
   .who .go { width: 100%; height: var(--button-phone); }
   .lend { padding: var(--space-5) var(--space-4); }
   .lend .fact { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
-  .lend .btn { width: 100%; height: auto; min-height: var(--button-phone); padding: var(--space-2) var(--space-3); white-space: normal; text-align: center; }
+  .lend .btn { width: 100%; height: auto; min-height: var(--button-phone); padding: var(--space-2); white-space: normal; text-align: center; text-wrap: balance; font-size: 16px; } /* "Stop lending ‘21 or older’ to this shop." on one line from 375 px; balanced below that */
   .ask-sheet .ask-card { padding: var(--space-5) var(--space-4); }
   .ask-card .withheld-list .attr { width: 168px; }
   #start { padding-top: var(--space-4); }
@@ -218,9 +217,9 @@ dialog p.t-small { margin-top: var(--space-3); }
 }
 
 @media (max-width: 700px) { .frame { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .done { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .console { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } }
-/* "Create another agent": a text link with an arrow, no box */
-.next-link { display: inline-flex; align-items: center; gap: var(--space-2); }
-.next-link .arrow { text-decoration: none; display: inline-block; }
+.next-link { gap: var(--space-2); justify-content: flex-start; text-decoration: none; }
+.next-link .label { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
+.next-link:hover .label { text-decoration-color: var(--ink); }
 .create-toggle { display: none; }
 body.has-agent .create-toggle { display: inline-flex; }
 body.has-agent:not(.create-open) #create > :not(.create-toggle) { display: none; }
@@ -237,3 +236,4 @@ body.has-agent.create-open .create-toggle { display: none; }
 body.agent-revoked .create-toggle { display: none !important; }
 #ask .demo-note { text-align: left; margin-top: var(--space-4); }
 .text-btn[disabled] { opacity: 0.4; cursor: default; text-decoration-color: currentColor; }
+@media (max-width: 380px) { .lend .btn { font-size: 15px; } }

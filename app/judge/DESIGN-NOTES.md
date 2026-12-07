@@ -207,17 +207,31 @@ The base components were still white rounded boxes (`.group`, `.stream`, `.field
 
 | Change | Where |
 | --- | --- |
-| `.group`, `.stream`, `.fieldset`: no fill, radius 0, a 1 px `--rule` top and bottom. Their rows (`.row`, `.f-row`, `.choice-row`, `.act-row`, stream steps) run flush to the column, with full-width separators; group headings sit flush too | base.css; the owner page's scoped overrides are gone |
+| `.group`, `.stream`, `.fieldset`: no fill, radius 0, a 1 px `--rule` top and bottom. Their rows (`.row`, `.f-row`, `.choice-row`, `.act-row`, stream steps) run flush to the column with full-width separators; group headings sit flush too | base.css; the owner page's scoped overrides are gone |
 | `.lend` is the one raised object: `--paper`, `--shadow-float`, a 1 px `--rule` edge | pages.css |
-| Amounts are written in, not boxed: no border, Geist Mono at 17 px, right-aligned on a short `--withheld` underline (5:1 on Counter), 2 px ink under focus plus the focus ring, 44 px tall | `.amount-input` (owner limits, fund, create form; shop quantity and agent) |
-| "Save limit" and "Send" are text buttons (44 px tall) | owner.html |
-| "Create another agent →" is a text link, not a row or a primary button, in both places (the home's toggle and the revoked lend card). On phones it closes the page, after Revoke | owner.html, owner.mjs, pages.css |
+| Amounts are written in, not boxed: Geist Mono 17 px, right-aligned on a short `--withheld` underline (4.8:1 on Counter), 2 px ink under focus plus the focus ring, 44 px tall. The wrapper has 4 px of inline padding and a −4 px right margin, so the ring clears "CCD" and the digits while the unit still ends on the row's edge | `.amount-input` (owner limits, fund, create form; shop quantity and agent) |
+| "Save limit", "Send" and every `.text-btn` are at least 44 × 44 (min-width, right-aligned label) | owner.html, base.css |
+| "Create another agent →" is a text link in both places (the home's toggle and the revoked lend card). Only the words are underlined (`.next-link .label`); the arrow sits clear. On phones it closes the page, after Revoke | owner.html, owner.mjs, pages.css |
+| The lend card's "Stop lending ‘21 or older’ to this shop." stays on one line on phones: 16 px with 8 px padding, 15 px under 381 px, balanced if it still wraps (320 px). Copy unchanged | pages.css |
+| Activity links ("Receipt", "CCDExplorer") are a flex row with a 12 px gap at every width | base.css `.act-row .tx` |
 | `#bill`, `.fact-box`, `.error-line` are hairline-ruled, not boxed; the shop's catalog and checkout lost their full borders | pages.css, base.css |
 
-Check: only the lend card, the ask card and the sheet (`.sheet`, `dialog.sheet-dialog`) keep a `--paper` fill among the containers. The other `--paper` backgrounds are the page itself (`body`, the shop bar on the white shop), controls (`.btn-secondary`, `select`, the console's instruction `.field`, the skip link), the receipt (paper by design) and the bottle label.
+Check: among containers only the lend card, the ask card and the sheet (`.sheet`, `dialog.sheet-dialog`) keep a `--paper` fill. The other `--paper` backgrounds are the page (`body`, the shop bar on the white shop), controls (`.btn-secondary`, `select`, the console's instruction `.field`, the skip link), the receipt (paper by design) and the bottle label.
 
-Pages re-checked at 1440 and 390 against the dev server: owner start (persona rows), shop (catalog, checkout rows, 402 bill), agent console, docs and landing (neither uses these components). No horizontal scroll; at 390 every control on the owner page is ≥ 44 px (the inline "Owner app" link in the shop's sentence is 24 px, inline text); body 17 px, labels 14 px (the system floor).
+**Measured** (headless Chrome against `dev-server.mjs`): at 390 and 375, Save limit 77 × 44, Send 44 × 44, Revoke 142 × 44, "Create another agent →" 194 × 44; no horizontal scroll at 1440, 390, 375 or 320. Focused amount: input starts 4 px inside the wrapper, "CCD" ends 4 px inside it, and the unit's right edge equals the row's. Body 17 px, labels 14 px (the system floor). Other pages re-checked at 1440 and 390: owner start (persona rows), shop (catalog, checkout rows, 402 bill), agent console, docs and landing (neither of the last two uses these components).
 
-**Shots** (`design/system/shots-live/owner-flat/`, all 2x; 1440×900 and 390×844 full page, 375×667 viewport), a real testnet run against `dev-server.mjs` with a new demo owner (`3GiZgMrt…eKfXW9`) and Agent 1935: home; paid (18 CCD, [`a6334293…2493`](https://ccdexplorer.io/testnet/transaction/a6334293ce6a7ca320bb56dae1cd26ba9750dab05b2ea2635d8db6aa757a2493), rule-based planner, no Grok locally); revoked ([`5c290493…5680`](https://ccdexplorer.io/testnet/transaction/5c29049349b50dd6cad3a8e6d4a6c0f45a332d107684a50b525f4ef1cb7f5680)). Agents 1934 (a first pass of the same run) and 1935 are Revoked.
+**impeccable** (critique; no PRODUCT.md, so `init` is skipped as before: it needs Yuvraj). Static detector on owner.html: `[]`. Detector injected into the live owner home (1440, 390), owner start and shop (390):
 
-**Weakest, honestly.** A borderless amount reads as editable only by its underline; a first-time owner may not see the limits as a form until they hover. The owner's header block on phones still takes about a third of the first screen before the agent.
+| Finding | Call |
+| --- | --- |
+| `overused-font` (Inter, 92–95% of text) | Intentional: Inter is the system voice (DIRECTION §4) |
+| `cramped-padding` on owner start's `.btn` | False positive: fixed 48/52 px buttons with centred text |
+| `gradient-text`, `theater-slop-phrase` listed under a "1 anti-pattern found" header | Not in the page: no `background-clip` and no "theater" anywhere in the source |
+| Review of the renders: split underline under the arrow; Send under 44 px wide; the unit touching the focus ring; the stop-lending label wrapping inside the one raised object; Receipt and CCDExplorer 4 px apart at 1440 | All fixed (rows above) |
+| Ask card and lend card both float while an ask is open | Kept: the spec allows both; the ask is the moment |
+
+**deslop** (diff and on-screen strings): two comments that restated the selector and an unused `.arrow` class removed; no copy changed. On-screen strings checked against the copy rules: no "instant", "only", "first", "unlinkable", "compliant", "take back", no em dashes.
+
+**Shots** (`design/system/shots-live/owner-flat/`, all 2x; 1440×900 and 390×844 full page; 375×667 viewport scrolled to the change: the lend card on home and revoked, the activity list with the payment on paid; no two files identical). A real testnet run against `dev-server.mjs` with a new demo owner (`4fbM8Bsj…hDfXs5`) and Agent 1941: home; paid (18 CCD, [`379a0060…4653`](https://ccdexplorer.io/testnet/transaction/379a00607b78837c99ef6eb74f3113895f0c9494cbe7e5597535d116647d4653), rule-based planner, no Grok locally); revoked ([`0d6c5286…f3a9`](https://ccdexplorer.io/testnet/transaction/0d6c52864dd18b3f84d7e64aa02a3975146056193a41d1a9c1919eeba4d8f3a9)). Agents 1934, 1935, 1940 and 1941 from these runs are Revoked.
+
+**Weakest, honestly.** A borderless amount reads as editable only by its underline; a first-time owner may not see the limits as a form until they hover. On phones the owner's header block still takes about a third of the first screen before the agent. Hairlines (`--rule` on Counter, about 1.15:1) are now the only group structure and are faint on poor screens.

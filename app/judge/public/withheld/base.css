@@ -76,7 +76,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .btn-secondary:hover { background: var(--counter); }
 .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .btn-block { width: 100%; }
-.text-btn { background: none; border: 0; padding: 0; min-height: var(--hit-min); font-size: var(--text-body); font-weight: var(--weight-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
+.text-btn { display: inline-flex; align-items: center; justify-content: flex-end; background: none; border: 0; padding: 0; min-height: var(--hit-min); min-width: var(--hit-min); font-size: var(--text-body); font-weight: var(--weight-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
 .text-btn.destructive { color: var(--refused); text-decoration-color: rgb(196 48 43 / 0.4); }
 
 /* ---------- grouped list ---------- */
@@ -188,7 +188,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .act-row .what { grid-area: what; font-weight: var(--weight-ui); }
 .act-row .amount { grid-area: amount; font-variant-numeric: tabular-nums; text-align: right; }
 .act-row .line { grid-area: line; font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
-.act-row .tx { grid-area: tx; font-size: var(--text-small); line-height: var(--lh-small); text-align: right; justify-self: end; }
+.act-row .tx { grid-area: tx; font-size: var(--text-small); line-height: var(--lh-small); text-align: right; justify-self: end; display: inline-flex; justify-content: flex-end; flex-wrap: wrap; column-gap: var(--space-3); }
 .act-row.refused .line { color: var(--ink); }
 .act-row.refused .amount { color: var(--refused); font-weight: var(--weight-ui); }
 .act-row.by-owner .what { font-weight: var(--weight-text); }
@@ -255,8 +255,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .f-row + .f-row::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--rule); }
 .f-row label { font-weight: var(--weight-ui); }
 .f-row .hint { display: block; font-weight: var(--weight-text); font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
-/* a written-in amount: no box, the number in mono on a short underline, right-aligned to the row's edge */
-.amount-input { display: inline-flex; align-items: center; gap: var(--space-2); border-radius: 2px; }
+.amount-input { display: inline-flex; align-items: center; gap: var(--space-2); border-radius: 2px; padding: 0 var(--space-1); margin-right: calc(-1 * var(--space-1)); } /* 4 px of air inside the focus ring; the negative margin keeps the row's right edge */
 .amount-input input { width: 72px; height: var(--hit-min); padding: 0 2px; border: 0; border-bottom: 1px solid var(--withheld); border-radius: 0; font-family: var(--font-mono); font-size: var(--text-body); text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); background: none; outline: none; -moz-appearance: textfield; }
 .amount-input input::-webkit-inner-spin-button, .amount-input input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .amount-input input:hover { border-bottom-color: var(--ink); }
