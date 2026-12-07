@@ -297,3 +297,17 @@ test('pages load only local modules that exist (no CDN code); the judge page kee
   assert.match(judge, /src="\/judge\.js"/);
   assert.match(fs.readFileSync(path.join(PUBLIC, 'judge.js'), 'utf8'), /fetch\('\/api\/state'/);
 });
+
+test('paused demo: the 503 with recordedUrl is recognized, from JSON and from a stream', async () => {
+  const { pausedOf } = await import('./public/withheld/ui.mjs');
+  const body = { line: 'The live demo is paused for now. Watch the recorded run:', code: 'budget', recordedUrl: '/judge' };
+  const a = client(() => json(body, 503));
+  a.session.set({ token: 't', owner: {} });
+  const e1 = await a.api.createAgent({ perPaymentCcd: '25', perDayCcd: '60' }).catch((e) => e);
+  assert.deepEqual(pausedOf(e1), { line: body.line, url: '/judge' });
+  const b = client(() => ndjson([`{"event":"error","line":"${body.line}","code":"store"}\n`, `${JSON.stringify({ event: 'done', result: { ok: false, ...body, code: 'store' } })}\n`]));
+  const e2 = await b.api.demoOwner('adult').catch((e) => e);
+  assert.equal(pausedOf(e2)?.url, '/judge');
+  assert.equal(pausedOf(new ApiError(503, 'x', { body: { recordedUrl: 'https://elsewhere' } })), null, 'only a page on this site');
+  assert.equal(pausedOf(new ApiError(503, 'x')), null);
+});

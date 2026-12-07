@@ -15,8 +15,8 @@
 <header class="frame topbar has-nav">
   <a class="wordmark" href="/">Withheld <span class="where">Docs for shops</span></a>
   <nav class="navlinks" aria-label="Pages">
-    <a href="/agent">Agent<span class="long"> console</span></a>
-    <a href="/owner">Owner<span class="long"> app</span></a>
+    <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
+    <a href="/owner">Owner<span class="long">&nbsp;app</span></a>
     <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
     <a href="/docs" aria-current="page">Docs</a>
   </nav>
@@ -115,6 +115,8 @@ http.createServer(async (req, res) =&gt; {
     <h2 id="api">The demo’s API</h2>
     <p class="reading">The owner app and the agent console on this deploy use <code>/api/v1</code>. Errors are <code>{ line, code? }</code>; a transaction is <code>{ hash, ccdexplorer, ccdscan }</code>. Calls that write to the chain stream NDJSON: <code>step</code> lines, then one <code>done</code> line with the result. Owner calls take <code>authorization: Bearer &lt;session token&gt;</code>, valid 24 hours or until <code>POST /owners/logout</code>. Proof requests, answers and grants are sealed tokens the page carries; nothing about them is stored.</p>
     <ul class="routes-list">
+      <li><code>GET /</code><span>whether this deploy is ready, its shops and its store</span></li>
+      <li><code>GET /budget</code><span>the store-backed write budget: counted writes this month and hour, and the caps</span></li>
       <li><code>POST /owners/demo</code><span>a demo owner: a new testnet account, faucet-funded (stream)</span></li>
       <li><code>POST /owners/wallet/challenge</code><span>a sign-in challenge for Concordium Wallet for Web</span></li>
       <li><code>POST /owners/wallet/session</code><span>the wallet’s proof, checked at the verifier, opens a session</span></li>

@@ -240,6 +240,8 @@ async function write(action) {
     try {
       const out = await action({ onEvent: stepLog(steps) });
       if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: stepLog(steps), id: 'write' });
+      // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
+      else if (out?.tx && !steps.children.length) stepLog(steps)({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
       await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       fail(err, x);

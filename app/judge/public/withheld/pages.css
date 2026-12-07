@@ -8,6 +8,8 @@
 .error-line:empty, #error:empty { display: none; }
 .error-line, [data-kind='error'] { color: var(--refused); font-weight: var(--weight-ui); }
 .error-line { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); background: var(--paper); border-radius: var(--radius-control); }
+/* the paused demo: a notice, not an error */
+.error-line[data-kind='notice'], [data-kind='notice'] { color: var(--ink); font-weight: var(--weight-text); }
 main { padding-bottom: var(--space-8); }
 .narrow { max-width: 560px; margin: 0 auto; }
 .btn-destructive { background: var(--refused); color: var(--paper); }
@@ -76,6 +78,7 @@ body.has-agent #create { order: 5; }
 .activity-head h3 { margin: 0; }
 .activity-list:empty::before { content: 'Nothing yet. Payments, refusals and your registry writes show here.'; display: block; padding: var(--space-4); color: var(--withheld); }
 .activity-list .act-row .tx a { font-size: var(--text-small); }
+.activity-list .act-row .tx { column-gap: var(--space-3); }
 #activity-read { margin-top: var(--space-2); padding: 0 var(--space-1); }
 .settings { display: flex; flex-direction: column; gap: var(--space-6); }
 .settings .f-row .btn { height: 40px; }

@@ -1,5 +1,49 @@
 # Withheld pages: browser smoke on Concordium testnet
 
+## Round 3 (restyled pages on the round-3 API), Sun Dec 6, 2026, about 9:23 to 9:40 PM PT
+
+`scripts/ui-smoke.mjs` drove the pages with headless Chrome (playwright-core, system Chrome, macOS) against `node app/judge/dev-server.mjs` on Yuvraj's MacBook. Every click was a real page button, and every account, proof and payment is real on testnet. The same run re-shot `design/system/shots-live/` (1440 and 390, plus the extra sizes already there). The run log and transcript stayed in `/tmp/withheld-ui*`, outside the repo.
+
+**Part 1: 21 or older, all PASS (Agent 1897, owner `31E3Tz4j…AnJs`).**
+
+| Step | Transaction |
+| --- | --- |
+| Owner account deploy / faucet | [`b3a0dcc7…fad7`](https://ccdexplorer.io/testnet/transaction/b3a0dcc7b0419399e10f04922f6f498a884d070494489aa93f4560402cfffad7) / [`de39f062…d00f`](https://ccdexplorer.io/testnet/transaction/de39f06259d585bc7097cb408645ec409ee917b272ce40a5a5b72e3b2f3cd00f) |
+| Agent: wallet, register, bind, pin, fund | [`d59aaa56…ae10`](https://ccdexplorer.io/testnet/transaction/d59aaa5600ef0818020e69525e119f796f48cce5f18a26a769c1daa725e2ae10), [`d34d2a6f…914f`](https://ccdexplorer.io/testnet/transaction/d34d2a6fef95ff804ab3c34be7601a05e7fe8c142b352f0038d4e93a101d914f), [`0a424ae1…68b3`](https://ccdexplorer.io/testnet/transaction/0a424ae1249876d8cdb0a54cce9ede91f0d36555d5d649e5188e9ce7426368b3), [`162eb1e8…9484`](https://ccdexplorer.io/testnet/transaction/162eb1e8dc6ba50dbceb2a2140ce667bb793c944c40c1813c172c50060029484), [`650339de…36bc`](https://ccdexplorer.io/testnet/transaction/650339de2b6139c73a59673897432f56bba80bccc53584e46d53076c7a4c36bc) |
+| "buy a red under 20 CCD": proof in the console, **accepted**, 18 CCD, 9 checks pass, shop fee 7.34 CCD | `08d0d343772f108690b70bd0a44435c94b9c9f31a35b00891e2894c4b0e45570` ([`08d0d343…5570`](https://ccdexplorer.io/testnet/transaction/08d0d343772f108690b70bd0a44435c94b9c9f31a35b00891e2894c4b0e45570)) |
+| Receipt page (read back from the chain): same transaction; hands from the signers' keys (no signatures on a read-back) | `/shop/wine/receipt/08d0d343…5570` |
+| Shop checkout with the carried grant: 402 for 18 CCD to `2yHPLU4B…NzW1`, no proof needed | — |
+| Owner activity: the answered "waiting" row shows "You proved it"; the payment row links its receipt | — |
+| Stop lending → next run **refused** at `consent`, nothing paid | [`09654c35…5590`](https://ccdexplorer.io/testnet/transaction/09654c35b1ce8ea0e978e597fbe3f6bb54f4a9e130acd3a899b7f0b4d5a15590) |
+| Lend again | [`3c8ae2f3…90d0`](https://ccdexplorer.io/testnet/transaction/3c8ae2f3957549d6dbe0c6f63458b1ab64253695840500a0e1115495481490d0) |
+| "buy the Old Vine Reserve" (32 CCD): the agent's own limit refusal; "Try anyway" → the shop **refused** at `limit`, nothing paid | — |
+| Revoke (confirm sheet) → next run **refused** at `status`, nothing paid | [`eb544ca1…65ee`](https://ccdexplorer.io/testnet/transaction/eb544ca1b1b368922e5979d860eaae544614e46651dfb2233404bb53624465ee) |
+
+**Part 3: wallet owner, all PASS, with a stand-in for the extension (Agent 1900).** In the page, `window.concordium` was a stand-in. It signed in Node with the key of the demo owner account `31E3Tz4j…AnJs`, and it rebuilt each parameter from the walletTx's `json` and `schema` the way the wallet does. Every other step ran the page's own code: `wallet-owner.mjs`, the sign-in proof, register → streamed attach → bind and pin, each confirmed through `POST /tx/confirm`, the wallet's proof in the console, and the stop-lending walletTx.
+
+| Step | Transaction |
+| --- | --- |
+| Register (wallet-signed) | [`9c4849cc…1ea8`](https://ccdexplorer.io/testnet/transaction/9c4849ccefdf4862892c5e4f72500ab9b5d5e8def4157d66faf83e5b47171ea8) |
+| Agent wallet deploy / treasury funding (server, during attach) | [`36c3028f…4ee0`](https://ccdexplorer.io/testnet/transaction/36c3028fd0b0bb726d691e6e588a9adcc57e4c78d184c2afd905e9990bd44ee0) / [`a1b3a6b1…b98f`](https://ccdexplorer.io/testnet/transaction/a1b3a6b148963e11957f196df958f1240c337bff35bc8f005cff2a16d778b98f) |
+| Bind wallet / pin card (wallet-signed, confirmed) | [`7ae5231e…42a8`](https://ccdexplorer.io/testnet/transaction/7ae5231e8949c70ffcb9456e5b3ed0768342f38acb08a52fd9d0b28b91a142a8) / [`bcd20a0f…1c1c`](https://ccdexplorer.io/testnet/transaction/bcd20a0f304b1e21031aacf872263c4882173b175bcdbef6dc9677015ccd1c1c) |
+| Run with the wallet's proof: **accepted** | [`e1a61b72…f9b1`](https://ccdexplorer.io/testnet/transaction/e1a61b720e69938ef48bca8c8aa2b040be6c4af711623f43be7b06f658b0f9b1) |
+| Stop lending (wallet-signed, confirmed) | [`059a31f6…fc56`](https://ccdexplorer.io/testnet/transaction/059a31f64c221c299cb5d6b347b8eef6b7acdb30365e33fca17fb36a9f0ffc56) |
+
+This doesn't show that the real Concordium Wallet for Web accepts these calls. No browser here has the extension.
+
+**Part 2: born 2008, all PASS (Agent 1902, owner `4pAXQjx1…hApm`).** The run stopped and waited. The owner answered from the owner app's card. The console carried on (`?resume=1`, request and answer tokens carried in the tab) and was **refused**: `proof` fails ("verifier 400: Invalid cryptographic proofs"), binding and owner aren't checked, and nothing was paid. The checks came with the resumed run. Account deploy / faucet [`950093ae…38b2`](https://ccdexplorer.io/testnet/transaction/950093ae66922aff0e0f51ff3169916441ddf5181799f3a1d25b4a23a0a538b2) / [`8995c509…fb9e`](https://ccdexplorer.io/testnet/transaction/8995c509d94d025d3fcbf0f835ec6673cfba9316aec1489c1a438e6681dcfb9e); agent register [`df454b4e…dc48`](https://ccdexplorer.io/testnet/transaction/df454b4e7585a6bf28c62cd14b6b34155cbe72f9814e14383ff8b4545e6cdc48). Sign out then called `POST /owners/logout`, and the tab forgot the session.
+
+**How it went.** The runs ran in this order:
+- **Run A (Agent 1896, owner `3pjbHdAf…FmPB`):** accepted [`2fb2d774…0e8f`](https://ccdexplorer.io/testnet/transaction/2fb2d7745751feb4508a5bf32b57f37dffbc4181b1f05793c61027a0a1850e8f), then stop/lend/limit refusals. It found two problems:
+  - The receipt's hash had no `data-tx`, so the harness misread it (fixed).
+  - Revoke worked on chain, but the page showed no step. Round-3 `router.mjs` passes the body as `revokeAgent`'s options, so a demo revoke streams no step event. That is a backend bug, not fixed here (`lib/**` was out of scope). The page now shows the returned `tx` as a done step.
+- **Run B:** Part 1 above, then the dev server was stopped by the tool's 10-minute limit during the wallet agent's creation. That may have left one more registered agent (1898 or 1899) without its wallet bind.
+- **Run C:** Parts 3 and 2 only (`SMOKE_FROM=wallet WALLET_CRED=7`).
+
+The 390 `owner-adult-home-paid` shot shows "ReceiptCCDExplorer" with no space between the two links. The CSS gap that fixes it landed after the shots and isn't in a re-shot image yet.
+
+## Earlier runs (lead/ui, unstyled pages, round-2 API)
+
 `scripts/ui-smoke.mjs` drives the pages in headless Chrome (playwright-core, `/usr/bin/google-chrome`) against `node app/judge/dev-server.mjs` on our machine, Sun Dec 6, 2026, about 7:55 to 8:12 PM PT (Dec 7, 03:55 to 04:12 UTC). Every click is a real page button; every account, registration, proof, payment and refusal is real on testnet. Screenshots went to `/tmp/withheld-ui/` (not in the repo). Explorer: `https://ccdexplorer.io/testnet/transaction/<hash>`.
 
 ## Run 2: 21 or older, accepted (`node scripts/ui-smoke.mjs http://127.0.0.1:4437`)
