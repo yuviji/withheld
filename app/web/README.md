@@ -1,4 +1,4 @@
-# Same Hands: one-page app (local, Concordium testnet)
+# Withheld: one-page app (local, Concordium testnet)
 
 One page. The first thing on it is the deposit slip for the current agent, filling in as the run goes; beside it are the three actions (the AI agent signs, our broker checks, the owner revokes), and under it the agent's live Agent Registry read. Design notes and the state list: `DESIGN-NOTES.md`.
 
@@ -73,7 +73,7 @@ Last run Dec 6, 2026, about 10:05 AM PT: 39/39, 16/16 and 7/7. The web tests don
 
 ## Stand-in states (internal only)
 
-`dev/standin.mjs` runs the real `createApp` with fake testnet calls; `dev/shots.mjs` drives it through every page state and writes screenshots and page text to `/tmp/same-hands-states/<state>-<width>.png` at 1440×900, 768 and 390 wide:
+`dev/standin.mjs` runs the real `createApp` with fake testnet calls; `dev/shots.mjs` drives it through every page state and writes screenshots and page text to `/tmp/withheld-states/<state>-<width>.png` at 1440×900, 768 and 390 wide:
 
 ```
 cd app/web && node dev/shots.mjs              # all 20 states × 3 widths, a few minutes
