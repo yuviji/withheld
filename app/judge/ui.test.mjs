@@ -424,3 +424,19 @@ test('busy button: the spinner keeps its size and the label wraps inside the but
   assert.match(rule, /white-space: normal/);
   assert.match(css, /@media \(max-width: 700px\) \{ \.btn\[aria-busy='true'\] \{ min-height: var\(--button-phone\)/);
 });
+
+test('landing: the recorded receipt is a payment to the product wine shop, by the agent its caption names', () => {
+  const src = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/landing.mjs'), 'utf8');
+  const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  const agent = src.match(/agentName: '(Agent \d+)'/)[1];
+  assert.match(html, new RegExp(`<figcaption[^>]*>A recorded payment: ${agent} `));
+  assert.match(src, /tx: '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d'/);
+  // The /judge page's shop (a different sponsor key) would draw a second hand for the same "Demo wine shop".
+  const judgeShopKey = '19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446';
+  assert.ok(!src.includes(judgeShopKey));
+  assert.match(src, /shopKey: 'f7e9c3166088becf79227bafa331f0b3b630616a08f13e3723e26e149815aa3c'/);
+  // f7e9c316… is the on-chain key of the product shop's sponsor (2yHPLU4B…), which paid this payment's fee.
+  assert.equal(SHOP_CONFIGS.wine.sponsor, '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1');
+  const bottle = SHOP_CONFIGS.wine.catalog.find((i) => i.name === src.match(/lines: \[\{ name: '([^']+)'/)[1]);
+  assert.equal(bottle?.priceCcd, src.match(/amountCcd: '(\d+)'/)[1]);
+});
