@@ -51,8 +51,8 @@
 <div class="frame topbar has-nav">
   <a class="wordmark" href="landing.html">Withheld <span class="where">Docs for shops</span></a>
   <nav class="navlinks" aria-label="Product">
-    <a class="wide" href="agent-running.html">Agent console</a>
-    <a href="owner-home.html">Owner app</a>
+    <a class="wide" href="agent-empty.html">Agent console</a>
+    <a href="owner-connect.html">Owner app</a>
     <a href="shop-product.html">Demo wine shop</a>
     <a href="#" aria-current="page">Docs</a>
   </nav>
@@ -94,6 +94,8 @@ http.createServer(async (req, res) =&gt; {
 }).listen(3000);</pre></div>
     <p class="reading">A catalog item is <code>{ sku, name, priceCcd }</code>; the sponsor is <code>{ address, signingKey }</code> of a testnet account that pays the fees. The policies that ship are <code>wine</code> (21 or older), <code>rail</code> (lives in the EU/EEA, from a demo country list) and <code>broker</code> (already a customer). The routes, under <code>/shops/wine</code>:</p>
     <ul class="routes-list">
+      <li><code>GET /</code><span>the shop’s policy, the fact it asks for, its sponsor account</span></li>
+      <li><code>GET /catalog</code><span>the catalog, prices in CCD</span></li>
       <li><code>POST /checkout</code><span>402 with the order and, until the owner has proved the fact, a proof request</span></li>
       <li><code>POST /grants</code><span>the owner’s proof, checked once and kept for up to 30 days</span></li>
       <li><code>POST /pay</code><span>the x402 payment: runs the checks, then <span class="nb">co-signs</span> or refuses</span></li>
@@ -107,11 +109,11 @@ http.createServer(async (req, res) =&gt; {
       <li><span><code>challenge</code> One-time challenge from this shop</span><span>Issued by this shop for this agent, used once, short-lived.</span></li>
       <li><span><code>proof</code> Proof checked at Concordium’s verifier</span><span>A valid Concordium ID proof.</span></li>
       <li><span><code>binding</code> Proof made for this shop</span><span>It answers this shop’s proof request for this agent, with this shop’s statement.</span></li>
-      <li><span><code>status</code> Agent Registry: Active</span><span>The agent isn’t revoked.</span></li>
+      <li><span><code>status</code> Agent Registry: Active</span><span>The registry shows the agent Active. Any other status is refused.</span></li>
       <li><span><code>payer</code> Paid from the agent’s registered wallet</span><span>The payer is the wallet the registry holds for the agent.</span></li>
       <li><span><code>owner</code> Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
       <li><span><code>consent</code> Owner still lends this fact to this shop</span><span>Registry metadata the owner alone can write, <code>withheld.consent.wine</code>; empty means lent.</span></li>
-      <li><span><code>limit</code> Within the agent’s spending limit</span><span><code>withheld.limit</code>, written by the owner alone: per payment and per UTC day.</span></li>
+      <li><span><code>limit</code> Within the agent’s spending limit</span><span><code>withheld.limit</code>, written by the owner alone: per payment and per UTC day. No limit set means the shop refuses.</span></li>
     </ul>
     <p class="after reading">A check that fails or can’t run leaves the key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
 

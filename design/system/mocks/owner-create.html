@@ -25,16 +25,16 @@
 <body class="on-counter">
 <div class="frame topbar">
   <a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a>
-  <a class="t-small" href="owner-home.html">Cancel</a>
+  <a class="t-small" href="owner-empty.html">Cancel</a>
 </div>
 <main class="create">
   <h1 class="t-title">Create an agent</h1>
-  <p class="sub reading muted">It gets a number in Concordium’s Agent Registry, a wallet of its own and an Agent Card. You set what it may spend; shops that use Withheld won’t sign a payment over it.</p>
+  <p class="sub reading muted">It gets a number in Concordium’s Agent Registry, a wallet of its own and an Agent Card. You set what it may spend; shops that use Withheld won’t sign a payment over it, or for an agent with no limit.</p>
 
   <section aria-labelledby="limits">
     <div class="group-head"><h2 id="limits">Spending limits</h2></div>
     <div class="fieldset">
-      <div class="f-row"><label for="pp">Each payment<span class="hint">Most it may pay at once</span></label><span class="amount-input"><input id="pp" inputmode="decimal" value="25.00"><span class="muted">CCD</span></span></div>
+      <div class="f-row"><label for="pp">Each payment<span class="hint">Most it may pay in one payment</span></label><span class="amount-input"><input id="pp" inputmode="decimal" value="25.00"><span class="muted">CCD</span></span></div>
       <div class="f-row"><label for="pd">Each day<span class="hint">Counted from its wallet’s payments, UTC day</span></label><span class="amount-input"><input id="pd" inputmode="decimal" value="60.00"><span class="muted">CCD</span></span></div>
     </div>
     <p class="note t-small muted">Written to the Agent Registry as metadata the owner alone can write. You can change it later.</p>
@@ -43,13 +43,13 @@
   <section aria-labelledby="fund">
     <div class="group-head"><h2 id="fund">Start its wallet with</h2></div>
     <div class="fieldset">
-      <div class="f-row"><label for="fc">Test CCD<span class="hint">From the demo treasury, on testnet</span></label><span class="amount-input"><input id="fc" inputmode="decimal" value="100.00"><span class="muted">CCD</span></span></div>
+      <div class="f-row"><label for="fc">Test CCD<span class="hint">From your testnet account</span></label><span class="amount-input"><input id="fc" inputmode="decimal" value="100.00"><span class="muted">CCD</span></span></div>
     </div>
   </section>
 
   <div class="go">
-    <button class="btn btn-primary" type="button">Create agent</button>
-    <p class="t-small muted">This sends several testnet transactions: register, bind its wallet, set its limits, pin its Agent Card. Each one shows here with its CCDExplorer link.</p>
+    <a class="btn btn-primary" href="owner-creating.html">Create agent</a>
+    <p class="t-small muted">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
   </div>
 </main>
 </body>

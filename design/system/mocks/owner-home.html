@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent 1799 · Withheld</title>
+<title>Agent 1865 · Withheld</title>
 <link rel="stylesheet" href="system.css">
 <style>
-  .owner { display: grid; grid-template-columns: 380px minmax(0, 680px); grid-template-rows: repeat(4, auto) 1fr; justify-content: space-between; column-gap: var(--space-8); row-gap: var(--space-6); align-items: start; padding-top: var(--space-5); padding-bottom: var(--space-8); }
-  .owner { grid-template-rows: auto 1fr; }
+  .owner { display: grid; grid-template-columns: 380px minmax(0, 680px); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: var(--space-8); row-gap: var(--space-6); align-items: start; padding-top: var(--space-5); padding-bottom: var(--space-8); }
   .owner > .left { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: var(--space-6); }
   .owner > .lends { grid-column: 2; grid-row: 1; }
   .owner > .activity { grid-column: 2; grid-row: 2; }
@@ -16,7 +15,11 @@
   .status { margin-top: var(--space-3); }
   .status img { height: var(--badge-rect-h); width: auto; display: block; }
   .status p { margin-top: var(--space-2); }
-  .demo { margin-top: var(--space-4); }
+  .depth { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: 0 var(--space-4); align-items: center; }
+  .depth a { font-size: var(--text-small); min-height: var(--hit-min); display: inline-flex; align-items: center; }
+  .demo { margin-top: var(--space-3); }
+  .who .go { margin-top: var(--space-4); }
+  @media (max-width: 700px) { .who .go { width: 100%; height: var(--button-phone); } }
   .lend { background: var(--paper); border-radius: var(--radius-group); padding: var(--space-6); }
   .lend .shop { font-weight: var(--weight-ui); }
   .lend .fact { margin-top: var(--space-1); }
@@ -27,7 +30,7 @@
   .lend .btn { margin-top: var(--space-5); }
   .revoke { padding: 0 var(--space-1); }
   .revoke p { margin-top: 2px; }
-  .activity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); }
+  .activity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); gap: var(--space-3); flex-wrap: wrap; }
   .topbar .right { display: flex; align-items: center; gap: var(--space-4); }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }
@@ -47,51 +50,56 @@
 <div class="frame topbar">
   <a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a>
   <div class="right">
-    <span class="t-small muted who-label">Demo owner</span>
+    <span class="t-small muted who-label">Demo owner · 21 or older</span>
     <a class="t-small" href="owner-connect.html">Use Concordium Wallet</a>
   </div>
 </div>
 
 <main class="frame owner">
   <div class="left">
-  <section class="who" aria-labelledby="agent-name">
-    <svg class="hand id-hand" data-key="a1799" aria-label="Agent 1799's hand, drawn from its key"></svg>
-    <h1 id="agent-name" class="t-title">Agent 1799</h1>
-    <div class="status">
-      <img src="../brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium">
-      <p>Active in the Agent Registry</p>
-    </div>
-    <p class="demo demo-note">Demo owner: a fictional person. A test key on our server makes their Concordium ID proofs.</p>
-  </section>
+    <section class="who" aria-labelledby="agent-name">
+      <svg class="hand id-hand" data-key="a1865" aria-label="Agent 1865's hand"></svg>
+      <h1 id="agent-name" class="t-title">Agent 1865</h1>
+      <div class="status">
+        <img src="../brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium">
+        <p>Active in the Agent Registry · <span class="mono">JyP9VGL5iUmknbSqkcn7S</span></p>
+      </div>
+      <p class="depth">
+        <a href="https://withheld-omega.vercel.app/cards/1865.json">Agent Card</a>
+        <a href="https://ccdexplorer.io/testnet/transaction/e9c599f0df8b029ee43ea4fdb451260e3984b049032bd0a015bd2a4bb192302b">Registration on CCDExplorer</a>
+        <a href="https://ccdexplorer.io/testnet/transaction/737abaa3eea2255fb5d0522c35ddabff0a575531649e1502ccc809be309eaf34">Its wallet</a>
+      </p>
+      <a class="btn btn-primary go" href="agent-empty.html">Tell Agent 1865 what to buy</a>
+      <p class="demo demo-note">Demo owner: a fictional test identity, 21 or older. A test key on our server makes its Concordium ID proofs.</p>
+    </section>
 
-  <section class="limits" aria-labelledby="limits">
-    <div class="group-head"><h2 id="limits">Spending limits</h2><button class="text-btn t-small" type="button" style="font-size:var(--text-small)">Edit</button></div>
-    <div class="group">
-      <div class="row"><p class="row-main">Each payment</p><p class="row-trail num">up to 25.00 CCD</p></div>
-      <div class="row"><p class="row-main">Each day</p><p class="row-trail num">up to 60.00 CCD</p></div>
-    </div>
-  </section>
+    <section class="limits" aria-labelledby="limits">
+      <div class="group-head"><h2 id="limits">Spending limits</h2><button class="text-btn t-small" type="button" style="font-size:var(--text-small)">Edit</button></div>
+      <div class="group">
+        <div class="row"><p class="row-main">Each payment</p><p class="row-trail num">up to 25 CCD</p></div>
+        <div class="row"><p class="row-main">Each day (UTC)</p><p class="row-trail num">up to 60 CCD</p></div>
+      </div>
+    </section>
 
-  <section class="others" aria-labelledby="others">
-    <div class="group-head"><h2 id="others">Your other agents</h2></div>
-    <div class="group">
-      <div class="row"><p class="row-main row-title">Agent 1735</p><p class="row-trail muted">Active</p></div>
-      <div class="row"><p class="row-main row-title">9 revoked test agents</p><p class="row-trail muted">→</p></div>
-      <a class="row quiet-link" href="owner-create.html"><p class="row-main row-title">Create an agent</p><p class="row-trail muted">→</p></a>
-    </div>
-  </section>
+    <section class="others" aria-labelledby="others">
+      <div class="group-head"><h2 id="others">More agents</h2></div>
+      <div class="group">
+        <a class="row quiet-link" href="owner-create.html"><p class="row-main row-title">Create another agent</p><p class="row-trail muted">→</p></a>
+      </div>
+    </section>
 
-  <section class="revoke">
-    <a class="text-btn destructive" href="owner-revoke.html">Revoke Agent 1799</a>
-    <p class="t-small muted">Permanent. You confirm before it’s sent.</p>
-  </section>
+    <section class="revoke">
+      <a class="text-btn destructive" href="owner-revoke.html">Revoke Agent 1865</a>
+      <p class="t-small muted">Permanent. You confirm before it’s sent.</p>
+    </section>
   </div>
+
   <section class="lends" aria-labelledby="lends">
-    <div class="group-head"><h2 id="lends">What you lend through Agent 1799</h2></div>
+    <div class="group-head"><h2 id="lends">What you lend through Agent 1865</h2></div>
     <div class="lend">
       <p class="shop">Demo wine shop</p>
       <p class="fact t-display">21 or older.</p>
-      <p class="how reading muted">You proved it for Agent 1799. The shop keeps that proof and checks it again on every payment, with the Agent Registry and your limits. Lent again Mon 00:23.</p>
+      <p class="how reading muted">You proved it once, at 7:02 PM. The shop keeps that proof for up to 30 days and checks it again on every payment, with the Agent Registry and your limits. Lent again at 7:03 PM.</p>
       <p class="hidden" aria-label="What the shop doesn't learn">
         <span>Name <i class="bar" style="width:72px"></i></span>
         <span>Birth date <i class="bar" style="width:48px"></i></span>
@@ -105,23 +113,15 @@
   <section class="activity" aria-labelledby="activity">
     <div class="activity-head">
       <h2 id="activity" class="t-lead t-strong">Activity</h2>
-      <span class="t-small muted">Monday, Dec 7 · CET</span>
+      <span class="t-small muted">Sunday, Dec 6 · your time (PST)</span>
     </div>
-    <div class="group">
-      <div class="act-row"><span class="time">00:42</span><span class="what">Paid Demo wine shop</span><span class="amount">1.00 CCD</span><span class="line">21 or older. Name withheld.</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd">CCDExplorer</a></div>
-      <div class="act-row"><span class="time">00:30</span><span class="what">Paid Demo wine shop</span><span class="amount">1.00 CCD</span><span class="line">21 or older. Name withheld.</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/8d44730a627d6cfd55183dbc68a1d302921dfe95819f38fef22021abbb5e11fd">CCDExplorer</a></div>
-      <div class="act-row"><span class="time">00:29</span><span class="what">Paid Demo wine shop</span><span class="amount">1.00 CCD</span><span class="line">21 or older. Name withheld.</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b">CCDExplorer</a></div>
-      <div class="act-row by-owner"><span class="time">00:23</span><span class="what">You lent ‘21 or older’ to Demo wine shop again</span><span class="line">Written to the Agent Registry</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228">CCDExplorer</a></div>
-      <div class="act-row refused"><span class="time">00:22</span><span class="what">Payment to Demo wine shop</span><span class="amount refused-word">Refused</span><span class="line">Owner stopped lending ‘21 or older’ to this shop.</span></div>
-      <div class="act-row by-owner"><span class="time">00:22</span><span class="what">You stopped lending ‘21 or older’ to Demo wine shop</span><span class="line">Written to the Agent Registry</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082">CCDExplorer</a></div>
-      <div class="act-row"><span class="time">00:20</span><span class="what">Paid Demo wine shop</span><span class="amount">1.00 CCD</span><span class="line">21 or older. Name withheld.</span><a class="tx" href="https://ccdexplorer.io/testnet/transaction/39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5">CCDExplorer</a></div>
-    </div>
+    <div class="group" data-feed="active"></div>
   </section>
-
 </main>
 
 <script src="../../pitches/src/sig-path.js"></script>
 <script src="data.js"></script>
+<script src="feed.js"></script>
 <script src="hands.js"></script>
 </body>
 </html>

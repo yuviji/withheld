@@ -30,15 +30,18 @@
 </header>
 <main class="done">
   <h1 class="t-display">Not paid.</h1>
-  <p class="sub t-lead muted">Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.</p>
-  <div data-receipt="refused"></div>
+  <p class="sub t-lead muted">Concordium’s verifier rejected the owner’s proof, so this shop never asked for payment.</p>
+  <div data-receipt="r1866"></div>
+  <div class="group-head" style="margin-top:var(--space-6)"><h2>The shop’s checks on the owner’s proof</h2></div>
+  <table class="checks" data-checks="r1866"></table>
   <div class="after t-small muted">
-    <span>Agent 1849 kept its 1.00 CCD. Its owner is a second fictional test identity, set up with a birth date that can’t prove it.</span>
+    <span>Agent 1866’s owner is the fictional test identity born 2008. Concordium testnet.</span>
   </div>
 </main>
 <script src="../../pitches/src/sig-path.js"></script>
 <script src="data.js"></script>
 <script src="receipt.js"></script>
+<script src="checks.js"></script>
 <script src="hands.js"></script>
 </body>
 </html>
