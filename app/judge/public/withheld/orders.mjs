@@ -7,6 +7,9 @@ export const instructionFor = (item, qty = 1) => `buy ${qty} ${qty === 1 ? 'bott
 export function runLine(e) {
   switch (e.event) {
     case 'planned':
+      return { kind: e.event, text: e.planner === 'grok'
+        ? `${e.line} Grok planned it from your words, the shop’s list and my limit. It never saw who my owner is.`
+        : e.line };
     case 'note':
     case 'resumed':
       return { kind: e.event, text: e.line };

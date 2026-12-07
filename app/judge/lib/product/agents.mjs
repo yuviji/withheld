@@ -271,7 +271,7 @@ export async function setConsent(ctx, owner, agentId, { shop, lend }, { onStep =
   return { shop, lend, ...(await ownerWrite(ctx, owner, built, label, onStep)) };
 }
 
-export async function revokeAgent(ctx, owner, agentId, { onStep = () => {} } = {}) {
+export async function revokeAgent(ctx, owner, agentId, _input = {}, { onStep = () => {} } = {}) {
   await requireOwner(ctx, owner, agentId);
   const built = await ctx.read('build_revoke', { token_id: Number(agentId), reason: 'Owner revoked this agent', sender: owner.account });
   return { revoked: true, ...(await ownerWrite(ctx, owner, built, `Revoke Agent ${agentId} (permanent)`, onStep)) };
