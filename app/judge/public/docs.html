@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs for shops · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<link rel="stylesheet" href="/withheld/docs.css">
+<script type="module" src="/withheld/pages/docs.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar has-nav">
+  <a class="wordmark" href="/">Withheld <span class="where">Docs for shops</span></a>
+  <nav class="navlinks" aria-label="Pages">
+    <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
+    <a href="/owner">Owner<span class="long">&nbsp;app</span></a>
+    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/docs" aria-current="page">Docs</a>
+  </nav>
+</header>
+<main id="main" class="frame doc">
+  <nav class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <a href="#install" aria-current="true">Run it</a>
+    <a href="#check">Add the shop</a>
+    <a href="#flow">The agent’s flow</a>
+    <a href="#what">What it checks</a>
+    <a href="#limits">Limits</a>
+    <a href="#api">The demo’s API</a>
+    <a href="#live-h">This deploy</a>
+  </nav>
+
+  <article>
+    <h1 class="t-display">Ask for one fact at checkout.</h1>
+    <p class="lede t-lead">withheld-shop is a shop’s side of Withheld. It answers an agent’s checkout with 402 and one question for the agent’s owner. Its sponsor key <span class="nb">co-signs</span> the agent’s x402 payment once the owner has proved the fact and every check passes.</p>
+
+    <h2 id="install">Run it</h2>
+    <p class="reading">It isn’t on npm. It lives in this repository, in <code>packages/withheld-shop</code>, on the stock <code>@x402/core</code> facilitator with <code>@x402/concordium</code>’s exact scheme. Chain access goes over the wallet proxy (HTTPS), so it also works where gRPC port 20000 is closed.</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>cd packages/withheld-shop &amp;&amp; npm ci
+SHOP_SPONSOR_ADDRESS=&lt;testnet account&gt; \
+SHOP_SPONSOR_KEY=&lt;its signing key, hex&gt; \
+  node example/server.mjs
+curl localhost:4480/shops/wine/catalog</pre></div>
+
+    <h2 id="check">Add the shop</h2>
+    <p class="reading"><code>example/server.mjs</code> is the whole shop. One shop is one policy, a catalog and a sponsor account on Concordium testnet; <code>shopHandler</code> mounts its routes on any Node server.</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>import http from 'node:http';
+import { createShop, shopHandler }
+  from 'withheld-shop';
+
+const shop = createShop({
+  key: 'wine', <span class="c">// "21 or older"</span>
+  catalog: [
+    { sku: 'red-1', name: 'House Red', priceCcd: '12' },
+    { sku: 'white-1', name: 'House White', priceCcd: '9' },
+  ],
+  sponsor: {
+    address: process.env.SHOP_SPONSOR_ADDRESS,
+    signingKey: process.env.SHOP_SPONSOR_KEY,
+  },
+});
+
+const routes = shopHandler(shop);
+http.createServer(async (req, res) =&gt; {
+  if (!(await routes(req, res)))
+    res.writeHead(404).end();
+}).listen(4480);</pre></div>
+    <p class="reading">The policies that ship are <code>wine</code> (21 or older), <code>rail</code> (lives in the EU/EEA) and <code>broker</code> (already a customer). The sponsor account needs test CCD for the fees (about 7.3 CCD per payment on Dec 6, 2026); the payment amount itself comes back to the same account. The routes, under <code>/shops/wine</code>:</p>
+    <ul class="routes-list">
+      <li><code>GET /</code><span>the shop’s policy, the fact it asks for, its sponsor account</span></li>
+      <li><code>GET /catalog</code><span>the catalog, prices in CCD</span></li>
+      <li><code>POST /checkout</code><span>402 with x402’s <code>PAYMENT-REQUIRED</code>, a sealed order token (10 minutes) and, while the agent carries no grant, a proof request</span></li>
+      <li><code>POST /grants</code><span>the owner’s proof, checked at the verifier; answers a grant token the agent carries (30 days), or 403</span></li>
+      <li><code>POST /pay</code><span>the x402 payment with the order and grant: runs the checks, then <span class="nb">co-signs</span> or refuses</span></li>
+      <li><code>GET /receipts/:txHash</code><span>a receipt, read back from the chain</span></li>
+    </ul>
+    <p class="reading"><strong>The shop keeps no state.</strong> Orders and grants are HMAC-sealed tokens, receipts are read back from the chain by transaction hash, and the chain’s nonce rule stops a signed payment from settling twice. It needs no database. Under its sponsor floor (default 50 CCD) the shop refuses before anything signs.</p>
+
+    <h2 id="flow">The agent’s flow</h2>
+    <ol class="limits reading">
+      <li><code>POST /checkout</code> <code>{ agentId, items: [{ sku, qty 1–3 }], grant? }</code> answers 402 with <code>order</code>, <code>amountCcd</code> and <code>proof: { needed, request? }</code>.</li>
+      <li>If <code>proof.needed</code>, the owner answers <code>proof.request</code> once: their wallet’s <code>requestVerifiablePresentation(request.challenge, request.credentialStatements)</code>, then <code>POST /grants</code> <code>{ agentId, request: request.token, presentation }</code>. The shop checks the proof at the verifier, its binding, the registry status and the owner, and answers with <code>grant.token</code>, which the agent keeps.</li>
+      <li>The agent signs the x402 payment with its registered wallet; the memo is <code>agent &lt;id&gt; &lt;shop&gt; &lt;order nonce&gt;</code>. Then <code>POST /pay</code> <code>{ order, grant }</code> with the <code>PAYMENT-SIGNATURE</code> header.</li>
+      <li>The shop answers 200 with the receipt and x402’s <code>PAYMENT-RESPONSE</code>, or 402, 403 or 503 with <code>{ line, checks }</code>: nothing was signed or sent.</li>
+    </ol>
+
+    <h2 id="what">What it checks</h2>
+    <p class="reading">Nine checks at the wine shop, on every payment, before the sponsor key signs. The broker adds a tenth, <code>customer</code>. The shop checks the owner’s proof at the verifier again each time.</p>
+    <ul class="checklist">
+      <li><span><code>payment</code> x402 payment signed for this order</span><span>Its memo names this agent and this order.</span></li>
+      <li><span><code>challenge</code> One-time challenge from this shop</span><span>The order was issued by this shop for this agent.</span></li>
+      <li><span><code>proof</code> Proof checked at Concordium’s verifier</span><span>A valid Concordium ID proof, from Concordium’s hosted testnet verifier.</span></li>
+      <li><span><code>binding</code> Proof made for this shop</span><span>It answers this shop’s proof request for this agent, with this shop’s statement.</span></li>
+      <li><span><code>status</code> Agent Registry: Active</span><span>The registry (CIS-8004) shows the agent Active. Any other status is refused.</span></li>
+      <li><span><code>payer</code> Paid from the agent’s registered wallet</span><span>The payer is the wallet the registry holds for the agent.</span></li>
+      <li><span><code>owner</code> Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
+      <li><span><code>consent</code> Owner still lends this fact to this shop</span><span>Registry metadata the owner alone can write, <code>withheld.consent.wine</code>; absent or empty means lent.</span></li>
+      <li><span><code>limit</code> Within the agent’s spending limit</span><span><code>withheld.limit</code>, written by the owner alone, e.g. <code>25/60</code>: CCD per payment and per day, summed against the wallet’s transfers today. No limit set means the shop refuses.</span></li>
+    </ul>
+    <p class="after reading">A check that fails or can’t run leaves the key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
+
+    <h2 id="limits">Limits</h2>
+    <ul class="limits reading">
+      <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so a shop can tell when the same owner pays again.</li>
+      <li><strong>It gates sponsored payments.</strong> Refusing to co-sign stops the sponsored payment, not the wallet: an agent’s key could still send a plain transfer, and a shop can’t refuse an incoming transfer today.</li>
+      <li><strong>The owner check reads the credential’s account</strong> over gRPC, falling back to the wallet proxy, which sees the credential that created an account (the case for wallet-created accounts).</li>
+      <li><strong>A grant token is a bearer token</strong> scoped to that agent and shop; a payment still needs the agent’s wallet signature.</li>
+      <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner. An owner with Concordium Wallet for Web proves in the wallet.</li>
+      <li><strong>Concordium testnet.</strong> The owners are test identities: their attributes were set by us, and no document was checked.</li>
+    </ul>
+
+    <h2 id="api">The demo’s API</h2>
+    <p class="reading">The owner app and the agent console on this deploy use <code>/api/v1</code>. Errors are <code>{ line, code? }</code>; a transaction is <code>{ hash, ccdexplorer, ccdscan }</code>. Calls that write to the chain stream NDJSON: <code>step</code> lines, then one <code>done</code> line with the result. Owner calls take <code>authorization: Bearer &lt;session token&gt;</code>, valid 24 hours or until <code>POST /owners/logout</code>. Proof requests, answers and grants are sealed tokens the page carries; nothing about them is stored.</p>
+    <ul class="routes-list">
+      <li><code>GET /</code><span>whether this deploy is ready, its shops and its store</span></li>
+      <li><code>GET /budget</code><span>the store-backed write budget: counted writes this month and hour, and the caps</span></li>
+      <li><code>POST /owners/demo</code><span>a demo owner: a new testnet account, faucet-funded (stream)</span></li>
+      <li><code>POST /owners/wallet/challenge</code><span>a sign-in challenge for Concordium Wallet for Web</span></li>
+      <li><code>POST /owners/wallet/session</code><span>the wallet’s proof, checked at the verifier, opens a session</span></li>
+      <li><code>POST /owners/logout</code><span>ends the session</span></li>
+      <li><code>GET /owners/me</code><span>the owner, balance and agents</span></li>
+      <li><code>POST /agents</code><span>a new agent with its limit (stream; a wallet owner gets the register transaction to sign)</span></li>
+      <li><code>POST /agents/attach</code><span>a wallet owner’s agent after the register is final (stream)</span></li>
+      <li><code>POST /tx/confirm</code><span>a wallet-signed transaction, streamed until final</span></li>
+      <li><code>GET /agents/:id</code><span>the agent, read from the Agent Registry</span></li>
+      <li><code>POST /agents/:id/limit · consent · revoke · fund</code><span>the owner’s registry writes</span></li>
+      <li><code>POST /agents/:id/run</code><span>an instruction of up to 280 characters; the agent’s steps (stream)</span></li>
+      <li><code>POST /requests/approve · decline</code><span>the owner’s answer to a shop’s proof request</span></li>
+      <li><code>GET /agents/:id/activity</code><span>chain events and the owner’s own records, newest at the top; <code>?since=</code></span></li>
+      <li><code>GET /agents/:id/receipts</code><span>the agent’s payments, with receipt links</span></li>
+      <li><code>GET /cards/:id.json</code><span>at the site root: the Agent Card whose SHA-256 is pinned on chain</span></li>
+    </ul>
+    <h2 id="live-h">This deploy</h2>
+    <pre id="status" class="code mono" role="status">Checking…</pre>
+  </article>
+</main>
+</body>
+</html>

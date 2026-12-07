@@ -2,39 +2,41 @@
 
 Living handoff. Every session reads this first and rewrites stale sections before exiting. Current truth only; older text is in git history (the long pre-rewrite file: `git show d6ce720:STATE.md`).
 
-Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
+Last updated: Mon Dec 7, 2026, ~12:15 AM PT by the Claude Code lead (session 6, finished on Yuvraj's MacBook after the migration).
 
 ## What we are building
 
-**Withheld.** An AI agent buys things for a person. Each shop learns the one fact it needs (21 or older; lives in the EU/EEA; already a customer of this broker), proven with a Concordium zero-knowledge ID proof over identity-provider-signed attributes. It never learns the person's name. The shop's own key co-signs (sponsors) the agent's x402 payment only after every check passes: the proof is valid for this shop's one-time challenge, it comes from the agent's registered owner, the agent is Active in the Agent Registry (ERC-8004 Agent Card), the payer is the agent's registered wallet, the owner still lends this fact to this shop (on chain), and the payment fits the owner's limit (the limit check is being built on `lead/product`; nothing on `main` checks a limit yet). Revoke is one action, not the headline. Concordium testnet, testnet test identities.
+**Withheld.** An AI agent buys things for a person. Each shop learns the one fact it needs (21 or older today; EU/EEA residence and "already a customer" are configured policies), proven with a Concordium zero-knowledge ID proof over identity-provider-signed attributes. It never learns the person's name. The shop's own key co-signs (sponsors) the agent's x402 payment only after 9 checks pass: x402 payment for this order, one-time challenge, proof valid at Concordium's verifier, proof made for this shop and agent, Agent Registry status Active, payer = the agent's registered wallet, proof from the agent's registered owner, owner still lends this fact to this shop (on-chain metadata), and within the owner's on-chain spending limit. The agent plans with Grok (xAI), which sees only the instruction, the catalog and the limit, never the owner. Concordium testnet, fictional test identities.
 
-- **Name:** Withheld (Yuvraj, Dec 6, 3:29 PM PT). It replaces "Same Hands" and "Name Withheld". Agents keep their `Agent NNNN` names. The on-chain metadata key `sameHands.consent.wine` keeps its old name (it's on chain).
-- **Approved direction:** concept reel v5 (Yuvraj "lgtm", Dec 6, 1:33 PM PT), scope `research/scope-v3.md` (A re-cut). The old Swiss-broker deposit pivot, the kill-switch hero and scope B′ are all dropped.
-- **Yuvraj, Dec 6, 4:55 PM PT:** the live judge page is "a slideshow". Build the actual product, deployed by **Wed Dec 9 noon PT**: (1) owner app, (2) real shop checkout, (3) the agent a judge instructs, (4) developer surface (middleware + docs). A **UI revamp** to one new system; the pink slip survives only as the receipt. Plan and sizing: issue #49 (retitled), comment of Dec 6, ~6:20 PM PT.
-- **Deadline:** Wed Dec 9, 3:59 PM PT (23:59 UTC). Internal target: noon PT. Judging Dec 10–11. Repo goes public Wed morning: Yuvraj flips it (Farmer only on his explicit OK), after the pre-public checklist; never the lead.
+- **Name:** Withheld (Yuvraj, Dec 6). Agents keep `Agent NNNN` names. On-chain keys `sameHands.*` keep their old name.
+- **Approved direction:** concept reel v5 (Yuvraj "lgtm", Dec 6). Yuvraj, Dec 6, 4:55 PM PT: build the actual product (owner app, shop checkout, agent console, developer docs), deployed by **Wed Dec 9 noon PT**, on a new UI system. Plan: #49.
+- **Deadline:** Wed Dec 9, 3:59 PM PT. Judging Dec 10–11. Repo goes public Wed morning: Yuvraj flips it (Farmer only on his explicit OK), after the pre-public checklist; never the lead.
 
 ## Live now
 
-- **Deploy:** https://withheld-omega.vercel.app (Vercel project `withheld`, team `yuvijis-projects`, root `app/judge`, Node 22, 5 Sensitive env vars `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY`). **Git-linked since ~6 PM PT Dec 6:** production follows `main`; PR previews sit behind Vercel Authentication. **Production broke on the first Git deploy** (`main` `d6ce720`, 02:00 UTC Dec 7): `/api/state` → `500 FUNCTION_INVOCATION_FAILED`. Escalated as blocked on #49. Production answered 200 `live:true` again by 02:24 UTC (rollback asked for; Farmer hasn't confirmed what restored it). Cause fixed in `9dc180b` (an unanchored `fixtures/` in `app/judge/.vercelignore` dropped `app/cosigner/fixtures/`, which the functions read at import). Merging PR #60 redeploys `main`: check `/api/state` 200 `live:true`, a 1849 refusal and a 1799 acceptance, `/dev/fixture-server.mjs` 404; on any failure ask Farmer to roll back to `dpl_4yfTb31E1NHZBuFkMTCPXBPPfPHL`.
-- **Judge page** (`app/judge/`, critic PASS r2 27/27): Agent 1799 pays 1.00 CCD to the Demo wine shop with a 21+ proof and live registry checks, and the shop sponsors the x402 payment; Agent 1849 (owner born 2008) is refused at the verifier. A consent row is recorded. First accepted payment carrying proof + registry checks + sponsored x402: `39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5` (Dec 6, 3:20 PM PT).
+- **Production:** https://withheld-omega.vercel.app (project `withheld`, root `app/judge`, Git-linked, production follows `main`). Until PR #62 merges it serves the old judge page (Agent 1799 accepted, Agent 1849 refused). Last checked healthy Dec 6, ~7 PM PT (live run tx `fbebbe42…4780a23`).
+- **Env on Vercel (Production + Preview, Farmer):** 5 `SH_*` judge-page keys; `SH_ID_DEMO_ADULT`, `SH_ID_DEMO_BORN2008`, `SH_ID_DEMO_AGENTS` (three fresh fictional test identities, no seed behind #1799/#1849), `WITHHELD_PUBLIC_URL`; Blob store `withheld-blob` (`BLOB_READ_WRITE_TOKEN`); Upstash `withheld-redis` (`KV_REST_API_*`); `XAI_API_KEY` (only on Vercel, never on any machine). Values: `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt` (chmod 600). Preview bypass: `~/Projects/withheld/.secrets/vercel-bypass.txt` (gitignored), header `x-vercel-protection-bypass`.
+- **History rewrite (Bob, Dec 6 night, Yuvraj approved):** every author and committer is `Yuvraj Lakhotia <11yuviji@gmail.com>`; all hashes on origin changed (old main tip `68b40c3`). Local worktrees made before the rewrite (`.claude/worktrees/lead-approval`, the old gate/spike worktrees, `/tmp/ta-hero-fixes`) hold old history: never push them.
 
-## In progress (session 6)
+## Done in session 6 (Dec 6–7)
 
-- **`lead/rename` (this PR):** Withheld in every user-facing string (judge page title and name, `app/judge/package.json` → `withheld-judge`, app/web, README, MANIFEST), README pitch rewritten to the current concept with the live URL, CI `.github/workflows/ci.yml` (first green run https://github.com/yuviji/trusted-agents/actions/runs/47733165957: judge 28, cosigner 44+2 skipped, web 39, agent-card 7, judge site build), and this STATE rewrite. Commits `db8b170`, `73982c0` and the STATE/README commit.
-- **`lead/design` (designer, worktree `.claude/worktrees/lead-design`):** the new product UI system: `design/system/DIRECTION.md`, `tokens.css`, mocks and 1440/390 shots for landing, owner app, proof sheet, agent console, shop + receipt, docs. Critic gate next.
-- **`lead/product` (builder, worktree `.claude/worktrees/lead-product`):** the product core on the `app/judge` deploy root: `ARCHITECTURE.md`; demo owners (a new testnet owner account per visitor) and wallet owners (Concordium Wallet for Web); a new wallet per agent derived from the agent test identity; Agent Registry register + cards at `/cards/<id>.json`; limit and consent as owner-only metadata; the shop on a reusable middleware (`packages/withheld-shop/`); co-signer limit check; a rule-based agent runner streaming NDJSON; activity feed (chain + stored refusals, Vercel Blob when set); live e2e script `app/judge/scripts/e2e-product.mjs` with `E2E-RESULTS.md`. Vercel Hobby: at most 12 functions, so catch-all routes.
+- **PR #60** (merged): rename to Withheld, CI (`.github/workflows/ci.yml`), STATE rewrite, and the production 500 fix (`.vercelignore` anchoring).
+- **PR #61** (merged): the design system `design/system/` (DIRECTION.md, tokens.css, fonts, 21 mocks), critic r1 FAIL (C1) → r2 PASS 26/27.
+- **PR #62** (`lead/ui-style`, open, release gate running): the product. Backend `app/judge/lib/product/*`, `api/product.mjs`, `api/planner.py` (xai-sdk, HMAC-guarded, daily caps and 24 h cache in Redis, rule-based fallback), `packages/withheld-shop/` (shop middleware, the 9 checks, sealed HMAC tokens, store adapters: Redis, Blob, files); pages `/`, `/owner`, `/agent`, `/shop/wine`, receipts, `/docs`, old page at `/judge`. Contract: `app/judge/ARCHITECTURE.md`; deploy: `DEPLOY.md`. Core critic r1 REVISE (drains, Blob quota) → r2 REVISE → r3 REVISE-narrow → fixed in `8231b08`. Evidence: `E2E-RESULTS.md` (Vercel preview 14/14 with Grok planning every run and Redis, ~300 Redis commands and 0 Blob ops per walkthrough), `UI-SMOKE.md` (browser flow on testnet: Agents 1897 accepted/consent/limit/revoke, 1902 born 2008 refused, 1900 wallet owner through a stand-in wallet), `design/system/shots-live/`.
+- **Testnet accounts (product):** treasury `35pmwttfT6Sf8k75g3rSCbetCzZRmpyHJj4XQwRXJjFFxkTqec` (~19,900 CCD), product wine-shop sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (~20,000 CCD, 50 CCD floor). Budgets: ~195 accounts per demo identity, 40-account reserve (`WITHHELD_ACCOUNT_RESERVE`).
+- **Submission video plan:** `~/Projects/hackathon-hq/pitch-videos/concordium/submission-video-plan.md` (16 beats, 2:53.5, VO for Yuvraj; re-walk against the real UI before filming).
 
 ## Next (in order)
 
-1. Critic gates the design system (`lead/design`); the designer loops until PASS; merge by PR.
-2. Product core (`lead/product`): critic on the code and the live e2e; merge by PR. Then file the env/Blob request on #49 (new env var names, Blob store); merging to `main` deploys production.
-3. UI on the core, in the new system: owner app, shop storefront + checkout + receipt, agent console, docs, landing; the current judge page moves to `/judge`. Designer + builder in parallel worktrees; critic at 1440×900 and 390.
-4. Real wallet-connect path tested in a driven browser (Farmer drives the Concordium Wallet for Web extension with our testnet owner mnemonic; never Yuvraj's wallet).
-5. **Milestone reel** once owner app + shop checkout work end to end on the deploy (~2 min, 9:16, the new UI): critic, then Simon, then Farmer/Yuvraj. Then the ≤3:00 submission cut (captioned silent cut + voiceover script for Yuvraj's own voice), README with real screenshots, Agent Card re-pin to the deploy (#52), pre-public checklist below by Tue night.
+1. Release gate on PR #62 → fix → merge → verify production (landing, a full demo-owner run, `/judge`, `/api/state`).
+2. **Product reel** `~/Projects/hackathon-hq/pitch-videos/concordium/withheld-product-v1.mp4` (designer, in progress; real recordings of the product): critic, then milestone to Farmer for Simon, then Yuvraj.
+3. Concordium Wallet for Web with the real extension (Farmer drives the box/Mac browser with our testnet owner; never Yuvraj's wallet). Until then the UI says the wallet path is untested only where true.
+4. README rewrite with real screenshots of the deployed product, CCDExplorer links, Concordium components list, path to production, a "vs. badge gates" line (no rival names); Agent Card re-pin of #1735/#1799 to `/cards/…` (#52); read-only mainnet registry check (approved, no spend).
+5. ≤3:00 submission cut from the plan above; pre-public checklist by Tue night.
 
 ## Waiting on Simon (via Farmer)
 
-- Concept reel v5 `/workspace/pitch-videos/concordium/same-hands-concept-v5.mp4` (sha1 `e1c95bd8b1c3a9b5c883dbe676a2f655340dc3e9`): Yuvraj approved it; lead critic PASS r4 26/27; pitch-videos branch `lead/concordium-v5` not merged into pitch-videos `master`.
+- Concept reel v5 (done: Yuvraj approved) `~/Projects/hackathon-hq/pitch-videos/concordium/same-hands-concept-v5.mp4` (sha1 `e1c95bd8b1c3a9b5c883dbe676a2f655340dc3e9`): Yuvraj approved it; lead critic PASS r4 26/27; pitch-videos branch `lead/concordium-v5` not merged into pitch-videos `master`.
 - App page re-gate (#55): Simon PASS 26/27 on the old broker app (`app/web`); its leftovers (slip scale, mobile headline, critic wording in `app/web/README.md` and `dev/standin.mjs`) only matter if `app/web` stays in the submission.
 
 ## Testnet facts that still hold
@@ -46,7 +48,7 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 - **Explorers:** CCDExplorer `https://ccdexplorer.io/testnet/transaction/<hash>` (the submission asks for CCDExplorer); CCDScan lags 30–50 s on new txs.
 - **Owner lookup:** gRPC works from GitHub Actions and (fallback HTTPS) from this box; the deploy uses gRPC first and fails closed.
 - **Agent Card hosting:** decided (Farmer, Dec 6): cards move to the Vercel deploy at `/cards/...`, then #1735/#1799 get re-pinned after dry runs, then #52 closes. No gists.
-- **Secrets:** only in `/workspace/trusted-agents-spike-secrets/` (outside the repo). Env bundle: `cd app/spike && npm ci && node ../judge/scripts/env-bundle.mjs`.
+- **Secrets:** only in `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/` (outside the repo). Env bundle: `cd app/spike && npm ci && node ../judge/scripts/env-bundle.mjs`.
 
 ## Copy rules (all public copy, app and video)
 

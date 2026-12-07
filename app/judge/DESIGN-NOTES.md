@@ -160,4 +160,43 @@ Fixture: checks now carry the API's labels and plain reasons (the verifier's raw
 
 **Measured** (`dev/shots.mjs`, 9 states × 1440/768/390): smallest page text 18 px, smallest slip text 15.3 px (1440) / 15 px (768, 390); no horizontal scroll, no slip overflow. Approved frames re-rendered: 0 differing pixels on all four. `sync-slip.sh -c` passes (the slip source is unchanged this round).
 
-**Weakest, honestly.** On a refused run the heading and the "fails" row's reason are the same sentence (heading = cause, row = evidence); that's what the critic suggested, but it's still a repeat a strict reader will notice. The consent row's label wraps to two lines in the 420 px column. On the phone the explorer links wrap under the hash.
+**Release gate r2 (Dec 7).** "The first judge page" is now "The earlier judge page"; /judge says the shop "co-signs when/after", without "only". A paid receipt whose agent now reads Revoked says "Revoked since this payment" under the agent (the shop co-signs an Active agent alone, so the payment came first). The revoked owner home drops the Lending fact, the limit form and the fund form; its card says "Nothing it signs will be co-signed." Funding rows name the sender: its owner, the demo treasury, or the sender's address (shortened in mono). Re-shot against `dev-server.mjs` with reads only: landing, judge, owner-adult-home (Agent 1898, "Received 50 CCD from the demo treasury."), owner-adult-revoked (all five sizes, Agent 1897), receipt-revoked-agent; none scrolls sideways.
+
+**Weakest, honestly.** A paid receipt of a since-revoked agent keeps the agent's hand in blue (it was signed while Active). The revoked owner home's right column ends at the activity list: nothing in the settings block remains.
+
+## Product pages (Dec 7)
+
+The landing, owner app, agent console, Demo wine shop, receipt and docs pages, after the product release gate r1 (`critique/verdicts/2026-12-07-product-release-r1.md`, findings 2 to 8). Spec: `design/system/DIRECTION.md` and its mocks.
+
+**impeccable.** No PRODUCT.md, so `init` was skipped: it needs Yuvraj, and the context is in CLAUDE.md and DIRECTION.md. Static detector over the seven HTML files: `[]` (the pages build most of their markup in script). Detector injected into the live pages in headless Chrome (landing at 1440 and 390, console, owner home at 1440 and 390, shop at 390, docs, receipt):
+
+| Detector finding | Call |
+| --- | --- |
+| `text-overflow`: a docs `li` overflowed by 117 px at 1440; the page scrolled sideways by 324 px at 390 | Fixed. Inline code in the docs article wraps (`requestVerifiablePresentation(…)` and the routes ran out of the line) |
+| `cramped-padding` on `.btn` (0 px vertical padding) | False positive: buttons have a fixed 48 / 52 px height with centred text |
+| `overused-font`: Inter on 80 to 98% of text | Intentional: Inter is the system voice (DIRECTION §4), Source Serif 4 the reading face |
+
+Manual review against the spec and the absolute bans, on the shots below:
+
+| Seen | Changed |
+| --- | --- |
+| Owner home: every block a white rounded box (lend, activity, limits, fund, create) | The lend card is the one raised object. Activity, limits, fund, the owner's write steps and "Create another agent" are hairline rows on Counter |
+| Owner header: one run-on block ("Demo owner · … · 19866.220347 CCD Account on CCDExplorer…") | Three lines: who; account and balance as a two-row list; the CCDExplorer links and Sign out as 44 px links. Balances grouped to 2 dp ("19,648.27 CCD", also the agent's wallet) |
+| Status line wrapped with a dangling "·" before the badge string | Status and badge string on their own lines |
+| Owner writes (stop lending, limit, fund, revoke) reported their steps ~1,600 px below the button on the phone | The steps move to the end of the section holding the pressed control |
+| Activity rows on the phone wrapped at 60% width (the link column was reserved on the first line) | A row with no amount runs its line full width |
+| Revoked agent's receipt and console said "Active in the Agent Registry" | The status comes from the run's `status` check, else the live view; the receipt page reads `GET /agents/:id` live; unknown means the line is left out |
+| Checks table: raw ISO time, raw verifier 400, "The shop’s 4 checks:" | Times in the viewer's zone ("Dec 6, 9:58 PM PST"); "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’."; "The shop stopped at the proof (4 of its 9 checks ran)." |
+| Phone check rows: the verdict word touched the label | Column gap |
+| Signed-out console: one line, "Start as an owner first: Owner app." | "Send your agent shopping.", one sentence on what the console does, one primary button |
+| Ask card in the console said "On your owner screen" | "Asked of you, once for this shop" |
+| Phone targets under 44 px: shop and owner amount inputs (28), instruction field and Send (40), Save limit / Send (40), activity and receipt-page links (17 to 20), landing footer judge link (17) | All 44 px. The persona radios and the limit checkbox sit in 60 / 44 px label rows, which are the targets |
+| Shop bottle select clipped "Ridge Line Red 201…" at 390 | On the phone the bottle row stacks: label, then a full-width select |
+| Landing: "The recorded judge page" (it runs live); "Concordium testnet" twice in the footer | "The earlier judge page"; the deploy status says "This deploy is live." |
+| /judge had no way back to the product | "Withheld" links to `/`, and the footer says what the product is with an "Open Withheld" link |
+
+**deslop.** A scan of the HTML text and the strings the controllers write, for the DIRECTION §8 list plus filler words (seamless, robust, simply, just, leverage, unlock, empower) and em dashes. Five "only"/"first" hits fixed: docs "metadata only the owner can write" → "the owner alone can write", "first credential only" → "the credential that created an account", "for that agent and shop only" → "scoped to that agent and shop", "newest first" → "newest at the top"; owner lend card "when the shop first asks" → "when the shop asks"; console "an owner first" / "in the owner app first" dropped "first". Left on purpose: the server's 401 line "Start an owner session first." (the API's words, shared with tests), "right now" / "just now" in two status lines. No em dashes, no filler words.
+
+**Measured** (headless Chrome against `dev-server.mjs` on the Mac, no new testnet transactions; owner pages through a session sealed for the recorded owner `31E3Tz4j…AnJs`, Agents 1898 Active and 1897 Revoked): no horizontal scroll on any shot; at most five text sizes per page (14/17/22/30/44 or 64 on the landing); visually hidden headings excluded. Console end states replay the critic's recorded runs (Agent 1908 revoked, Agent 1909 born 2008) through the page's own `agent.mjs` and `receipt-view.mjs`, with `/owners/me` and the run stream answered from the record. Shots: `design/system/shots-live/`.
+
+**Weakest, honestly.** The revoked owner home still lists "Lending: Demo wine shop: lends ‘21 or older’", which is the registry's value but reads oddly next to "Agent 1897 is revoked". A paid receipt of a since-revoked agent keeps the agent's hand in blue (it was signed while Active); the line under it says Revoked. The lend card's stop-lending button wraps to two lines at 390.

@@ -9,6 +9,10 @@ const ATTRIBUTES = {
   owner: { firstName: 'Testy', lastName: 'Owner' },
   // 18 but not 21 during the event (Dec 2026): passes an 18+ rule, cannot prove 21+.
   owner2: { firstName: 'Testy', lastName: 'Younger', dob: '20080315' },
+  // The product deploy's own identities, so the deploy holds no seed behind a judge agent (#1799, #1849) or its owner.
+  'demo-adult': { firstName: 'Testy', lastName: 'Adult' },
+  'demo-born2008': { firstName: 'Testy', lastName: 'Junior', dob: '20080315' },
+  'demo-agents': { firstName: 'Testy', lastName: 'Agents' },
 };
 const COMMON = { dob: '19900101', countryOfResidence: 'DE', nationality: 'DE', expiry: '2036-12' };
 const REDIRECT_URI = 'http://localhost/cb';

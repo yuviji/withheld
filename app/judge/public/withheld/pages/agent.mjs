@@ -1,0 +1,211 @@
+// Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
+// for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
+// Query: ?agent=<id>&instruction=<text> prefills; ?resume=1 carries on the run this tab's owner app answered.
+// The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
+import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
+import { runLine } from '../orders.mjs';
+import { checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
+import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
+
+const err = $('#error');
+const log = $('#run-log');
+let controller = null;
+let pending = null; // the needs-owner request the run is waiting on: { id, token, question, asks, challenge, ... }
+let me = null;
+let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
+let lastBody = null;
+const SHOP_CHECKS = 9; // the wine shop's checks on a payment (design/system/DIRECTION.md §7)
+
+function logEvent(e) {
+  if (e.event === 'signed') signed = e;
+  const line = runLine(e);
+  if (!line) return;
+  // A resumed run plans and checks out again; say each of those once.
+  if ([...log.children].some((li) => li.dataset.event === line.kind && li.textContent === line.text)) return;
+  log.append(h('li', { dataset: { event: line.kind } }, line.text));
+  if (e.event === 'needs-owner') pending = e.request;
+}
+
+const agentId = () => Number($('#agent-pick').value);
+const agentView = () => (me?.agents ?? []).find((a) => a?.agentId === agentId());
+
+async function run(body) {
+  say(err, '');
+  lastBody = body;
+  body = { ...body, grant: session.grant(agentId(), 'wine') };
+  if (!body.resume) signed = null;
+  show($('#run-section'), true);
+  show($('#ask'), false);
+  show($('#result'), false);
+  $('#run-section').setAttribute('aria-busy', 'true');
+  controller = new AbortController();
+  show($('#stop'), true);
+  try {
+    await busy([$('#run'), $('#agent-pick')], async () => {
+      const result = await api.run(agentId(), body, { onEvent: logEvent, signal: controller.signal });
+      finish(result);
+    });
+  } catch (x) {
+    if (isAbort(x)) say(err, 'Stopped watching. The agent may still finish on the server: check the owner app’s activity.');
+    else fail(err, x);
+  } finally {
+    show($('#stop'), false);
+    $('#run-section').setAttribute('aria-busy', 'false');
+  }
+}
+
+function finish(result) {
+  if (result.outcome === 'waiting' && result.request?.token) {
+    pending = { ...pending, ...result.request };
+    session.setPending(agentId(), { request: pending });
+    $('#ask-question').textContent = pending.question ?? result.line;
+    $('#ask-fact').textContent = pending.asks ? `${pending.asks[0].toUpperCase()}${pending.asks.slice(1)}.` : 'The one fact it asks for.';
+    $('#ask-how').textContent = me.owner.kind === 'wallet'
+      ? 'Your Concordium wallet makes the proof. The shop learns the fact, not your name.'
+      : 'Demo: a test key proves for a fictional owner.';
+    $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`;
+    say($('#ask-status'), '');
+    show($('#ask'), true);
+    focusNext($('#approve'));
+    return;
+  }
+  session.setPending(agentId(), null);
+  const accepted = result.outcome === 'accepted';
+  const planner = result.outcome === 'refused' && result.stage === 'planner';
+  const res = $('#result');
+  res.dataset.outcome = result.outcome;
+  const checks = result.checks ?? result.receipt?.checks ?? [];
+  const r = result.receipt;
+  const view = agentView();
+  // What this run's status check read; else the owner session's view, read when the page loaded.
+  const status = registryStatus(checks) ?? view?.status ?? null;
+  $('#result-h').textContent = accepted
+    ? `Bought. The shop ran its ${checks.length} checks, co-signed and paid the network fee.`
+    : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
+  $('#result-line').textContent = planner ? 'You set that limit; it’s written in the Agent Registry. The shop reads it too.'
+    : result.outcome === 'error' ? result.line ?? '' : '';
+  if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
+  const slot = $('#result-receipt-slot');
+  slot.replaceChildren();
+  if (accepted && r) {
+    slot.append(receiptView({
+      shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
+      line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
+      agentKey: r.agentPublicKey ?? signed?.agentPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
+      shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
+    }));
+  } else if (result.outcome === 'refused' && !planner) {
+    slot.append(receiptView({
+      refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
+      line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
+      agentKey: signed?.agentPublicKey, agentSig: signed?.paymentSigHex, payer: view?.wallet,
+    }));
+  }
+  if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {
+    slot.append(h('div', { class: 'try-anyway' },
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { log.replaceChildren(); run({ ...lastBody, ignoreLimit: true }); } }, 'Try anyway'),
+      h('p', { class: 't-small muted' }, 'As a misbehaving agent would. Shows the shop’s own limit check.')));
+  }
+  $('#result-summary').textContent = !checks.length ? ''
+    : accepted ? `All ${checks.length} checks passed.`
+      : result.stage === 'proof' && checks.length < SHOP_CHECKS ? `The shop stopped at the proof (${checks.length} of its ${SHOP_CHECKS} checks ran).`
+        : `The shop ran its ${checks.length} checks:`;
+  $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
+  show($('#result-checks'), checks.length > 0);
+  $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
+  const receipt = $('#result-receipt');
+  if (accepted && r?.id) receipt.href = receiptPage(result.shop, r.id);
+  show(receipt, Boolean(accepted && r?.id));
+  show(res, true);
+  focusNext($('#result-h'));
+}
+
+async function answer(yes) {
+  const request = pending;
+  if (!request?.token) return;
+  say(err, '');
+  let out;
+  const label = $('#approve').textContent;
+  if (yes) $('#approve').textContent = 'Proving…';
+  try {
+    await busy([$('#approve'), $('#decline')], async () => {
+      if (!yes) out = await api.decline({ request: request.token });
+      else if (me.owner.kind === 'wallet') {
+        const w = await import('../wallet-owner.mjs');
+        out = await api.approve({ request: request.token, presentation: await w.prove(request) });
+      } else out = await api.approve({ request: request.token });
+    }, { status: $('#ask-status'), text: yes ? (me.owner.kind === 'wallet' ? 'Your wallet is making a Concordium ID proof.' : 'The demo test key is making a Concordium ID proof.') : 'Declining…' });
+  } catch (x) {
+    $('#approve').textContent = label;
+    fail(err, x);
+    return;
+  }
+  $('#approve').textContent = label;
+  if (out.grant?.token) session.setGrant(agentId(), request.shop ?? 'wine', out.grant.token);
+  session.setPending(agentId(), { request, answer: out.answer });
+  say($('#ask-status'), out.line ?? '');
+  // A refused proof's checks come back with the resumed run's result; the log says the answer once.
+  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? 'The owner didn’t prove it.'));
+  pending = null;
+  await run({ resume: request.token, answer: out.answer });
+}
+
+$('#approve').addEventListener('click', () => answer(true));
+$('#decline').addEventListener('click', () => answer(false));
+$('#stop').addEventListener('click', () => controller?.abort());
+
+function heading() {
+  const v = agentView();
+  if (!v) return;
+  const limit = v.limit ? ` · up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : ' · no limit set';
+  $('#console-who').textContent = `${v.name} · ${v.status ?? 'unknown'}${limit}`;
+  $('#run-form label[for=instruction]').textContent = `Tell ${v.name} what to buy at the Demo wine shop.`;
+}
+
+$('#agent-pick').addEventListener('change', heading);
+
+$('#run-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  log.replaceChildren();
+  session.setAgent(agentId());
+  const instruction = $('#instruction').value.trim();
+  $('#console-h').textContent = `“${instruction}”`;
+  run({ instruction, ignoreLimit: $('#ignore-limit').checked });
+});
+
+// ---------- boot ----------
+async function boot() {
+  if (!session.token()) {
+    show($('#no-session'), true);
+    return;
+  }
+  try {
+    me = await api.me();
+  } catch (x) {
+    fail(err, x);
+    show($('#no-session'), x.status === 401);
+    return;
+  }
+  const agents = (me.agents ?? []).filter(Boolean);
+  if (!agents.length) {
+    $('#no-session-next').textContent = 'You’re signed in as an owner with no agent yet. Create one in the owner app.';
+    $('#no-session-go').textContent = 'Create an agent';
+    show($('#no-session'), true);
+    return;
+  }
+  const q = query();
+  const wanted = Number(q.get('agent') ?? session.agent());
+  $('#agent-pick').replaceChildren(...agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === wanted }, `${a.name} (${a.status ?? 'unknown'})`)));
+  if (q.get('instruction')) $('#instruction').value = q.get('instruction').slice(0, MAX_INSTRUCTION);
+  heading();
+  show($('#console'), true);
+  const carried = session.pending(Number($('#agent-pick').value));
+  if (q.get('resume') && carried?.request?.token) {
+    log.replaceChildren();
+    pending = carried.request;
+    await run({ resume: carried.request.token, answer: carried.answer });
+  } else {
+    focusNext($('#instruction'));
+  }
+}
+boot();

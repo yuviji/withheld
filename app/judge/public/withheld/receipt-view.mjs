@@ -1,0 +1,153 @@
+// The design system's receipt, check table and key-drawn hands (design/system/DIRECTION.md §7), built from API records.
+// Hands use sigPath (/slip/sig-path.js, a classic script the page loads first): a signer's public key sets the hand,
+// the payment's signature sets slant and pressure. When a record lacks a public key, the hand is drawn from the
+// signer's account address bytes instead (a documented stand-in); a signature is never borrowed from another payment.
+import { txOf } from './api.mjs';
+import { h } from './ui.mjs';
+
+export const CHECK_LABELS = {
+  payment: 'x402 payment signed for this order',
+  challenge: 'One-time challenge from this shop',
+  proof: 'Proof checked at Concordium’s verifier',
+  binding: 'Proof made for this shop',
+  status: 'Agent Registry: Active',
+  payer: 'Paid from the agent’s registered wallet',
+  owner: 'Proof from the agent’s registered owner',
+  consent: 'Owner still lends this fact to this shop',
+  limit: 'Within the agent’s spending limit',
+  customer: 'Already a customer of this broker',
+};
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+// The 32 bytes of a Concordium account address, as hex (version byte and checksum dropped). Stand-in key for a hand.
+export function addressHex(addr) {
+  if (typeof addr !== 'string' || addr.length < 40) return null;
+  let n = 0n;
+  for (const ch of addr) {
+    const i = B58.indexOf(ch);
+    if (i < 0) return null;
+    n = n * 58n + BigInt(i);
+  }
+  return n.toString(16).padStart(74, '0').slice(2, 66);
+}
+
+export const short = (s, a = 8, b = 6) => (s && s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s ?? '');
+
+// "Sun, Dec 6, 7:02 PM PST": the viewer's local time with its zone.
+export const when = (iso) => (iso ? new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '');
+export const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+export const zone = () => new Date().toLocaleTimeString([], { timeZoneName: 'short' }).split(' ').pop();
+
+// A hand placeholder; drawHands() fills it once fonts and layout are ready.
+export function hand(key, sig, label, extra = '') {
+  if (!key) return null;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', `hand ${extra}`.trim());
+  svg.dataset.key = key;
+  if (sig) svg.dataset.sig = sig;
+  if (label) svg.setAttribute('aria-label', label);
+  else svg.setAttribute('aria-hidden', 'true');
+  return svg;
+}
+
+export function drawHands(root = document) {
+  const sigPath = globalThis.sigPath;
+  if (typeof sigPath !== 'function') return;
+  for (const svg of root.querySelectorAll('svg.hand[data-key]')) {
+    const box = svg.getBoundingClientRect();
+    if (!box.width) continue;
+    const w = Math.max(60, Math.round(box.width)), ht = Math.max(24, Math.round(box.height));
+    const nib = Math.max(0.5, w / 340);
+    const d = sigPath(svg.dataset.key, svg.dataset.sig || svg.dataset.key, { x: 2, ruleY: ht * 0.86, width: w - 6, height: ht * 0.8, nib });
+    svg.setAttribute('viewBox', `0 0 ${w} ${ht}`);
+    svg.innerHTML = `<path d="${d}"/>`;
+  }
+}
+export const drawWhenReady = (root) => (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => drawHands(root)));
+
+// The registry status a run's `status` check read ("Active", "Revoked", ...), or null when it wasn't read.
+export function registryStatus(checks = []) {
+  const c = checks.find((x) => x.id === 'status');
+  return c && c.ok !== null && /^[A-Z][a-z]+$/.test(c.reason ?? '') ? c.reason : null;
+}
+
+// The line under a paid receipt's agent for its live registry status. The shop co-signs only an Active agent, so a
+// paid receipt whose agent now reads Revoked was revoked after this payment.
+export const paidStatusLine = (status) => (status === 'Revoked' ? 'Revoked since this payment' : null);
+
+// "Dec 6, 9:58 PM PST": a record's UTC time in the viewer's zone, for timestamps inside a reason.
+const local = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+
+// A check's reason as a person reads it: "not checked: " dropped (the verdict says it), the verifier's raw refusal said
+// plainly, ISO times in the viewer's zone, account addresses in mono, shortened, with the full value in title.
+function reasonNodes(c, asks) {
+  let text = String(c.reason ?? '').replace(/^not checked: /, '');
+  if (c.id === 'proof' && c.ok === false && /^verifier 4\d\d\b/.test(text)) text = `Concordium’s verifier rejected the proof: it doesn’t show ‘${asks}’.`;
+  text = text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, local);
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g)) {
+    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, `${m[0].slice(0, 8)}…${m[0].slice(-5)}`));
+    last = m.index + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+
+// asks: the fact the shop asks for, named when the verifier rejects the proof.
+export function checksTable(checks = [], { asks = '21 or older' } = {}) {
+  return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c) => {
+    const word = c.ok === true ? 'passes' : c.ok === false ? 'fails' : 'not checked';
+    return h('tr', { dataset: { id: c.id, ok: String(c.ok) } },
+      h('td', {}, CHECK_LABELS[c.id] ?? c.label ?? c.id),
+      h('td', { class: c.ok === false ? 'verdict-fails' : c.ok === null ? 'verdict-none' : '' }, word),
+      h('td', { class: 'reason' }, ...reasonNodes(c, asks)));
+  })));
+}
+
+const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', { class: 'sentence' }, t));
+const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
+
+// r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
+//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine? }
+// status: the agent's registry status as read for this payment or just now; the line under the agent's name says it,
+// and says nothing when it's unknown. statusLine replaces that line (a paid receipt whose agent was revoked since).
+export function receiptView(r) {
+  const refused = Boolean(r.refused);
+  const agentKey = r.agentKey ?? addressHex(r.payer);
+  const shopKey = r.shopKey ?? addressHex(r.sponsor);
+  const signedByAgent = r.agentSigned !== false;
+  const badge = !refused && r.badge
+    ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
+    : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
+      : r.statusLine || r.status ? h('p', { class: 'sign-sub muted t-small' }, r.statusLine ?? `${r.status} in the Agent Registry`) : null;
+  const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
+    h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
+    h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);
+  const shopLine = h('p', { class: `sign-line${refused ? ' refusal' : ''}` }, ...sentences(r.line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)])));
+  const shop = h('div', { class: refused ? 'sign empty' : 'sign' },
+    h('div', { class: 'sign-mark' }, refused ? null : hand(shopKey, r.shopSig, "The shop's signature")),
+    h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.shopName), shopLine);
+  const t = txOf(r.tx);
+  const foot = t
+    ? [h('span', {}, r.fee ? `Fee ${r.fee} CCD, paid by the shop. ` : 'The shop paid the network fee. ', h('span', { class: 'mono hash', title: t.hash, dataset: { tx: t.hash } }, short(t.hash))),
+      h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
+    : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
+  const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `${l.qty} ${l.qty === 1 ? 'bottle' : 'bottles'}`)));
+  const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}`, 'aria-label': 'Receipt' },
+    h('header', { class: 'receipt-head' },
+      h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : `Paid by ${r.agentName}`, h('br'), when(r.at) || ' ')),
+      refused ? h('p', { class: 'receipt-amount refused-word' }, 'Refused') : h('p', { class: 'receipt-amount' }, `${r.amountCcd} CCD`)),
+    ...items,
+    h('div', { class: 'receipt-signs' }, agent, shop),
+    h('hr', { class: 'receipt-tear' }),
+    h('footer', { class: 'receipt-foot' }, ...foot));
+  drawWhenReady(el);
+  return el;
+}
+
+// Two decimals at most, no trailing zeros ("7.336368" -> "7.34").
+export const fee = (ccd) => (ccd == null ? null : String(Math.round(Number(ccd) * 100) / 100));
+
+// A balance as people read money: grouped, two decimals at most ("19866.192788" -> "19,866.19 CCD").
+export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })} CCD`);

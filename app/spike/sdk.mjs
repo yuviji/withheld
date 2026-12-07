@@ -10,3 +10,13 @@ export { x402ResourceServer } from '@x402/core/server';
 export { ExactConcordiumScheme as ExactConcordiumFacilitator } from '@x402/concordium/exact/facilitator';
 export { ExactConcordiumScheme as ExactConcordiumServer } from '@x402/concordium/exact/server';
 export { ed25519 } from '@noble/curves/ed25519';
+// The product's owner and agent accounts (app/judge/lib/product): account deployment and transaction signing.
+export {
+  AccountTransactionType, CcdAmount, ContractAddress, Energy, getAccountTransactionHash, getSignature, Parameter, ReceiveName,
+  SequenceNumber, serializeAccountTransaction, serializeTypeValue, signMessage, signTransaction, TransactionExpiry, verifyMessageSignature,
+} from '@concordium/web-sdk';
+export {
+  buildSignedCredentialForExistingAccount, createCredentialPayload, getAccountAddress, getCredentialDeploymentTransactionHash,
+  signCredentialTransaction,
+} from '@concordium/web-sdk/wasm';
+export { createAccountCommitmentInputWithHdWallet } from '@concordium/web-sdk/web3-id';

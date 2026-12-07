@@ -1,12 +1,69 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --prefix ../spike --ignore-scripts",
+  "installCommand": "npm ci --prefix ../spike --ignore-scripts && npm ci --prefix ../../packages/withheld-shop --ignore-scripts",
   "buildCommand": "node scripts/build-site.mjs",
   "outputDirectory": "site",
+  "git": {
+    "deploymentEnabled": {
+      "lead/**": false,
+      "worktree-*": false,
+      "simon/**": false,
+      "jony/**": false
+    }
+  },
   "functions": {
     "api/*.mjs": {
       "maxDuration": 300
+    },
+    "api/*.py": {
+      "maxDuration": 15
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1",
+      "destination": "/api/product?route=api/v1"
+    },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "/api/product?route=api/v1/:path*"
+    },
+    {
+      "source": "/shops/:path*",
+      "destination": "/api/product?route=shops/:path*"
+    },
+    {
+      "source": "/cards/:path*",
+      "destination": "/api/product?route=cards/:path*"
+    },
+    {
+      "source": "/judge",
+      "destination": "/judge.html"
+    },
+    {
+      "source": "/owner",
+      "destination": "/owner.html"
+    },
+    {
+      "source": "/agent",
+      "destination": "/agent.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs.html"
+    },
+    {
+      "source": "/shop/:shop",
+      "destination": "/shop.html"
+    },
+    {
+      "source": "/shop/:shop/checkout",
+      "destination": "/shop.html"
+    },
+    {
+      "source": "/shop/:shop/receipt/:id",
+      "destination": "/receipt.html"
+    }
+  ]
 }

@@ -110,7 +110,7 @@ http.createServer(async (req, res) => {
     }
     res.end(); return;
   }
-  const file = path.join(PUBLIC, path.normalize(url.pathname === '/' ? '/index.html' : url.pathname));
+  const file = path.join(PUBLIC, path.normalize(['/', '/judge'].includes(url.pathname) ? '/judge.html' : url.pathname));
   if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
   fs.createReadStream(file).pipe(res);

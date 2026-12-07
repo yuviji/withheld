@@ -1,0 +1,25 @@
+{
+  "name": "withheld-shop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shop middleware for Concordium testnet: an x402 checkout whose sponsor key co-signs an AI agent's payment only after the owner's Concordium ID proof, a live Agent Registry check, the owner's consent and the agent's spending limit all pass. Not published.",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "example": "node example/server.mjs"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@noble/curves": "1.9.7",
+    "@vercel/blob": "2.9.0",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0"
+  }
+}

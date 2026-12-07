@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<script src="/slip/sig-path.js"></script>
+<script type="module" src="/withheld/pages/receipt.mjs"></script>
+</head>
+<body class="on-counter page-receipt">
+<a class="skip" href="#main">Skip to content</a>
+<header class="shopbar">
+  <div class="frame topbar">
+    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="/shop/wine">Demo wine shop</a><span class="shop-note">A fictional shop on Concordium testnet</span></div>
+    <nav class="navlinks" aria-label="Pages"><a href="/shop/wine">Keep browsing</a></nav>
+  </div>
+</header>
+<main id="main" class="done">
+<h1 id="receipt-h" class="t-display">Receipt</h1>
+<p id="receipt-sub" class="sub t-lead muted">Nothing ships: this is a demo shop.</p>
+<p id="error" role="alert" class="error-line"></p>
+<section id="receipt" aria-labelledby="receipt-h" hidden>
+  <div id="receipt-slot"></div>
+  <p id="receipt-line" class="visually-hidden"></p>
+  <div id="r-checks-head" class="group-head" style="margin-top:var(--space-6)"><h2>The shop’s checks</h2></div>
+  <table id="r-checks" class="checks"></table>
+  <div class="group-head" style="margin-top:var(--space-6)"><h2>Details</h2></div>
+  <dl class="facts">
+    <dt>Shop</dt><dd id="r-shop"></dd>
+    <dt>Agent</dt><dd id="r-agent"></dd>
+    <dt>Paid by</dt><dd><code id="r-payer" class="mono"></code></dd>
+    <dt>Amount</dt><dd id="r-amount"></dd>
+    <dt>Transaction</dt><dd id="r-tx"></dd>
+    <dt>Fee</dt><dd id="r-fee"></dd>
+    <dt>Finalized</dt><dd id="r-final"></dd>
+    <dt>Hands</dt><dd id="r-hands"></dd>
+  </dl>
+  <ul id="r-lines" class="visually-hidden"></ul>
+</section>
+</main>
+</body>
+</html>

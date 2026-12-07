@@ -47,7 +47,7 @@ for (const [name, mode, hold, press] of STATES) {
   if (filter && !name.includes(filter)) continue;
   for (const [w, h] of SIZES) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
-    await page.goto(await server(mode, hold));
+    await page.goto(`${await server(mode, hold)}/judge`);
     await page.waitForFunction(() => document.getElementById('slip').dataset.drawn, null, { timeout: 15000 });
     if (press) {
       await page.click(press === 'consent' ? '[data-consent]' : `[data-run="${press}"]`);

@@ -499,7 +499,7 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
   const run = spawnSync(process.execPath, [new URL('./scripts/build-site.mjs', import.meta.url).pathname, out], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   const files = fs.readdirSync(out, { recursive: true });
-  assert.ok(files.includes('index.html') && files.includes('judge.js'));
+  assert.ok(files.includes('index.html') && files.includes('judge.html') && files.includes('judge.js'));
   assert.ok(!files.some((f) => f === 'dev' || f.startsWith(`dev${path.sep}`)), 'public/dev/ was copied');
   for (const f of files.filter((x) => /\.(js|mjs|html)$/.test(x))) assert.doesNotMatch(fs.readFileSync(path.join(out, f), 'utf8'), /FIXTURE SERVER|fixture-server/, f);
   const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
@@ -507,6 +507,17 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
   assert.equal(vercel.outputDirectory, 'site');
   assert.match(fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8'), /^\/public\/dev\/$/m);
   fs.rmSync(out, { recursive: true, force: true });
+});
+
+// The team's deploy quota: agent and worktree branches don't deploy; main and release/** do (Vercel matches the keys
+// with minimatch, and any matching true wins, so only false keys are listed).
+test('vercel.json: lead/**, worktree-*, simon/** and jony/** pushes make no deployment; main and release/** do', () => {
+  const { git } = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(git.deploymentEnabled, { 'lead/**': false, 'worktree-*': false, 'simon/**': false, 'jony/**': false });
+  if (typeof path.matchesGlob !== 'function') return; // Node 22.5 and later
+  const deploys = (branch) => !Object.entries(git.deploymentEnabled).some(([glob, on]) => !on && path.matchesGlob(branch, glob));
+  for (const b of ['lead/ui-style', 'lead/a/b', 'worktree-bob', 'simon/app-e2e', 'jony/hero']) assert.equal(deploys(b), false, b);
+  for (const b of ['main', 'release/ui-style', 'release/a/b', 'leader', 'worktree']) assert.equal(deploys(b), true, b);
 });
 
 // A Git build applies .vercelignore to the whole checkout: a bare "fixtures/" dropped app/cosigner/fixtures/ and

@@ -1,0 +1,315 @@
+// One shop: a catalog, an x402 checkout on Concordium testnet and a sponsor key that co-signs an agent's payment when
+// every check passes (cosign.mjs), and not otherwise. The owner proves the shop's fact once per agent (grant.mjs); the
+// shop seals that proof into a grant token the agent carries, and on every payment it opens the token, checks the
+// proof at Concordium's verifier again, and checks the Agent Registry, the owner's consent and the spending limit live.
+// The shop keeps no state: orders and grants are HMAC-sealed tokens, receipts are read back from the chain, and the
+// chain's nonce rule stops a signed payment from settling twice.
+import { createHash, randomBytes } from 'node:crypto';
+import { checkPayment, GRANT_TTL_MS } from './cosign.mjs';
+import { checkGrant } from './grant.mjs';
+import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
+import { SHOPS } from './policies.mjs';
+import { ccdText, microCcdOf, registryConsent, registryLimits, walletSpentToday } from './readers.mjs';
+import { readRegistry } from './registry.mjs';
+import { signer } from './tokens.mjs';
+import { accountOf, memoHex, memoJson, memoText, NETWORK, orderPaywall, proxy } from './x402.mjs';
+import { challengeFor, hostedVerify, statementOf, web3Statements } from './zk.mjs';
+
+export const ORDER_TTL_MS = 10 * 60_000;
+export const PROOF_REQUEST_TTL_MS = 30 * 60_000;
+export const MAX_QTY = 3;
+export const SPONSOR_FLOOR_CCD = '50';
+
+export const ccdexplorerTx = (hash) => `https://ccdexplorer.io/testnet/transaction/${hash}`;
+export const ccdscanTx = (hash) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`;
+export const txLinks = (hash) => ({ hash, ccdexplorer: ccdexplorerTx(hash), ccdscan: ccdscanTx(hash) });
+
+const stamp = (ms) => new Date(ms).toISOString().replace(/[^0-9]/g, '').slice(0, 17);
+const isAgentId = (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0 && String(Number(v)) === String(v);
+
+// Plain error a route turns into a 4xx answer.
+export class ShopError extends Error {
+  constructor(status, line, extra = {}) {
+    super(line);
+    Object.assign(this, { status, line, extra });
+  }
+}
+
+// The sponsor's spendable balance in micro-CCD, from the wallet proxy. Throws when it can't be read.
+export async function sponsorBalanceOf(address, { walletProxy = WALLET_PROXY } = {}) {
+  const res = await fetch(`${walletProxy}/v2/accBalance/${address}`, { signal: AbortSignal.timeout(10_000) });
+  if (res.status !== 200) throw new Error(`wallet proxy ${res.status}`);
+  const amount = (await res.json())?.finalizedBalance?.accountAtDisposal;
+  if (typeof amount !== 'string') throw new Error('no finalized balance');
+  return BigInt(amount);
+}
+
+export function createShop({
+  key,
+  policy = SHOPS[key],
+  catalog,
+  sponsor,
+  secret = sponsor?.signingKey && createHash('sha256').update(`withheld-shop:${key}:${sponsor.signingKey}`).digest('hex'),
+  read = readRegistry,
+  verify = hostedVerify,
+  lookup = ownerLookup(),
+  consent = registryConsent({ read }),
+  limits = registryLimits({ read }),
+  spentToday = walletSpentToday(),
+  sponsorFloorCcd = SPONSOR_FLOOR_CCD,
+  sponsorBalance = sponsorBalanceOf,
+  onRecord = () => {}, // ({ type: 'receipt' | 'refusal', ... }): the host's own log, if it keeps one
+  basePath = `/shops/${key}`,
+  now = Date.now,
+}) {
+  if (!policy) throw new TypeError(`unknown shop policy ${key}`);
+  if (!sponsor?.address || !/^[0-9a-f]{64}$/.test(sponsor.signingKey ?? '')) throw new TypeError('the shop needs its sponsor account address and signing key');
+  const tokens = signer(secret);
+  const items = new Map(catalog.map((item) => [item.sku, { ...item, priceMicroCcd: microCcdOf(item.priceCcd) }]));
+  const account = accountOf(sponsor.signingKey, sponsor.address);
+  const floor = microCcdOf(sponsorFloorCcd);
+  const agentName = (agentId) => `Agent ${agentId}`;
+  const noun = policy.noun;
+
+  function price(lines) {
+    if (!Array.isArray(lines) || lines.length === 0 || lines.length > 10) throw new ShopError(400, 'An order needs 1 to 10 lines of { sku, qty }.');
+    const priced = lines.map(({ sku, qty = 1 }) => {
+      const item = items.get(sku);
+      if (!item) throw new ShopError(400, `The shop has no item ${sku}.`);
+      if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new ShopError(400, `Quantity must be 1 to ${MAX_QTY}.`);
+      return { sku, name: item.name, qty, priceCcd: ccdText(item.priceMicroCcd), subtotalCcd: ccdText(item.priceMicroCcd * BigInt(qty)) };
+    });
+    const total = lines.reduce((sum, { sku, qty = 1 }) => sum + items.get(sku).priceMicroCcd * BigInt(qty), 0n);
+    return { lines: priced, totalMicroCcd: total };
+  }
+
+  function proofRequest(agentId) {
+    const issuedAt = new Date(now()).toISOString();
+    const nonce = randomBytes(16).toString('hex');
+    const build = (b) => policy.statement(b, issuedAt);
+    const record = { shop: key, agentId: String(agentId), nonce, issuedAt, statement: statementOf(build) };
+    return {
+      ...record,
+      asks: policy.fact,
+      challenge: challengeFor(policy.id, agentId, nonce),
+      credentialStatements: web3Statements(build),
+      token: tokens.seal('proof', record),
+    };
+  }
+
+  // The grant inside a token this shop sealed for this agent, still in date; else null.
+  function grantOf(agentId, token) {
+    const g = token ? tokens.open('grant', token) : null;
+    if (!g || g.shop !== key || g.agentId !== String(agentId)) return null;
+    return now() - Date.parse(g.issuedAt) <= GRANT_TTL_MS ? g : null;
+  }
+
+  async function paywallFor(order, hooks = {}) {
+    return orderPaywall({
+      sponsor: account,
+      route: `${basePath}/pay`,
+      amountMicroCcd: order.amountMicroCcd,
+      extra: { orderNonce: order.nonce, agentId: order.agentId, memo: memoHex(order.agentId, key, order.nonce) },
+      description: `${policy.name}: order ${order.nonce.slice(0, 8)}`,
+      beforeSettle: hooks.beforeSettle ?? (async () => ({ abort: true, reason: 'checkout only' })),
+      gate: hooks.gate ?? (async () => { throw new Error('checkout only'); }),
+      onSubmitted: hooks.onSubmitted,
+    });
+  }
+
+  // Which source answered the owner lookup (the gRPC node or the wallet proxy), on the owner check's reason.
+  const withSource = (checks) => {
+    const owner = checks.find((c) => c.id === 'owner');
+    if (owner && owner.ok !== null && lookup.lastSource) owner.reason += `; read from ${lookup.lastSource}`;
+  };
+
+  function refusal(order, line, checks, extra = {}) {
+    const record = {
+      id: `ref-${stamp(now())}-${randomBytes(3).toString('hex')}`, type: 'refusal', at: new Date(now()).toISOString(), shop: key, shopName: policy.name,
+      agentId: String(order.agentId), amountCcd: order.amountMicroCcd ? ccdText(order.amountMicroCcd) : null, lines: order.lines ?? [], line, checks, ...extra,
+    };
+    try {
+      onRecord(record);
+    } catch { /* the host's log never changes the answer */ }
+    return record;
+  }
+
+  return {
+    key,
+    policy,
+    sponsor: sponsor.address,
+    sponsorPublicKey: account.publicKey,
+    info: () => ({
+      key, name: policy.name, asks: policy.fact, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, network: NETWORK, currency: 'CCD',
+      proof: 'once per agent; the agent carries the grant and the shop checks the proof again on every payment',
+    }),
+    catalog: () => [...items.values()].map(({ priceMicroCcd, ...item }) => ({ ...item, priceCcd: ccdText(priceMicroCcd) })),
+    grantOf,
+
+    // -> { status: 402, headers, body: { order, amountCcd, lines, proof: { needed, request? } } }
+    async checkout({ agentId, items: lines, grant }) {
+      if (!isAgentId(agentId)) throw new ShopError(400, 'Send the agent’s registry id as agentId.');
+      const { lines: priced, totalMicroCcd } = price(lines);
+      const issuedAt = now();
+      const order = {
+        v: 1, shop: key, agentId: String(agentId), nonce: randomBytes(16).toString('hex'), lines: priced,
+        amountMicroCcd: String(totalMicroCcd), issuedAt: new Date(issuedAt).toISOString(), expiresAt: new Date(issuedAt + ORDER_TTL_MS).toISOString(),
+      };
+      const unpaid = await (await paywallFor(order)).request();
+      if (unpaid.type !== 'payment-error' || unpaid.response?.status !== 402) throw new Error('x402 did not ask for a payment');
+      const kept = grantOf(agentId, grant);
+      return {
+        status: 402,
+        headers: unpaid.response.headers,
+        body: {
+          ...(typeof unpaid.response.body === 'object' ? unpaid.response.body : {}),
+          order: tokens.seal('order', order),
+          shop: key,
+          agentId: String(agentId),
+          amountCcd: ccdText(totalMicroCcd),
+          lines: priced,
+          expiresAt: order.expiresAt,
+          proof: kept ? { needed: false, asks: policy.fact, provedAt: kept.issuedAt } : { needed: true, asks: policy.fact, request: proofRequest(agentId) },
+        },
+      };
+    },
+
+    // The owner answers the proof request once. -> { ok, line, checks, grant?: { token, agentId, shop, provedAt, credId } }
+    async grant({ agentId, request, presentation }) {
+      const asked = tokens.open('proof', request);
+      if (!asked || asked.shop !== key || asked.agentId !== String(agentId)) throw new ShopError(400, 'The shop didn’t issue this proof request for this agent.');
+      if (now() - Date.parse(asked.issuedAt) > PROOF_REQUEST_TTL_MS) throw new ShopError(400, 'The proof request expired. Ask the agent to check out again.');
+      if (typeof presentation !== 'string' && (typeof presentation !== 'object' || presentation === null)) throw new ShopError(400, 'Send the presentation.');
+      const result = await checkGrant({ request: asked, policy, presentation }, { verify, read, holderOf: (c) => lookup.holderOf(c) });
+      withSource(result.checks);
+      if (!result.ok) {
+        refusal({ agentId }, result.line, result.checks, { stage: 'proof' });
+        return result;
+      }
+      const sealed = {
+        agentId: String(agentId), shop: key, nonce: asked.nonce, issuedAt: asked.issuedAt, statement: asked.statement,
+        presentation: typeof presentation === 'string' ? presentation : JSON.stringify(presentation), credId: result.credId,
+      };
+      return { ...result, grant: { token: tokens.seal('grant', sealed), agentId: sealed.agentId, shop: key, provedAt: sealed.issuedAt, credId: sealed.credId } };
+    },
+
+    // -> { status: 200, headers, body: receipt } or { status: 402 | 403 | 409 | 502 | 503, body: { line, checks } }
+    async pay({ order: token, paymentHeader, grant: grantToken, onEvent = () => {} }) {
+      const order = tokens.open('order', token);
+      if (!order || order.shop !== key) throw new ShopError(400, 'The shop didn’t issue this order.');
+      if (now() > Date.parse(order.expiresAt)) throw new ShopError(402, 'The order expired. Check out again.');
+      if (typeof paymentHeader !== 'string' || !paymentHeader) throw new ShopError(402, 'Send the x402 payment in the PAYMENT-SIGNATURE header.');
+      const agent = agentName(order.agentId);
+      // The sponsor floor first: under it nothing is checked or signed. A balance that can't be read refuses too.
+      const balance = await sponsorBalance(sponsor.address).catch(() => null);
+      if (balance === null || balance < floor) {
+        const line = balance === null ? `The ${noun} couldn’t read its own balance. The ${noun} didn’t sign.` : `The ${noun}’s test CCD is running low. The ${noun} didn’t sign.`;
+        return { status: 503, body: { line, checks: [{ id: 'sponsor', ok: balance === null ? null : false, reason: balance === null ? 'balance unreadable' : `sponsor holds ${ccdText(balance)} CCD, under the ${ccdText(floor)} CCD floor` }] } };
+      }
+      let verdict;
+      let submitted = null;
+      const paywall = await paywallFor(order, {
+        // The stock facilitator hook: the co-signer's verdict decides whether the shop's key signs.
+        beforeSettle: async () => (verdict?.sign === true ? undefined : { abort: true, reason: verdict?.reason ?? `The ${noun} didn’t sign.` }),
+        gate: async (tx) => {
+          if (verdict?.sign !== true || tx.header.sender !== verdict.payer) throw new Error('the shop’s checks did not pass');
+        },
+        onSubmitted: ({ hash, sponsorSigHex }) => {
+          submitted = { hash, sponsorSigHex };
+          onEvent({ event: 'submitted', tx: txLinks(hash), sponsorPublicKey: account.publicKey, sponsorSigHex });
+        },
+      });
+      const paid = await paywall.request(paymentHeader);
+      if (paid.type !== 'payment-verified') {
+        // Nothing reaches the checks without a payment the agent's wallet really signed, so nothing is logged either.
+        const why = String(paid.response?.body?.error ?? paid.response?.body?.invalidReason ?? 'invalid');
+        const line = /insufficient_funds/.test(why)
+          ? `${agent}’s wallet doesn’t hold enough CCD for this order. The ${noun} didn’t sign.`
+          : `The payment wasn’t valid for this order. The ${noun} didn’t sign.`;
+        return { status: 402, body: { line, checks: [{ id: 'payment', ok: false, reason: `x402 refused it: ${why}` }] } };
+      }
+      const payload = paid.paymentPayload?.payload ?? {};
+      const payer = payload.signedTransaction?.header?.sender;
+      const memoOk = payload.signedTransaction?.payload?.type === 'transferWithMemo' && payload.signedTransaction.payload.memo === memoJson(order.agentId, key, order.nonce);
+      const paymentCheck = {
+        id: 'payment', ok: memoOk,
+        reason: memoOk ? 'valid x402 payment; its memo names this agent and this order' : 'the memo doesn’t name this agent and order',
+      };
+      const grant = grantOf(order.agentId, grantToken);
+      if (!grant) {
+        const line = `${agent}’s owner hasn’t proved ‘${policy.fact}’ to this ${noun}. The ${noun} didn’t sign.`;
+        return { status: 403, body: refusal(order, line, [paymentCheck], { stage: 'grant' }) };
+      }
+      const oneShot = {
+        consume: (nonce, p) => (nonce === order.nonce && p?.shop === key && p?.agentId === order.agentId
+          ? { status: 'open', record: { shop: key, agentId: order.agentId, nonce, issuedAt: grant.issuedAt, statement: grant.statement } }
+          : { status: 'unknown' }),
+      };
+      verdict = await checkPayment(
+        { shop: key, agentId: order.agentId, payer, proof: grant.presentation, nonce: order.nonce, amountMicroCcd: order.amountMicroCcd, grant },
+        { challenges: oneShot, verify, read, holderOf: (c) => lookup.holderOf(c), consent, limits, spentToday, now },
+      );
+      verdict.payer = payer;
+      withSource(verdict.checks);
+      if (!memoOk) verdict.sign = false;
+      const checks = [paymentCheck, ...verdict.checks];
+      onEvent({ event: 'checked', checks, sign: verdict.sign });
+      if (!verdict.sign) {
+        const line = verdict.reason ?? `The payment wasn’t made for this order. The ${noun} didn’t sign.`;
+        return { status: 403, body: refusal(order, line, checks, { stage: 'checks', payer }) };
+      }
+      const settled = await paywall.settle(paid);
+      if (!settled.success) {
+        const line = submitted
+          ? `The payment was sent but didn’t finalize as expected. Check its transaction before trying again.`
+          : `The payment didn’t go through. The ${noun} didn’t sign. Try again in a minute.`;
+        return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer, ...(submitted ? { tx: txLinks(submitted.hash) } : {}) }) };
+      }
+      const receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines });
+      // The signatures of this very payment: the agent's (its key confirmed on chain for the paying account) and the shop's.
+      Object.assign(receipt, {
+        checks, agentPublicKey: payload.senderPublicKey ?? null, paymentSigHex: payload.signedTransaction?.signatures?.sender?.[0]?.[0] ?? null,
+        sponsorSigHex: submitted?.sponsorSigHex ?? null, signaturesRecovered: true,
+      });
+      try {
+        onRecord(receipt);
+      } catch { /* the host's log never changes the answer */ }
+      return { status: 200, headers: settled.headers ?? {}, body: receipt };
+    },
+
+    // A receipt read back from the chain: a finalized, sponsored transfer to this shop whose memo names an agent.
+    receipt: (hash) => (/^[0-9a-f]{64}$/.test(hash ?? '') ? receiptOf(hash, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey }).catch(() => null) : null),
+  };
+}
+
+const MEMO = /^agent (\d+) ([a-z]+) ([0-9a-f]{32})$/;
+function memoOf(hex) {
+  try {
+    const b = Buffer.from(hex, 'hex');
+    const text = b.subarray(b[0] === 0x78 ? 2 : 1).toString('utf8');
+    return MEMO.exec(text);
+  } catch {
+    return null;
+  }
+}
+
+// -> receipt or null when the transaction isn't a finalized payment to this shop. Read back over HTTPS, the receipt has
+// the shop's public key but not the two signatures: the wallet proxy and CCDScan don't expose them (the pay response
+// carries them; `signaturesRecovered` says which kind this is).
+async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = null, lines = null }) {
+  const { body: tx } = await proxy(`/v0/submissionStatus/${hash}`);
+  if (tx?.status !== 'finalized' || tx.outcome !== 'success' || tx.to !== sponsor) return null;
+  const payer = tx.sender;
+  const listed = await proxy(`/v1/accTransactions/${payer}?order=descending&limit=50`).catch(() => ({}));
+  const entry = listed.status === 200 ? listed.body?.transactions?.find((t) => t.transactionHash === hash) : undefined;
+  const memo = memoOf(entry?.details?.memo ?? '');
+  if (!memo || memo[2] !== shopKey) return null;
+  const finalizedAt = entry && entry.blockHash === tx.blockHashes?.[0] && typeof entry.blockTime === 'number' ? new Date(Math.round(entry.blockTime * 1000)).toISOString() : null;
+  return {
+    id: hash, type: 'receipt', shop: shopKey, shopName: policy.name, agentId: memo[1], agentName: `Agent ${memo[1]}`, payer,
+    lines, amountCcd: ccdText(tx.amount), currency: 'CCD', slipLine: policy.slipLine, memo: memoText(memo[1], shopKey, memo[3]),
+    tx: { ...txLinks(hash), sponsor: tx.sponsor?.sponsor ?? null, sponsorFeeCcd: tx.sponsor?.cost != null ? ccdText(tx.sponsor.cost) : null, senderFeeCcd: ccdText(tx.cost ?? '0') },
+    sponsoredByShop: tx.sponsor?.sponsor === sponsor && tx.cost === '0', finalizedAt,
+    sponsorPublicKey, agentPublicKey: null, paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
+  };
+}

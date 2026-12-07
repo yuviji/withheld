@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner app · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<script src="/slip/sig-path.js"></script>
+<script type="module" src="/withheld/pages/owner.mjs"></script>
+</head>
+<body class="on-counter page-owner">
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar has-nav">
+  <a class="wordmark" href="/">Withheld <span class="where">Owner app</span></a>
+  <nav class="navlinks" aria-label="Pages">
+    <a href="/owner" aria-current="page">Owner<span class="long">&nbsp;app</span></a>
+    <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
+    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/docs">Docs</a>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1 class="visually-hidden">Owner app</h1>
+<p id="error" role="alert" class="error-line"></p>
+
+<section id="start" class="narrow" aria-labelledby="start-h" hidden>
+  <h2 id="start-h" class="t-display">Be the owner.</h2>
+  <p class="sub reading muted">An owner creates agents, sets what each may spend, and decides which shop learns which fact. Start with a fictional owner on Concordium testnet.</p>
+  <form id="demo-form">
+    <div class="group-head"><h3 id="persona-h">Demo owner</h3></div>
+    <div class="group" role="radiogroup" aria-labelledby="persona-h">
+      <label class="choice-row"><input type="radio" name="persona" value="adult" checked><span><span class="t">Fictional test identity, 21 or older</span><span class="d">Its proof shows 21 or older. The wine shop signs.</span></span></label>
+      <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Fictional test identity, born 2008</span><span class="d">Its proof can’t show 21 or older. The wine shop refuses.</span></span></label>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" id="demo-create">Start as demo owner</button>
+    <p class="note t-small muted">We open a new testnet account for this owner and fund it. A test key on our server proves and signs for them.</p>
+  </form>
+  <div class="or">
+    <p class="t-ui">Have Concordium Wallet for Web?</p>
+    <p class="reading muted">Sign in with a Concordium ID proof made for this sign-in. You sign every registry write in the wallet.</p>
+    <button class="btn btn-secondary btn-block" type="button" id="wallet-connect">Connect Concordium Wallet</button>
+    <p id="wallet-status" role="status" class="t-small muted"></p>
+  </div>
+</section>
+
+<section class="narrow stream-block" aria-label="Your demo owner">
+  <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Demo owner steps"></ol>
+</section>
+
+<div class="owner-grid">
+<div class="owner-left">
+  <section id="owner" class="owner-me" aria-labelledby="owner-h" hidden>
+    <h2 id="owner-h" class="visually-hidden">You</h2>
+    <p class="me-who"><span id="owner-label"></span> · <span id="owner-persona" class="muted"></span></p>
+    <dl class="me-facts">
+      <dt>Account</dt><dd><code id="owner-account" class="mono"></code></dd>
+      <dt>Balance</dt><dd id="owner-balance" class="num"></dd>
+    </dl>
+    <p class="me-links"><span id="owner-txs-dt" class="visually-hidden">Opened:</span><span id="owner-txs"></span><button class="text-btn" type="button" id="sign-out">Sign out</button></p>
+  </section>
+
+  <section id="agents" class="agents-pick" aria-labelledby="agents-h" hidden>
+    <h2 id="agents-h" class="visually-hidden">Your agents</h2>
+    <p id="agents-empty" class="reading muted">No agents yet. Create one, then send it to the Demo wine shop. When the shop asks for a fact, the question shows up here.</p>
+    <label id="agent-pick-label" class="t-small muted" hidden>Agent <select id="agent-pick"></select></label>
+  </section>
+
+  <section id="agent-who" class="who" aria-labelledby="agent-h" hidden>
+    <div id="agent-hand"></div>
+    <h2 id="agent-h" class="t-title" tabindex="-1">Agent</h2>
+    <div class="status">
+      <img id="agent-badge-img" src="/withheld/brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium" hidden>
+      <p><span id="agent-status"></span> in the Agent Registry</p>
+      <p class="badge-string"><code id="agent-badge" class="mono" title="Its badge string"></code></p>
+    </div>
+    <p class="depth"><span id="agent-card"></span><span id="agent-register"></span></p>
+    <a class="btn btn-primary go" id="open-console" href="/agent">Tell your agent what to buy</a>
+    <dl class="facts">
+      <dt>Wallet</dt><dd><code id="agent-wallet" class="mono"></code></dd>
+      <dt>Wallet balance</dt><dd id="agent-balance"></dd>
+      <dt>Limit</dt><dd id="agent-limit"></dd>
+      <dt id="agent-lending-dt">Lending</dt><dd id="agent-lending"></dd>
+    </dl>
+  </section>
+
+  <section id="create" class="create" aria-labelledby="create-h" hidden>
+    <button class="row quiet-link create-toggle group" type="button" id="create-toggle" aria-expanded="false"><span class="row-main row-title">Create another agent</span><span class="row-trail muted">→</span></button>
+    <h2 id="create-h" class="t-title">Create an agent</h2>
+    <p class="sub reading muted">It gets a number in Concordium’s Agent Registry, a wallet of its own and an Agent Card. You set what it may spend; shops that use Withheld won’t sign a payment over it, or for an agent with no limit.</p>
+    <form id="create-form">
+      <div class="group-head"><h3>Spending limits</h3></div>
+      <div class="fieldset">
+        <div class="f-row"><label for="c-pp">Each payment<span class="hint">Most it may pay in one payment</span></label><span class="amount-input"><input id="c-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" value="25" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><label for="c-pd">Each day<span class="hint">Counted from its wallet’s payments, UTC day</span></label><span class="amount-input"><input id="c-pd" name="perDayCcd" type="number" min="0.000001" step="any" value="60" required><span class="muted">CCD</span></span></div>
+      </div>
+      <div class="group-head"><h3>Start its wallet with</h3></div>
+      <div class="fieldset">
+        <label class="f-row" for="c-fund"><span>Test CCD<span class="hint">From your testnet account</span></span><span class="amount-input"><input id="c-fund" name="fundCcd" type="number" min="0" step="any" value="60"><span class="muted">CCD</span></span></label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="create-agent">Create agent</button>
+      <p class="t-small muted">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
+    </form>
+    <ol id="create-steps" class="stream log" aria-live="polite" aria-label="Agent creation steps"></ol>
+  </section>
+</div>
+
+<section id="agent" class="owner-right" aria-label="Your agent" hidden>
+  <section id="requests" class="ask-sheet" aria-labelledby="requests-h" hidden>
+    <h3 id="requests-h" class="t-small muted t-ui">Asked of you</h3>
+    <ul id="request-list" class="request-list"></ul>
+  </section>
+
+  <section class="lends" aria-labelledby="lend-h">
+    <div class="group-head"><h3 id="lend-h">What you lend through your agent</h3></div>
+    <div id="lend-controls" class="lend-list"></div>
+  </section>
+
+  <section class="activity" aria-labelledby="activity-h">
+    <div class="activity-head">
+      <h3 id="activity-h" class="t-lead t-strong">Activity</h3>
+      <span id="activity-zone" class="t-small muted"></span>
+    </div>
+    <ol id="activity" class="group activity-list" aria-live="polite" aria-relevant="additions"></ol>
+    <p id="activity-read" class="t-small muted"></p>
+  </section>
+
+  <div class="settings">
+    <section class="limits" aria-labelledby="limit-h">
+      <div class="group-head"><h3 id="limit-h">Spending limits</h3></div>
+      <form id="limit-form" class="fieldset">
+        <div class="f-row"><label for="l-pp">Each payment</label><span class="amount-input"><input id="l-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><label for="l-pd">Each day (UTC)</label><span class="amount-input"><input id="l-pd" name="perDayCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><span class="t-small muted">Written to the Agent Registry.</span><button class="btn btn-secondary" type="submit">Save limit</button></div>
+      </form>
+    </section>
+
+    <section class="fund" aria-labelledby="fund-h">
+      <div class="group-head"><h3 id="fund-h">Fund</h3></div>
+      <form id="fund-form" class="fieldset">
+        <div class="f-row"><label for="f-amt">Send to its wallet</label><span class="amount-input"><input id="f-amt" name="amountCcd" type="number" min="0.000001" max="1000" step="any" value="20" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><span class="t-small muted">From your testnet account.</span><button class="btn btn-secondary" type="submit">Send</button></div>
+      </form>
+    </section>
+
+    <ol id="write-steps" class="stream log" aria-live="polite" aria-label="Owner action steps"></ol>
+    <p id="write-status" role="status" class="t-small"></p>
+
+    <section class="revoke" aria-labelledby="revoke-h">
+      <h3 id="revoke-h" class="visually-hidden">Revoke</h3>
+      <button class="text-btn destructive" type="button" id="revoke">Revoke this agent</button>
+      <p class="t-small muted">Permanent. You confirm before it’s sent.</p>
+    </section>
+  </div>
+</section>
+</div>
+
+<dialog id="revoke-dialog" class="sheet-dialog" aria-labelledby="revoke-dialog-h">
+  <form method="dialog">
+    <p class="t-small muted t-ui">Permanent</p>
+    <h2 id="revoke-dialog-h" class="t-title">Revoke <span id="revoke-name"></span>?</h2>
+    <ul class="what reading">
+      <li>The Agent Registry will show it as Revoked, for good. You can’t undo this.</li>
+      <li>Shops that check the registry stop signing for it. Its next payment there is refused.</li>
+    </ul>
+    <p class="t-small muted">Its wallet and the CCD in it stay where they are. Receipts already paid stay paid.</p>
+    <div class="actions">
+      <button class="btn btn-destructive btn-block" value="revoke" id="revoke-confirm">Revoke</button>
+      <button class="btn btn-secondary btn-block" value="cancel" autofocus>Keep it</button>
+    </div>
+  </form>
+</dialog>
+</main>
+</body>
+</html>

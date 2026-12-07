@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent console · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<script src="/slip/sig-path.js"></script>
+<script type="module" src="/withheld/pages/agent.mjs"></script>
+</head>
+<body class="on-counter console-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar has-nav">
+  <a class="wordmark" href="/">Withheld <span class="where">Agent console</span></a>
+  <nav class="navlinks" aria-label="Pages">
+    <a href="/owner">Owner<span class="long">&nbsp;app</span></a>
+    <a href="/agent" aria-current="page">Agent<span class="long">&nbsp;console</span></a>
+    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/docs">Docs</a>
+  </nav>
+</header>
+<main id="main" class="console">
+<h1 class="visually-hidden">Agent console</h1>
+<p id="error" role="alert" class="error-line"></p>
+<section id="no-session" class="signed-out" aria-labelledby="no-session-h" hidden>
+  <h2 id="no-session-h" class="t-display">Send your agent shopping.</h2>
+  <p class="reading lead-in">Here your own agent takes one instruction, buys from the Demo wine shop on Concordium testnet and comes back with a receipt the shop co-signed.</p>
+  <p id="no-session-next" class="reading muted">It needs an owner: pick a fictional owner, then create the agent.</p>
+  <a class="btn btn-primary" href="/owner" id="no-session-go">Start as a demo owner</a>
+</section>
+
+<section id="console" class="console-head" aria-labelledby="console-h" hidden>
+  <p class="t-small" id="console-who">Your agent</p>
+  <h2 id="console-h" class="t-display">What should it buy?</h2>
+  <form id="run-form">
+    <label for="instruction">Tell your agent what to buy at the Demo wine shop.</label>
+    <div class="field"><input id="instruction" name="instruction" type="text" maxlength="280" autocomplete="off" placeholder="buy a red under 20 CCD" required><button class="btn btn-primary" type="submit" id="run">Send</button></div>
+    <div class="agent-line">
+      <label>Agent <select id="agent-pick" name="agent" required></select></label>
+      <label><input type="checkbox" name="ignoreLimit" id="ignore-limit"> Skip its own limit check, as a misbehaving agent would</label>
+      <button class="text-btn t-small" type="button" id="stop" hidden>Stop watching</button>
+    </div>
+  </form>
+</section>
+
+<section id="run-section" aria-labelledby="run-h" hidden>
+  <h2 id="run-h" class="visually-hidden">What the agent did</h2>
+  <ol id="run-log" class="steps" aria-live="polite" aria-label="Agent steps"></ol>
+</section>
+
+<section id="ask" class="ask-card" aria-labelledby="ask-h" hidden>
+  <p class="t-small where">Asked of you, once for this shop</p>
+  <h2 id="ask-h" class="t-lead t-strong" tabindex="-1">Your agent needs you</h2>
+  <p id="ask-question" class="q t-ui"></p>
+  <dl class="disclosure learns">
+    <dt>The shop learns</dt>
+    <dd class="fact" id="ask-fact">The one fact it asks for.</dd>
+    <dt style="margin-top:var(--space-3)">It doesn’t learn</dt>
+    <dd><ul class="withheld-list">
+      <li><span class="attr">Name</span><span class="bar" style="width:96px"></span></li>
+      <li><span class="attr">Birth date</span><span class="bar" style="width:60px"></span></li>
+      <li><span class="attr">Nationality</span><span class="bar" style="width:52px"></span></li>
+    </ul></dd>
+  </dl>
+  <p id="ask-how" class="demo-note"></p>
+  <div class="actions">
+    <button class="btn btn-primary" type="button" id="approve">Approve</button>
+    <button class="btn btn-secondary" type="button" id="decline">Not now</button>
+  </div>
+  <p id="ask-status" role="status" class="t-small muted"></p>
+</section>
+
+<section id="result" class="result" aria-labelledby="result-h" hidden>
+  <h2 id="result-h" class="say reading t-lead" tabindex="-1">Result</h2>
+  <p id="result-line" class="reading muted"></p>
+  <div id="result-receipt-slot"></div>
+  <div class="why"><p class="t-small" id="result-summary"></p></div>
+  <table id="result-checks" class="checks" aria-label="The shop's checks"></table>
+  <p id="result-tx" class="t-small"></p>
+  <p><a id="result-receipt" class="btn btn-secondary" href="#" hidden>Open the shop’s receipt page</a></p>
+</section>
+
+<div class="dock"><p class="t-small muted">Concordium testnet. Demo shop; demo owners are fictional test identities.</p></div>
+</main>
+</body>
+</html>
