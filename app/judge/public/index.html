@@ -3,48 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Withheld: your agent shops, the shop learns one fact</title>
+<title>Withheld: the shop needs one fact, not your name</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<link rel="stylesheet" href="/withheld/landing.css">
+<script src="/slip/sig-path.js"></script>
 <script type="module" src="/withheld/pages/landing.mjs"></script>
 </head>
-<body>
+<body class="on-counter page-landing">
 <a class="skip" href="#main">Skip to content</a>
-<header class="frame topbar">
+<header class="frame topbar has-nav">
   <a class="wordmark" href="/" aria-current="page">Withheld</a>
-  <nav aria-label="Pages">
-    <div class="navlinks">
-        <a href="/owner">Owner</a>
-        <a href="/agent">Agent</a>
-        <a href="/shop/wine">Demo wine shop</a>
-        <a href="/docs">Docs</a>
-        <a href="/judge">Judge page</a>
-    </div>
+  <nav class="navlinks" aria-label="Pages">
+    <a class="wide" href="/agent">Agent console</a>
+    <a href="/owner">Owner app</a>
+    <a href="/shop/wine">Demo wine shop</a>
+    <a href="/docs">Docs<span class="long">&nbsp;for shops</span></a>
   </nav>
 </header>
-<main id="main" class="frame">
-<section aria-labelledby="hero">
-  <h1 id="hero">Withheld</h1>
-  <p>An owner proves one fact to a shop once, with a Concordium ID proof. The owner's AI agent then shops on its own, and the shop co-signs each payment only while the owner still lends that fact, the agent is active in the Agent Registry and the payment fits the owner's limit. Concordium testnet.</p>
-  <div class="actions">
-    <a class="btn btn-primary" href="/owner">Start as an owner</a>
-    <a class="btn" href="/shop/wine">Visit the Demo wine shop</a>
-  </div>
-</section>
-<section aria-labelledby="pages">
-  <h2 id="pages">Pages</h2>
-  <ul class="list">
-    <li><a href="/owner">Owner app</a>: a demo owner or your own Concordium Wallet for Web; agents, limits, lending, revoke.</li>
-    <li><a href="/agent">Agent console</a>: type an instruction and watch your agent check out.</li>
-    <li><a href="/shop/wine">Demo wine shop</a>: the catalog and the x402 checkout an agent sees.</li>
-    <li><a href="/docs">Docs</a>: the API and the shop middleware.</li>
-    <li><a href="/judge">Judge page</a>: the one-page demo with the payment slip.</li>
-  </ul>
-</section>
-<section aria-labelledby="deploy">
-  <h2 id="deploy">This deploy</h2>
-  <p id="status" role="status" class="muted">Checking…</p>
-</section>
+<main id="main" class="frame landing">
+  <section aria-labelledby="hero">
+    <h1 id="hero" class="t-hero">The shop needs<br> one fact.<br> Not your name.</h1>
+    <p class="t-lead lede muted">Withheld lets an agent pay for you. A shop asks for the one fact it needs, like 21 or older, and you prove it with a Concordium ID proof. Then the shop’s own key <span class="nb">co-signs</span> the payment.</p>
+    <div class="act">
+      <a class="btn btn-primary" href="/owner">Start as a demo owner</a>
+      <p class="t-small muted">Pick a fictional owner, create your own agent on testnet, then tell it what to buy.</p>
+    </div>
+  </section>
+  <figure>
+    <div id="recorded-receipt"></div>
+    <figcaption class="t-small muted">A recorded payment: Agent 1799 paid the Demo wine shop on Concordium testnet. Blue is ink: each hand is drawn from the signer’s own key.</figcaption>
+  </figure>
 </main>
+<footer class="frame t-small muted landing-foot">
+  <span>Concordium testnet. Demo shop, fictional owners, test identities. <span id="status" role="status">Checking this deploy…</span></span>
+  <span>Concordium ID proofs · Agent Registry · x402, fee sponsored by the shop · <a href="/judge">The recorded judge page</a></span>
+</footer>
 </body>
 </html>

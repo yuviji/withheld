@@ -1,8 +1,9 @@
 // Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
-// for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result.
+// for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
 // Query: ?agent=<id>&instruction=<text> prefills; ?resume=<request id> carries on a run the owner answered elsewhere.
 import { api, isAbort, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
+import { checksTable, fee, receiptView } from '../receipt-view.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
 const err = $('#error');
@@ -10,24 +11,28 @@ const log = $('#run-log');
 let controller = null;
 let pending = null; // the request the run is waiting on
 let me = null;
-
-const checkItems = (checks = []) => checks.map((c) => h('li', { dataset: { ok: String(c.ok) } }, `${c.ok ? 'Yes' : 'No'}: ${c.reason ?? c.id}`));
-const checkList = (checks) => (checks?.length ? h('ul', { class: 'list' }, checkItems(checks)) : '');
+let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
+let lastBody = null;
 
 function logEvent(e) {
+  if (e.event === 'signed') signed = e;
   const line = runLine(e);
   if (!line) return;
-  log.append(h('li', { dataset: { event: line.kind } }, line.text, line.tx ? [' ', txLinks(line.tx)] : '', checkList(line.checks)));
+  log.append(h('li', { dataset: { event: line.kind } }, line.text, line.checks?.length ? checksTable(line.checks) : ''));
   if (e.event === 'needs-owner') pending = e.request;
 }
 
 const agentId = () => Number($('#agent-pick').value);
+const agentView = () => (me?.agents ?? []).find((a) => a?.agentId === agentId());
 
 async function run(body) {
   say(err, '');
+  lastBody = body;
+  if (!body.resume) signed = null;
   show($('#run-section'), true);
   show($('#ask'), false);
   show($('#result'), false);
+  $('#run-section').setAttribute('aria-busy', 'true');
   controller = new AbortController();
   show($('#stop'), true);
   try {
@@ -40,6 +45,7 @@ async function run(body) {
     else fail(err, x);
   } finally {
     show($('#stop'), false);
+    $('#run-section').setAttribute('aria-busy', 'false');
   }
 }
 
@@ -47,27 +53,56 @@ function finish(result) {
   if (result.outcome === 'waiting' && result.request?.id) {
     pending = { ...pending, id: result.request.id };
     $('#ask-question').textContent = pending.question ?? result.line;
+    $('#ask-fact').textContent = pending.asks ? `${pending.asks[0].toUpperCase()}${pending.asks.slice(1)}.` : 'The one fact it asks for.';
     $('#ask-how').textContent = me.owner.kind === 'wallet'
-      ? 'Your Concordium wallet makes the proof. The shop learns only the answer.'
-      : 'Demo owner: a test key proves for a fictional owner, in one tap.';
-    $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : 'Approve';
+      ? 'Your Concordium wallet makes the proof. The shop learns the fact, not your name.'
+      : 'Demo: a test key proves for a fictional owner.';
+    $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`;
     say($('#ask-status'), '');
     show($('#ask'), true);
     focusNext($('#approve'));
     return;
   }
   const accepted = result.outcome === 'accepted';
+  const planner = result.outcome === 'refused' && result.stage === 'planner';
   const res = $('#result');
   res.dataset.outcome = result.outcome;
-  $('#result-h').textContent = { accepted: 'The shop signed', refused: 'The shop didn’t sign', error: 'Something broke' }[result.outcome] ?? 'Result';
-  if (result.outcome === 'refused' && result.stage === 'planner') $('#result-h').textContent = 'Your agent didn’t try';
-  $('#result-line').textContent = result.line ?? '';
   const checks = result.checks ?? result.receipt?.checks ?? [];
-  $('#result-checks').replaceChildren(...checkItems(checks));
-  $('#result-tx').replaceChildren(accepted && result.tx ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : result.outcome === 'refused' ? 'Nothing was paid.' : '');
+  const r = result.receipt;
+  const view = agentView();
+  $('#result-h').textContent = accepted
+    ? `Bought. The shop ran its ${checks.length} checks, co-signed and paid the network fee.`
+    : planner ? result.line : result.outcome === 'refused' ? 'Not bought. The shop didn’t sign.' : 'Something broke. Nothing was paid.';
+  $('#result-line').textContent = planner ? 'You set that limit; it’s written in the Agent Registry. The shop reads it too.'
+    : result.outcome === 'error' ? result.line ?? '' : '';
+  const slot = $('#result-receipt-slot');
+  slot.replaceChildren();
+  if (accepted && r) {
+    slot.append(receiptView({
+      shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
+      line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: view?.badge, payer: r.payer, sponsor: r.tx?.sponsor,
+      agentKey: r.agentPublicKey ?? signed?.agentPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
+      shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
+    }));
+  } else if (result.outcome === 'refused' && !planner) {
+    slot.append(receiptView({
+      refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
+      line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed),
+      agentKey: signed?.agentPublicKey, agentSig: signed?.paymentSigHex, payer: view?.wallet,
+    }));
+  }
+  if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {
+    slot.append(h('div', { class: 'try-anyway' },
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { log.replaceChildren(); run({ ...lastBody, ignoreLimit: true }); } }, 'Try anyway'),
+      h('p', { class: 't-small muted' }, 'As a misbehaving agent would. Shows the shop’s own limit check.')));
+  }
+  $('#result-summary').textContent = checks.length ? (accepted ? `All ${checks.length} checks passed.` : `The shop’s ${checks.length} checks:`) : '';
+  $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
+  show($('#result-checks'), checks.length > 0);
+  $('#result-tx').replaceChildren(accepted && result.tx ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
   const receipt = $('#result-receipt');
-  if (accepted && result.receipt?.id) receipt.href = `/shop/${result.shop}/receipt/${result.receipt.id}`;
-  show(receipt, Boolean(accepted && result.receipt?.id));
+  if (accepted && r?.id) receipt.href = `/shop/${result.shop}/receipt/${r.id}`;
+  show(receipt, Boolean(accepted && r?.id));
   show(res, true);
   focusNext($('#result-h'));
 }
@@ -77,6 +112,8 @@ async function answer(yes) {
   if (!rid) return;
   say(err, '');
   let out;
+  const label = $('#approve').textContent;
+  if (yes) $('#approve').textContent = 'Proving…';
   try {
     await busy([$('#approve'), $('#decline')], async () => {
       if (!yes) out = await api.decline(rid);
@@ -86,13 +123,15 @@ async function answer(yes) {
         const w = await import('../wallet-owner.mjs');
         out = await api.approve(rid, { presentation: await w.prove(request) });
       } else out = await api.approve(rid);
-    }, { status: $('#ask-status'), text: yes ? 'Proving…' : 'Declining…' });
+    }, { status: $('#ask-status'), text: yes ? 'The demo test key is making a Concordium ID proof.' : 'Declining…' });
   } catch (x) {
+    $('#approve').textContent = label;
     fail(err, x);
     return;
   }
+  $('#approve').textContent = label;
   say($('#ask-status'), out.line ?? '');
-  log.append(h('li', { dataset: { event: 'answer', status: out.status } }, `Owner: ${out.line ?? out.status}`, checkList(out.checks)));
+  log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? `The owner ${out.status === 'approved' ? 'proved it' : 'answered'}.`, out.checks?.length && out.status !== 'approved' ? checksTable(out.checks) : ''));
   pending = null;
   await run({ resume: rid });
 }
@@ -101,11 +140,23 @@ $('#approve').addEventListener('click', () => answer(true));
 $('#decline').addEventListener('click', () => answer(false));
 $('#stop').addEventListener('click', () => controller?.abort());
 
+function heading() {
+  const v = agentView();
+  if (!v) return;
+  const limit = v.limit ? ` · up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : ' · no limit set';
+  $('#console-who').textContent = `${v.name} · ${v.status ?? 'unknown'}${limit}`;
+  $('#run-form label[for=instruction]').textContent = `Tell ${v.name} what to buy at the Demo wine shop.`;
+}
+
+$('#agent-pick').addEventListener('change', heading);
+
 $('#run-form').addEventListener('submit', (e) => {
   e.preventDefault();
   log.replaceChildren();
   session.setAgent(agentId());
-  run({ instruction: $('#instruction').value.trim(), ignoreLimit: $('#ignore-limit').checked });
+  const instruction = $('#instruction').value.trim();
+  $('#console-h').textContent = `“${instruction}”`;
+  run({ instruction, ignoreLimit: $('#ignore-limit').checked });
 });
 
 // ---------- boot ----------
@@ -131,6 +182,7 @@ async function boot() {
   const wanted = Number(q.get('agent') ?? session.agent());
   $('#agent-pick').replaceChildren(...agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === wanted }, `${a.name} (${a.status ?? 'unknown'})`)));
   if (q.get('instruction')) $('#instruction').value = q.get('instruction');
+  heading();
   show($('#console'), true);
   if (q.get('resume')) {
     log.replaceChildren();

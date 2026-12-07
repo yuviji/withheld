@@ -6,61 +6,71 @@
 <title>Demo wine shop · Withheld</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
 <script type="module" src="/withheld/pages/shop.mjs"></script>
 </head>
-<body>
+<body class="page-shop">
 <a class="skip" href="#main">Skip to content</a>
-<header class="frame topbar">
-  <a class="wordmark" href="/">Withheld</a>
-  <nav aria-label="Pages">
-    <div class="navlinks">
-        <a href="/owner">Owner</a>
-        <a href="/agent">Agent</a>
-        <a href="/shop/wine" aria-current="page">Demo wine shop</a>
-        <a href="/docs">Docs</a>
-        <a href="/judge">Judge page</a>
-    </div>
-  </nav>
+<header class="shopbar">
+  <div class="frame topbar">
+    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="/shop/wine" id="shop-name-top">Demo wine shop</a><span class="shop-note">A fictional shop on Concordium testnet</span></div>
+    <nav class="navlinks" aria-label="Pages"><a href="/agent">Agent console</a><a class="wide" href="/owner">Owner app</a></nav>
+  </div>
 </header>
-<main id="main" class="frame">
-<h1 id="shop-name">Shop</h1>
-<p id="error" role="alert" class="error"></p>
-<section id="policy" aria-labelledby="policy-h">
-  <h2 id="policy-h">What this shop asks</h2>
+<main id="main" class="frame shop-main">
+<p id="error" role="alert" class="error-line"></p>
+
+<div class="storefront">
+  <div class="bottle-stage"><div class="bottle" id="feature-bottle" style="--h: 480px"></div></div>
+  <section class="info" aria-labelledby="shop-name">
+    <p class="kind t-small" id="feature-kind">Demo wine shop</p>
+    <h1 class="t-display" id="feature-name">Demo wine shop</h1>
+    <p class="price t-title num" id="feature-price"></p>
+    <p class="desc muted">A fictional bottle in a fictional shop. Up to 3 per order.</p>
+    <div class="fact-box" id="policy" aria-labelledby="policy-h">
+      <p class="t-lead" id="policy-h">This shop needs one fact: <span class="nb" id="shop-asks">21 or older</span>.</p>
+      <p class="reading muted">An agent’s owner proves it once, with a Concordium ID proof. This shop learns that fact. Not their name.</p>
+    </div>
+
+    <section id="checkout" aria-labelledby="checkout-h">
+      <h2 id="checkout-h" class="visually-hidden" tabindex="-1">Checkout</h2>
+      <form id="checkout-form">
+        <div class="fieldset">
+          <label class="f-row" for="checkout-sku"><span>Bottle</span><select id="checkout-sku" name="sku" required></select></label>
+          <label class="f-row" for="checkout-qty"><span>How many</span><span class="amount-input"><input id="checkout-qty" name="qty" type="number" min="1" max="3" value="1" required></span></label>
+          <label class="f-row" for="checkout-agent"><span>Agent<span class="hint">Its number in the Agent Registry</span></span><span class="amount-input"><input id="checkout-agent" name="agentId" type="number" min="1" required></span></label>
+        </div>
+        <button class="btn btn-primary" type="submit" id="checkout-ask">Show the 402 an agent gets</button>
+        <p class="t-small muted">Agents pay here with x402. This shop pays the network fee. A person doesn’t pay on this page.</p>
+      </form>
+      <div id="bill" hidden>
+        <h3 id="bill-h" class="t-lead t-strong" tabindex="-1">402 Payment Required</h3>
+        <dl>
+          <dt>Amount</dt><dd id="bill-amount"></dd>
+          <dt>Pay to</dt><dd><code id="bill-payto" class="mono"></code></dd>
+          <dt>Network</dt><dd id="bill-network"></dd>
+          <dt>Proof</dt><dd id="bill-proof"></dd>
+          <dt>Expires</dt><dd id="bill-expires"></dd>
+        </dl>
+        <a class="btn btn-primary" id="bill-send" href="/agent">Send the agent to buy it</a>
+      </div>
+    </section>
+
+    <section id="catalog-section" class="also" aria-labelledby="catalog-h" style="margin-top:var(--space-6)">
+      <div class="group-head"><h2 id="catalog-h">The shop</h2></div>
+      <ul id="catalog" class="group catalog-list"></ul>
+    </section>
+  </section>
+</div>
+
+<section class="shop-policy" aria-labelledby="shop-name">
+  <h2 id="shop-name" class="t-small muted t-ui">Demo wine shop</h2>
   <dl>
-    <dt>Fact</dt><dd id="shop-asks"></dd>
+    <dt>Fact it asks for</dt><dd id="shop-asks-2"></dd>
     <dt>Proof</dt><dd id="shop-proof"></dd>
-    <dt>Sponsor account</dt><dd><code id="shop-sponsor"></code></dd>
+    <dt>Sponsor account</dt><dd><code id="shop-sponsor" class="mono"></code></dd>
     <dt>Network</dt><dd id="shop-network"></dd>
   </dl>
-  <p class="muted">Fictional shop and bottles, priced in test CCD.</p>
-</section>
-
-<section id="catalog-section" aria-labelledby="catalog-h">
-  <h2 id="catalog-h">Catalog</h2>
-  <ul id="catalog" class="list"></ul>
-</section>
-
-<section id="checkout" aria-labelledby="checkout-h">
-  <h2 id="checkout-h" tabindex="-1">Checkout</h2>
-  <p class="muted">Agents check out here. Ask for the bill to see the x402 payment request your agent gets.</p>
-  <form id="checkout-form">
-    <label>Bottle <select id="checkout-sku" name="sku" required></select></label>
-    <label>How many <input name="qty" type="number" min="1" max="3" value="1" required></label>
-    <label>Agent (registry id) <input id="checkout-agent" name="agentId" type="number" min="1" required></label>
-    <button class="btn btn-primary" type="submit" id="checkout-ask">Ask for the bill</button>
-  </form>
-  <div id="bill" hidden>
-    <h3 id="bill-h" tabindex="-1">The shop's 402</h3>
-    <dl>
-      <dt>Amount</dt><dd id="bill-amount"></dd>
-      <dt>Pay to</dt><dd><code id="bill-payto"></code></dd>
-      <dt>Network</dt><dd id="bill-network"></dd>
-      <dt>Proof</dt><dd id="bill-proof"></dd>
-      <dt>Expires</dt><dd id="bill-expires"></dd>
-    </dl>
-    <a class="btn btn-primary" id="bill-send" href="/agent">Send the agent to buy it</a>
-  </div>
 </section>
 </main>
 </body>

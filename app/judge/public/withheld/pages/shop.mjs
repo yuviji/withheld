@@ -2,14 +2,27 @@
 // 402 an agent gets for an order. A person doesn't pay here; the page hands the order to the agent console.
 import { api, session } from '../api.mjs';
 import { instructionFor } from '../orders.mjs';
+import { drawBottle, labelLines } from '../bottle.mjs';
 import { $, busy, fail, focusNext, h, query, show, time } from '../ui.mjs';
 
 const [, , key = 'wine', sub] = location.pathname.split('/');
 const err = $('#error');
 let items = [];
 
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+function feature(sku) {
+  const item = items.find((i) => i.sku === sku) ?? items[0];
+  if (!item) return;
+  $('#feature-name').textContent = item.name;
+  $('#feature-price').textContent = `${item.priceCcd} CCD`;
+  $('#feature-kind').textContent = `${cap(item.colour ?? item.kind ?? '')} · sku ${item.sku}`;
+  drawBottle($('#feature-bottle'), ...labelLines(item.name));
+  for (const li of document.querySelectorAll('#catalog [data-sku]')) li.setAttribute('aria-current', String(li.dataset.sku === item.sku));
+}
+
 function choose(sku) {
   $('#checkout-sku').value = sku;
+  feature(sku);
   focusNext($('#checkout-sku'));
 }
 
@@ -19,13 +32,16 @@ async function boot() {
     items = catalog;
     document.title = `${info.name} · Withheld`;
     $('#shop-name').textContent = info.name;
+    $('#shop-name-top').textContent = info.name;
     $('#shop-asks').textContent = info.asks;
+    $('#shop-asks-2').textContent = info.asks;
     $('#shop-proof').textContent = info.proof;
     $('#shop-sponsor').textContent = info.sponsor;
     $('#shop-network').textContent = info.network;
-    $('#catalog').replaceChildren(...catalog.map((i) => h('li', { dataset: { sku: i.sku } },
-      h('span', {}, `${i.name}, ${i.colour} · ${i.priceCcd} CCD `),
-      h('button', { class: 'btn', type: 'button', onclick: () => choose(i.sku) }, `Check out ${i.name}`))));
+    $('#catalog').replaceChildren(...catalog.map((i) => h('li', { class: 'row', dataset: { sku: i.sku } },
+      h('div', { class: 'row-main' }, h('p', { class: 'row-title' }, i.name), h('p', { class: 'row-detail' }, cap(i.colour ?? i.kind ?? ''))),
+      h('p', { class: 'row-trail num' }, `${i.priceCcd} CCD`),
+      h('button', { class: 'text-btn t-small', type: 'button', onclick: () => choose(i.sku), 'aria-label': `Check out ${i.name}` }, 'Choose'))));
     $('#checkout-sku').replaceChildren(...catalog.map((i) => h('option', { value: i.sku }, `${i.name} · ${i.priceCcd} CCD`)));
   } catch (x) {
     fail(err, x);
@@ -33,6 +49,9 @@ async function boot() {
   }
   const q = query();
   if (q.get('sku')) $('#checkout-sku').value = q.get('sku');
+  else if (items.some((i) => i.sku === 'red-ridge')) $('#checkout-sku').value = 'red-ridge';
+  feature($('#checkout-sku').value || 'red-ridge');
+  $('#checkout-sku').addEventListener('change', (e) => feature(e.target.value));
   const agent = q.get('agent') ?? session.agent();
   if (agent) $('#checkout-agent').value = agent;
   if (sub === 'checkout') focusNext($('#checkout-h'));

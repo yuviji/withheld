@@ -175,3 +175,11 @@ dialog p.t-small { margin-top: var(--space-3); }
   .done h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
   #ask .actions .btn { width: 100%; }
 }
+.f-row select { max-width: 62%; min-width: 0; }
+.shop-policy code, #bill code, .facts code { overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
+#status.code { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: var(--space-3); font-size: var(--text-small); }
+@media (max-width: 700px) {
+  .shop-policy dl, #bill dl, .facts { grid-template-columns: 1fr; gap: 0; }
+  .shop-policy dd, #bill dd, .facts dd { margin-bottom: var(--space-2); }
+}
+.catalog-list, .page-shop .fieldset { border: 1px solid var(--rule); }
