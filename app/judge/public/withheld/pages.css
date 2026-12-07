@@ -183,6 +183,10 @@ dialog p.t-small { margin-top: var(--space-3); }
   body.has-agent #create { order: 8; } /* the text link closes the page, after the settings */
 }
 @media (max-width: 700px) {
+  /* phone: the lend cards come right after the button, the facts list after them */
+  .who:not([hidden]) { display: contents; }
+  .who-head { order: 3; }
+  .ask-sheet { order: 4; } .lends { order: 5; } .who .facts { order: 6; margin-top: 0; } .activity { order: 7; } .settings { order: 8; } #create, body.has-agent #create { order: 9; }
   .who #agent-hand svg { width: 200px; height: 64px; }
   .who .go { width: 100%; height: var(--button-phone); }
   .lend { padding: var(--space-5) var(--space-4); }
