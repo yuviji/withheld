@@ -7,7 +7,7 @@
 [hidden] { display: none !important; }
 .error-line:empty, #error:empty { display: none; }
 .error-line, [data-kind='error'] { color: var(--refused); font-weight: var(--weight-ui); }
-.error-line { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); background: var(--paper); border-radius: var(--radius-control); }
+.error-line { margin: var(--space-4) 0 0; padding: var(--space-3) 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 /* the paused demo: a notice, not an error */
 .error-line[data-kind='notice'], [data-kind='notice'] { color: var(--ink); font-weight: var(--weight-text); }
 main { padding-bottom: var(--space-8); }
@@ -30,7 +30,7 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 #demo-form { margin-top: var(--space-6); }
 #demo-form .group { margin-top: var(--space-2); }
 #demo-form .btn { margin-top: var(--space-4); }
-#start .note { margin-top: var(--space-2); padding: 0 var(--space-1); }
+#start .note { margin-top: var(--space-2); }
 #start .or { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--rule); }
 #start .or .reading { margin-top: var(--space-1); }
 #start .or .btn { margin-top: var(--space-4); }
@@ -38,7 +38,7 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 .group-head h3 { font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-strong); color: var(--withheld); margin: 0; }
 #demo-form .stream { margin-top: var(--space-4); }
 .stream:empty { display: none; }
-.stream li.step { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: var(--space-4); position: relative; }
+.stream li.step { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: var(--space-4) 0; position: relative; }
 .stream .stopped .mark { border-color: var(--refused); }
 .stream .label.t { display: block; }
 
@@ -76,7 +76,7 @@ body:not(.has-agent) .owner-grid { grid-template-columns: minmax(0, 560px); just
 .create .stream { margin-top: var(--space-4); }
 body.has-agent #create { order: 5; }
 .lend-list { display: flex; flex-direction: column; gap: var(--space-4); }
-.lend { background: var(--paper); border-radius: var(--radius-group); padding: var(--space-6); }
+.lend { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-group); box-shadow: var(--shadow-float); padding: var(--space-6); }
 .lend .shop { font-weight: var(--weight-ui); }
 .lend .fact { margin-top: var(--space-1); }
 .lend .fact s { color: var(--withheld); text-decoration-thickness: 3px; }
@@ -85,23 +85,16 @@ body.has-agent #create { order: 5; }
 .lend .hidden span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .lend .bar { height: 11px; }
 .lend .btn { margin-top: var(--space-5); }
+.lend .next-link { margin-top: var(--space-4); }
 .activity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); gap: var(--space-3); flex-wrap: wrap; }
 .activity-head h3 { margin: 0; }
-.activity-list:empty::before { content: 'Nothing yet. Payments, refusals and your registry writes show here.'; display: block; padding: var(--space-4); color: var(--withheld); }
+.activity-list:empty::before { content: 'Nothing yet. Payments, refusals and your registry writes show here.'; display: block; padding: var(--space-4) 0; color: var(--withheld); }
 .activity-list .act-row .tx a { font-size: var(--text-small); }
 .activity-list .act-row .tx { column-gap: var(--space-3); }
-#activity-read { margin-top: var(--space-2); padding: 0 var(--space-1); }
+#activity-read { margin-top: var(--space-2); }
 .settings { display: flex; flex-direction: column; gap: var(--space-6); }
-.settings .f-row .btn { height: var(--hit-min); }
-
-/* One raised object on the owner home: the lend card. Activity, limits, fund, the owner's write steps and
-   "Create another agent" are hairline rows on Counter. */
-.owner-right .fieldset, .owner-right .activity-list, #write-steps, .create-toggle.group { background: none; border-radius: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.owner-right .f-row, .owner-right .act-row, #write-steps li, .create-toggle.group { padding-left: 0; padding-right: 0; }
-.owner-right .f-row + .f-row::before, .owner-right .act-row + .act-row::before, #write-steps li + li::before { left: 0; }
-.activity-list:empty::before { padding-left: 0; padding-right: 0; }
-#activity-read { padding: 0; }
-.owner-right .group-head { padding: 0; }
+/* One raised object on the owner home: the lend card. Activity, limits, fund, the owner's write steps are hairline
+   rows on Counter (base.css .group, .fieldset, .stream); "Create another agent" is a text link. */
 #write-steps { margin-top: var(--space-3); }
 #write-status:empty { display: none; }
 #write-status { margin-top: var(--space-2); }
@@ -121,7 +114,7 @@ body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.a
 .ask-card .demo-note { margin-top: var(--space-3); text-align: center; }
 
 /* revoke confirm: the native dialog drawn as the sheet */
-dialog.sheet-dialog { border: 0; padding: var(--space-6); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
+dialog.sheet-dialog { background: var(--paper); border: 0; padding: var(--space-6); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
 dialog.sheet-dialog::backdrop { background: var(--scrim); }
 dialog .what { margin-top: var(--space-4); }
 dialog .what li + li { margin-top: var(--space-2); }
@@ -160,14 +153,14 @@ dialog p.t-small { margin-top: var(--space-3); }
 .storefront h1 { margin-top: var(--space-2); }
 .storefront .price { margin-top: var(--space-3); }
 .storefront .desc { margin-top: var(--space-4); }
-.storefront .fact-box { margin-top: var(--space-5); }
+.storefront .fact-box { margin-top: var(--space-5); border-bottom: 0; padding-bottom: 0; } /* the checkout rows' top rule closes it */
 .storefront .fact-box p + p { margin-top: var(--space-2); }
 #checkout-form { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
 #checkout-form .btn { margin-top: var(--space-3); }
 .catalog-list { margin-top: var(--space-2); }
 .catalog-list .row { cursor: pointer; }
 .catalog-list .row[aria-current='true'] .row-title { text-decoration: underline; text-underline-offset: 3px; }
-#bill { margin-top: var(--space-5); background: var(--paper); border-radius: var(--radius-group); padding: var(--space-5); }
+#bill { margin-top: var(--space-5); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: var(--space-5) 0; }
 #bill dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: var(--space-3) 0 var(--space-4); font-size: var(--text-small); }
 #bill dt { color: var(--withheld); }
 #bill dd { margin: 0; overflow-wrap: anywhere; }
@@ -187,13 +180,14 @@ dialog p.t-small { margin-top: var(--space-3); }
   .owner-left, .owner-right { display: contents; }
   .owner-grid { align-items: stretch; }
   .owner-me { order: 1; } .agents-pick { order: 2; } .who { order: 3; } .ask-sheet { order: 4; } .lends { order: 5; } .activity { order: 6; } .settings { order: 7; } #create { order: 8; }
+  body.has-agent #create { order: 8; } /* the text link closes the page, after the settings */
 }
 @media (max-width: 700px) {
   .who #agent-hand svg { width: 200px; height: 64px; }
   .who .go { width: 100%; height: var(--button-phone); }
   .lend { padding: var(--space-5) var(--space-4); }
   .lend .fact { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
-  .lend .btn { width: 100%; height: auto; min-height: var(--button-phone); padding: var(--space-2) var(--space-3); white-space: normal; text-align: center; }
+  .lend .btn { width: 100%; height: auto; min-height: var(--button-phone); padding: var(--space-2); white-space: normal; text-align: center; text-wrap: balance; font-size: 16px; } /* "Stop lending ‘21 or older’ to this shop." on one line from 375 px; balanced below that */
   .ask-sheet .ask-card { padding: var(--space-5) var(--space-4); }
   .ask-card .withheld-list .attr { width: 168px; }
   #start { padding-top: var(--space-4); }
@@ -221,11 +215,13 @@ dialog p.t-small { margin-top: var(--space-3); }
   .shop-policy dd, #bill dd, .facts dd { margin-bottom: var(--space-2); }
   .facts dd a { min-height: var(--hit-min); display: inline-flex; align-items: center; margin-block: calc((var(--hit-min) - 1lh) / -2); } /* a 44 px target without 44 px of row */
 }
-.catalog-list, .page-shop .fieldset { border: 1px solid var(--rule); }
 
 @media (max-width: 700px) { .frame { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .done { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .console { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } }
-.create-toggle { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; display: none; }
-body.has-agent .create-toggle { display: flex; }
+.next-link { gap: var(--space-2); justify-content: flex-start; text-decoration: none; }
+.next-link .label { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
+.next-link:hover .label { text-decoration-color: var(--ink); }
+.create-toggle { display: none; }
+body.has-agent .create-toggle { display: inline-flex; }
 body.has-agent:not(.create-open) #create > :not(.create-toggle) { display: none; }
 body.has-agent.create-open .create-toggle { display: none; }
 @media (max-width: 700px) { .shopbar .navlinks a.wide { display: none; } }
@@ -239,3 +235,5 @@ body.has-agent.create-open .create-toggle { display: none; }
 }
 body.agent-revoked .create-toggle { display: none !important; }
 #ask .demo-note { text-align: left; margin-top: var(--space-4); }
+.text-btn[disabled] { opacity: 0.4; cursor: default; text-decoration-color: currentColor; }
+@media (max-width: 380px) { .lend .btn { font-size: 15px; } }

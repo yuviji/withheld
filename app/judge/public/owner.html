@@ -83,7 +83,7 @@
   </section>
 
   <section id="create" class="create" aria-labelledby="create-h" hidden>
-    <button class="row quiet-link create-toggle group" type="button" id="create-toggle" aria-expanded="false"><span class="row-main row-title">Create another agent</span><span class="row-trail muted">→</span></button>
+    <button class="text-btn next-link create-toggle" type="button" id="create-toggle" aria-expanded="false"><span class="label">Create another agent</span> <span aria-hidden="true">→</span></button>
     <h2 id="create-h" class="t-title">Create an agent</h2>
     <p class="sub reading muted">It gets a number in Concordium’s Agent Registry, a wallet of its own and an Agent Card. You set what it may spend; shops that use Withheld won’t sign a payment over it, or for an agent with no limit.</p>
     <form id="create-form">
@@ -129,7 +129,7 @@
       <form id="limit-form" class="fieldset">
         <div class="f-row"><label for="l-pp">Each payment</label><span class="amount-input"><input id="l-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
         <div class="f-row"><label for="l-pd">Each day (UTC)</label><span class="amount-input"><input id="l-pd" name="perDayCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
-        <div class="f-row"><span class="t-small muted">Written to the Agent Registry.</span><button class="btn btn-secondary" type="submit">Save limit</button></div>
+        <div class="f-row"><span class="t-small muted">Written to the Agent Registry.</span><button class="text-btn" type="submit">Save limit</button></div>
       </form>
     </section>
 
@@ -137,7 +137,7 @@
       <div class="group-head"><h3 id="fund-h">Fund</h3></div>
       <form id="fund-form" class="fieldset">
         <div class="f-row"><label for="f-amt">Send to its wallet</label><span class="amount-input"><input id="f-amt" name="amountCcd" type="number" min="0.000001" max="1000" step="any" value="20" required><span class="muted">CCD</span></span></div>
-        <div class="f-row"><span class="t-small muted">From your testnet account.</span><button class="btn btn-secondary" type="submit">Send</button></div>
+        <div class="f-row"><span class="t-small muted">From your testnet account.</span><button class="text-btn" type="submit">Send</button></div>
       </form>
     </section>
 
