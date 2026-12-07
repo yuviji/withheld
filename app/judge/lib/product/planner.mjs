@@ -9,8 +9,8 @@ const NUMBERS = { a: 1, an: 1, one: 1, single: 1, two: 2, pair: 2, couple: 2, th
 const COLOURS = [
   ['red', /\b(red|reds)\b/],
   ['white', /\b(white|whites)\b/],
-  ['rosé', /\b(ros[eé]|rosato|pink|blush)\b/],
-  ['sparkling', /\b(sparkling|bubbly|bubbles|fizz|fizzy|brut|cr[eé]mant)\b/],
+  ['rosé', /\b(ros[eé]s?|rosato|pink|blush)(?![a-z])/],
+  ['sparkling', /\b(sparkling|bubbly|bubbles|fizz|fizzy|brut|cr[eé]mant)(?![a-z])/],
 ];
 const STOP = new Set(['buy', 'get', 'order', 'me', 'a', 'an', 'the', 'of', 'for', 'bottle', 'bottles', 'wine', 'wines', 'please', 'some',
   'under', 'below', 'max', 'maximum', 'most', 'up', 'to', 'than', 'less', 'more', 'over', 'above', 'at', 'no', 'ccd', 'and', 'with', 'cheapest',
