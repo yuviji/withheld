@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revoke Agent 1799 · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .behind { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .sheet h1 { margin-top: var(--space-1); }
+  .what { margin-top: var(--space-4); }
+  .what li + li { margin-top: var(--space-2); }
+  .keeps { margin-top: var(--space-4); }
+  .actions { margin-top: var(--space-6); display: grid; gap: var(--space-3); }
+  .btn-destructive { background: var(--refused); color: var(--paper); }
+  .btn-destructive:hover { background: #A9281F; }
+  .sheet .demo-note { margin-top: var(--space-4); text-align: center; }
+  @media (max-width: 700px) { .sheet-desk { display: none; } .actions .btn { height: var(--button-phone); } }
+  @media (min-width: 701px) { .sheet-phone { display: none; } }
+</style>
+</head>
+<body>
+<iframe class="behind" src="owner-home.html" title="Owner app" inert aria-hidden="true" tabindex="-1"></iframe>
+<div class="scrim"></div>
+<template id="sheet-body">
+  <p class="t-small muted t-ui">Permanent</p>
+  <h1 class="t-title" id="ask">Revoke Agent 1799?</h1>
+  <ul class="what reading">
+    <li>The Agent Registry will show Agent 1799 as Revoked, for good. You can’t undo this.</li>
+    <li>Shops that check the registry stop signing for it. Its next payment there is refused.</li>
+  </ul>
+  <p class="keeps t-small muted">Its wallet and the CCD in it stay where they are. Receipts already paid stay paid.</p>
+  <div class="actions">
+    <button class="btn btn-destructive btn-block" type="button">Revoke Agent 1799</button>
+    <button class="btn btn-secondary btn-block" type="button">Keep Agent 1799</button>
+  </div>
+  <p class="demo-note">Demo: a test key signs for the fictional owner, on Concordium testnet.</p>
+</template>
+<section class="sheet sheet-desk" role="alertdialog" aria-modal="true" aria-labelledby="ask"></section>
+<section class="sheet sheet-phone" role="alertdialog" aria-modal="true" aria-labelledby="ask"><div class="grabber"></div></section>
+<script>
+  const body = document.getElementById('sheet-body').content;
+  document.querySelector('.sheet-desk').append(body.cloneNode(true));
+  document.querySelector('.sheet-phone').append(body.cloneNode(true));
+</script>
+</body>
+</html>

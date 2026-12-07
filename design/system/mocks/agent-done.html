@@ -11,13 +11,12 @@
   .agent-chip svg { width: 64px; height: 26px; }
   .steps { margin-top: var(--space-5); }
   .result { margin-top: var(--space-5); }
-  .console { padding-bottom: 0; }
   .result .say { margin-bottom: var(--space-4); }
-  .why { margin-top: var(--space-4); display: flex; gap: var(--space-4); align-items: baseline; flex-wrap: wrap; }
-  .why .text-btn { font-size: var(--text-small); min-height: 0; }
+  .why { margin-top: var(--space-4); display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
+  .why .text-btn { font-size: var(--text-small); }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }
-    .topbar { height: 56px; }
+    .topbar { height: 60px; }
     .wordmark .where, .topbar .right a { display: none; }
   }
 </style>
@@ -38,21 +37,23 @@
   </header>
 
   <ol class="steps">
-    <li class="step-done">I chose the Garnacha 2023 at 1.00 CCD, the cheaper of the two reds under 2 CCD.</li>
-    <li class="step-done">The shop needed one fact before its key would co&#8209;sign. My owner proved 21 or older.</li>
+    <li class="step-done">I took the Garnacha 2023 at 1.00 CCD, the cheaper of the two reds under 2 CCD.</li>
+    <li class="step-done">The shop asked my owner one question. They proved 21 or older.</li>
     <li class="step-done">I signed the payment from my registered wallet.</li>
   </ol>
 
   <section class="result" aria-live="polite">
-    <p class="say t-lead">Bought. The shop checked, co&#8209;signed and paid the network fee.</p>
-    <div data-receipt="accepted" data-item="Garnacha 2023, red"></div>
+    <p class="say reading t-lead">Bought. The shop checked, <span class="nb">co-signed</span> and paid the network fee.</p>
+    <div data-receipt="accepted" data-mock data-item="Garnacha 2023, red"></div>
     <div class="why">
-      <p class="t-small">The shop ran 8 checks. All passed.</p>
+      <p class="t-small">The shop ran 9 checks. All passed.</p>
       <button class="text-btn" type="button" aria-expanded="false">Show the checks</button>
     </div>
   </section>
-  <div class="dock inline">
+
+  <div class="dock">
     <div class="field"><input type="text" placeholder="Give Agent 1799 another instruction" aria-label="Instruction"><button class="btn btn-primary" type="button">Send</button></div>
+    <p class="t-small muted">Concordium testnet. Demo shop; Agent 1799’s owner is fictional.</p>
   </div>
 </main>
 

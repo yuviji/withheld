@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner app · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .connect { max-width: 520px; margin: 0 auto; padding: var(--space-8) 0 var(--space-8); }
+  .connect .sub { margin-top: var(--space-3); }
+  .choice { margin-top: var(--space-6); background: var(--paper); border-radius: var(--radius-group); padding: var(--space-5); }
+  .choice + .choice { margin-top: var(--space-4); }
+  .choice h2 { font-size: var(--text-body); font-weight: var(--weight-strong); }
+  .choice p { margin-top: var(--space-1); }
+  .choice .btn { margin-top: var(--space-4); width: 100%; }
+  .fine { margin-top: var(--space-5); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .connect { padding: var(--space-5) var(--gutter-phone) var(--space-7); }
+    .connect h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    .choice .btn { height: var(--button-phone); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar"><a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a></div>
+<main class="connect">
+  <h1 class="t-display">Your agents. Your facts.</h1>
+  <p class="sub reading muted">Here you create agents, set what they may spend, and decide which shop may learn which fact.</p>
+
+  <section class="choice" aria-labelledby="wallet">
+    <h2 id="wallet">Concordium Wallet for Web</h2>
+    <p class="reading muted">Your wallet proves you hold a Concordium identity, with a proof made for this sign-in. We don’t ask for your name.</p>
+    <button class="btn btn-primary" type="button">Connect Concordium Wallet</button>
+  </section>
+
+  <section class="choice" aria-labelledby="demo">
+    <h2 id="demo">No wallet?</h2>
+    <p class="reading muted">Continue as a Demo owner: a fictional person with a Concordium testnet test identity. A test key on our server proves and signs for them.</p>
+    <button class="btn btn-secondary" type="button">Continue as Demo owner</button>
+  </section>
+
+  <p class="fine t-small muted">Concordium testnet. Test identities: we set their attributes, and no document was checked.</p>
+</main>
+</body>
+</html>

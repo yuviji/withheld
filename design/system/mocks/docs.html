@@ -24,6 +24,10 @@
   .checklist li span:last-child { color: var(--withheld); }
   .after { margin-top: var(--space-4); }
   .limits { margin-top: var(--space-4); }
+  .routes-list { margin-top: var(--space-4); border-top: 1px solid var(--rule); }
+  .routes-list li { max-width: none; display: grid; grid-template-columns: 180px 1fr; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); font-size: var(--text-small); line-height: var(--lh-small); }
+  .routes-list li span { color: var(--withheld); }
+  .checklist code { margin-right: var(--space-2); }
   .limits li { padding-left: var(--space-5); position: relative; }
   .limits li + li { margin-top: var(--space-3); }
   .limits li::before { content: ''; position: absolute; left: 4px; top: 12px; width: 6px; height: 6px; background: var(--ink); }
@@ -32,23 +36,22 @@
     .frame { padding: 0 var(--gutter-phone); }
     .topbar { height: 56px; }
     .wordmark .where { display: none; }
-    .navlinks { gap: var(--space-4); }
-    .navlinks a:not([aria-current]) { display: none; }
     .doc { display: block; padding-top: var(--space-5); }
     .toc { display: none; }
+    .topbar.has-nav .navlinks a.wide { display: none; }
     .lede.t-lead { font-size: var(--text-body); line-height: var(--lh-reading); font-weight: var(--weight-text); letter-spacing: 0; }
     article h1.t-display { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
     article h2 { margin-top: var(--space-7); }
     .code { padding: var(--space-4); margin-left: calc(-1 * var(--gutter-phone)); margin-right: calc(-1 * var(--gutter-phone)); border-radius: 0; }
-    .checklist li { grid-template-columns: 1fr; gap: 2px; }
+    .checklist li, .routes-list li { grid-template-columns: 1fr; gap: 2px; }
   }
 </style>
 </head>
 <body>
-<div class="frame topbar">
+<div class="frame topbar has-nav">
   <a class="wordmark" href="landing.html">Withheld <span class="where">Docs for shops</span></a>
   <nav class="navlinks" aria-label="Product">
-    <a href="agent-done.html">Agent console</a>
+    <a class="wide" href="agent-running.html">Agent console</a>
     <a href="owner-home.html">Owner app</a>
     <a href="shop-product.html">Demo wine shop</a>
     <a href="#" aria-current="page">Docs</a>
@@ -59,54 +62,65 @@
   <nav class="toc" aria-label="On this page">
     <p>On this page</p>
     <a href="#install" aria-current="true">Install</a>
-    <a href="#check">Add the check</a>
+    <a href="#check">Add the shop</a>
     <a href="#what">What it checks</a>
     <a href="#limits">Limits</a>
   </nav>
 
   <article>
     <h1 class="t-display">Ask for one fact at checkout.</h1>
-    <p class="lede t-lead">Withheld is middleware for a shop that sells to agents. It answers 402 until the agent’s owner proves the one fact your shop needs and every check passes. Then your sponsor key co&#8209;signs the agent’s x402 payment and pays its network fee.</p>
+    <p class="lede t-lead">withheld-shop is a shop’s side of Withheld. It answers an agent’s checkout with 402 and one question for the agent’s owner. Its sponsor key <span class="nb">co-signs</span> the agent’s x402 payment once the owner has proved the fact and every check passes.</p>
 
     <h2 id="install">Install</h2>
-    <p>It isn’t on npm. From a clone of this repository:</p>
-    <div class="code"><button class="copy" type="button">Copy</button><pre>npm install ./app/withheld</pre></div>
+    <p class="reading">It isn’t on npm. It lives in this repository, in <code>packages/withheld-shop</code>, and needs Node 22 or later:</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>npm install ./packages/withheld-shop</pre></div>
 
-    <h2 id="check">Add the check</h2>
-    <p>Put it in front of the route that takes payment. Ask for one fact: <code>{ minimumAge: 21 }</code>, <code>{ residence: 'EU/EEA' }</code> (from a demo country list) or <code>{ customerOf: clientFile }</code>.</p>
-    <div class="code"><button class="copy" type="button">Copy</button><pre>import express from 'express';
-import { withheld } from 'withheld';
-const app = express();
+    <h2 id="check">Add the shop</h2>
+    <p class="reading">One shop is one policy, a catalog and a sponsor account on Concordium testnet. <code>shopHandler</code> mounts its routes on any Node server.</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>import http from 'node:http';
+import { createShop, shopHandler }
+  from 'withheld-shop';
 
-app.post('/checkout', withheld({
-  shop: 'demo-wine-shop',
-  needs: { minimumAge: 21 },   <span class="c">// or { residence: 'EU/EEA' }</span>
-  sponsorKey: process.env.SHOP_SPONSOR_KEY,
-  network: 'testnet',
-}), (req, res) =&gt; res.json(req.withheld.receipt));</pre></div>
-    <p>Until the proof and every check pass, <code>withheld()</code> answers <code>402 Payment Required</code> with a one-time challenge and the statement your shop asks for. When they pass, it co&#8209;signs with your sponsor key, submits the payment and hands your route the receipt: the transaction hash and the fact you learned.</p>
+const shop = createShop({
+  key: 'wine', <span class="c">// asks: 21 or older</span>
+  catalog,     <span class="c">// your bottles</span>
+  sponsor,     <span class="c">// address, key</span>
+});
+const routes = shopHandler(shop);
+
+http.createServer(async (req, res) =&gt; {
+  if (!(await routes(req, res)))
+    res.writeHead(404).end();
+}).listen(3000);</pre></div>
+    <p class="reading">A catalog item is <code>{ sku, name, priceCcd }</code>; the sponsor is <code>{ address, signingKey }</code> of a testnet account that pays the fees. The policies that ship are <code>wine</code> (21 or older), <code>rail</code> (lives in the EU/EEA, from a demo country list) and <code>broker</code> (already a customer). The routes, under <code>/shops/wine</code>:</p>
+    <ul class="routes-list">
+      <li><code>POST /checkout</code><span>402 with the order and, until the owner has proved the fact, a proof request</span></li>
+      <li><code>POST /grants</code><span>the owner’s proof, checked once and kept for up to 30 days</span></li>
+      <li><code>POST /pay</code><span>the x402 payment: runs the checks, then <span class="nb">co-signs</span> or refuses</span></li>
+      <li><code>GET /receipts/:id</code><span>the receipt, with the testnet transaction</span></li>
+    </ul>
 
     <h2 id="what">What it checks</h2>
-    <p>In this order, on every payment, before your key signs:</p>
+    <p class="reading">Nine checks at the wine shop, in this order, on every payment, before the sponsor key signs. The broker adds a tenth, <code>customer</code>.</p>
     <ul class="checklist">
-      <li><span>x402 payment signed for this order</span><span>The memo the agent signed names this agent and this challenge.</span></li>
-      <li><span>One-time challenge from this shop</span><span>Issued by you, for this agent, used once, under 10 minutes old.</span></li>
-      <li><span>Proof checked at Concordium’s verifier</span><span>A valid Concordium ID proof of your statement.</span></li>
-      <li><span>Proof made for this payment</span><span>It answers your challenge, not another shop’s or another payment’s.</span></li>
-      <li><span>Agent Registry: Active</span><span>The agent hasn’t been revoked.</span></li>
-      <li><span>Paid from the agent’s registered wallet</span><span>The payer is the wallet registered for the agent in the Agent Registry.</span></li>
-      <li><span>Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
-      <li><span>Owner still lends this fact to this shop</span><span>Read from the Agent Registry: one key per fact per shop that the owner alone can write.</span></li>
-      <li><span>Within the owner’s limits</span><span>Per payment and per day, as the owner set them.</span></li>
+      <li><span><code>payment</code> x402 payment signed for this order</span><span>Its memo names this agent and this order.</span></li>
+      <li><span><code>challenge</code> One-time challenge from this shop</span><span>Issued by this shop for this agent, used once, short-lived.</span></li>
+      <li><span><code>proof</code> Proof checked at Concordium’s verifier</span><span>A valid Concordium ID proof.</span></li>
+      <li><span><code>binding</code> Proof made for this shop</span><span>It answers this shop’s proof request for this agent, with this shop’s statement.</span></li>
+      <li><span><code>status</code> Agent Registry: Active</span><span>The agent isn’t revoked.</span></li>
+      <li><span><code>payer</code> Paid from the agent’s registered wallet</span><span>The payer is the wallet the registry holds for the agent.</span></li>
+      <li><span><code>owner</code> Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
+      <li><span><code>consent</code> Owner still lends this fact to this shop</span><span>Registry metadata the owner alone can write, <code>withheld.consent.wine</code>; empty means lent.</span></li>
+      <li><span><code>limit</code> Within the agent’s spending limit</span><span><code>withheld.limit</code>, written by the owner alone: per payment and per UTC day.</span></li>
     </ul>
-    <p class="after">A check that fails, or can’t run, leaves your key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
+    <p class="after reading">A check that fails or can’t run leaves the key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
 
     <h2 id="limits">Limits</h2>
-    <ul class="limits">
-      <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so your shop can tell when the same owner pays again.</li>
-      <li><strong>It gates sponsored payments.</strong> An agent’s wallet can still send you a plain transfer that never passes these checks. Route every order through <code>withheld()</code>.</li>
-      <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner; a real owner proves in their Concordium wallet.</li>
-      <li><strong>Testnet only.</strong> The owners are test identities: we set their attributes, and no document was checked.</li>
+    <ul class="limits reading">
+      <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so a shop can tell when the same owner pays again.</li>
+      <li><strong>It gates sponsored payments.</strong> An agent’s wallet can still send a plain transfer that never passes these checks. Route every order through <code>/pay</code>.</li>
+      <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner. An owner with Concordium Wallet for Web proves in the wallet.</li>
+      <li><strong>Concordium testnet.</strong> The owners are test identities: their attributes were set by us, and no document was checked.</li>
     </ul>
   </article>
 </main>

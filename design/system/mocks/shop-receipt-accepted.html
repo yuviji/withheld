@@ -13,8 +13,8 @@
   .after { margin-top: var(--space-5); display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }
-    .topbar { height: 60px; }
-    .shop-note { display: none; }
+    .topbar { height: 72px; }
+    .topbar > div { flex-direction: column; gap: 0 !important; }
     .done { padding: var(--space-5) var(--gutter-phone) var(--space-7); }
     .done h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
     .done [data-receipt] { margin-top: var(--space-5); }
@@ -31,7 +31,7 @@
 <main class="done">
   <h1 class="t-display">Paid.</h1>
   <p class="sub t-lead muted">Nothing ships: this is a demo shop.</p>
-  <div data-receipt="accepted" data-item="Garnacha 2023, red"></div>
+  <div data-receipt="accepted"></div>
   <div class="after t-small muted">
     <span>Agent 1799 paid 1.00 CCD and no fee. As sponsor, the shop paid the 7.41 CCD network fee.</span>
   </div>

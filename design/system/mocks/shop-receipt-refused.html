@@ -13,8 +13,8 @@
   .after { margin-top: var(--space-5); display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
   @media (max-width: 700px) {
     .frame { padding: 0 var(--gutter-phone); }
-    .topbar { height: 60px; }
-    .shop-note { display: none; }
+    .topbar { height: 72px; }
+    .topbar > div { flex-direction: column; gap: 0 !important; }
     .done { padding: var(--space-5) var(--gutter-phone) var(--space-7); }
     .done h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
     .done [data-receipt] { margin-top: var(--space-5); }
@@ -31,9 +31,9 @@
 <main class="done">
   <h1 class="t-display">Not paid.</h1>
   <p class="sub t-lead muted">Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.</p>
-  <div data-receipt="refused" data-item="Garnacha 2023, red"></div>
+  <div data-receipt="refused"></div>
   <div class="after t-small muted">
-    <span>Agent 1849 kept its 1.00 CCD. Its owner is a second fictional test identity: we chose its birth date.</span>
+    <span>Agent 1849 kept its 1.00 CCD. Its owner is a second fictional test identity, set up with a birth date that can’t prove it.</span>
   </div>
 </main>
 <script src="../../pitches/src/sig-path.js"></script>
