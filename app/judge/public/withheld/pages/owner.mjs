@@ -71,6 +71,7 @@ async function loadMe() {
 function render() {
   const { me } = store.get();
   show($('#start'), !me);
+  if (me) $('#demo-steps').replaceChildren(); // the owner exists: its creation steps are done
   show($('#owner'), Boolean(me));
   show($('#agents'), Boolean(me));
   show($('#create'), Boolean(me));

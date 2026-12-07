@@ -77,6 +77,7 @@ function finish(result) {
     : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
   $('#result-line').textContent = planner ? 'You set that limit; it’s written in the Agent Registry. The shop reads it too.'
     : result.outcome === 'error' ? result.line ?? '' : '';
+  if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
   if (accepted && r) {
