@@ -29,8 +29,9 @@ export async function balanceOf(address) {
 }
 
 // Finalized outcome, or throws. A rejected transaction throws with the chain's reason.
-export async function waitFinal(hash, { timeoutMs = 180_000 } = {}) {
-  const deadline = Date.now() + timeoutMs;
+export async function waitFinal(hash, { timeoutMs = 180_000, absentMs = 20_000 } = {}) {
+  const start = Date.now();
+  const deadline = start + timeoutMs;
   while (Date.now() < deadline) {
     const { body } = await proxy(`/v0/submissionStatus/${hash}`);
     if (body?.status === 'finalized') {
@@ -41,7 +42,7 @@ export async function waitFinal(hash, { timeoutMs = 180_000 } = {}) {
       }
       return body;
     }
-    if (body?.status === 'absent' && Date.now() > deadline - timeoutMs + 20_000) throw new Error(`${hash} is not on chain`);
+    if (body?.status === 'absent' && Date.now() - start > absentMs) throw new Error(`${hash} is not on chain`);
     await sleep(1500);
   }
   throw new Error(`${hash} not finalized after ${timeoutMs} ms`);

@@ -1,5 +1,7 @@
 # Co-signer policy check
 
+> **Moved, Dec 6, 2026 (evening):** `checkPayment` and the policies now live in [`packages/withheld-shop`](../../packages/withheld-shop/), and the files here re-export them. Since then: consent is read on chain (`registryConsent`), a proof can be a kept grant (the owner proves once per agent), a spending-limit check runs when a `limits` reader is given, and the default owner lookup falls back to the wallet proxy when gRPC can't connect, so from our machine the owner check now passes (`LIVE=1` run, Dec 6, ~9:15 PM PT: 2 of 2). The notes below describe the skeleton as it was graded.
+
 Before a shop's own sponsor key co-signs an agent's payment, `checkPayment` decides whether it should: it checks the owner's Concordium ID proof against the shop's rule, the agent's entry in the Agent Registry, the paying wallet and the owner's consent. It is a library with tests. **It signs nothing, sends nothing and writes nothing to chain.** There is no UI, no shop server and no sponsor account yet.
 
 ## The three demo shops (`policies.mjs`, all fictional)

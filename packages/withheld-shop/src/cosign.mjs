@@ -80,7 +80,7 @@ export const closeOwnerLookup = () => lookup.close();
 export const GRANT_TTL_MS = 30 * 24 * 3600_000;
 
 // Without a consent reader the check reports "not checked", so nothing signs. A demo that wants every fact counted as
-// lent passes `consentStub`; a shop reads the owner-only registry key per shop (consent.mjs).
+// lent passes `consentStub`; a shop reads the owner-only registry key per shop (readers.mjs registryConsent).
 const consentNotWired = async () => {};
 export const consentStub = Object.assign(async () => true, { stub: true });
 
