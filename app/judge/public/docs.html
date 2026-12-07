@@ -46,7 +46,8 @@ SHOP_SPONSOR_KEY=&lt;its signing key, hex&gt; \
 curl localhost:4480/shops/wine/catalog</pre></div>
 
     <h2 id="check">Add the shop</h2>
-    <p class="reading"><code>example/server.mjs</code> is the whole shop. One shop is one policy, a catalog and a sponsor account on Concordium testnet; <code>shopHandler</code> mounts its routes on any Node server.</p>
+    <p class="reading"><code>example/server.mjs</code> is the whole shop. One shop is one policy, a catalog and a sponsor account on Concordium testnet; <code>shopHandler</code> mounts its routes on any Node server. To use it from your own project, run <code>npm ci</code> in <code>packages/withheld-shop</code> as above, then install it by path:</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>npm install /path/to/this-repository/packages/withheld-shop</pre></div>
     <div class="code"><button class="copy" type="button">Copy</button><pre>import http from 'node:http';
 import { createShop, shopHandler }
   from 'withheld-shop';

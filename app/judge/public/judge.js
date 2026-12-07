@@ -58,7 +58,7 @@ function runFromResult(r) {
 function says() {
   const r = slip.run ?? {};
   const line = {
-    blank: `${r.agentName} hasn’t signed. The ${r.shopName} line is empty. It signs only if the agent’s owner proves ${r.asks}.`,
+    blank: `${r.agentName} hasn’t signed. The ${r.shopName} line is empty. It signs when the agent’s owner proves ${r.asks}.`,
     held: `${r.agentName} signed. The ${r.shopName} line is empty: it is checking.`,
     accepted: `${r.agentName} signed. So did the ${r.shopName}. Under its signature: ${curly(r.slipLine)}`,
     refused: `${r.paymentSigHex ? `${r.agentName} signed.` : 'No one signed.'} The ${r.shopName} line is empty: ${curly(r.slipLine)}`,
@@ -172,7 +172,7 @@ function paintResult(r) {
         <a href="${esc(tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
         <a href="${esc(tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
   if (r.outcome === 'accepted' && r.tx) {
-    const fee = r.tx.senderFeeCcd === '0' ? `; ${esc(r.agentName)} paid only the ${esc(r.amount)} ${esc(r.currency)}` : '';
+    const fee = r.tx.senderFeeCcd === '0' ? `; ${esc(r.agentName)} paid the ${esc(r.amount)} ${esc(r.currency)} and no fee` : '';
     const block = r.finalizedAt ? ` In a testnet block at\u00a0${esc(clock(r.finalizedAt, true))}.` : '';
     el.innerHTML = `<p class="say">Every check passed, so the shop’s key co-signed.</p>
       <p>As sponsor it paid the network fee${fee}.${block}</p>
