@@ -12,18 +12,23 @@ const [, , key, , id] = location.pathname.split('/');
 try {
   const r = await api.receipt(key, id);
   document.title = `Receipt ${r.id} · Withheld`;
-  $('#receipt-h').textContent = 'Paid.';
-  $('#receipt-line').textContent = r.slipLine ?? '';
   const view = await api.agent(r.agentId).then((a) => a, () => null); // live; unsaid when unread
   const status = view?.status ?? null;
-  $('#receipt-slot').replaceChildren(receiptView({
+  // A receipt is the shop's act: it co-signed (sponsored) a payment from the agent's own registered wallet. A revoked
+  // agent's wallet is cleared in the registry, so there the wallet's key, read from its credential, stands in.
+  const fromAgent = r.payer && ((view?.wallet && view.wallet === r.payer) || (view?.walletPublicKey && view.walletPublicKey === r.agentPublicKey));
+  const paid = r.sponsoredByShop === true && Boolean(fromAgent);
+  $('#receipt-h').textContent = paid ? 'Paid.' : 'A transfer to the shop.';
+  $('#receipt-sub').textContent = paid ? 'Nothing ships: this is a demo shop.' : 'The shop didn’t co-sign it, or it wasn’t sent from this agent’s registered wallet.';
+  $('#receipt-line').textContent = paid ? r.slipLine ?? '' : '';
+  $('#receipt-slot').replaceChildren(...(paid ? [receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
     status, statusLine: paidStatusLine(status), badge: status === 'Active' ? view.badge : null,
-  }));
+  })] : []));
   $('#r-shop').textContent = r.shopName;
-  $('#r-agent').replaceChildren(r.agentName, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
+  $('#r-agent').replaceChildren(paid ? r.agentName : `Named in the memo: ${r.agentName}`, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
   $('#r-payer').textContent = r.payer;
   $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;
   $('#r-tx').replaceChildren(txLinks(r.tx) ?? '');

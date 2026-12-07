@@ -9,7 +9,7 @@ import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../pack
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
 import { claimIndex, newAccount } from './lib/product/accounts.mjs';
 import { newestFirst, receiptsOf, recordActivity, sendOrder } from './lib/product/activity.mjs';
-import { orderIdOf, orderLines } from './lib/product/order-lines.mjs';
+import { orderLines } from './lib/product/order-lines.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
@@ -471,27 +471,29 @@ test('newAccount: a refused credential is said as a retry, and the next attempt�
   assert.equal(steps[2][1], `New testnet account (credential ${deployed[1]}; ${deployed[0]} was refused)`);
 });
 
-test('receipt read-back: a paid order’s lines are kept by its order id and come back with the receipt; no record says null', async () => {
+test('receipt read-back: a co-signed payment’s lines are saved under its transaction hash before pay answers, and come back only for that hash', async () => {
   const store = memoryStore();
-  const nonce = '017d2658b7a1b1366dbc86b81a1306ec';
-  const memo = `agent 1933 wine ${nonce}`;
+  const hash = 'a'.repeat(64);
   const lines = [{ sku: 'red-ridge', name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
-  const { onRecord, wrap } = orderLines(store, 'wine');
-  const shop = wrap({ key: 'wine', receipt: async (hash) => (hash === 'unknown' ? null : { id: hash, memo: hash === 'old' ? 'agent 5 wine ' + 'a'.repeat(32) : memo, lines: null }) });
-  assert.equal(orderIdOf(memo), nonce);
-  assert.equal(orderIdOf('agent 1 wine nothex'), null);
-  assert.equal((await shop.receipt('tx')).lines, null, 'nothing recorded yet');
-  onRecord({ type: 'refusal', memo, lines });
-  onRecord({ type: 'receipt', memo, lines });
-  await new Promise((r) => setImmediate(r));
-  assert.deepEqual((await shop.receipt('tx')).lines, lines);
-  assert.equal((await shop.receipt('old')).lines, null, 'another order’s lines are never borrowed');
+  const base = { key: 'wine', pay: async () => ({ status: 200, body: { id: hash, lines } }), receipt: async (h) => (h === 'unknown' ? null : { id: h, memo: `agent 1933 wine ${'b'.repeat(32)}`, lines: null }) };
+  const shop = orderLines(store, 'wine').wrap(base);
+  assert.equal((await shop.receipt(hash)).lines, null, 'nothing recorded yet');
+  assert.equal((await shop.pay({})).status, 200);
+  assert.deepEqual((await shop.receipt(hash)).lines, lines, 'saved by the time pay returned');
+  assert.equal((await shop.receipt('c'.repeat(64))).lines, null, 'a copied memo on another transfer gets no lines');
   assert.equal(await shop.receipt('unknown'), null);
-  const fromPay = wrap({ key: 'wine', receipt: async () => ({ memo, lines: [{ name: 'x' }] }) });
-  assert.deepEqual((await fromPay.receipt('tx')).lines, [{ name: 'x' }], 'lines the shop already carries are kept');
-  const broken = orderLines({ put: async () => { throw new Error('store down'); }, get: async () => { throw new Error('store down'); } }, 'wine');
-  assert.doesNotThrow(() => broken.onRecord({ type: 'receipt', memo, lines }));
-  assert.equal((await broken.wrap({ key: 'wine', receipt: async () => ({ memo, lines: null }) }).receipt('tx')).lines, null);
+  const refused = orderLines(memoryStore(), 'wine').wrap({ ...base, pay: async () => ({ status: 403, body: { id: hash, lines } }) });
+  await refused.pay({});
+  assert.equal((await refused.receipt(hash)).lines, null, 'only a 200 saves');
+  const known = '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d';
+  assert.equal((await shop.receipt(known)).lines[0].name, 'Ridge Line Red 2019', 'the landing’s recorded receipt names its item');
+  const down = orderLines({ put: async () => { throw new Error('store down'); }, get: async () => { throw new Error('store down'); } }, 'wine');
+  assert.equal((await down.wrap(base).pay({})).status, 200, 'a store that throws never fails the payment');
+  assert.equal((await down.wrap(base).receipt(hash)).lines, null);
+  const slow = orderLines({ put: () => new Promise(() => {}), get: async () => null }, 'wine', { waitMs: 30 });
+  const t0 = Date.now();
+  assert.equal((await slow.wrap(base).pay({})).status, 200);
+  assert.ok(Date.now() - t0 < 1000, 'a store that never answers is waited on only briefly');
 });
 
 test('activity: items from one block come newest first by send order (bound, pinned, funded -> funded, pinned, bound)', () => {
