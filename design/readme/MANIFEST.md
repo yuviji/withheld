@@ -4,15 +4,15 @@ Product name: **Withheld**. The README shows five crops of real product screens 
 
 ## Order (Dec 7, 2026)
 
-Each crop shows one region of a full-page capture, sized so the key text stays readable on a phone. The full pages stay in `design/system/shots-live/`.
+Each crop shows one region of a full-page capture, sized so the key text stays readable on a phone. All five come from captures at device scale 2 with the browser's time zone set to America/Los_Angeles, so every time reads PST. The full pages are the `@2x` files in `design/system/shots-live/`.
 
 | # | File | Crop of | Size (px) | Shown at | Where |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `01-receipt.png` | `landing-1440.png` (2x): the receipt card and its caption | 1048×1040 | `width="524"` | Under the pitch, the README hero |
-| 2 | `02-bought.png` | `agent-adult-result-390.png` (1x): "Bought.", the receipt and "All 9 checks passed." | 390×757 | `width="390"` | After the routes, left of 4 |
-| 3 | `04-refused.png` | `agent-born2008-result-390.png` (2x): "Not bought.", the refused receipt and the failing check | 780×1350 | `width="390"` | Right of 2 |
-| 4 | `03-owner-agent.png` | `owner-adult-home-390.png` (2x): the agent card, badge, wallet, limit and lending | 780×1190 | `width="390"` | After "Owner controls", left of 5 |
-| 5 | `03-owner-lending.png` | `owner-adult-home-390.png` (2x): the lending card | 780×1030 | `width="390"` | Right of 4 |
+| 1 | `01-receipt.png` | `landing-1440@2x.png`: the receipt card and its caption | 1048×1040 | `width="524"` | Under the pitch, the README hero |
+| 2 | `02-bought.png` | `agent-adult-result-390@2x.png`: the agent's narration from the Grok line, "Bought.", the receipt and "All 9 checks passed." | 780×2620 | `width="390"` | After the routes, left of 4 |
+| 3 | `04-refused.png` | `agent-born2008-result-390@2x.png`: "Not bought.", the refused receipt and the failing check | 780×1350 | `width="390"` | Right of 2 |
+| 4 | `03-owner-agent.png` | `owner-adult-home-390@2x.png`: the agent card, badge, wallet, limit and lending | 780×1190 | `width="390"` | After "Owner controls", left of 5 |
+| 5 | `03-owner-lending.png` | `owner-adult-home-390@2x.png`: the lending card | 780×1030 | `width="390"` | Right of 4 |
 | 6 | `05-bought.gif` | `withheld-product-v2.mp4` (the product reel, kept outside the repo), 62.6 to 72.2 s, top 1080×1350 | 432×540, 12 fps, 9.6 s, 0.56 MB, loops | `width="360"` | Top of "How a purchase works" |
 | 7 | `hero.png` | Dec 4 slip (see below) | 3200×1800 | full width | "Where it started (Dec 4)", last |
 
@@ -27,19 +27,18 @@ Legibility: the phone crops are 390 CSS px wide, shown at 0.92 to 1.0 in a 358 t
 The README carries the full alt text on each `<img>`. Keep it in step with the image: quote what the image says, don't describe what it doesn't show.
 
 - **01-receipt.png.** A receipt from the Demo wine shop for 1.00 CCD, paid by Agent 1799 on Sun, Dec 6. Two blue signatures, Agent 1799 with the Concordium badge and badge string JyP9U26J…Ekefbm, and the Demo wine shop over "21 or older. Name withheld." Fee line, hash, explorer links, and the caption "A recorded payment…".
-- **02-bought.png.** "Bought." receipt for 18 CCD by Agent 1897 (Ridge Line Red 2019), both signatures, "Fee 7.34 CCD, paid by the shop." and "All 9 checks passed."
-- **04-refused.png.** "Not bought." Refused receipt for Agent 1909, nothing sent; "Can't prove 21 or older. The shop didn't sign."; the verifier check failing.
-- **03-owner-agent.png.** Agent 1898's card: signature, official badge, "Active in the Agent Registry", badge string, Agent Card and CCDExplorer links, wallet, balance, limit 20/40 CCD, lending.
+- **02-bought.png.** The agent's narration, starting "Buying Ridge Line Red 2019 at 18 CCD. Grok planned it from your words, the shop’s list and my limit. It never saw who my owner is.", then "Bought." and the receipt for 18 CCD by Agent 1926 (Mon, Dec 7, 12:46 AM PST), both signatures, "Fee 7.30 CCD, paid by the shop." and "All 9 checks passed."
+- **04-refused.png.** "Not bought." Refused receipt for Agent 1930, nothing sent (Mon, Dec 7, 12:53 AM PST); "Can't prove 21 or older. The shop didn't sign."; "The shop stopped at the proof (2 of its 9 checks ran)."; the verifier check failing.
+- **03-owner-agent.png.** Agent 1926's card: signature, official badge, "Active in the Agent Registry", badge string, Agent Card and CCDExplorer links, wallet, balance 60.00 CCD, limit 25/60 CCD, lending.
 - **05-bought.gif.** The three captions above over the console's "Buying Ridge Line Red 2019 at 18 CCD.", "Bought." and the checks, then the shop's signature, "21 or older. Name withheld." and "Fee 7.32 CCD, paid by the shop."
-- **03-owner-lending.png.** "What you lend through Agent 1898": "Demo wine shop. 21 or older.", the blacked-out attributes, "Stop lending '21 or older' to this shop."
+- **03-owner-lending.png.** "What you lend through Agent 1926": "Demo wine shop. 21 or older.", the blacked-out attributes, "Stop lending '21 or older' to this shop."
 
 ## Conditions (product screens)
 
-- Real renders of the product pages in headless Chrome, on testnet data from Dec 6, 2026 (DESIGN-NOTES.md "Product pages (Dec 7)"). Agents 1897, 1898 and 1909 are demo agents of fictional test identities; Agent 1799's payment on the landing is a recorded testnet payment (`39f0a0a4…1ff5`).
+- Real renders of the product pages in headless Chrome (device scale 2, time zone America/Los_Angeles), re-shot on Dec 7, 2026 from the local dev server on `lead/readme` (which includes `main` at `c36654b`) against live Concordium testnet. The agent's planner was the Grok function of a deployed preview, so 02's Grok line is Grok's real answer. Production still serves older code (the Vercel deploy quota), so these match `main`, not yet the live URL.
+- Agent 1926 belongs to a fresh 21+ demo owner (`4MpHQr8T…SfS7aC`); its purchase is transaction `6725b25e…86d57d`. Agent 1930 belongs to a fresh born-2008 demo owner (`4PaKNDR3…THEj9P`; registration `bf745374…06df7b`); nothing was sent for it. Both owners are fictional test identities. Agent 1799's payment on the landing is a recorded testnet payment (`39f0a0a4…1ff5`).
+- 03 shows Agent 1926 before its purchase (balance 60.00 CCD).
 - The crops leave off the pages' footers ("Concordium testnet. Demo shop…", "Demo owner · Fictional test identity"). The README says testnet, Demo shop and fictional test identities in "Try it", above the first pair. Keep that line if the crops stay.
-- `02-bought.png` comes from a capture taken before the Dec 7 copy fixes: its narration has no planner line and its proof time is ISO. The crop leaves both out. Re-shoot it once production serves `main`, and don't caption it as a planned order.
-- `04-refused.png` says "4 of its 9 checks ran" over rows that include "not checked"; the crop shows only the first, failing row. Re-shoot once the product copy changes.
-- Times: 01 and 02 say CST, 04 says PST. Re-shoot all of them in one time zone.
 - Swap in shots of the production deploy once it serves `main`; keep this order and update the alt text to match.
 - Never show another team's badge string in any shot.
 
