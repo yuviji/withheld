@@ -61,6 +61,10 @@ function limitInput({ perPaymentCcd, perDayCcd }) {
   return value;
 }
 
+// The wallet's own public key, read from its on-chain credential and kept (a key doesn't change); null when it can't be
+// read. The agent's hand is drawn from it on every page.
+const walletKeyOf = async (ctx, wallet) => (ctx.accountKey ? ctx.accountKey(wallet) : null);
+
 // Live view of one agent, all from chain. Fields the registry can't answer are null.
 export async function agentView(ctx, agentId, { shops = Object.keys(ctx.shops) } = {}) {
   const id = Number(agentId);
@@ -82,7 +86,11 @@ export async function agentView(ctx, agentId, { shops = Object.keys(ctx.shops) }
     }
   } catch { /* an unreadable limit shows as none; the shop refuses then */ }
   const wallet = record?.agent_wallet ?? null;
-  const balance = wallet ? await settle(balanceOf(wallet)) : undefined;
+  const [balance, publicKey] = wallet ? await Promise.all([settle(balanceOf(wallet)), settle(walletKeyOf(ctx, wallet))]) : [];
+  // A revoke clears the registered wallet; the agent's hand still comes from its (derived, then proven) wallet's own key.
+  const revokedWallet = !wallet && active?.status === 'Revoked' && walletIndexText
+    ? await settle(agentWalletAccount(ctx, { agentId: id, walletIndex: Number(walletIndexText), wallet: null, status: 'Revoked' })) : null;
+  const walletPublicKey = publicKey ?? (revokedWallet ? await settle(walletKeyOf(ctx, revokedWallet.address)) : null) ?? null;
   return {
     agentId: id,
     name: `Agent ${id}`,
@@ -92,6 +100,7 @@ export async function agentView(ctx, agentId, { shops = Object.keys(ctx.shops) }
     wallet,
     walletIndex: walletIndexText ? Number(walletIndexText) : null,
     walletBalanceCcd: balance != null ? ccdText(balance) : null,
+    walletPublicKey,
     limit,
     consent: Object.fromEntries(shops.map((s, i) => [s, consents[i] ? consents[i].every((v) => v === null || v === '') : null])),
     card: record?.agent_uri ? { url: record.agent_uri, sha256: record.metadata_hash ?? record.metadata_hash_hex ?? null } : null,

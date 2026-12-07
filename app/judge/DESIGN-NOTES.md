@@ -1,6 +1,6 @@
 # Judge page: design notes
 
-Designer's plan and record for the deployed judge page (`app/judge/public/`) and the wine-shop slip states. It is built against `app/judge/CONTRACT.md`. The four approved slip frames are untouched: the shop states are new URL hashes on the same source file, and they have their own geometry.
+Design plan and record for the deployed judge page (`app/judge/public/`) and the wine-shop slip states. It is built against `app/judge/CONTRACT.md`. The four approved slip frames are untouched: the shop states are new URL hashes on the same source file, and they have their own geometry.
 
 ## Plan (written before drawing)
 
@@ -48,7 +48,7 @@ Designer's plan and record for the deployed judge page (`app/judge/public/`) and
 | `#shop-stopped` | "The AI signed. / The run stopped." | empty; the error reason; "No transaction." (or the tx "sent, not confirmed") | never a badge |
 
 - Two geometries, picked by the frame's own width. **Wide** (frame ≥ 1000 px): 1600×1000, sizes 132 / 44 / 30 / 24 (the hero's 28 / 18 go up so that at the page's scale nothing is under 14 px). **Portrait** (narrower): redrawn at its own size, 320–560 px wide × 1000, sizes 40 / 28 / 20 / 15, both sign lines full width and stacked, the receipt torn off along the bottom with the badge circle. No zoom on any phone or tablet.
-- Data: in the page's frame the slip waits for `postMessage({ slip: { state, run } })` (same origin only) and redraws in place on every message, so the run fills one slip; it answers `slipReady` and `slipDrawn { state, kind, height }`. Opened alone (render.sh) it reads `shop-run.json`; `?run=refused-consent` picks another run. `shop-run.json` is **REAL-RUN**, filled from the builder's `app/judge/recorded-runs.json` (real testnet runs, Dec 6).
+- Data: in the page's frame the slip waits for `postMessage({ slip: { state, run } })` (same origin only) and redraws in place on every message, so the run fills one slip; it answers `slipReady` and `slipDrawn { state, kind, height }`. Opened alone (render.sh) it reads `shop-run.json`; `?run=refused-consent` picks another run. `shop-run.json` is **REAL-RUN**, filled from `app/judge/recorded-runs.json` (real testnet runs, Dec 6).
 - The newest ink writes on (600 ms, the hero's method), once per signature per tab, never from a file or under reduced motion. Checked in Chrome without reduced motion: `held:writing → held:done`, `accepted:writing → accepted:done` at 1440 and 390.
 - Fonts: in shop states only, the slip links `../fonts/fonts.css` (served beside it on the deploy; a harmless 404 from `design/`) and waits for the fonts before measuring.
 - **0-px check:** after every slip change, the four approved frames rendered with `design/render.sh` into `/tmp/judge-check/approved/` differ from `design/approved/` by 0 pixels (hero 3200×2000, twin 3200×2000, 16x9 3200×1800, 1200x630 2400×1260). Last run after `f1758b8`.
@@ -74,13 +74,13 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 
 ## impeccable pass
 
-`context.mjs` reported no PRODUCT.md; `init` needs Yuvraj's interview, and the product context already lives in `CLAUDE.md`, `critique/jony-hero-brief.md` and `research/scope-v3.md` (the same call app/web made). Detector (`detect.mjs` on the page): one finding, "overused font" (Inter, Plus Jakarta Sans, Geist Mono). Kept: CLAUDE.md fixes the three faces. A fresh reviewer who saw only the renders and the source graded 21/27 (REVISE); several findings came from shots that predated my own fixes (768 column, the duplicated error, the placeholder agent).
+`context.mjs` reported no PRODUCT.md; `init` needs Yuvraj's interview, and the product context already lives in the project brief and the hero brief (the same call app/web made). Detector (`detect.mjs` on the page): one finding, "overused font" (Inter, Plus Jakarta Sans, Geist Mono). Kept: the project brief fixes the three faces. A fresh reviewer who saw only the renders and the source graded 21/27 (REVISE); several findings came from shots that predated my own fixes (768 column, the duplicated error, the placeholder agent).
 
 | Finding | Severity | What changed |
 | --- | --- | --- |
 | Error state: slip still said "Over to the shop." under "The run stopped."; message twice; primary jumped to the other agent | P0 | New `#shop-stopped` ("The AI signed. / The run stopped." with the reason); the reason shows once on the page; the retry stays on the same agent ("Try Agent 1799 again") |
 | "Not checked: the proof failed first" repeated the verdict; order looks odd | P0 | The leading "Not checked:" is stripped from the reason. Order kept: the contract says show the API's order and labels as given |
-| "The credential was not valid." reads like a bug | P0 | Kept: it is Concordium's verifier's own words, the same line the approved reel quotes. Left for the builder/lead if they want a gloss |
+| "The credential was not valid." reads like a bug | P0 | Kept: it is Concordium's verifier's own words, the same line the approved reel quotes. Left for later if a gloss is wanted |
 | Phone checks table collapsed to ~70 px reasons | P0 | Rows become label, then verdict and reason, under 700 px |
 | 768 column squeezed (hook 4 lines, button 3) | P1 | Slip column min 320 / max 600, side column ≥ 320 |
 | Phone hero below the fold | P1 | Runs before the slip on the phone, lede hidden there (the rows under the slip carry it); pressing scrolls the slip into view |
@@ -114,7 +114,7 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 | C4 | YES | Hash, times and badge string are evidence on the object |
 | T1 | YES | Page 28 / 18; slip at 0.638: 84 / 28 / 19 / 15. Five rendered sizes at 1440 |
 | T2 | YES | Jakarta 800 display, Inter UI, Geist Mono data |
-| T3 | YES | Nothing under 15 px at any width (Simon's audit fix 4) |
+| T3 | YES | Nothing under 15 px at any width (audit fix 4) |
 | T4 | YES | Reading rows run about 70–90 characters at 1440; line height 1.45 (just under the 1.5 guide) |
 | K1 | YES | The slip's five named colours |
 | K2 | YES | Black fill = the one hero run; red = rules and "fails"; blue = ink only |
@@ -133,15 +133,15 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 | N2 | YES | 52 px buttons, 44 px links, visible focus, live regions, every state designed |
 | N3 | YES | This file |
 
-**27/27 = 100% by my own count, no hard fail.** The fresh reviewer's 21/27 was on the earlier renders; its P0/P1 items are fixed or answered above. Weakest, honestly: S2 on tablet and phone (1.4×), the run's evidence arriving in one batch at `checked`, and "The credential was not valid." as a refusal reason. A self-grade is not Simon's gate.
+**27/27 = 100% by my own count, no hard fail.** An outside review's 21/27 was on the earlier renders; its P0/P1 items are fixed or answered above. Weakest, honestly: S2 on tablet and phone (1.4×), the run's evidence arriving in one batch at `checked`, and "The credential was not valid." as a refusal reason. A self-grade is not the final review.
 
-## For the builder
+## For the build
 
 - Deploy root `app/judge/` with `outputDirectory: public` (already in `vercel.json`) serves everything the page needs: `/slip/deposit-slip-hero.html`, `/slip/sig-path.js`, `/brand/badge/svg/Badge_Light_Square_Logomark.svg`, `/fonts/*`, `/clock.js`. Run `public/dev/sync-slip.sh -c` in tests or before deploy; it fails if a copy drifted from `design/` or `app/web/`.
 - **Exclude `public/dev/`** from the deploy (fixture server and shot script; fixture data must not be public). A `.vercelignore` with `public/dev` would do it.
 - The page uses only `/api/state` and `/api/run` per CONTRACT.md. Shots against your dev server: `BASE=http://127.0.0.1:4430 node app/judge/public/dev/shots.mjs initial` (a run there spends real testnet transactions; `initial`, `recorded-only` and `busy` don't press anything).
 
-## Round 2 (Dec 6, 2026, after the critic's REVISE, `critique/verdicts/2026-12-06-judge-path-r1.md`)
+## Round 2 (Dec 6, 2026, after the first review's REVISE)
 
 Rule for every result: **the slip prints its line once; the page says what the slip can't** (why the shop signed or didn't, and what followed).
 
@@ -166,9 +166,9 @@ Fixture: checks now carry the API's labels and plain reasons (the verifier's raw
 
 ## Product pages (Dec 7)
 
-The landing, owner app, agent console, Demo wine shop, receipt and docs pages, after the product release gate r1 (`critique/verdicts/2026-12-07-product-release-r1.md`, findings 2 to 8). Spec: `design/system/DIRECTION.md` and its mocks.
+The landing, owner app, agent console, Demo wine shop, receipt and docs pages, after the product release gate r1 (findings 2 to 8). Spec: `design/system/DIRECTION.md` and its mocks.
 
-**impeccable.** No PRODUCT.md, so `init` was skipped: it needs Yuvraj, and the context is in CLAUDE.md and DIRECTION.md. Static detector over the seven HTML files: `[]` (the pages build most of their markup in script). Detector injected into the live pages in headless Chrome (landing at 1440 and 390, console, owner home at 1440 and 390, shop at 390, docs, receipt):
+**impeccable.** No PRODUCT.md, so `init` was skipped: it needs Yuvraj, and the context is in the project brief and DIRECTION.md. Static detector over the seven HTML files: `[]` (the pages build most of their markup in script). Detector injected into the live pages in headless Chrome (landing at 1440 and 390, console, owner home at 1440 and 390, shop at 390, docs, receipt):
 
 | Detector finding | Call |
 | --- | --- |
@@ -197,6 +197,6 @@ Manual review against the spec and the absolute bans, on the shots below:
 
 **deslop.** A scan of the HTML text and the strings the controllers write, for the DIRECTION §8 list plus filler words (seamless, robust, simply, just, leverage, unlock, empower) and em dashes. Five "only"/"first" hits fixed: docs "metadata only the owner can write" → "the owner alone can write", "first credential only" → "the credential that created an account", "for that agent and shop only" → "scoped to that agent and shop", "newest first" → "newest at the top"; owner lend card "when the shop first asks" → "when the shop asks"; console "an owner first" / "in the owner app first" dropped "first". Left on purpose: the server's 401 line "Start an owner session first." (the API's words, shared with tests), "right now" / "just now" in two status lines. No em dashes, no filler words.
 
-**Measured** (headless Chrome against `dev-server.mjs` on the Mac, no new testnet transactions; owner pages through a session sealed for the recorded owner `31E3Tz4j…AnJs`, Agents 1898 Active and 1897 Revoked): no horizontal scroll on any shot; at most five text sizes per page (14/17/22/30/44 or 64 on the landing); visually hidden headings excluded. Console end states replay the critic's recorded runs (Agent 1908 revoked, Agent 1909 born 2008) through the page's own `agent.mjs` and `receipt-view.mjs`, with `/owners/me` and the run stream answered from the record. Shots: `design/system/shots-live/`.
+**Measured** (headless Chrome against `dev-server.mjs` on the Mac, no new testnet transactions; owner pages through a session sealed for the recorded owner `31E3Tz4j…AnJs`, Agents 1898 Active and 1897 Revoked): no horizontal scroll on any shot; at most five text sizes per page (14/17/22/30/44 or 64 on the landing); visually hidden headings excluded. Console end states replay recorded runs (Agent 1908 revoked, Agent 1909 born 2008) through the page's own `agent.mjs` and `receipt-view.mjs`, with `/owners/me` and the run stream answered from the record. Shots: `design/system/shots-live/`.
 
 **Weakest, honestly.** The revoked owner home still lists "Lending: Demo wine shop: lends ‘21 or older’", which is the registry's value but reads oddly next to "Agent 1897 is revoked". A paid receipt of a since-revoked agent keeps the agent's hand in blue (it was signed while Active); the line under it says Revoked. The lend card's stop-lending button wraps to two lines at 390.

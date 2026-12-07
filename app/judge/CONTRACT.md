@@ -1,6 +1,6 @@
 # Judge path: page ↔ API contract (lead, Dec 6, 2026)
 
-The deployed judge page (`app/judge/public/`, designer) talks to the API (`app/judge/api/`, builder) only through this contract. Change it only by editing this file in the same commit as the code, and tell the other side in your report.
+The deployed judge page (`app/judge/public/`) talks to the API (`app/judge/api/`) only through this contract. Change it only by editing this file in the same commit as the code, and tell the other side in your report.
 
 ## What a judge can do
 
@@ -75,7 +75,7 @@ Response is **NDJSON, streamed** (`Content-Type: application/x-ndjson`), one eve
 
 Times on the page are Zurich time labelled CET, like the slip (`app/web/public/clock.js`).
 
-## Notes from the API build (builder, Dec 6)
+## Notes from the API build (Dec 6)
 
 - **Agent 1849** is the second owner's own Active agent (owner `3wL5zaFz…tnY9Na`, wallet `3NQq1rF1…eckyM`), registered Dec 6. Its only failing check is the proof.
 - **Check ids, in order:** `payment` ("x402 payment signed for this order": x402 verified it, and the memo the agent signed names this agent and this challenge), then the co-signer's `challenge`, `proof`, `binding`, `status`, `payer`, `owner`, `consent`. Labels come from the API (`lib/run.mjs` `checkLabels`); show them as given. `sign` is true only when every check is `ok: true`.

@@ -1,6 +1,6 @@
 # Judge path
 
-A page (`public/judge.html`, at `/judge`; designer) and two functions (`api/`) that let a judge press real buttons on Concordium testnet. The same deploy serves the Withheld pages (below). The page and the API meet only through [`CONTRACT.md`](CONTRACT.md). Deploying: [`DEPLOY.md`](DEPLOY.md).
+A page (`public/judge.html`, at `/judge`) and two functions (`api/`) that let a judge press real buttons on Concordium testnet. The same deploy serves the Withheld pages (below). The page and the API meet only through [`CONTRACT.md`](CONTRACT.md). Deploying: [`DEPLOY.md`](DEPLOY.md).
 
 ## What one run does
 

@@ -35,6 +35,7 @@
       <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Fictional test identity, born 2008</span><span class="d">Its proof can’t show 21 or older. The wine shop refuses.</span></span></label>
     </div>
     <button class="btn btn-primary btn-block" type="submit" id="demo-create">Start as demo owner</button>
+    <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Demo owner steps"></ol>
     <p class="note t-small muted">We open a new testnet account for this owner and fund it. A test key on our server proves and signs for them.</p>
   </form>
   <div class="or">
@@ -43,10 +44,6 @@
     <button class="btn btn-secondary btn-block" type="button" id="wallet-connect">Connect Concordium Wallet</button>
     <p id="wallet-status" role="status" class="t-small muted"></p>
   </div>
-</section>
-
-<section class="narrow stream-block" aria-label="Your demo owner">
-  <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Demo owner steps"></ol>
 </section>
 
 <div class="owner-grid">

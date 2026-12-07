@@ -6,10 +6,9 @@
   "outputDirectory": "site",
   "git": {
     "deploymentEnabled": {
-      "lead/**": false,
-      "worktree-*": false,
-      "simon/**": false,
-      "jony/**": false
+      "main": true,
+      "release/**": true,
+      "**": false
     }
   },
   "functions": {

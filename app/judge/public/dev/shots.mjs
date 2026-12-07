@@ -3,7 +3,7 @@
 // smallest rendered text per shot: page text (computed font size) and slip text (font size x the slip's scale).
 //
 //   node app/judge/public/dev/shots.mjs [state-filter]
-//   BASE=http://127.0.0.1:4430 node app/judge/public/dev/shots.mjs initial   # against the builder's dev server
+//   BASE=http://127.0.0.1:4430 node app/judge/public/dev/shots.mjs initial   # against the dev server
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

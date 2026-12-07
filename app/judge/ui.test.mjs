@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { txLinks } from '../../packages/withheld-shop/index.mjs';
 import { pageFor, pageRules } from './lib/pages.mjs';
 import { plan } from './lib/product/planner.mjs';
@@ -310,4 +310,117 @@ test('paused demo: the 503 with recordedUrl is recognized, from JSON and from a 
   assert.equal(pausedOf(e2)?.url, '/judge');
   assert.equal(pausedOf(new ApiError(503, 'x', { body: { recordedUrl: 'https://elsewhere' } })), null, 'only a page on this site');
   assert.equal(pausedOf(new ApiError(503, 'x')), null);
+});
+
+test('balances: grouped, always two decimals ("19,846.40 CCD", never "19,846.4")', async () => {
+  const { ccd } = await import('./public/withheld/receipt-view.mjs');
+  assert.equal(ccd('19846.4'), '19,846.40 CCD');
+  assert.equal(ccd('19866.192788'), '19,866.19 CCD');
+  assert.equal(ccd('19805.9'), '19,805.90 CCD');
+  assert.equal(ccd('0'), '0.00 CCD');
+  assert.equal(ccd(null), null);
+});
+
+test('activity order: rows already shown and rows just read sort newest first, by time', async () => {
+  const { newestFirst } = await import('./public/withheld/ui.mjs');
+  const rows = ['2026-12-07T02:00:00Z', '2026-12-07T02:02:00Z', '2026-12-07T01:59:00Z', '2026-12-07T02:00:30Z'];
+  assert.deepEqual([...rows].sort(newestFirst), ['2026-12-07T02:02:00Z', '2026-12-07T02:00:30Z', '2026-12-07T02:00:00Z', '2026-12-07T01:59:00Z']);
+  assert.equal(newestFirst('a', 'a'), 0);
+});
+
+test('one shortener: every page shortens an address or hash the same way; no hand is drawn from an address', async () => {
+  const ui = await import('./public/withheld/ui.mjs');
+  const view = await import('./public/withheld/receipt-view.mjs');
+  const address = '3YTnPsquKnx6ZFZE8MaY5jxxBn4qFtTXkWnPUpC1wyAbUWTbr';
+  assert.equal(ui.short(address), '3YTnPsqu…UWTbr'.replace('UWTbr', 'bUWTbr'));
+  assert.equal(view.short, ui.short);
+  assert.equal(ui.short('abc'), 'abc');
+  assert.equal(view.addressHex, undefined, 'the address stand-in is gone');
+  for (const file of ['pages/owner.mjs', 'pages/shop.mjs', 'receipt-view.mjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld', file), 'utf8'), /slice\(-5\)|slice\(0, 8\)\}…/, `${file} has its own shortener`);
+  }
+});
+
+test('signed-out shop page: no empty Agent field to fail on; a line to the Owner app instead', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
+  assert.match(html, /id="no-agent"[^>]*hidden[^>]*>Create an agent in the <a href="\/owner">Owner app<\/a> to try checkout\./);
+  assert.match(page, /if \(agent\) \$\('#checkout-agent'\)\.value = agent;\s*else \{[^}]*show\(\$\('#checkout-fields'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
+});
+
+test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
+  const banned = /\b(instant|instantly|unlinkable|compliant|KYC'd|at once|take back|nothing else|no one else)\b|signs only|\bonly if\b/i;
+  for (const file of ['index.html', 'owner.html', 'shop.html', 'agent.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
+    const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    assert.doesNotMatch(text, banned, file);
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'slip/deposit-slip-hero.html'), 'utf8'), /Signs only if|Co-signs only while/, 'the slip’s rule line');
+});
+
+test('docs: the snippet imports withheld-shop and the page says how to install it from this repository', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'docs.html'), 'utf8');
+  assert.match(html, /from 'withheld-shop'/);
+  assert.match(html, /npm install \/path\/to\/this-repository\/packages\/withheld-shop/);
+});
+
+test('checks ran: the count says how many returned pass or fail, never the rows that read "not checked"', async () => {
+  const { checksRan } = await import('./public/withheld/receipt-view.mjs');
+  const rows = [{ id: 'payment', ok: true }, { id: 'proof', ok: false }, { id: 'binding', ok: null }, { id: 'status', ok: null }];
+  assert.equal(checksRan(rows), 2);
+  assert.equal(checksRan([]), 0);
+  assert.equal(checksRan(rows.map((r) => ({ ...r, ok: true }))), 4);
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/agent.mjs'), 'utf8');
+  assert.doesNotMatch(page, /\$\{checks\.length\} of its/, 'the count in the line is checksRan, not the number of rows');
+});
+
+test('stepButton: starts as the given label, keeps it until the first step (the timer never writes the idle text back), then counts seconds', async () => {
+  const { stepButton } = await import('./public/withheld/ui.mjs');
+  mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  try {
+    const button = { textContent: 'Start as demo owner' };
+    const progress = stepButton(button, { scrollIntoView() {} }, 'Opening a testnet account…');
+    assert.equal(button.textContent, 'Opening a testnet account…');
+    mock.timers.tick(3000);
+    assert.equal(button.textContent, 'Opening a testnet account…', 'after 3 s with no step');
+    mock.timers.tick(3000);
+    assert.equal(button.textContent, 'Opening a testnet account… 6 s');
+    progress.restore();
+    assert.equal(button.textContent, 'Start as demo owner');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('checks summary: always counted against the shop’s 9 checks, only the ones that ran', async () => {
+  const { checksSummary, SHOP_CHECKS } = await import('./public/withheld/receipt-view.mjs');
+  const rows = (oks) => oks.map((ok, i) => ({ id: `c${i}`, ok }));
+  assert.equal(SHOP_CHECKS, 9);
+  assert.equal(checksSummary(rows([true, false, null, null]), { stage: 'proof' }), 'The shop stopped at the proof (2 of its 9 checks ran).');
+  assert.equal(checksSummary(rows([true, true, false, null]), {}), 'The shop ran 3 of its 9 checks:');
+  assert.equal(checksSummary(rows(Array(9).fill(true).map((v, i) => (i === 4 ? false : v))), {}), 'The shop ran its 9 checks:');
+  assert.equal(checksSummary(rows(Array(9).fill(true)), { accepted: true }), 'All 9 checks passed.');
+  assert.equal(checksSummary([], {}), '');
+});
+
+test('receipt page: the fee reads the same in the footer and in Details (two decimals, the exact figure in the tooltip)', () => {
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/receipt.mjs'), 'utf8');
+  assert.match(page, /fee\(r\.tx\.sponsorFeeCcd\)\} CCD, paid by the shop as sponsor/);
+  assert.match(page, /\$\('#r-fee'\)\.title = /);
+});
+
+test('fee: always two decimals', async () => {
+  const { fee } = await import('./public/withheld/receipt-view.mjs');
+  assert.equal(fee('7.305819'), '7.31');
+  assert.equal(fee('7.3'), '7.30');
+  assert.equal(fee('0'), '0.00');
+  assert.equal(fee(null), null);
+});
+
+test('busy button: the spinner keeps its size and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
+  const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
+  assert.match(css, /\.btn-primary\[aria-busy='true'\]::before \{[^}]*flex: none; margin-right: 0;/);
+  const rule = /\.btn\[aria-busy='true'\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /height: auto/);
+  assert.match(rule, /white-space: normal/);
+  assert.match(css, /@media \(max-width: 700px\) \{ \.btn\[aria-busy='true'\] \{ min-height: var\(--button-phone\)/);
 });

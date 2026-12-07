@@ -18,3 +18,4 @@ export {
 export { signer as tokenSigner } from './src/tokens.mjs';
 export { NETWORK, memoHex, memoJson, memoText, sponsorSigner, waitFinalized } from './src/x402.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';
+export { accountKey, accountKeyReader, keyOfAccount } from './src/account-key.mjs';
