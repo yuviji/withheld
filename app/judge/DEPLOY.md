@@ -58,21 +58,32 @@ Paste each value into Vercel's Environment Variables (Production, marked Sensiti
 
 ## Funds (test CCD, free)
 
-| Account | Balance (Dec 6, 2026, ~3:30 PM PT) | Spent per accepted run |
-| --- | --- | --- |
-| Agent 1799's wallet `4RdnPhrZ…` | 302 CCD | 1 CCD (the price; it pays no fee) |
-| Wine shop sponsor `2zJA3Lpa…` | 993.6 CCD | about 7.4 CCD fee, gets the 1 CCD back |
-| Agent 1849's wallet `3NQq1rF1…` | 10 CCD | nothing: its runs are refused before anything is sent |
+| Account | Balance (Dec 6, 2026, ~5:30 PM PT, after the top-ups below) | Spent per accepted run | Live runs switch off under |
+| --- | --- | --- | --- |
+| Agent 1799's wallet `4RdnPhrZ…` | 598 CCD | 1 CCD (the price; it pays no fee) | 10 CCD |
+| Wine shop sponsor `2zJA3Lpa…` | 2987.4 CCD | about 6.4 CCD net (a 7.4 CCD fee; the 1 CCD price comes back to it) | 60 CCD |
+| Agent 1849's wallet `3NQq1rF1…` | 10 CCD | nothing: its runs are refused before anything is sent | no floor |
 
-Top up from the main owner when low (our machine only): `node app/judge/scripts/top-up.mjs agent1799 40 200` (sends 200 CCD if the balance is under 40), same for `shopWine`.
+That is room for about 460 accepted runs before the shop reaches its floor (the global cap is 40 runs an hour). Topped up on Dec 6 from the main owner: the shop by 2045 CCD ([`0fb08798…60e3`](https://ccdexplorer.io/testnet/transaction/0fb087982c2f4bc087223a61dd744b5652727413e6cf825af2869175db1a60e3)), Agent 1799's wallet by 304 CCD ([`4c7a32c7…2b08`](https://ccdexplorer.io/testnet/transaction/4c7a32c79a1984af368c609842672b1fc09dc0f406200c75eb3b43e222492b08)).
+
+**Floor.** `/api/state` reads both balances (kept 30 s per function instance; `FUNDS_FLOOR_CCD` in `lib/config.mjs`). Under a floor it answers `"live": false` with "The demo shop’s test CCD is running low; showing recorded runs until it’s topped up." (or the same for Agent 1799's wallet), the page shows recorded runs, and `/api/run` answers `503`. Topping up switches live runs back on within 30 s, no redeploy. A balance the wallet proxy can't return switches nothing off.
+
+**Morning of Thu Dec 10 (judging starts), on our machine:** check both balances and top up below a comfortable level, then press both buttons on the deployed page once:
+
+```
+node app/judge/scripts/top-up.mjs shopWine 1500 2000     # sends 2000 CCD if the shop holds under 1500
+node app/judge/scripts/top-up.mjs agent1799 300 300      # sends 300 CCD if Agent 1799's wallet holds under 300
+```
+
+Each prints the transaction hash and the balance before and after. Repeat on the morning of Dec 11. The main owner held about 13,465 CCD after the Dec 6 top-ups.
 
 ## After deploying
 
-1. `GET https://<project>.vercel.app/api/state` should show `"live": true`, both agents `"Active"`, and the recorded runs. `"live": false` with `liveReason` means an env var is missing or malformed (the page then shows recorded runs only).
+1. `GET https://<project>.vercel.app/api/state` should show `"live": true`, both agents `"Active"`, and the recorded runs. `"live": false` with `liveReason` means an env var is missing or malformed, or a balance is under its floor (see "Funds"); the page then shows recorded runs only.
 2. Press the second owner's button first: it spends nothing and should end "Can’t prove 21 or older. The shop didn’t sign."
 3. Then Agent 1799's: it should end accepted, with a CCDScan and a CCDExplorer link. If the owner check says "The shop couldn’t look up Agent 1799’s owner.", both the gRPC node and the HTTPS fallback (wallet proxy and CCDScan) failed from Vercel; nothing is signed in that case.
 
 ## Checked before handing over
 
 - `vercel build` needs a Vercel login here, so it was **not** run. Instead the function bundle was traced with `@vercel/nft` (the tracer Vercel uses): 720 files, including both Concordium WASM binaries, `recorded-runs.json` and the co-signer's fixture. That traced bundle ran on its own from `/tmp`, with the five env vars and no secrets folder: `/api/state` answered `live: true`, and `/api/run` for the second owner streamed `asked proved signed checked done` and was refused at the verifier.
-- Unit tests: `cd app/judge && node --test` (23, no network). They include the designer's drift check (`public/dev/sync-slip.sh -c`) and a build of `site/` that must not contain `public/dev/`.
+- Unit tests: `cd app/judge && node --test` (28, no network). They include the designer's drift check (`public/dev/sync-slip.sh -c`) and a build of `site/` that must not contain `public/dev/`.

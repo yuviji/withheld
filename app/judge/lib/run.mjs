@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { checkPayment, challengeStore, SHOPS } from '../../cosigner/cosigner.mjs';
 import { proxy, proxyOk } from '../../spike/lib.mjs';
+import { blockTimeOf } from './block-time.mjs';
 import { AGENTS, SHOP, txLinks } from './config.mjs';
 import { registryConsent } from './consent.mjs';
 import { ownerLookup } from './holder.mjs';
@@ -162,6 +163,7 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
     const senderFee = before - after - BigInt(SHOP.amountMicroCcd);
     const fine = tx?.outcome === 'success' && tx.sender === agent.wallet && sponsor === SHOP.sponsor && tx.cost === '0';
     if (!fine) return fail('The payment landed, but the chain doesn’t show the shop as its sponsor.');
+    const finalizedAt = await blockTimeOf(hash, tx.blockHashes?.[0], agent.wallet);
     return finish({
       outcome: 'accepted',
       slipLine: shop.slipLine,
@@ -175,7 +177,7 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
         // The agent's balance fell by exactly the price only if it paid no fee; another payment in between would show here.
         senderFeeCcd: String(Number(senderFee) / 1e6),
       },
-      finalizedAt: new Date().toISOString(),
+      finalizedAt,
     });
   } catch (err) {
     return fail(`Something broke on our side: ${String(err.message ?? err).slice(0, 200)}`);

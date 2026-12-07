@@ -34,6 +34,10 @@ export const AGENTS = {
   },
 };
 
+// Live runs switch off below these balances (lib/funds.mjs, DEPLOY.md "Funds"). An accepted run costs the shop about
+// 6.4 CCD net (a 7.4 CCD fee, the 1.00 CCD price comes back) and Agent 1799's wallet the 1.00 CCD price.
+export const FUNDS_FLOOR_CCD = { shop: 60, agent: 10 };
+
 // The secret material each role needs, as env var names. Values never live in the repo (see DEPLOY.md).
 export const KEY_ENV = {
   ownerProof: 'SH_OWNER_PROOF', // Agent 1799's owner: what a 21+ proof needs, and nothing that can sign a transaction

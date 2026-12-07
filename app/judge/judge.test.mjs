@@ -6,8 +6,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
-import { AGENTS, ccdexplorerTx, KEY_ENV, SHOP } from './lib/config.mjs';
+import { blockTimeOf } from './lib/block-time.mjs';
+import { AGENTS, ccdexplorerTx, FUNDS_FLOOR_CCD, KEY_ENV, SHOP, txLinks } from './lib/config.mjs';
 import { consentKey, registryConsent } from './lib/consent.mjs';
+import { fundsGuard } from './lib/funds.mjs';
 import { runHandler, stateHandler } from './lib/handlers.mjs';
 import { accountCreatedBy, chainHolderOf, ownerLookup } from './lib/holder.mjs';
 import { loadKeys } from './lib/keys.mjs';
@@ -52,9 +54,13 @@ const recordedRead = async (tool, { token_id: id }) => {
   throw new Error(`unexpected ${tool}`);
 };
 const liveKeys = { ok: true, keys: { proofs: {}, agentKeys: {}, shopKeys: {} } };
+const funded = { check: async () => ({ ok: true, reason: null }) };
 const ctxWith = (over = {}) => ({
-  keys: liveKeys, lock: memoryLock(), read: recordedRead, recorded: () => [], run: async () => {}, ...over,
+  keys: liveKeys, lock: memoryLock(), funds: funded, read: recordedRead, recorded: () => [], run: async () => {}, ...over,
 });
+const LOW_SHOP = 'The demo shop’s test CCD is running low; showing recorded runs until it’s topped up.';
+const lowFunds = { check: async () => ({ ok: false, reason: LOW_SHOP }) };
+const post = (owner = 'owner') => fakeReq('POST', { shop: 'wine', owner });
 
 test('state: no keys means recorded runs only, with a plain reason', async () => {
   const res = fakeRes();
@@ -154,6 +160,127 @@ test('run: 409 busy while another run holds the lock, 429 past the rate limit', 
     await runHandler(fakeReq('POST', { shop: 'wine', owner: 'owner' }), last, limited);
   }
   assert.equal(last.status, 429);
+});
+
+test('run: a busy press uses none of the visitor\'s runs, and a 429 frees the lock', async () => {
+  const lock = memoryLock();
+  const holder = await lock.acquire();
+  const ctx = ctxWith({ lock });
+  for (let i = 0; i < LIMITS.perIp.max * 2; i += 1) {
+    const res = fakeRes();
+    await runHandler(post(), res, ctx);
+    assert.equal(res.status, 409);
+  }
+  await lock.release(holder);
+  for (let i = 0; i < LIMITS.perIp.max; i += 1) {
+    const res = fakeRes();
+    await runHandler(post(), res, ctx);
+    assert.equal(res.status, 200, `run ${i + 1} after the busy presses`);
+  }
+  const limited = fakeRes();
+  await runHandler(post(), limited, ctx);
+  assert.equal(limited.status, 429);
+  assert.equal(await lock.busy(), false, 'a refused press keeps no lock');
+});
+
+test('run: a lock store that fails is 503, and frees what it took', async () => {
+  const down = { ...memoryLock(), acquire: async () => { throw new Error('down'); } };
+  const res = fakeRes();
+  await runHandler(post(), res, ctxWith({ lock: down, run: async () => assert.fail('ran') }));
+  assert.equal(res.status, 503);
+  const lock = memoryLock();
+  const half = { ...lock, allow: async () => { throw new Error('down'); } };
+  const res2 = fakeRes();
+  await runHandler(post(), res2, ctxWith({ lock: half, run: async () => assert.fail('ran') }));
+  assert.equal(res2.status, 503);
+  assert.equal(await lock.busy(), false);
+});
+
+test('funds: under a floor, live runs are off with a plain reason; state and run agree', async () => {
+  const state = fakeRes();
+  await stateHandler(fakeReq('GET'), state, ctxWith({ funds: lowFunds }));
+  assert.equal(state.json().live, false);
+  assert.equal(state.json().liveReason, LOW_SHOP);
+  const lock = memoryLock();
+  const ctx = ctxWith({ funds: lowFunds, lock, run: async () => assert.fail('ran') });
+  for (let i = 0; i < LIMITS.perIp.max + 2; i += 1) {
+    const res = fakeRes();
+    await runHandler(post(), res, ctx);
+    assert.equal(res.status, 503);
+    assert.deepEqual(res.json(), { live: false, message: LOW_SHOP });
+  }
+  // None of those presses counted against the visitor once the funds are back.
+  const back = ctxWith({ lock });
+  for (let i = 0; i < LIMITS.perIp.max; i += 1) {
+    const res = fakeRes();
+    await runHandler(post(), res, back);
+    assert.equal(res.status, 200);
+  }
+});
+
+test('funds guard: shop and Agent 1799 against their floors, kept 30 s, an unreadable balance switches nothing off', async () => {
+  let t = 0;
+  let reads = 0;
+  let balances;
+  const balanceOf = async (address) => {
+    reads += 1;
+    if (balances === 'down') throw new Error('wallet proxy down');
+    return balances[address];
+  };
+  const guard = () => fundsGuard({ balanceOf, now: () => t });
+  const at = (shop, agent) => ({ [SHOP.sponsor]: shop, [AGENTS.owner.wallet]: agent });
+  assert.deepEqual(FUNDS_FLOOR_CCD, { shop: 60, agent: 10 });
+
+  balances = at(3000, 600);
+  assert.deepEqual(await guard().check(), { ok: true, reason: null });
+  balances = at(59.9, 600);
+  assert.deepEqual(await guard().check(), { ok: false, reason: LOW_SHOP });
+  balances = at(60, 9.5);
+  const agentLow = await guard().check();
+  assert.equal(agentLow.ok, false);
+  assert.equal(agentLow.reason, 'Agent 1799’s wallet is running low on test CCD; showing recorded runs until it’s topped up.');
+  balances = at(60, 10);
+  assert.equal((await guard().check()).ok, true, 'exactly at the floor is enough');
+
+  const kept = guard();
+  balances = at(10, 600);
+  reads = 0;
+  assert.equal((await kept.check()).ok, false);
+  balances = at(3000, 600);
+  t += 29_000;
+  assert.equal((await kept.check()).ok, false, 'kept for 30 s');
+  assert.equal(reads, 2);
+  t += 2_000;
+  assert.equal((await kept.check()).ok, true, 'read again after 30 s');
+
+  const flaky = guard();
+  balances = 'down';
+  assert.deepEqual(await flaky.check(), { ok: true, reason: null });
+  balances = at(10, 600);
+  assert.equal((await flaky.check()).ok, false, 'an unreadable answer is not kept');
+});
+
+test('block time: the finalized block\'s slot time from the wallet proxy, only for the block it named', async () => {
+  // The wallet proxy's entry for b4e7bb96…bccd (Agent 1799's accepted run through the page's buttons, Dec 6, 2026).
+  const hash = 'b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd';
+  const blockHash = 'e31c23d0d24f4fd0895f71374fef09e6cbebf5ca4f533545d0b04dffad6db3a2';
+  const wallet = AGENTS.owner.wallet;
+  const entry = { transactionHash: hash, blockHash, blockTime: 1796600527.033 };
+  const listing = (...transactions) => async (url) => {
+    assert.equal(url, `/v1/accTransactions/${wallet}?order=descending&limit=20`);
+    return { status: 200, body: { transactions } };
+  };
+  const fast = { budgetMs: 200, waitMs: 1 };
+  const other = { transactionHash: 'a'.repeat(64), blockHash: 'b'.repeat(64), blockTime: 1796600600.033 };
+  assert.equal(await blockTimeOf(hash, blockHash, wallet, { walletProxy: listing(other, entry), ...fast }), '2026-12-06T23:42:07.033Z');
+  assert.equal(await blockTimeOf(hash, 'f'.repeat(64), wallet, { walletProxy: listing(entry), ...fast }), null, 'another block');
+  assert.equal(await blockTimeOf(hash, undefined, wallet, { walletProxy: listing(entry), ...fast }), null, 'no block named');
+  assert.equal(await blockTimeOf(hash, blockHash, wallet, { walletProxy: listing(other), ...fast }), null, 'never listed');
+  assert.equal(await blockTimeOf(hash, blockHash, wallet, { walletProxy: async () => ({ status: 502, body: 'bad gateway' }), ...fast }), null);
+  assert.equal(await blockTimeOf(hash, blockHash, wallet, { walletProxy: async () => { throw new Error('down'); }, ...fast }), null);
+  let calls = 0;
+  const lagging = async (url) => (calls++ < 2 ? listing(other) : listing(other, entry))(url);
+  assert.equal(await blockTimeOf(hash, blockHash, wallet, { walletProxy: lagging, ...fast }), '2026-12-06T23:42:07.033Z', 'asked again until it is listed');
 });
 
 test('run: Vercel\'s parsed body is used as is', async () => {
@@ -329,11 +456,21 @@ test('recorded runs: real, public values only, in the contract\'s shape', () => 
       assert.equal(run.tx.sponsor, SHOP.sponsor);
       assert.equal(run.tx.senderFeeCcd, '0');
       assert.equal(run.slipLine, '21 or older. Name withheld.');
+      const block = Date.parse(run.finalizedAt);
+      assert.ok(run.finalizedAt === null || (block > Date.parse(run.at) && block - Date.parse(run.at) < 300_000), `${run.id}: finalizedAt is null or a block time after the run began`);
     } else {
       assert.equal(run.tx, null);
       assert.equal(run.shopSigHex, null);
     }
   }
+  const withdrawn = runs.filter((r) => r.consent);
+  assert.deepEqual(withdrawn.map((r) => r.id), ['run-20261206232255-1f0cad']);
+  assert.equal(withdrawn[0].slipLine, 'Owner stopped lending ‘21 or older’ to this shop.');
+  assert.deepEqual(withdrawn[0].checks.filter((c) => c.ok !== true).map((c) => c.id), ['consent']);
+  assert.deepEqual(withdrawn[0].consent, {
+    withdrawnTx: txLinks('b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082'),
+    restoredTx: txLinks('98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228'),
+  });
   const owner2 = runs.find((r) => r.owner === 'owner2');
   assert.equal(owner2.slipLine, 'Can’t prove 21 or older. The shop didn’t sign.');
   assert.deepEqual(owner2.checks.filter((c) => c.ok === false).map((c) => c.id), ['proof']);
