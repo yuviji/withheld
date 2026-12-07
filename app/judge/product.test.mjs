@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
 import { claimIndex, newAccount } from './lib/product/accounts.mjs';
-import { receiptsOf, recordActivity } from './lib/product/activity.mjs';
+import { newestFirst, receiptsOf, recordActivity, sendOrder } from './lib/product/activity.mjs';
+import { orderIdOf, orderLines } from './lib/product/order-lines.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
@@ -468,4 +469,42 @@ test('newAccount: a refused credential is said as a retry, and the next attempt�
   assert.deepEqual(steps.map((s) => s[0]), ['started', 'retry', 'started', 'done']);
   assert.match(steps[1][1], new RegExp(`Credential ${deployed[0]} wasn’t accepted`));
   assert.equal(steps[2][1], `New testnet account (credential ${deployed[1]}; ${deployed[0]} was refused)`);
+});
+
+test('receipt read-back: a paid order’s lines are kept by its order id and come back with the receipt; no record says null', async () => {
+  const store = memoryStore();
+  const nonce = '017d2658b7a1b1366dbc86b81a1306ec';
+  const memo = `agent 1933 wine ${nonce}`;
+  const lines = [{ sku: 'red-ridge', name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
+  const { onRecord, wrap } = orderLines(store, 'wine');
+  const shop = wrap({ key: 'wine', receipt: async (hash) => (hash === 'unknown' ? null : { id: hash, memo: hash === 'old' ? 'agent 5 wine ' + 'a'.repeat(32) : memo, lines: null }) });
+  assert.equal(orderIdOf(memo), nonce);
+  assert.equal(orderIdOf('agent 1 wine nothex'), null);
+  assert.equal((await shop.receipt('tx')).lines, null, 'nothing recorded yet');
+  onRecord({ type: 'refusal', memo, lines });
+  onRecord({ type: 'receipt', memo, lines });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual((await shop.receipt('tx')).lines, lines);
+  assert.equal((await shop.receipt('old')).lines, null, 'another order’s lines are never borrowed');
+  assert.equal(await shop.receipt('unknown'), null);
+  const fromPay = wrap({ key: 'wine', receipt: async () => ({ memo, lines: [{ name: 'x' }] }) });
+  assert.deepEqual((await fromPay.receipt('tx')).lines, [{ name: 'x' }], 'lines the shop already carries are kept');
+  const broken = orderLines({ put: async () => { throw new Error('store down'); }, get: async () => { throw new Error('store down'); } }, 'wine');
+  assert.doesNotThrow(() => broken.onRecord({ type: 'receipt', memo, lines }));
+  assert.equal((await broken.wrap({ key: 'wine', receipt: async () => ({ memo, lines: null }) }).receipt('tx')).lines, null);
+});
+
+test('activity: items from one block come newest first by send order (bound, pinned, funded -> funded, pinned, bound)', () => {
+  const at = '2026-12-07T09:06:45.033Z';
+  const history = [{ tx_hash: 'reg', event_index: 0 }, { tx_hash: 'bind', event_index: 0 }, { tx_hash: 'pin', event_index: 0 }];
+  const transfers = [{ transactionHash: 'fund2' }, { transactionHash: 'fund1' }]; // newest first, as the wallet proxy lists them
+  const items = [
+    { id: 'pin:0', at }, { id: 'fund1', at }, { id: 'bind:0', at }, { id: 'reg:0', at: '2026-12-07T09:06:39.033Z' }, { id: 'fund2', at },
+    { id: 'act-1', at },
+  ];
+  const stored = [{ id: 'act-1' }];
+  const sorted = sendOrder(items, { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
+  assert.deepEqual(sorted, ['act-1', 'fund2', 'fund1', 'pin:0', 'bind:0', 'reg:0']);
+  const again = sendOrder([...items].reverse(), { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
+  assert.deepEqual(again, sorted, 'the input order never decides');
 });
