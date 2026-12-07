@@ -133,7 +133,7 @@ function call(route, method, path, { body, headers = {} } = {}) {
 }
 
 test('router: plain refusals before anything touches the chain', async () => {
-  const ctx = { store: memoryStore(), shops: {}, ready: false, missing: ['SH_ID_OWNER'], read: async () => { throw new Error('no network in tests'); } };
+  const ctx = { store: memoryStore(), shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], read: async () => { throw new Error('no network in tests'); } };
   const route = productRouter(ctx);
   assert.equal((await call(route, 'POST', '/api/v1/owners/demo', { body: { persona: 'adult' } })).status, 503);
   assert.equal((await call(route, 'POST', '/api/v1/agents', { body: {} })).status, 401);
