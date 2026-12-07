@@ -15,9 +15,9 @@
 <header class="frame topbar has-nav">
   <a class="wordmark" href="/">Withheld <span class="where">Agent console</span></a>
   <nav class="navlinks" aria-label="Pages">
-    <a href="/owner">Owner app</a>
-    <a class="wide" href="/agent" aria-current="page">Agent console</a>
-    <a href="/shop/wine">Demo wine shop</a>
+    <a href="/owner">Owner<span class="long"> app</span></a>
+    <a href="/agent" aria-current="page">Agent<span class="long"> console</span></a>
+    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
@@ -31,7 +31,7 @@
   <h2 id="console-h" class="t-display">What should it buy?</h2>
   <form id="run-form">
     <label for="instruction">Tell your agent what to buy at the Demo wine shop.</label>
-    <div class="field"><input id="instruction" name="instruction" type="text" maxlength="300" autocomplete="off" placeholder="buy a red under 20 CCD" required><button class="btn btn-primary" type="submit" id="run">Send</button></div>
+    <div class="field"><input id="instruction" name="instruction" type="text" maxlength="280" autocomplete="off" placeholder="buy a red under 20 CCD" required><button class="btn btn-primary" type="submit" id="run">Send</button></div>
     <div class="agent-line">
       <label>Agent <select id="agent-pick" name="agent" required></select></label>
       <label><input type="checkbox" name="ignoreLimit" id="ignore-limit"> Skip its own limit check, as a misbehaving agent would</label>

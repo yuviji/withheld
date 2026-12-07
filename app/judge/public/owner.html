@@ -15,9 +15,9 @@
 <header class="frame topbar has-nav">
   <a class="wordmark" href="/">Withheld <span class="where">Owner app</span></a>
   <nav class="navlinks" aria-label="Pages">
-    <a href="/owner" aria-current="page">Owner app</a>
-    <a class="wide" href="/agent">Agent console</a>
-    <a href="/shop/wine">Demo wine shop</a>
+    <a href="/owner" aria-current="page">Owner<span class="long"> app</span></a>
+    <a href="/agent">Agent<span class="long"> console</span></a>
+    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
@@ -58,6 +58,7 @@
       <dt class="visually-hidden">Identity</dt><dd id="owner-persona"></dd>
       <dt>Account</dt><dd><code id="owner-account" class="mono"></code></dd>
       <dt>Balance</dt><dd id="owner-balance"></dd>
+      <dt id="owner-txs-dt">Opened</dt><dd id="owner-txs"></dd>
     </dl>
     <button class="text-btn t-small" type="button" id="sign-out">Sign out</button>
   </section>

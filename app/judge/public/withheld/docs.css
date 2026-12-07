@@ -32,7 +32,6 @@
     .wordmark .where { display: none; }
     .doc { display: block; padding-top: var(--space-5); }
     .toc { display: none; }
-    .topbar.has-nav .navlinks a.wide { display: none; }
     .lede.t-lead { font-size: var(--text-body); line-height: var(--lh-reading); font-weight: var(--weight-text); letter-spacing: 0; }
     article h1.t-display { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
     article h2 { margin-top: var(--space-7); }

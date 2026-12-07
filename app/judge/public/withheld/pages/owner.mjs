@@ -1,9 +1,10 @@
-// Owner app: start (demo owner or Concordium Wallet for Web), create agents, and for the chosen agent: proof
-// requests, lending per shop, limit, funding, revoke and the activity feed. A demo owner's writes stream steps; a
-// wallet owner's come back as WalletTx payloads that the wallet signs here.
-import { api, isAbort, isWalletTx, session } from '../api.mjs';
+// Owner app: start (demo owner or Concordium Wallet for Web), create agents, and for the chosen agent: the proof
+// request its last run stopped at, lending per shop, limit, funding, revoke and the activity feed. A demo owner's
+// writes stream steps; a wallet owner's come back as walletTx payloads that the wallet signs here, then the server
+// streams their finalization (POST /tx/confirm).
+import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
-import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time, txLinks } from '../ui.mjs';
+import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time } from '../ui.mjs';
 import { addressHex, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
@@ -50,9 +51,9 @@ $('#wallet-connect').addEventListener('click', async () => {
   });
 });
 
-$('#sign-out').addEventListener('click', () => {
-  session.clear();
+$('#sign-out').addEventListener('click', async () => {
   feed?.abort();
+  await busy($('#sign-out'), () => api.logout().catch(() => {})); // the tab forgets the session either way
   store.set({ me: null, agentId: null, view: null });
   render();
   focusNext($('#start-h'));
@@ -86,6 +87,10 @@ function render() {
   $('#owner-account').textContent = short(o.account);
   $('#owner-balance').textContent = me.balanceCcd != null ? `${me.balanceCcd} CCD` : 'unknown';
   $('#owner-account').title = o.account;
+  const opened = [explorerLink(o.deployTx, 'Account'), explorerLink(o.fundTx, 'Funding')].filter(Boolean);
+  $('#owner-txs').replaceChildren(...opened.flatMap((a, i) => (i ? [' ', a] : [a])));
+  show($('#owner-txs'), opened.length > 0);
+  show($('#owner-txs-dt'), opened.length > 0);
   $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
@@ -137,12 +142,14 @@ function selectAgent(agentId) {
   feed = new AbortController();
   $('#activity').replaceChildren();
   $('#activity').setAttribute('aria-live', 'off'); // the first page of history isn't read out; later items are
+  activitySince = null;
   show($('#agent'), true);
   show($('#agent-who'), true);
   $('#activity-zone').textContent = `Your time (${zone()})`;
   refreshAgent();
   loadRequests();
-  poll(() => loadActivity(agentId, feed.signal), 10_000, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
+  loadAgentKey(agentId);
+  poll(() => loadActivity(agentId, feed.signal), ACTIVITY_POLL_MS, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
 }
 
 async function refreshAgent() {
@@ -160,8 +167,19 @@ async function refreshAgent() {
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
-// The agent's identity hand: from its wallet address bytes (AgentView has no public key; see receipt-view.mjs).
-const addressOrKey = (v) => v.publicKey ?? addressHex(v.wallet) ?? addressHex(v.owner);
+// The agent's identity hand: from its wallet's public key, which the API gives with the agent's receipts
+// (GET /agents/:id/receipts); before its first payment, from its wallet address bytes (the documented stand-in in
+// receipt-view.mjs; AgentView has no public key).
+const agentKeys = new Map();
+const addressOrKey = (v) => agentKeys.get(v.agentId) ?? addressHex(v.wallet) ?? addressHex(v.owner);
+async function loadAgentKey(agentId) {
+  if (agentKeys.has(agentId)) return;
+  const key = (await api.receipts(agentId).catch(() => [])).find((r) => r.agentPublicKey)?.agentPublicKey;
+  if (!key) return;
+  agentKeys.set(agentId, key);
+  const { view } = store.get();
+  if (view?.agentId === agentId) renderAgent(view);
+}
 
 function renderAgent(v) {
   const revoked = v.status === 'Revoked';
@@ -209,8 +227,8 @@ function renderAgent(v) {
   $('#revoke-name').textContent = v.name;
 }
 
-// One owner write. Demo: the stream's steps, then a fresh read. Wallet: the wallet signs the WalletTx, then the page
-// reads the registry again as the transaction finalizes.
+// One owner write. Demo: the stream's steps, then a fresh read. Wallet: the wallet signs the walletTx, the server
+// streams its finalization, then the page reads the registry again.
 async function write(action) {
   say(err, '');
   const steps = $('#write-steps');
@@ -221,20 +239,13 @@ async function write(action) {
   await busy(controls, async () => {
     try {
       const out = await action({ onEvent: stepLog(steps) });
-      if (isWalletTx(out?.tx)) {
-        const w = await walletModule();
-        say(status, `${out.tx.label}: confirm in your wallet…`);
-        const hash = await w.send(session.owner().account, out.tx);
-        status.replaceChildren(`${out.tx.label}: sent. `, txLinks(hash), ' The registry shows it once it finalizes.');
-        for (const ms of [6000, 12_000, 20_000]) setTimeout(refreshAgent, ms);
-      } else {
-        await Promise.all([refreshAgent(), loadMe()]);
-      }
+      if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: stepLog(steps), id: 'write' });
+      await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       fail(err, x);
     }
   });
-  focusNext($('#write-status').textContent ? $('#write-status') : steps.lastElementChild ?? $('#agent-h'));
+  focusNext(steps.lastElementChild ?? $('#agent-h'));
 }
 
 $('#limit-form').addEventListener('submit', (e) => {
@@ -256,26 +267,26 @@ $('#revoke-dialog').addEventListener('close', () => {
 });
 
 // ---------- proof requests ----------
-async function loadRequests() {
+// The request is the token the agent console got from the run (needs-owner); this tab carries it (api.mjs session).
+// The owner answers here or in the console; the console's run resumes from the answer token.
+function loadRequests() {
   const { agentId } = store.get();
-  try {
-    const { requests } = await api.requests(agentId);
-    show($('#requests'), requests.length > 0);
-    $('#request-list').replaceChildren(...requests.map((r) => h('li', { class: 'ask-card', dataset: { request: r.id } },
-      h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
-      h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
-      h('p', { class: 'muted' }, `For “${r.instruction}”, ${time(r.createdAt)}.`),
-      h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, `${cap(r.asks ?? '')}.`),
-        h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...[['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]]
-          .map(([n, w]) => h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
-      h('p', { class: 'honest reading muted' }, 'You prove it once for this agent; the shop keeps the proof and re-checks it on every payment. Private, not anonymous: the proof carries a credential ID.'),
-      h('div', { class: 'actions' },
-        h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
-        h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
-      h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.'))));
-  } catch (x) {
-    fail(err, x);
-  }
+  const open = session.pending(agentId);
+  const r = open?.request && !open.answer ? open.request : null;
+  show($('#requests'), Boolean(r));
+  if (!r) return $('#request-list').replaceChildren();
+  $('#request-list').replaceChildren(h('li', { class: 'ask-card', dataset: { request: r.id } },
+    h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
+    h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
+    h('p', { class: 'muted' }, `Asked ${time(r.createdAt)}.`),
+    h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, `${cap(r.asks ?? '')}.`),
+      h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...[['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]]
+        .map(([n, w]) => h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
+    h('p', { class: 'honest reading muted' }, 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.'),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
+      h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
+    h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.')));
 }
 
 async function answer(request, yes, button) {
@@ -285,10 +296,12 @@ async function answer(request, yes, button) {
   await busy([...li.querySelectorAll('button')], async () => {
     try {
       let out;
-      if (!yes) out = await api.decline(request.id);
-      else if (isWallet()) out = await api.approve(request.id, { presentation: await (await walletModule()).prove(request) });
-      else out = await api.approve(request.id);
-      const next = h('a', { href: `/agent?agent=${request.agentId}&resume=${request.id}` }, 'Let the agent carry on');
+      if (!yes) out = await api.decline({ request: request.token });
+      else if (isWallet()) out = await api.approve({ request: request.token, presentation: await (await walletModule()).prove(request) });
+      else out = await api.approve({ request: request.token });
+      if (out.grant?.token) session.setGrant(request.agentId, request.shop ?? 'wine', out.grant.token);
+      session.setPending(request.agentId, { request, answer: out.answer });
+      const next = h('a', { href: `/agent?agent=${request.agentId}&resume=1` }, 'Let the agent carry on');
       li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
       next.className = 'btn btn-primary';
       focusNext(next);
@@ -300,13 +313,22 @@ async function answer(request, yes, button) {
 }
 
 // ---------- activity ----------
+// Every 20 s with `since` (ARCHITECTURE.md: the activity record is cached 30 s per instance, so a faster poll only
+// adds chain reads; `since` only trims the answer). A `since` read returns only newer items, so while a "waiting" row is unresolved the page reads
+// the whole list again to see its answer.
+const ACTIVITY_POLL_MS = 20_000;
+let activitySince = null;
+const RESOLVED = { approved: 'You proved it', refused: 'Your proof was refused', declined: 'You declined' };
+
 // One activity item as a row: time · the API's line · a second line · trailing amount or word · CCDExplorer link.
-// A shop's refusal line ("Owner revoked this agent.") reads like the registry event itself, so its second line
-// says whose it is.
 function activityRow(i) {
-  const SECOND = { refused: 'The shop refused a payment. No transaction.', 'agent-refused': 'The agent’s own limit check. It didn’t try to pay.', declined: 'You declined the shop’s question.', waiting: 'The shop asked you a question.', funding: 'Transfer', registry: 'Agent Registry', revoked: 'Agent Registry' };
+  const SECOND = { refused: 'No transaction.', 'agent-refused': 'The agent’s own limit check. It didn’t try to pay.', declined: 'You declined the shop’s question.', waiting: 'Waiting for your answer.', funding: 'Transfer', registry: 'Agent Registry', revoked: 'Agent Registry' };
   let what = i.line ?? '';
   let second = SECOND[i.kind] ?? '';
+  if (i.kind === 'waiting') {
+    what = what.replace(/^Waiting for the owner: /, '');
+    if (i.resolved) second = `${RESOLVED[i.resolved.status] ?? 'Answered'} at ${clock(i.resolved.at)}.`;
+  }
   if (i.kind === 'payment') {
     const m = /^(.*?\.)\s+(.+)$/.exec(what);
     if (m) [what, second] = [m[1], m[2]];
@@ -314,29 +336,45 @@ function activityRow(i) {
   const trail = i.kind === 'payment' ? h('span', { class: 'amount' }, `${i.amountCcd} CCD`)
     : i.kind === 'refused' ? h('span', { class: 'amount refused-word' }, 'Refused')
       : i.kind === 'agent-refused' ? h('span', { class: 'amount muted' }, 'Didn’t pay') : '';
-  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.key, kind: i.kind } },
+  const links = [
+    i.kind === 'payment' && i.receiptId ? h('a', { href: receiptPage(i.shop, i.receiptId) }, 'Receipt') : null,
+    i.tx ? explorerLink(i.tx) : null,
+  ].filter(Boolean);
+  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.id, kind: i.kind, resolved: i.resolved ? i.resolved.status : null } },
     h('time', { class: 'time', datetime: i.at, title: time(i.at) }, clock(i.at)),
     h('span', { class: 'what' }, ...monoAddresses(what)), trail,
     h('span', { class: 'line' }, second),
-    i.tx ? h('span', { class: 'tx' }, explorerLink(i.tx)) : '');
+    links.length ? h('span', { class: 'tx' }, ...links.flatMap((a, n) => (n ? [' ', a] : [a]))) : '');
 }
 
 async function loadActivity(agentId, signal) {
-  const out = await api.activity(agentId, { signal });
-  if (store.get().agentId !== agentId) return;
   const list = $('#activity');
-  const known = new Set([...list.children].map((li) => li.dataset.key));
-  const items = out.items.map((i) => ({ ...i, key: `${i.at}|${i.kind}|${i.tx?.hash ?? i.line}` }));
-  // Only new items are added (newest first), so a screen reader hears each once.
-  const fresh = items.filter((i) => !known.has(i.key));
-  for (const i of fresh.reverse()) {
-    list.prepend(activityRow(i));
+  const waiting = [...list.children].some((li) => li.dataset.kind === 'waiting' && !li.dataset.resolved);
+  // The cursor steps back 2 minutes: a chain item can be indexed after a later stored one; rows dedupe by id.
+  const since = waiting || !activitySince ? null : new Date(Date.parse(activitySince) - 120_000).toISOString();
+  const out = await api.activity(agentId, { signal, since });
+  if (store.get().agentId !== agentId) return;
+  const rows = new Map([...list.children].map((li) => [li.dataset.key, li]));
+  let added = 0;
+  // Newest first from the API; new rows go on top, changed rows (a waiting item answered) are replaced in place.
+  for (const i of [...out.items].reverse()) {
+    const row = activityRow(i);
+    const old = rows.get(i.id);
+    if (!old) {
+      list.prepend(row);
+      added += 1;
+    } else if (old.dataset.resolved !== row.dataset.resolved) old.replaceWith(row);
   }
-  say($('#activity-read'), `Read from the chain and the shop at ${time(out.readAt)}.`);
-  const reg = out.items.find((i) => i.kind === 'registry' && /^Registered/.test(i.line ?? '') && i.tx);
-  $('#agent-register').replaceChildren(reg ? explorerLink(reg.tx, 'Registration') : '');
+  if (out.items[0] && (!activitySince || out.items[0].at > activitySince)) activitySince = out.items[0].at;
+  say($('#activity-read'), `Read from the chain${out.private ? ' and your own records' : ''} at ${time(out.readAt)}.`);
+  const reg = [...list.children].find((li) => li.dataset.kind === 'registry' && /^Registered/.test(li.querySelector('.what')?.textContent ?? ''));
+  const regLink = reg?.querySelector('a[data-tx]');
+  $('#agent-register').replaceChildren(regLink ? explorerLink(regLink.dataset.tx, 'Registration') : '');
   list.setAttribute('aria-live', 'polite');
-  if (known.size && fresh.length) refreshAgent();
+  if (rows.size && added) {
+    refreshAgent();
+    loadRequests();
+  }
 }
 
 // ---------- boot ----------

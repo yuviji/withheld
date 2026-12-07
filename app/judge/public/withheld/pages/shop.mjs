@@ -66,7 +66,7 @@ $('#checkout-form').addEventListener('submit', async (e) => {
   const item = items.find((i) => i.sku === f.sku);
   await busy($('#checkout-ask'), async () => {
     try {
-      const bill = await api.checkout(key, { agentId: f.agentId, items: [{ sku: f.sku, qty }] });
+      const bill = await api.checkout(key, { agentId: f.agentId, items: [{ sku: f.sku, qty }], grant: session.grant(f.agentId, key) });
       const accepted = bill.paymentRequired?.accepts?.[0];
       $('#bill-amount').textContent = `${bill.amountCcd} CCD`;
       $('#bill-payto').textContent = accepted?.payTo ? `${accepted.payTo.slice(0, 8)}…${accepted.payTo.slice(-6)}` : '';

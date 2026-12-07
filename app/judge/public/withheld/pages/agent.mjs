@@ -1,7 +1,8 @@
 // Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
 // for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
-// Query: ?agent=<id>&instruction=<text> prefills; ?resume=<request id> carries on a run the owner answered elsewhere.
-import { api, isAbort, session } from '../api.mjs';
+// Query: ?agent=<id>&instruction=<text> prefills; ?resume=1 carries on the run this tab's owner app answered.
+// The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
+import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
 import { checksTable, fee, receiptView } from '../receipt-view.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
@@ -9,7 +10,7 @@ import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mj
 const err = $('#error');
 const log = $('#run-log');
 let controller = null;
-let pending = null; // the request the run is waiting on
+let pending = null; // the needs-owner request the run is waiting on: { id, token, question, asks, challenge, ... }
 let me = null;
 let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
 let lastBody = null;
@@ -30,6 +31,7 @@ const agentView = () => (me?.agents ?? []).find((a) => a?.agentId === agentId())
 async function run(body) {
   say(err, '');
   lastBody = body;
+  body = { ...body, grant: session.grant(agentId(), 'wine') };
   if (!body.resume) signed = null;
   show($('#run-section'), true);
   show($('#ask'), false);
@@ -52,8 +54,9 @@ async function run(body) {
 }
 
 function finish(result) {
-  if (result.outcome === 'waiting' && result.request?.id) {
-    pending = { ...pending, id: result.request.id };
+  if (result.outcome === 'waiting' && result.request?.token) {
+    pending = { ...pending, ...result.request };
+    session.setPending(agentId(), { request: pending });
     $('#ask-question').textContent = pending.question ?? result.line;
     $('#ask-fact').textContent = pending.asks ? `${pending.asks[0].toUpperCase()}${pending.asks.slice(1)}.` : 'The one fact it asks for.';
     $('#ask-how').textContent = me.owner.kind === 'wallet'
@@ -65,6 +68,7 @@ function finish(result) {
     focusNext($('#approve'));
     return;
   }
+  session.setPending(agentId(), null);
   const accepted = result.outcome === 'accepted';
   const planner = result.outcome === 'refused' && result.stage === 'planner';
   const res = $('#result');
@@ -104,39 +108,40 @@ function finish(result) {
   show($('#result-checks'), checks.length > 0);
   $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
   const receipt = $('#result-receipt');
-  if (accepted && r?.id) receipt.href = `/shop/${result.shop}/receipt/${r.id}`;
+  if (accepted && r?.id) receipt.href = receiptPage(result.shop, r.id);
   show(receipt, Boolean(accepted && r?.id));
   show(res, true);
   focusNext($('#result-h'));
 }
 
 async function answer(yes) {
-  const rid = pending?.id;
-  if (!rid) return;
+  const request = pending;
+  if (!request?.token) return;
   say(err, '');
   let out;
   const label = $('#approve').textContent;
   if (yes) $('#approve').textContent = 'Proving…';
   try {
     await busy([$('#approve'), $('#decline')], async () => {
-      if (!yes) out = await api.decline(rid);
+      if (!yes) out = await api.decline({ request: request.token });
       else if (me.owner.kind === 'wallet') {
-        const request = (await api.requests(agentId())).requests.find((r) => r.id === rid);
-        if (!request) throw new Error('That request is no longer open.');
         const w = await import('../wallet-owner.mjs');
-        out = await api.approve(rid, { presentation: await w.prove(request) });
-      } else out = await api.approve(rid);
-    }, { status: $('#ask-status'), text: yes ? 'The demo test key is making a Concordium ID proof.' : 'Declining…' });
+        out = await api.approve({ request: request.token, presentation: await w.prove(request) });
+      } else out = await api.approve({ request: request.token });
+    }, { status: $('#ask-status'), text: yes ? (me.owner.kind === 'wallet' ? 'Your wallet is making a Concordium ID proof.' : 'The demo test key is making a Concordium ID proof.') : 'Declining…' });
   } catch (x) {
     $('#approve').textContent = label;
     fail(err, x);
     return;
   }
   $('#approve').textContent = label;
+  if (out.grant?.token) session.setGrant(agentId(), request.shop ?? 'wine', out.grant.token);
+  session.setPending(agentId(), { request, answer: out.answer });
   say($('#ask-status'), out.line ?? '');
-  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? 'The owner didn’t prove it.', out.checks?.length ? checksTable(out.checks) : ''));
+  // A refused proof's checks come back with the resumed run's result; the log says the answer once.
+  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? 'The owner didn’t prove it.'));
   pending = null;
-  await run({ resume: rid });
+  await run({ resume: request.token, answer: out.answer });
 }
 
 $('#approve').addEventListener('click', () => answer(true));
@@ -184,12 +189,14 @@ async function boot() {
   const q = query();
   const wanted = Number(q.get('agent') ?? session.agent());
   $('#agent-pick').replaceChildren(...agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === wanted }, `${a.name} (${a.status ?? 'unknown'})`)));
-  if (q.get('instruction')) $('#instruction').value = q.get('instruction');
+  if (q.get('instruction')) $('#instruction').value = q.get('instruction').slice(0, MAX_INSTRUCTION);
   heading();
   show($('#console'), true);
-  if (q.get('resume')) {
+  const carried = session.pending(Number($('#agent-pick').value));
+  if (q.get('resume') && carried?.request?.token) {
     log.replaceChildren();
-    await run({ resume: q.get('resume') });
+    pending = carried.request;
+    await run({ resume: carried.request.token, answer: carried.answer });
   } else {
     focusNext($('#instruction'));
   }

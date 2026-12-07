@@ -56,7 +56,12 @@ export function stepLog(list) {
   const items = new Map();
   return (e) => {
     if (e.event === 'error') {
-      list.append(h('li', { class: 'step error', role: 'alert' }, e.message));
+      // The page's alert says the server's line once; here the step that was running stops.
+      for (const li of items.values()) {
+        if (li.getAttribute('aria-busy') !== 'true') continue;
+        li.className = 'step stopped';
+        li.setAttribute('aria-busy', 'false');
+      }
       return;
     }
     if (e.event !== 'step') return;
@@ -67,11 +72,12 @@ export function stepLog(list) {
       list.append(li);
     }
     li.dataset.status = e.status;
-    li.className = `step ${e.status === 'started' ? 'now' : 'done'}`;
-    li.setAttribute('aria-busy', e.status === 'started' ? 'true' : 'false');
+    const running = e.status !== 'done'; // started, or retry (a rejected credential's next index)
+    li.className = `step ${running ? 'now' : 'done'}`;
+    li.setAttribute('aria-busy', String(running));
     const txs = e.tx ? [explorerLink(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => explorerLink(v, TX_NAMES[k] ?? k));
     li.replaceChildren(h('span', { class: 'mark', 'aria-hidden': 'true' }),
-      h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(e.status === 'started' ? `${e.label}…` : e.label)), txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
+      h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(running ? `${e.label}…` : e.label)), txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
   };
 }
 

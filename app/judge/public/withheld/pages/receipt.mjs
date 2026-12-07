@@ -1,8 +1,10 @@
-// A receipt: /shop/<key>/receipt/<id> -> GET /shops/<key>/receipts/<id>, drawn as the design's receipt.
-// The record carries the shop's co-signature (sponsorSigHex) but not the signers' public keys or the agent's payment
-// signature, so the hands are drawn from the payer's and sponsor's account addresses (receipt-view.mjs) until the
-// record adds agentPublicKey, paymentSigHex and sponsorPublicKey.
-import { api } from '../api.mjs';
+// A receipt: /shop/<key>/receipt/<tx hash> -> GET /shops/<key>/receipts/<tx hash>, drawn as the design's receipt.
+// It is read back from the chain, which gives the shop's public key but not the two signatures (signaturesRecovered:
+// false; ARCHITECTURE.md). So the hands here are the documented fallback: the shop's hand from its real key, the
+// agent's from its key when this tab's owner owns it (GET /agents/:id/receipts), else from its wallet address; slant
+// and pressure come from the key itself, never from another payment's signature. The agent console's receipt, from
+// the pay response, has both keys and both signatures.
+import { api, session } from '../api.mjs';
 import { checksTable, fee, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
@@ -10,6 +12,10 @@ const [, , key, , id] = location.pathname.split('/');
 
 try {
   const r = await api.receipt(key, id);
+  if (!r.agentPublicKey && session.token()) {
+    const mine = await api.receipts(r.agentId).catch(() => []);
+    r.agentPublicKey = mine.find((x) => x.tx?.hash === r.id)?.agentPublicKey ?? null;
+  }
   document.title = `Receipt ${r.id} · Withheld`;
   $('#receipt-h').textContent = 'Paid.';
   $('#receipt-line').textContent = r.slipLine ?? '';
@@ -29,6 +35,11 @@ try {
   $('#r-final').textContent = r.finalizedAt ? when(r.finalizedAt) : 'not read yet';
   $('#r-lines').replaceChildren(...(r.lines ?? []).map((l) => h('li', {}, `${l.qty} × ${l.name}, ${l.subtotalCcd} CCD`)));
   $('#r-checks').replaceChildren(...checksTable(r.checks ?? []).children);
+  show($('#r-checks'), Boolean(r.checks?.length));
+  show($('#r-checks-head'), Boolean(r.checks?.length));
+  $('#r-hands').textContent = r.signaturesRecovered
+    ? 'Drawn from each signer’s key and this payment’s signatures.'
+    : `Read back from the chain, which doesn’t return a transaction’s signatures. Each hand is drawn from the signer’s key${r.agentPublicKey ? '' : ' (the agent’s from its wallet address)'}.`;
   show($('#receipt'), true);
 } catch (x) {
   $('#receipt-h').textContent = 'Receipt';

@@ -23,7 +23,7 @@ export function runLine(e) {
     case 'submitted':
       return { kind: e.event, text: 'The shop co-signed and sent the payment as sponsor.', tx: e.tx };
     case 'error':
-      return { kind: e.event, text: e.message };
+      return { kind: e.event, text: e.line ?? e.message };
     default:
       return null;
   }

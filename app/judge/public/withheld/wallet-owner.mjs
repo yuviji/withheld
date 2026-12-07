@@ -6,8 +6,8 @@
 //   import * as owner from '/withheld/wallet-owner.mjs';
 //   const account = await owner.connect();
 //   const session = await owner.signIn(account);                 // { token, owner }, kept by api.mjs's session
-//   const hash = await owner.send(account, walletTx);             // a WalletTx from the API
-//   const presentation = await owner.prove(request);              // a proof request from /api/v1/agents/:id/requests
+//   const { tx } = await owner.sendAndConfirm(account, walletTx); // a walletTx from the API, signed, then finalized
+//   const presentation = await owner.prove(request);              // the request from a run's needs-owner event
 import { api } from './api.mjs';
 import {
   AccountAddress, AccountTransactionType, CcdAmount, ContractAddress, Energy, ReceiveName,
@@ -33,9 +33,9 @@ export async function connect() {
 // Sign-in: a Concordium ID proof that reveals nothing (a birth date in a range every birth date is in), from the
 // credential of this account. -> { token, owner }
 export async function signIn(account) {
-  const { challenge, credentialStatements } = await api.walletChallenge(account);
+  const { challenge, token, credentialStatements } = await api.walletChallenge(account);
   const presentation = await (await wallet()).requestVerifiablePresentation(challenge, credentialStatements);
-  return api.walletSession({ account, challenge, presentation: presentation.toString() });
+  return api.walletSession({ account, token, presentation: presentation.toString() });
 }
 
 // A shop's proof request ("Demo wine shop asks: are you 21 or older?") answered by the wallet. -> presentation JSON
@@ -44,7 +44,7 @@ export async function prove(request) {
   return presentation.toString();
 }
 
-// Send one WalletTx (from POST /api/v1/agents, /agents/attach, /agents/:id/limit|consent|revoke|fund). -> tx hash
+// Send one walletTx (from POST /api/v1/agents, /agents/attach, /agents/:id/limit|consent|revoke|fund). -> tx hash
 export async function send(account, tx) {
   const w = await wallet();
   if (tx.type === 'transfer') {
@@ -67,26 +67,26 @@ export async function send(account, tx) {
   );
 }
 
-// The whole wallet-owner agent creation: the server deploys the agent's wallet and builds the register; the wallet
-// signs it; the server checks the mint and builds the wallet bind and card pin; the wallet signs both. onStep gets
-// the same { id, status, label, tx } steps a demo owner's stream sends. -> { agentId, wallet, card, fundTx, txHashes }
+// Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { id, status,
+// label, tx } steps like a demo owner's stream. -> { tx, outcome, rejected }
+export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign' } = {}) {
+  onStep({ id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });
+  const hash = await send(account, walletTx);
+  const out = await api.confirmTx(hash, { onEvent: (e) => e.event === 'step' && onStep({ ...e, id, label: `${walletTx.label}: ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}` }) });
+  if (out.outcome !== 'success') throw new Error(`${walletTx.label}: ${out.rejected ?? 'the chain rejected it.'}`);
+  return out;
+}
+
+// The whole wallet-owner agent creation: the server builds the register; the wallet signs it; the server streams the
+// register's finalization, deploys the agent's wallet and sends the treasury's funding, and builds the wallet bind
+// and card pin; the wallet signs both, each confirmed. -> { agentId, wallet, card, deployTx, fundTx, txHashes }
 export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {} } = {}) {
-  onStep({ id: 'wallet', status: 'started', label: 'The agent’s own new wallet' });
   const prepared = await api.createAgent({ perPaymentCcd, perDayCcd });
-  onStep({ id: 'wallet', status: 'done', label: `The agent’s wallet ${prepared.wallet}`, tx: prepared.deployTx });
-  onStep({ id: 'register', status: 'started', label: `${prepared.tx.label}: confirm in your wallet` });
-  const registerHash = await send(account, prepared.tx);
-  onStep({ id: 'register', status: 'started', label: 'Waiting for the registration to finalize', tx: registerHash });
-  const attached = await api.attachAgent({ reservation: prepared.reservation, txHash: registerHash });
-  onStep({ id: 'register', status: 'done', label: `Registered as Agent ${attached.agentId}`, tx: registerHash });
-  if (attached.fundTx) onStep({ id: 'fund', status: 'done', label: `Funded by the ${attached.fundedBy}`, tx: attached.fundTx });
-  const hashes = [];
-  for (const [i, tx] of attached.txs.entries()) {
-    const id = `sign-${i}`;
-    onStep({ id, status: 'started', label: `${tx.label}: confirm in your wallet` });
-    const hash = await send(account, tx);
-    hashes.push(hash);
-    onStep({ id, status: 'done', label: `${tx.label}: sent`, tx: hash });
-  }
-  return { ...attached, txHashes: [registerHash, ...hashes] };
+  onStep({ id: 'register', status: 'started', label: `${prepared.walletTx.label}: confirm in your wallet` });
+  const registerHash = await send(account, prepared.walletTx);
+  const forward = (e) => e.event === 'step' && onStep(e);
+  const attached = await api.attachAgent({ reservation: prepared.reservation, txHash: registerHash }, { onEvent: forward });
+  const hashes = [registerHash];
+  for (const [i, tx] of attached.walletTxs.entries()) hashes.push((await sendAndConfirm(account, tx, { onStep, id: `sign-${i}` })).tx.hash);
+  return { ...attached, txHashes: hashes };
 }

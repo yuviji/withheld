@@ -30,7 +30,7 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 .stream-block { margin-top: var(--space-5); }
 .stream:empty { display: none; }
 .stream li.step { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: var(--space-4); position: relative; }
-.stream li.error { padding: var(--space-4); color: var(--refused); }
+.stream .stopped .mark { border-color: var(--refused); }
 .stream .label.t { display: block; }
 
 /* ---------- owner: the agent ---------- */
@@ -203,6 +203,11 @@ body.has-agent.create-open .create-toggle { display: none; }
 .me-line dd:nth-of-type(3)::before { content: '\A'; white-space: pre; }
 .me-line dd:nth-of-type(4)::before { content: ' · '; }
 
-@media (max-width: 700px) { .topbar.has-nav .navlinks a.wide { display: none; } }
+/* the phone nav: every page, short names (Owner, Agent, Shop, Docs), so it fits from 320 px without scrolling */
+.navlinks .short { display: none; }
+@media (max-width: 700px) {
+  .topbar.has-nav .navlinks .long { display: none; }
+  .topbar.has-nav .navlinks .short { display: inline; }
+}
 body.agent-revoked .create-toggle { display: none !important; }
 #ask .demo-note { text-align: left; margin-top: var(--space-4); }

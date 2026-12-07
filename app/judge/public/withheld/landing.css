@@ -17,5 +17,5 @@
   .landing .act .btn { height: var(--button-phone); }
   .landing figure { margin-top: var(--space-6); }
   .landing-foot.frame { flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--rule); padding: var(--space-5) var(--gutter-phone) var(--space-6); margin-top: var(--space-5); }
-  .topbar.has-nav .navlinks a.wide, .navlinks .long { display: none; }
+  .navlinks .long { display: none; }
 }

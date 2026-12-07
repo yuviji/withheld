@@ -8,7 +8,7 @@ import { txLinks } from '../../packages/withheld-shop/index.mjs';
 import { pageFor, pageRules } from './lib/pages.mjs';
 import { plan } from './lib/product/planner.mjs';
 import { SHOP_CONFIGS } from './lib/product/shops.mjs';
-import { ApiError, createClient, createSession, decodePaymentRequired, explorerLinks, lineOf, readNdjson, txOf } from './public/withheld/api.mjs';
+import { ApiError, createClient, createSession, decodePaymentRequired, explorerLinks, lineOf, readNdjson, receiptPage, txOf } from './public/withheld/api.mjs';
 import { instructionFor, runLine } from './public/withheld/orders.mjs';
 import { createStore } from './public/withheld/store.mjs';
 
@@ -68,13 +68,13 @@ test('stream: the done result is returned; events reach onEvent in order', async
   assert.equal(session.owner().kind, 'demo');
 });
 
-test('stream: error then done ok:false throws the server’s line, with the events so far', async () => {
+test('stream: error then done ok:false throws the server’s line and code, with the events so far', async () => {
   const { api, session } = client(() => ndjson([
     '{"event":"step","id":"deploy","status":"started","label":"x"}\n',
-    '{"event":"error","message":"No free test accounts left on the owner identity."}\n',
-    '{"event":"done","result":{"ok":false,"message":"No free test accounts left on the owner identity."}}\n',
+    '{"event":"error","line":"The demo has used its writes for this month.","code":"budget"}\n',
+    '{"event":"done","result":{"ok":false,"line":"The demo has used its writes for this month.","code":"budget"}}\n',
   ]));
-  await assert.rejects(api.demoOwner('adult'), (e) => e instanceof ApiError && e.line === 'No free test accounts left on the owner identity.' && e.events.length === 3);
+  await assert.rejects(api.demoOwner('adult'), (e) => e instanceof ApiError && e.line === 'The demo has used its writes for this month.' && e.code === 'budget' && e.events.length === 3);
   assert.equal(session.token(), null);
 });
 
@@ -84,30 +84,34 @@ test('stream: a stream cut before done says a transaction may still have gone th
   await assert.rejects(api.revoke(1865), (e) => e.status === 0 && /may still have gone through/.test(e.line));
 });
 
-test('run: the agent’s outcome is a result, not an error, even when refused or broken', async () => {
+test('run: the agent’s outcome is a result, not an error; a resumed run sends the request and answer tokens; every run its grant', async () => {
   const { api, session, calls } = client(() => ndjson([
     '{"event":"planned","ok":true,"line":"Buying Ridge Line Red 2019."}\n',
-    '{"event":"error","message":"Something broke on our side: x"}\n',
-    '{"event":"done","result":{"outcome":"error","line":"Something broke on our side: x"}}\n',
+    '{"event":"error","message":"Something broke on our side. Nothing was paid."}\n',
+    '{"event":"done","result":{"outcome":"error","line":"Something broke on our side. Nothing was paid."}}\n',
   ]));
   session.set({ token: 't', owner: { kind: 'demo' } });
   const out = await api.run(1865, { instruction: 'buy a red under 20 CCD' });
   assert.equal(out.outcome, 'error');
   assert.deepEqual(JSON.parse(calls[0].init.body), { shop: 'wine', instruction: 'buy a red under 20 CCD' });
   assert.equal(calls[0].init.headers.authorization, 'Bearer t');
-  await api.run(1865, { resume: 'req-abc-12345678', instruction: 'ignored' });
-  assert.deepEqual(JSON.parse(calls[1].init.body), { shop: 'wine', resume: 'req-abc-12345678' });
+  await api.run(1865, { resume: 'request-token', answer: 'answer-token', grant: 'grant-token', instruction: 'ignored' });
+  assert.deepEqual(JSON.parse(calls[1].init.body), { shop: 'wine', resume: 'request-token', answer: 'answer-token', grant: 'grant-token' });
 });
 
-test('errors: the server’s message or line, else a plain line for the status', async () => {
-  assert.equal(lineOf(400, { message: 'persona must be "adult" or "born2008"' }), 'persona must be "adult" or "born2008"');
+test('errors: the server’s { line, code }, else a plain line for the status', async () => {
+  assert.equal(lineOf(400, { line: 'persona must be "adult" or "born2008"' }), 'persona must be "adult" or "born2008"');
   assert.equal(lineOf(404, { line: 'No such receipt.' }), 'No such receipt.');
-  assert.equal(lineOf(504, null), 'The server took too long to answer. A transaction may still have gone through: check the activity feed.');
+  assert.equal(lineOf(504, null), 'The server took too long to answer. A transaction may still have gone through: check the activity.');
   assert.equal(lineOf(418, {}), 'The server answered 418.');
 
-  const busy = client(() => json({ busy: true, message: 'Agent 1865 is already working on something. Try again in a few seconds.' }, 409));
+  const busy = client(() => json({ line: 'Agent 1865 is already working on something. Try again in a few seconds.', code: 'busy' }, 409));
   busy.session.set({ token: 't', owner: {} });
-  await assert.rejects(busy.api.run(1865, { instruction: 'x' }), (e) => e.status === 409 && /already working/.test(e.line));
+  await assert.rejects(busy.api.run(1865, { instruction: 'x' }), (e) => e.status === 409 && e.code === 'busy' && /already working/.test(e.line));
+
+  const full = client(() => json({ line: 'The demo’s storage isn’t available right now. Try again later.', code: 'store' }, 503));
+  full.session.set({ token: 't', owner: {} });
+  await assert.rejects(full.api.createAgent({ perPaymentCcd: '25', perDayCcd: '60' }), (e) => e.status === 503 && e.code === 'store' && /storage/.test(e.line));
 
   const html = client(() => new Response('<html>An error occurred</html>', { status: 502, headers: { 'content-type': 'text/html' } }));
   await assert.rejects(html.api.status(), (e) => e.status === 502 && e.line === 'The server didn’t answer in time.' && e.body === null);
@@ -134,37 +138,87 @@ test('errors: an abort passes through as AbortError; 401 clears the session; no 
   await assert.rejects(none.api.me(), (e) => e.status === 401 && none.calls.length === 0);
 });
 
-test('approve: a refused proof is an answer; a 403 for another owner is an error', async () => {
-  const refused = { status: 'refused', line: 'Concordium’s verifier refused the proof.', checks: [{ id: 'proof', ok: false }] };
-  const a = client(() => json(refused, 403));
+test('approve and decline: the request token goes up; a refused proof is a 200 answer; 403 is an error', async () => {
+  const refused = { status: 'refused', line: 'Can’t prove 21 or older. The shop didn’t sign.', checks: [{ id: 'proof', ok: false }], grant: null, answer: 'answer-token' };
+  const a = client(() => json(refused));
   a.session.set({ token: 't', owner: {} });
-  assert.deepEqual(await a.api.approve('req-abc-12345678'), refused);
-  assert.equal(a.calls[0].init.body, '{}');
-  const b = client(() => json({ message: 'This request is for another owner.' }, 403));
+  assert.deepEqual(await a.api.approve({ request: 'request-token' }), refused);
+  assert.equal(a.calls[0].url, '/api/v1/requests/approve');
+  assert.deepEqual(JSON.parse(a.calls[0].init.body), { request: 'request-token' });
+  await a.api.decline({ request: 'request-token' });
+  assert.equal(a.calls[1].url, '/api/v1/requests/decline');
+  const b = client(() => json({ line: 'This request is for another owner.' }, 403));
   b.session.set({ token: 't', owner: {} });
-  await assert.rejects(b.api.approve('req-abc-12345678', { presentation: '{"p":1}' }), (e) => e.status === 403 && e.line === 'This request is for another owner.');
-  assert.deepEqual(JSON.parse(b.calls[0].init.body), { presentation: '{"p":1}' });
+  await assert.rejects(b.api.approve({ request: 'r', presentation: '{"p":1}' }), (e) => e.status === 403 && e.line === 'This request is for another owner.');
+  assert.deepEqual(JSON.parse(b.calls[0].init.body), { request: 'r', presentation: '{"p":1}' });
+});
+
+test('session: the tab carries each agent’s grant and open request; logout forgets them even when the server fails', async () => {
+  const { api, session, calls } = client(() => { throw new TypeError('fetch failed'); });
+  session.set({ token: 't', owner: { kind: 'demo' } });
+  session.setGrant(1887, 'wine', 'grant-1887');
+  session.setPending(1887, { request: { id: 'req-1', token: 'request-token' } });
+  session.setPending(1888, { request: { id: 'req-2', token: 'r2' }, answer: 'a2' });
+  assert.equal(session.grant(1887), 'grant-1887');
+  assert.equal(session.grant(1888), null);
+  assert.equal(session.pending(1887).request.token, 'request-token');
+  assert.equal(session.pending(1888).answer, 'a2');
+  assert.equal(session.grant('1887', 'wine'), 'grant-1887', 'ids as strings or numbers');
+  session.setPending(1887, null);
+  assert.equal(session.pending(1887), null);
+  assert.equal(session.grant(1887), 'grant-1887', 'clearing the request keeps the grant');
+  await assert.rejects(api.logout(), (e) => e.status === 0);
+  assert.equal(calls[0].url, '/api/v1/owners/logout');
+  assert.equal(session.token(), null);
+  assert.equal(session.grant(1887), null);
+});
+
+test('activity: the session is sent when there is one, never required; since goes in the query', async () => {
+  const { api, session, calls } = client(() => json({ line: 'Start an owner session first.' }, 401));
+  await assert.rejects(api.activity(1887), (e) => e.status === 401);
+  assert.equal(calls[0].init.headers.authorization, undefined);
+  session.set({ token: 't', owner: {} });
+  await assert.rejects(api.activity(1887, { since: '2026-12-07T04:00:00.000Z' }), (e) => e.status === 401);
+  assert.equal(calls[1].url, '/api/v1/agents/1887/activity?since=2026-12-07T04%3A00%3A00.000Z');
+  assert.equal(calls[1].init.headers.authorization, 'Bearer t');
+  assert.equal(session.token(), 't', 'an optional-auth read never ends the session');
+});
+
+test('wallet calls: challenge token to session, attach and tx confirm stream', async () => {
+  const { api, session, calls } = client((url) => (url.endsWith('/session') ? json({ token: 'wt', owner: { kind: 'wallet' } })
+    : ndjson(['{"event":"step","id":"finalize","status":"started","label":"Waiting"}\n', '{"event":"done","result":{"ok":true,"tx":{"hash":"h"},"outcome":"success","rejected":null}}\n'])));
+  await api.walletSession({ account: 'acc', token: 'sign-in-token', presentation: '{}' });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { account: 'acc', token: 'sign-in-token', presentation: '{}' });
+  assert.equal(session.owner().kind, 'wallet');
+  const steps = [];
+  const out = await api.confirmTx('h', { onEvent: (e) => steps.push(e.event) });
+  assert.equal(out.outcome, 'success');
+  assert.deepEqual(steps, ['step', 'done']);
+  assert.equal(calls[1].url, '/api/v1/tx/confirm');
+  await api.attachAgent({ reservation: 'res', txHash: 'h' });
+  assert.deepEqual(JSON.parse(calls[2].init.body), { reservation: 'res', txHash: 'h' });
 });
 
 test('checkout: the 402 is the answer, with the x402 PAYMENT-REQUIRED header decoded', async () => {
   const required = { x402Version: 2, accepts: [{ payTo: '2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw', network: 'ccd:testnet' }] };
   const header = Buffer.from(JSON.stringify(required)).toString('base64');
   const { api, calls } = client(() => json({ amountCcd: '18', order: 'tok', proof: { needed: true, asks: '21 or older' } }, 402, { 'payment-required': header }));
-  const bill = await api.checkout('wine', { agentId: 1865, items: [{ sku: 'red-ridge', qty: 1 }] });
+  const bill = await api.checkout('wine', { agentId: 1865, items: [{ sku: 'red-ridge', qty: 1 }], grant: 'grant-token' });
   assert.equal(bill.amountCcd, '18');
   assert.deepEqual(bill.paymentRequired, required);
-  assert.deepEqual(JSON.parse(calls[0].init.body), { agentId: '1865', items: [{ sku: 'red-ridge', qty: 1 }] });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { agentId: '1865', items: [{ sku: 'red-ridge', qty: 1 }], grant: 'grant-token' });
   assert.equal(decodePaymentRequired('not base64 json'), null);
   const wrong = client(() => json({ ok: true }, 200));
   await assert.rejects(wrong.api.checkout('wine', { agentId: 1, items: [] }), /instead of asking for a payment/);
 });
 
-test('explorer links: CCDExplorer and CCDScan, the same URLs as the shop’s; a bare hash or the API’s object', () => {
+test('explorer links: CCDExplorer and CCDScan, the same URLs as the shop’s; the API’s object passes through; receipt pages', () => {
   const hash = 'b'.repeat(64);
   assert.deepEqual(explorerLinks(hash), txLinks(hash));
   assert.deepEqual(txOf(hash), txLinks(hash));
-  assert.equal(txOf({ hash, sponsorFeeCcd: '7.34' }).sponsorFeeCcd, '7.34');
+  assert.equal(txOf({ ...txLinks(hash), sponsorFeeCcd: '7.34' }).sponsorFeeCcd, '7.34');
   assert.equal(txOf(null), null);
+  assert.equal(receiptPage('wine', hash), `/shop/wine/receipt/${hash}`);
 });
 
 test('store: set merges a patch or a function of the state and tells subscribers', () => {
