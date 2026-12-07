@@ -147,6 +147,13 @@ export function productRouter(ctx, { selfUrl } = {}) {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
       shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind,
     })],
+    // The store-backed write budget (budget.mjs): counted writes this month and hour, against the caps. One store read.
+    ['GET', /^\/api\/v1\/budget$/, async (req, res) => {
+      readCap(req);
+      const rec = ctx.budget ? await ctx.budget.state() : null;
+      const hour = new Date().toISOString().slice(0, 13);
+      return send(res, 200, rec ? { month: rec.month, hour: rec.hours?.[hour] ?? 0, counters: rec.counters ?? {}, caps: ctx.budget.caps } : { month: null });
+    }],
     ['POST', /^\/api\/v1\/owners\/demo$/, async (req, res) => {
       ready();
       const body = await readJson(req);

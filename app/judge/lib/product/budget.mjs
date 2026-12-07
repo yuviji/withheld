@@ -48,5 +48,6 @@ export function writeBudget(store, { monthCap = DEFAULT_BUDGET.monthCap, hourCap
       await write(t, { ...rec, month: rec.month + 1, hours: { [hourKey(t)]: hourOf(rec, t) + 1 }, counters: { ...counters, [key]: used + 1 } });
     },
     state: async () => read(now()),
+    caps: { monthCap, hourCap, lease },
   };
 }

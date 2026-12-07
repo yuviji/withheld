@@ -77,7 +77,7 @@ async function ownerAction(token, agentId, action, body) {
 }
 async function approve(token, request) {
   const r = await call('POST', '/api/v1/requests/approve', { token, body: { request: request.token } });
-  say('approve', { status: r.status, answer: r.body.status, line: r.body.line, checks: r.body.checks?.map((c) => `${c.id}:${c.ok}`) });
+  say('approve', { status: r.status, answer: r.body.status, line: r.body.line, checks: r.body.checks?.map((c) => `${c.id}:${c.ok}`), owner: r.body.checks?.find((c) => c.id === 'owner')?.reason });
   return r.body;
 }
 
@@ -102,6 +102,7 @@ expect(approved.status === 'approved' && approved.grant?.token, 'owner’s 21+ p
 const grant = approved.grant.token;
 const paid1 = await run(adult.token, id, { resume: first.request.token, answer: approved.answer, grant });
 expect(paid1.outcome === 'accepted' && paid1.tx?.hash, 'accepted, co-signed by the shop');
+say('owner check at pay', paid1.receipt?.checks?.find((c) => c.id === 'owner')?.reason);
 const hex = (v, n) => typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(v);
 const r1 = paid1.receipt ?? {};
 expect(hex(r1.agentPublicKey, 64) && hex(r1.paymentSigHex, 128) && hex(r1.sponsorPublicKey, 64) && hex(r1.sponsorSigHex, 128) && r1.sponsorPublicKey !== r1.agentPublicKey,
