@@ -37,3 +37,6 @@ secrets/
 .vercel/
 # Judge page build output (scripts/build-site.mjs)
 app/judge/site/
+
+# withheld-shop example data
+packages/withheld-shop/shop-data/

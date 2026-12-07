@@ -9,3 +9,6 @@ scripts/consent.mjs
 scripts/top-up.mjs
 scripts/run.mjs
 scripts/env-bundle.mjs
+product.test.mjs
+scripts/e2e-product.mjs
+E2E-RESULTS.md

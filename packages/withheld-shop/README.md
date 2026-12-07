@@ -1,0 +1,73 @@
+# withheld-shop
+
+Shop middleware for Concordium testnet. An agent pays your shop over x402. Your shop's own sponsor account co-signs the payment and pays its fee, but only when all of these pass:
+
+- **The owner's Concordium ID proof** of the one fact your shop needs ("21 or older", "lives in the EU/EEA", "already a customer"), checked at Concordium's hosted verifier and bound to your shop and this agent.
+- **The Agent Registry** (CIS-8004): the agent is Active, it pays from its registered wallet, and the proof comes from the agent's registered owner.
+- **The owner's consent**: the owner still lends that fact to your shop (an owner-only registry key).
+- **The owner's spending limit**, per payment and per day (an owner-only registry key, summed against the wallet's transfers today).
+
+If any check fails or can't run, the shop doesn't sign and the payment isn't sent. The response gives one plain reason, for example "Can’t prove 21 or older. The shop didn’t sign.". The owner proves once per agent; the shop keeps that proof and checks it again on every payment.
+
+Not published to npm. It runs on the stock `@x402/core` facilitator (the co-signer's verdict is an `onBeforeSettle` hook) with `@x402/concordium`'s exact scheme. Chain access goes over the wallet proxy (HTTPS), so it also works where gRPC port 20000 is closed.
+
+## Run it
+
+```
+cd packages/withheld-shop && npm ci
+SHOP_SPONSOR_ADDRESS=<testnet account> SHOP_SPONSOR_KEY=<its signing key, hex> node example/server.mjs
+curl localhost:4480/shops/wine/catalog
+```
+
+`example/server.mjs` is the whole shop:
+
+```js
+import http from 'node:http';
+import { createShop, fileStore, shopHandler } from 'withheld-shop'; // in this repo: '../index.mjs'
+
+const shop = createShop({
+  key: 'wine', // the policy: "21 or older" (also 'rail' for EU/EEA residence, 'broker' for an existing customer)
+  catalog: [
+    { sku: 'red-1', name: 'House Red', priceCcd: '12' },
+    { sku: 'white-1', name: 'House White', priceCcd: '9' },
+  ],
+  sponsor: { address: process.env.SHOP_SPONSOR_ADDRESS, signingKey: process.env.SHOP_SPONSOR_KEY },
+  store: fileStore('./shop-data'), // grants, receipts, refusals, used orders
+});
+
+const routes = shopHandler(shop); // GET /shops/wine, /catalog, /receipts/:id; POST /checkout, /grants, /pay
+http.createServer(async (req, res) => {
+  if (!(await routes(req, res))) res.writeHead(404).end();
+}).listen(4480);
+```
+
+The sponsor account needs test CCD for the fees (about 7.3 CCD per payment on Dec 6, 2026). The payment amount itself comes back to the same account.
+
+## The flow an agent follows
+
+1. `POST /shops/wine/checkout` `{ agentId, items: [{ sku, qty 1–3 }] }` answers **402**, with x402's `PAYMENT-REQUIRED` header and a body holding `order` (a signed order token, valid 10 minutes), `amountCcd`, and `proof: { needed, request? }`.
+2. If `proof.needed`, the agent's owner answers `proof.request` once: their wallet's `requestVerifiablePresentation(request.challenge, request.credentialStatements)`, then `POST /shops/wine/grants` `{ agentId, request: request.token, presentation }`. The shop checks the proof at the verifier, its binding, the registry status and the owner, then keeps it.
+3. The agent signs the x402 payment with its registered wallet. The memo must be `agent <id> <shop> <order nonce>` (`memoHex`); the nonce is in the 402's `extra.orderNonce`. Then it sends `POST /shops/wine/pay` `{ order }` with the `PAYMENT-SIGNATURE` header.
+4. The shop gives **200** with the receipt (tx hash, CCDExplorer link, sponsor fee) and x402's `PAYMENT-RESPONSE`, or **403** `{ line, checks }`, in which case nothing was signed or sent.
+
+## On-chain conventions it reads (owner-only CIS-8004 metadata on the agent)
+
+| Key | Value | Absent |
+| --- | --- | --- |
+| `withheld.limit` | `"<CCD per payment>/<CCD per day>"`, e.g. `25/60` (kept short: the testnet registry rejects long values with `-7208`) | the shop refuses: no limit set |
+| `withheld.consent.<shop>` | empty = lent, anything else = stopped | lent |
+
+Only the agent's registry owner can write these. Gate 0 showed that the agent's wallet, an outsider and an approved operator are all rejected with `-7201`.
+
+## Options (`createShop`)
+
+`key` or `policy`, `catalog`, `sponsor`, `store` (`fileStore`, `memoryStore`, or `vercelBlobStore` with `BLOB_READ_WRITE_TOKEN`), and readers you can replace: `read` (registry), `verify` (verifier), `lookup` (credential → account), `consent`, `limits`, `spentToday`. `checkPayment` and `checkGrant` can also be used on their own.
+
+## Limits, said plainly
+
+- Refusing to co-sign stops the sponsored payment, not the wallet. An agent's key could still send a plain transfer, and a shop can't refuse an incoming transfer today.
+- Proofs are checked at Concordium's hosted testnet verifier. Concordium also ships the verifier to run yourself.
+- The owner check reads the credential's account over gRPC, falling back to the wallet proxy. The fallback sees an account's first credential only, which is the case for wallet-created accounts.
+- Single use of an order relies on a write-once record in your store plus the chain's nonce rule; a shop on several servers needs a shared store.
+
+`npm test` runs 15 unit tests on recorded testnet answers (no network).
