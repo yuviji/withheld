@@ -104,7 +104,7 @@ The shop keeps no database: orders and grants are sealed tokens, and it reads re
 - **Token payments.** Accept a token instead of CCD through the same x402 flow. Not built yet.
 - **Real identity providers on mainnet.** The same proof request, answered from identities issued by Concordium's production identity providers. A shop can run Concordium's verifier itself instead of the hosted one.
 - **More facts.** The middleware already ships policies for EU/EEA residence and "already a customer" next to "21 or older".
-- Mainnet: <TODO-MAINNET>
+- **Mainnet, read-only today.** The middleware takes `network: 'mainnet'`, which points its registry checks at Concordium's mainnet Agent Registry (CIS-8004 contract `<10082,0>`). [`/api/v1/networks`](https://withheld-omega.vercel.app/api/v1/networks) reads both registries live: the contract, the agent count and the latest block. It holds no key and sends no transaction. Payments and sponsor accounts on mainnet are the next step, not built.
 
 ## Run it locally
 
