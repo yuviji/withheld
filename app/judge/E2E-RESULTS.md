@@ -1,6 +1,28 @@
 # Withheld product: live end-to-end runs (Concordium testnet)
 
-## Vercel preview run (latest): Dec 6, 2026, ~9:00 to 9:12 PM PT
+## Vercel preview with Upstash Redis and the Grok planner (latest): Dec 6, 2026, ~9:33 to 9:37 PM PT
+
+Against the branch preview `https://withheld-git-lead-product-yuvijis-projects.vercel.app`, deployment of `7d9d8da`. `GET /api/v1`: `ready: true`, `store: "upstash-redis"`, `planner: "grok"`.
+
+**Planner smoke** (`scripts/planner-smoke.mjs --base <preview>`, a signed direct call to `api/planner.py`): unsigned request → **401**; "buy two whites for a dinner, nothing over 12 CCD each" → **200 from Grok** (`grok-4-1-fast-non-reasoning`), `items: [{white-lake, 2}]`, why "Two white wines under 12 CCD each for dinner.", **951 tokens** (918 prompt, 33 completion), 1,524 ms in the function, 1,834 ms round trip; the same request again → `cached: true`, 131 ms. **PASS.**
+
+**`e2e-product.mjs --base <preview>`: 14 of 14 checks pass** in 126 s (the Blob run took 284 s). Every run's `planned` event says **"planned by Grok"**; no fallback. Fresh plans 941 or 938 tokens and 1.0 to 2.2 s; cached plans 0 tokens and 0.08 to 0.7 s (the cache key includes the limit and today's spend, so a payment makes the next identical instruction a fresh plan). Grok picked the same bottles as the rule-based planner: "buy a red under 20 CCD" → Ridge Line Red 2019 at 18 CCD; "buy the Old Vine Reserve" → 32 CCD, refused by the agent's own limit check (and by the shop with `ignoreLimit`). Four fresh plans, about 3,760 tokens for the walkthrough.
+
+| Step | Result | Transactions |
+| --- | --- | --- |
+| Demo owner (21+) `4pk7ZrZU…YhDH`, demo-adult credential 8 | ready in 17 s | [4f5ae9d1…](https://ccdexplorer.io/testnet/transaction/4f5ae9d1b94a0200b054e39a90961c41719ac091a567f29767fb14c085002a31) deploy, [e403a51c…](https://ccdexplorer.io/testnet/transaction/e403a51c2c88bf81189a45dfd9651cd75a30e0c67b27c0f9b91d86903b78d198) faucet |
+| **Agent 1899** (`JyP9VuYTPMjJzqXKHbRXm`), wallet `4JC1MNzW…YcqWNVH`, limit 25/60 | ready | [9e8c29cb…](https://ccdexplorer.io/testnet/transaction/9e8c29cbd3cd1fb044934e0a63c426349598685545048ddca76ff0c5c50b6408) wallet, [a1104dd6…](https://ccdexplorer.io/testnet/transaction/a1104dd681a58b512f3430b49d20fafe886570a0f7cad575528e2782d5d390ed) register |
+| "buy a red under 20 CCD" → waiting → approve (gRPC owner check) → resumed | **accepted**, 18 CCD; receipt with both keys and signatures | [06d567f6…](https://ccdexplorer.io/testnet/transaction/06d567f6273c31f771d1c80b1c90f76ec628316a86a98a615864da88998d6e7a) |
+| Stop lending → same instruction | **refused**, nothing sent | [202e25de…](https://ccdexplorer.io/testnet/transaction/202e25dee6049e43c8355722bccf9bb033452c0adfc25c095515b25aa16b9ea4) consent |
+| Restore → same instruction | **accepted**, 18 CCD | [27a33bbf…](https://ccdexplorer.io/testnet/transaction/27a33bbf9de3d3fb783e4e8d103b335e99de533f33c0592517eab09b02eb41b3) restore, [e3d18f3e…](https://ccdexplorer.io/testnet/transaction/e3d18f3e3b74aff34807f2736e8f789effeb79e9d0ed379e5f5a166ea8044867) payment |
+| Over the limit (32 CCD) | refused by the agent; with `ignoreLimit` by the shop | — |
+| Revoke → same instruction | **refused**: "Owner revoked this agent." | [750c5532…](https://ccdexplorer.io/testnet/transaction/750c55324301b4c2cb1f0d362686f9b9c7e86a5697134d5bc6e574b352d143b9) revoke |
+| Born-2008 owner `3ibSZj3z…eCh`, **Agent 1901** (`JyP9VwjRFQjAf5zu5NKWX`) | approve answers 200 `refused` at the verifier; the resumed run is refused with its checks | [577ca325…](https://ccdexplorer.io/testnet/transaction/577ca325ee14ced83c892e6bf7343dbf817592c2d904f12f59b21a692e36fd21) deploy, [9b13f60e…](https://ccdexplorer.io/testnet/transaction/9b13f60e8892bf5b561cfeb4e4a4de49c63fa6b498e80abdcf209887dbeb1160) register |
+| Activity (public vs owner), 281-character instruction, logout → 401 | as designed | — |
+
+**Store on the preview:** every claim, activity line, logout, budget lease and shared rate cap went to Redis; **Blob: 0 operations** (the product no longer touches it when `KV_REST_API_*` is set). `GET /api/v1/budget` after the run: **15 counted writes** (month, day and hour), Redis **313 commands this month** in all, of which about 12 were the planner smoke before it: **about 300 Redis commands per full walkthrough**, the Grok planner's caps and cache included. Against the free plan's 500,000 a month (capped by us at 450,000) that is about 1,500 walkthroughs a month; an owner page polling activity adds no Redis commands beyond its cached reads (30 s per instance) and the logout check (once a minute). The shop was reached in process (`transport: in-process`): the protected preview doesn't let the function call its own `/shops` without the bypass header, which only the planner call sends.
+
+## Vercel preview run with Vercel Blob: Dec 6, 2026, ~9:00 to 9:12 PM PT
 
 Against the branch preview `https://withheld-git-lead-product-yuvijis-projects.vercel.app` (Vercel, protected; the scripts send `x-vercel-protection-bypass` from `VERCEL_BYPASS`), deployments of `58427c1` (e2e) and `10695ee` (wallet-owner check), with a real Vercel Blob store and the nine env vars. `GET /api/v1`: `ready: true`, `store: "vercel-blob"`, wine shop sponsor `2yHPLU4B…`.
 
