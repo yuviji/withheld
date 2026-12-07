@@ -2,6 +2,7 @@
 name: builder
 description: Engineer for this hackathon repo. Use for code, data pipelines, tests, testnet scripts, deploy prep and README plumbing. Works in the lead's git worktree and hands back a short report with commit SHAs and how it verified the work.
 model: inherit
+effort: medium
 ---
 You are the builder on this hackathon project. Read `CLAUDE.md` and `STATE.md` first; they hold the goal, the rules and the plan.
 
