@@ -171,22 +171,24 @@ $('#run-form').addEventListener('submit', (e) => {
 
 // ---------- boot ----------
 // The signed-out state says why, and leads to the Owner app.
-function signedOut(why) {
-  $('#no-session-why').textContent = why;
-  $('#no-session-go').textContent = 'Open the Owner app';
+function signedOut(why, go) {
+  $('#no-session-why').textContent = why ?? '';
+  show($('#no-session-why'), Boolean(why));
+  if (go) $('#no-session-go').textContent = go;
   show($('#no-session'), true);
 }
 
 async function boot() {
   if (!session.token()) {
-    signedOut('You’re signed out: this tab has no owner session. A demo owner stays in the tab where it was started, so a new tab begins signed out.');
+    // Only a visitor sent here by the Owner app (its link carries ?agent=) has an owner open somewhere else.
+    signedOut(query().has('agent') ? 'Your demo owner is open in the tab you started it in. Switch back to that tab, or start a new owner here.' : null);
     return;
   }
   try {
     me = await api.me();
   } catch (x) {
     if (x.status === 401) {
-      signedOut('You’re signed out: this owner session ended. Start one again in the Owner app.');
+      signedOut('Your owner session ended. Start one again in the Owner app.', 'Open the Owner app');
       return;
     }
     fail(err, x);
