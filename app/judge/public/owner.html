@@ -53,14 +53,12 @@
 <div class="owner-left">
   <section id="owner" class="owner-me" aria-labelledby="owner-h" hidden>
     <h2 id="owner-h" class="visually-hidden">You</h2>
-    <dl class="me-line">
-      <dt class="visually-hidden">Owner</dt><dd id="owner-label"></dd>
-      <dt class="visually-hidden">Identity</dt><dd id="owner-persona"></dd>
+    <p class="me-who"><span id="owner-label"></span> · <span id="owner-persona" class="muted"></span></p>
+    <dl class="me-facts">
       <dt>Account</dt><dd><code id="owner-account" class="mono"></code></dd>
-      <dt>Balance</dt><dd id="owner-balance"></dd>
-      <dt id="owner-txs-dt">Opened</dt><dd id="owner-txs"></dd>
+      <dt>Balance</dt><dd id="owner-balance" class="num"></dd>
     </dl>
-    <button class="text-btn t-small" type="button" id="sign-out">Sign out</button>
+    <p class="me-links"><span id="owner-txs-dt" class="visually-hidden">Opened:</span><span id="owner-txs"></span><button class="text-btn" type="button" id="sign-out">Sign out</button></p>
   </section>
 
   <section id="agents" class="agents-pick" aria-labelledby="agents-h" hidden>
@@ -74,7 +72,8 @@
     <h2 id="agent-h" class="t-title" tabindex="-1">Agent</h2>
     <div class="status">
       <img id="agent-badge-img" src="/withheld/brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium" hidden>
-      <p><span id="agent-status"></span> in the Agent Registry · <code id="agent-badge" class="mono"></code></p>
+      <p><span id="agent-status"></span> in the Agent Registry</p>
+      <p class="badge-string"><code id="agent-badge" class="mono" title="Its badge string"></code></p>
     </div>
     <p class="depth"><span id="agent-card"></span><span id="agent-register"></span></p>
     <a class="btn btn-primary go" id="open-console" href="/agent">Tell your agent what to buy</a>

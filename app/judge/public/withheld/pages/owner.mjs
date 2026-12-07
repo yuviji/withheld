@@ -5,7 +5,7 @@
 import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time } from '../ui.mjs';
-import { addressHex, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { addressHex, ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -85,10 +85,10 @@ function render() {
   $('#owner-label').textContent = o.kind === 'wallet' ? 'Your Concordium Wallet' : 'Demo owner';
   $('#owner-persona').textContent = o.personaLabel ?? 'Your own Concordium identity';
   $('#owner-account').textContent = short(o.account);
-  $('#owner-balance').textContent = me.balanceCcd != null ? `${me.balanceCcd} CCD` : 'unknown';
+  $('#owner-balance').textContent = ccd(me.balanceCcd) ?? 'unknown';
   $('#owner-account').title = o.account;
   const opened = [explorerLink(o.deployTx, 'Account'), explorerLink(o.fundTx, 'Funding')].filter(Boolean);
-  $('#owner-txs').replaceChildren(...opened.flatMap((a, i) => (i ? [' ', a] : [a])));
+  $('#owner-txs').replaceChildren(...opened);
   show($('#owner-txs'), opened.length > 0);
   show($('#owner-txs-dt'), opened.length > 0);
   $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
@@ -195,7 +195,7 @@ function renderAgent(v) {
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
   $('#agent-wallet').title = v.wallet ?? '';
-  $('#agent-balance').textContent = v.walletBalanceCcd != null ? `${v.walletBalanceCcd} CCD` : 'unknown';
+  $('#agent-balance').textContent = ccd(v.walletBalanceCcd) ?? 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
   $('#agent-card').replaceChildren(v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener', title: v.card.sha256 ? `SHA-256 ${v.card.sha256}` : null }, 'Agent Card') : h('span', { class: 'muted' }, 'Agent Card not pinned yet'));
   $('#open-console').href = `/agent?agent=${v.agentId}`;
@@ -215,7 +215,7 @@ function renderAgent(v) {
       h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` })))),
       h('button', {
         class: 'btn btn-secondary', type: 'button', dataset: { shop: k, lend: String(!lent) }, disabled: lent === null,
-        onclick: () => write((opts) => api.setConsent(v.agentId, { shop: k, lend: !lent }, opts)),
+        onclick: () => write((opts) => api.setConsent(v.agentId, { shop: k, lend: !lent }, opts), $('section.lends')),
       }, lent ? `Stop lending ‘${name(k).asks}’ to this shop.` : `Lend ‘${name(k).asks}’ to this shop again.`)))));
   const lf = $('#limit-form');
   if (v.limit && !lf.contains(document.activeElement)) {
@@ -228,11 +228,13 @@ function renderAgent(v) {
 }
 
 // One owner write. Demo: the stream's steps, then a fresh read. Wallet: the wallet signs the walletTx, the server
-// streams its finalization, then the page reads the registry again.
-async function write(action) {
+// streams its finalization, then the page reads the registry again. The steps show at the end of `where`, the section
+// holding the control that was pressed, so on the phone they land next to it.
+async function write(action, where) {
   say(err, '');
   const steps = $('#write-steps');
   const status = $('#write-status');
+  where.append(steps, status);
   steps.replaceChildren();
   say(status, '');
   const controls = [...document.querySelectorAll('#agent button')];
@@ -253,18 +255,18 @@ async function write(action) {
 $('#limit-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const { perPaymentCcd, perDayCcd } = Object.fromEntries(new FormData(e.target));
-  write((opts) => api.setLimit(store.get().agentId, { perPaymentCcd, perDayCcd }, opts));
+  write((opts) => api.setLimit(store.get().agentId, { perPaymentCcd, perDayCcd }, opts), $('section.limits'));
 });
 
 $('#fund-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const { amountCcd } = Object.fromEntries(new FormData(e.target));
-  write((opts) => api.fund(store.get().agentId, { amountCcd }, opts));
+  write((opts) => api.fund(store.get().agentId, { amountCcd }, opts), $('section.fund'));
 });
 
 $('#revoke').addEventListener('click', () => $('#revoke-dialog').showModal());
 $('#revoke-dialog').addEventListener('close', () => {
-  if ($('#revoke-dialog').returnValue === 'revoke') write((opts) => api.revoke(store.get().agentId, opts));
+  if ($('#revoke-dialog').returnValue === 'revoke') write((opts) => api.revoke(store.get().agentId, opts), $('section.revoke'));
   else focusNext($('#revoke'));
 });
 

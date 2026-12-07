@@ -40,17 +40,21 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 body:not(.has-agent) .owner-grid { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .owner-left { display: flex; flex-direction: column; gap: var(--space-6); }
 .owner-right { display: flex; flex-direction: column; gap: var(--space-6); }
-.owner-me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
-.me-line { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); margin: 0; }
-.me-line dt { color: var(--withheld); }
-.me-line dt:not(.visually-hidden)::after { content: ':'; }
-.me-line dd { margin: 0; color: var(--ink); }
-.me-line dd + dt { margin-left: var(--space-2); }
+.owner-me { font-size: var(--text-small); line-height: var(--lh-small); }
+.me-who { font-weight: var(--weight-ui); }
+.me-facts { margin: var(--space-2) 0 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); }
+.me-facts dt { color: var(--withheld); }
+.me-facts dd { margin: 0; }
+.me-facts code { background: none; padding: 0; }
+.me-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-top: var(--space-1); }
+#owner-txs { display: contents; }
+.me-links a, .me-links .text-btn { min-height: var(--hit-min); display: inline-flex; align-items: center; font-size: var(--text-small); font-weight: var(--weight-text); }
 .agents-pick select { margin-left: var(--space-2); }
 .who #agent-hand svg { width: 240px; height: 76px; margin-left: -4px; }
 .who h2 { margin-top: var(--space-2); }
 .who .status { margin-top: var(--space-3); }
 .who .status img { height: var(--badge-rect-h); width: auto; display: block; margin-bottom: var(--space-2); }
+.who .badge-string code { background: none; padding: 0; color: var(--withheld); }
 .who .depth { margin-top: var(--space-1); display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
 .who .depth a { font-size: var(--text-small); min-height: var(--hit-min); display: inline-flex; align-items: center; }
 .who .go { margin-top: var(--space-3); }
@@ -81,9 +85,21 @@ body.has-agent #create { order: 5; }
 .activity-list .act-row .tx { column-gap: var(--space-3); }
 #activity-read { margin-top: var(--space-2); padding: 0 var(--space-1); }
 .settings { display: flex; flex-direction: column; gap: var(--space-6); }
-.settings .f-row .btn { height: 40px; }
+.settings .f-row .btn { height: var(--hit-min); }
+
+/* One raised object on the owner home: the lend card. Activity, limits, fund, the owner's write steps and
+   "Create another agent" are hairline rows on Counter. */
+.owner-right .fieldset, .owner-right .activity-list, #write-steps, .create-toggle.group { background: none; border-radius: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.owner-right .f-row, .owner-right .act-row, #write-steps li, .create-toggle.group { padding-left: 0; padding-right: 0; }
+.owner-right .f-row + .f-row::before, .owner-right .act-row + .act-row::before, #write-steps li + li::before { left: 0; }
+.activity-list:empty::before { padding-left: 0; padding-right: 0; }
+#activity-read { padding: 0; }
+.owner-right .group-head { padding: 0; }
+#write-steps { margin-top: var(--space-3); }
+#write-status:empty { display: none; }
+#write-status { margin-top: var(--space-2); }
 .amount-input input:disabled { color: var(--withheld); }
-body.agent-revoked .settings .fund, body.agent-revoked .settings .revoke, body.agent-revoked #limit-form .f-row:last-child { display: none; }
+body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status), body.agent-revoked #limit-form .f-row:last-child { display: none; }
 .revoke p { margin-top: 2px; }
 
 /* the owner's proof request, as the sheet card */
@@ -124,7 +140,10 @@ dialog p.t-small { margin-top: var(--space-3); }
 #result .receipt { margin-bottom: var(--space-4); }
 #result-tx:empty, #result-line:empty { display: none; }
 .try-anyway { margin: var(--space-4) 0; display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
-#no-session { margin-top: var(--space-7); }
+#no-session { margin-top: var(--space-7); max-width: 600px; }
+.signed-out .lead-in { margin-top: var(--space-4); }
+#no-session-next { margin-top: var(--space-2); }
+.signed-out .btn { margin-top: var(--space-5); }
 
 /* ---------- shop ---------- */
 .shop-main { padding-top: var(--space-6); }
@@ -159,6 +178,7 @@ dialog p.t-small { margin-top: var(--space-3); }
 @media (max-width: 1100px) {
   .owner-grid { display: flex; flex-direction: column; gap: var(--space-6); padding-top: var(--space-2); max-width: 680px; margin: 0 auto; }
   .owner-left, .owner-right { display: contents; }
+  .owner-grid { align-items: stretch; }
   .owner-me { order: 1; } .agents-pick { order: 2; } .who { order: 3; } .ask-sheet { order: 4; } .lends { order: 5; } .activity { order: 6; } .settings { order: 7; } #create { order: 8; }
 }
 @media (max-width: 700px) {
@@ -179,6 +199,12 @@ dialog p.t-small { margin-top: var(--space-3); }
   .done { padding-top: var(--space-5); }
   .done h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
   #ask .actions .btn { width: 100%; }
+  #no-session { margin-top: var(--space-5); }
+  #no-session h2 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+  .signed-out .btn { width: 100%; height: var(--button-phone); }
+  /* the bottle's name gets the row's full width instead of clipping */
+  .page-shop .f-row:has(select) { flex-direction: column; align-items: stretch; gap: var(--space-2); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .page-shop .f-row select { max-width: none; width: 100%; }
 }
 .f-row select { max-width: 62%; min-width: 0; }
 .shop-policy code, #bill code, .facts code { overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
@@ -186,6 +212,7 @@ dialog p.t-small { margin-top: var(--space-3); }
 @media (max-width: 700px) {
   .shop-policy dl, #bill dl, .facts { grid-template-columns: 1fr; gap: 0; }
   .shop-policy dd, #bill dd, .facts dd { margin-bottom: var(--space-2); }
+  .facts dd a { min-height: var(--hit-min); display: inline-flex; align-items: center; }
 }
 .catalog-list, .page-shop .fieldset { border: 1px solid var(--rule); }
 
@@ -194,17 +221,8 @@ dialog p.t-small { margin-top: var(--space-3); }
 body.has-agent .create-toggle { display: flex; }
 body.has-agent:not(.create-open) #create > :not(.create-toggle) { display: none; }
 body.has-agent.create-open .create-toggle { display: none; }
-.owner-me { display: block; }
-.me-line { gap: 2px var(--space-2); }
-#sign-out { min-height: 0; margin-top: var(--space-1); }
 @media (max-width: 700px) { .shopbar .navlinks a.wide { display: none; } }
 .storefront .bottle-label { left: 6%; right: 6%; }
-.me-line { display: block; }
-.me-line dt { display: none; }
-.me-line dd { display: inline; }
-#owner-label::after { content: ' · '; }
-.me-line dd:nth-of-type(3)::before { content: '\A'; white-space: pre; }
-.me-line dd:nth-of-type(4)::before { content: ' · '; }
 
 /* the phone nav: every page, short names (Owner, Agent, Shop, Docs), so it fits from 320 px without scrolling */
 .navlinks .short { display: none; }
