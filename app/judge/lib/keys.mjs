@@ -49,7 +49,7 @@ function parseProof(text) {
 }
 
 // -> { ok: true, keys } or { ok: false, missing: [env names] }. Values are checked for shape only.
-export function loadKeys(env = process.env, { folder = process.env.SPIKE_SECRETS ?? '/workspace/trusted-agents-spike-secrets' } = {}) {
+export function loadKeys(env = process.env, { folder = process.env.SPIKE_SECRETS ?? '/Users/yuvraj/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets' } = {}) {
   let source = env;
   if (!Object.values(KEY_ENV).some((name) => env[name]) && folder && fs.existsSync(`${folder}/${KEY_ROLES.shopWine}.json`)) {
     source = envFromFolder(folder);

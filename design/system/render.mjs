@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/workspace/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/Users/yuvraj/Projects/hackathon-hq/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs');
 const SIZES = [[1440, 900], [390, 844]];
 const filter = process.argv[2];
 const mocks = fs.readdirSync(path.join(here, 'mocks')).filter((f) => f.endsWith('.html') && (!filter || f.includes(filter)));

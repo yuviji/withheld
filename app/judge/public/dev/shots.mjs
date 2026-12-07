@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.env.OUT ?? '/tmp/judge-shots';
-const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/workspace/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/Users/yuvraj/Projects/hackathon-hq/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs');
 const SIZES = [[1440, 900], [768, 1024], [390, 844]];
 // [name, mode, holdAfter, button to press]
 const STATES = [
