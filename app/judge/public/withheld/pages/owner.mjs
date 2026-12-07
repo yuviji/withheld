@@ -4,8 +4,8 @@
 // streams their finalization (POST /tx/confirm).
 import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
-import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time } from '../ui.mjs';
-import { addressHex, ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
+import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -20,13 +20,17 @@ $('#demo-form').addEventListener('submit', async (e) => {
   say(err, '');
   const persona = new FormData(e.target).get('persona');
   $('#demo-steps').replaceChildren();
+  const progress = stepButton($('#demo-create'), $('#demo-steps'));
+  $('#demo-create').textContent = 'Opening a testnet account…';
   await busy([$('#demo-create'), $('#wallet-connect')], async () => {
     try {
-      await api.demoOwner(persona, { onEvent: stepLog($('#demo-steps')) });
+      await api.demoOwner(persona, { onEvent: progress.onEvent });
       await loadMe();
       focusNext($('#create-form [name=perPaymentCcd]'));
     } catch (x) {
       fail(err, x);
+    } finally {
+      progress.restore();
     }
   });
 });
@@ -148,7 +152,6 @@ function selectAgent(agentId) {
   $('#activity-zone').textContent = `Your time (${zone()})`;
   refreshAgent();
   loadRequests();
-  loadAgentKey(agentId);
   poll(() => loadActivity(agentId, feed.signal), ACTIVITY_POLL_MS, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
 }
 
@@ -167,17 +170,18 @@ async function refreshAgent() {
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
-// The agent's identity hand: from its wallet's public key, which the API gives with the agent's receipts
-// (GET /agents/:id/receipts); before its first payment, from its wallet address bytes (the documented stand-in in
-// receipt-view.mjs; AgentView has no public key).
+// The agent's identity hand, from its wallet's public key (AgentView.walletPublicKey, read from the chain). A revoked agent
+// has no registered wallet, so its key comes from its receipts (GET /agents/:id/receipts) and is kept per agent.
 const agentKeys = new Map();
-const addressOrKey = (v) => agentKeys.get(v.agentId) ?? addressHex(v.wallet) ?? addressHex(v.owner);
+const keysAsked = new Set();
+const keyOf = (v) => v.walletPublicKey ?? agentKeys.get(v.agentId) ?? null;
 async function loadAgentKey(agentId) {
-  if (agentKeys.has(agentId)) return;
+  if (keysAsked.has(agentId)) return;
+  keysAsked.add(agentId);
   const key = (await api.receipts(agentId).catch(() => [])).find((r) => r.agentPublicKey)?.agentPublicKey;
   if (!key) return;
   agentKeys.set(agentId, key);
-  const { view } = store.get();
+  const view = store.get().view;
   if (view?.agentId === agentId) renderAgent(view);
 }
 
@@ -185,7 +189,9 @@ function renderAgent(v) {
   const revoked = v.status === 'Revoked';
   $('#agent-h').textContent = v.name;
   document.body.classList.toggle('agent-revoked', revoked);
-  $('#agent-hand').replaceChildren(hand(addressOrKey(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
+  if (v.walletPublicKey) agentKeys.set(v.agentId, v.walletPublicKey);
+  else if (!keyOf(v)) loadAgentKey(v.agentId);
+  $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
   drawWhenReady($('#agent-hand'));
   $('#agent-status').replaceChildren(revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'));
   show($('#agent-badge-img'), v.status === 'Active');
@@ -347,7 +353,7 @@ function activityRow(i) {
     i.kind === 'payment' && i.receiptId ? h('a', { href: receiptPage(i.shop, i.receiptId) }, 'Receipt') : null,
     i.tx ? explorerLink(i.tx) : null,
   ].filter(Boolean);
-  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.id, kind: i.kind, resolved: i.resolved ? i.resolved.status : null } },
+  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.id, at: i.at, kind: i.kind, resolved: i.resolved ? i.resolved.status : null } },
     h('time', { class: 'time', datetime: i.at, title: time(i.at) }, clock(i.at)),
     h('span', { class: 'what' }, ...monoAddresses(what)), trail,
     h('span', { class: 'line' }, second),
@@ -372,6 +378,9 @@ async function loadActivity(agentId, signal) {
       added += 1;
     } else if (old.dataset.resolved !== row.dataset.resolved) old.replaceWith(row);
   }
+  // Rows from the API are newest first, but a chain item read later can be older than rows already shown: order by time.
+  const ordered = [...list.children].sort((a, b) => newestFirst(a.dataset.at ?? '', b.dataset.at ?? ''));
+  if (ordered.some((li, n) => li !== list.children[n])) list.replaceChildren(...ordered);
   if (out.items[0] && (!activitySince || out.items[0].at > activitySince)) activitySince = out.items[0].at;
   say($('#activity-read'), `Read from the chain${out.private ? ' and your own records' : ''} at ${time(out.readAt)}.`);
   const reg = [...list.children].find((li) => li.dataset.kind === 'registry' && /^Registered/.test(li.querySelector('.what')?.textContent ?? ''));

@@ -311,3 +311,54 @@ test('paused demo: the 503 with recordedUrl is recognized, from JSON and from a 
   assert.equal(pausedOf(new ApiError(503, 'x', { body: { recordedUrl: 'https://elsewhere' } })), null, 'only a page on this site');
   assert.equal(pausedOf(new ApiError(503, 'x')), null);
 });
+
+test('balances: grouped, always two decimals ("19,846.40 CCD", never "19,846.4")', async () => {
+  const { ccd } = await import('./public/withheld/receipt-view.mjs');
+  assert.equal(ccd('19846.4'), '19,846.40 CCD');
+  assert.equal(ccd('19866.192788'), '19,866.19 CCD');
+  assert.equal(ccd('19805.9'), '19,805.90 CCD');
+  assert.equal(ccd('0'), '0.00 CCD');
+  assert.equal(ccd(null), null);
+});
+
+test('activity order: rows already shown and rows just read sort newest first, by time', async () => {
+  const { newestFirst } = await import('./public/withheld/ui.mjs');
+  const rows = ['2026-12-07T02:00:00Z', '2026-12-07T02:02:00Z', '2026-12-07T01:59:00Z', '2026-12-07T02:00:30Z'];
+  assert.deepEqual([...rows].sort(newestFirst), ['2026-12-07T02:02:00Z', '2026-12-07T02:00:30Z', '2026-12-07T02:00:00Z', '2026-12-07T01:59:00Z']);
+  assert.equal(newestFirst('a', 'a'), 0);
+});
+
+test('one shortener: every page shortens an address or hash the same way; no hand is drawn from an address', async () => {
+  const ui = await import('./public/withheld/ui.mjs');
+  const view = await import('./public/withheld/receipt-view.mjs');
+  const address = '3YTnPsquKnx6ZFZE8MaY5jxxBn4qFtTXkWnPUpC1wyAbUWTbr';
+  assert.equal(ui.short(address), '3YTnPsqu…UWTbr'.replace('UWTbr', 'bUWTbr'));
+  assert.equal(view.short, ui.short);
+  assert.equal(ui.short('abc'), 'abc');
+  assert.equal(view.addressHex, undefined, 'the address stand-in is gone');
+  for (const file of ['pages/owner.mjs', 'pages/shop.mjs', 'receipt-view.mjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld', file), 'utf8'), /slice\(-5\)|slice\(0, 8\)\}…/, `${file} has its own shortener`);
+  }
+});
+
+test('signed-out shop page: no empty Agent field to fail on; a line to the Owner app instead', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
+  assert.match(html, /id="no-agent"[^>]*hidden[^>]*>Create an agent in the <a href="\/owner">Owner app<\/a> to try checkout\./);
+  assert.match(page, /if \(agent\) \$\('#checkout-agent'\)\.value = agent;\s*else \{[^}]*show\(\$\('#agent-row'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
+});
+
+test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
+  const banned = /\b(instant|instantly|unlinkable|compliant|KYC'd|at once|take back|nothing else|no one else)\b|signs only|\bonly if\b/i;
+  for (const file of ['index.html', 'owner.html', 'shop.html', 'agent.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
+    const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    assert.doesNotMatch(text, banned, file);
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'slip/deposit-slip-hero.html'), 'utf8'), /Signs only if|Co-signs only while/, 'the slip’s rule line');
+});
+
+test('docs: the snippet imports withheld-shop and the page says how to install it from this repository', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'docs.html'), 'utf8');
+  assert.match(html, /from 'withheld-shop'/);
+  assert.match(html, /npm install \/path\/to\/this-repository\/packages\/withheld-shop/);
+});

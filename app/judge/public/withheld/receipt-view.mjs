@@ -1,9 +1,11 @@
 // The design system's receipt, check table and key-drawn hands (design/system/DIRECTION.md §7), built from API records.
 // Hands use sigPath (/slip/sig-path.js, a classic script the page loads first): a signer's public key sets the hand,
-// the payment's signature sets slant and pressure. When a record lacks a public key, the hand is drawn from the
-// signer's account address bytes instead (a documented stand-in); a signature is never borrowed from another payment.
+// the payment's signature sets slant and pressure. A record without a public key gets no hand; a signature is never
+// borrowed from another payment.
 import { txOf } from './api.mjs';
-import { h } from './ui.mjs';
+import { h, short } from './ui.mjs';
+
+export { short };
 
 export const CHECK_LABELS = {
   payment: 'x402 payment signed for this order',
@@ -18,20 +20,6 @@ export const CHECK_LABELS = {
   customer: 'Already a customer of this broker',
 };
 
-const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-// The 32 bytes of a Concordium account address, as hex (version byte and checksum dropped). Stand-in key for a hand.
-export function addressHex(addr) {
-  if (typeof addr !== 'string' || addr.length < 40) return null;
-  let n = 0n;
-  for (const ch of addr) {
-    const i = B58.indexOf(ch);
-    if (i < 0) return null;
-    n = n * 58n + BigInt(i);
-  }
-  return n.toString(16).padStart(74, '0').slice(2, 66);
-}
-
-export const short = (s, a = 8, b = 6) => (s && s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s ?? '');
 
 // "Sun, Dec 6, 7:02 PM PST": the viewer's local time with its zone.
 export const when = (iso) => (iso ? new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '');
@@ -87,7 +75,7 @@ function reasonNodes(c, asks) {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g)) {
-    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, `${m[0].slice(0, 8)}…${m[0].slice(-5)}`));
+    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, short(m[0])));
     last = m.index + m[0].length;
   }
   out.push(text.slice(last));
@@ -114,8 +102,8 @@ const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) 
 // and says nothing when it's unknown. statusLine replaces that line (a paid receipt whose agent was revoked since).
 export function receiptView(r) {
   const refused = Boolean(r.refused);
-  const agentKey = r.agentKey ?? addressHex(r.payer);
-  const shopKey = r.shopKey ?? addressHex(r.sponsor);
+  const agentKey = r.agentKey;
+  const shopKey = r.shopKey;
   const signedByAgent = r.agentSigned !== false;
   const badge = !refused && r.badge
     ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
@@ -149,5 +137,5 @@ export function receiptView(r) {
 // Two decimals at most, no trailing zeros ("7.336368" -> "7.34").
 export const fee = (ccd) => (ccd == null ? null : String(Math.round(Number(ccd) * 100) / 100));
 
-// A balance as people read money: grouped, two decimals at most ("19866.192788" -> "19,866.19 CCD").
-export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })} CCD`);
+// A balance as people read money: grouped, always two decimals ("19866.4" -> "19,866.40 CCD").
+export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CCD`);

@@ -16,7 +16,8 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
-export const short = (s, head = 10, tail = 6) => (s && s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s ?? '');
+// The one shortener: 8 characters, an ellipsis, 6 characters. Addresses, hashes and badges read the same on every page.
+export const short = (s, head = 8, tail = 6) => (s && s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s ?? '');
 
 // "abc123…  CCDExplorer · CCDScan" for one transaction (a hash or the API's { hash, ccdexplorer, ccdscan }).
 export function txLinks(tx, label) {
@@ -38,12 +39,15 @@ export function explorerLink(tx, name) {
   return h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener', title: t.hash, dataset: { tx: t.hash } }, name ? `${name} on CCDExplorer` : 'CCDExplorer');
 }
 
+// Newest first by an ISO time, for rows already on the page and rows just read.
+export const newestFirst = (a, b) => (a < b ? 1 : a > b ? -1 : 0);
+
 // Account addresses in a line, set in mono and never broken.
 export function monoAddresses(text) {
   const out = [];
   let last = 0;
   for (const m of String(text).matchAll(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g)) {
-    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, `${m[0].slice(0, 8)}…${m[0].slice(-6)}`));
+    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, short(m[0])));
     last = m.index + m[0].length;
   }
   out.push(String(text).slice(last));
@@ -78,6 +82,34 @@ export function stepLog(list) {
     const txs = e.tx ? [explorerLink(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => explorerLink(v, TX_NAMES[k] ?? k));
     li.replaceChildren(h('span', { class: 'mark', 'aria-hidden': 'true' }),
       h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(running ? `${e.label}…` : e.label)), txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
+  };
+}
+
+// A button that says what is happening: its label follows the streamed step ("New testnet account (credential 13)…", and on a
+// retry the step's own line), and the step list is kept in view. -> onEvent for api calls; call restore() when the call ends.
+export function stepButton(button, steps) {
+  const idle = button.textContent;
+  const log = stepLog(steps);
+  let label = idle;
+  let since = Date.now();
+  // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
+  const tick = setInterval(() => {
+    const s = Math.round((Date.now() - since) / 1000);
+    button.textContent = s >= 5 ? `${label} ${s} s` : label;
+  }, 1000);
+  return {
+    onEvent(e) {
+      log(e);
+      if (e.event !== 'step' || e.status === 'done') return;
+      label = `${e.label}…`;
+      since = Date.now();
+      button.textContent = label;
+      steps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
+    restore() {
+      clearInterval(tick);
+      button.textContent = idle;
+    },
   };
 }
 
