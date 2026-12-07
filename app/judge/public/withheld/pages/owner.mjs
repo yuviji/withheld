@@ -352,7 +352,7 @@ function activityRow(i) {
     i.kind === 'payment' && i.receiptId ? h('a', { href: receiptPage(i.shop, i.receiptId) }, 'Receipt') : null,
     i.tx ? explorerLink(i.tx) : null,
   ].filter(Boolean);
-  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.id, at: i.at, kind: i.kind, resolved: i.resolved ? i.resolved.status : null } },
+  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.id, at: i.at, order: i.order ?? 0, kind: i.kind, resolved: i.resolved ? i.resolved.status : null } },
     h('time', { class: 'time', datetime: i.at, title: time(i.at) }, clock(i.at)),
     h('span', { class: 'what' }, ...monoAddresses(what)), trail,
     h('span', { class: 'line' }, second),
@@ -378,7 +378,7 @@ async function loadActivity(agentId, signal) {
     } else if (old.dataset.resolved !== row.dataset.resolved) old.replaceWith(row);
   }
   // Rows from the API are newest first, but a chain item read later can be older than rows already shown: order by time.
-  const ordered = [...list.children].sort((a, b) => newestFirst(a.dataset.at ?? '', b.dataset.at ?? ''));
+  const ordered = [...list.children].sort((a, b) => newestFirst(a.dataset.at ?? '', b.dataset.at ?? '') || Number(b.dataset.order) - Number(a.dataset.order));
   if (ordered.some((li, n) => li !== list.children[n])) list.replaceChildren(...ordered);
   if (out.items[0] && (!activitySince || out.items[0].at > activitySince)) activitySince = out.items[0].at;
   say($('#activity-read'), `Read from the chain${out.private ? ' and your own records' : ''} at ${time(out.readAt)}.`);

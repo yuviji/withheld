@@ -165,6 +165,6 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
   for (const a of stored ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
   const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;
   const ordered = sendOrder(items, { history: events, transfers: transfers?.status === 200 ? transfers.body.transactions ?? [] : [], stored });
-  const shown = ordered.filter((i) => after === null || Date.parse(i.at) > after).sort(newestFirst).map(({ order, ...item }) => item);
+  const shown = ordered.filter((i) => after === null || Date.parse(i.at) > after).sort(newestFirst);
   return { agent: view, items: shown.slice(0, limit), private: mine, readAt: iso(Date.now()) };
 }
