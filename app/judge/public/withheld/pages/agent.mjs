@@ -4,7 +4,7 @@
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
-import { checksRan, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
+import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
 const err = $('#error');
@@ -14,7 +14,6 @@ let pending = null; // the needs-owner request the run is waiting on: { id, toke
 let me = null;
 let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
 let lastBody = null;
-const SHOP_CHECKS = 9; // the wine shop's checks on a payment (design/system/DIRECTION.md §7)
 
 function logEvent(e) {
   if (e.event === 'signed') signed = e;
@@ -106,10 +105,7 @@ function finish(result) {
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { log.replaceChildren(); run({ ...lastBody, ignoreLimit: true }); } }, 'Try anyway'),
       h('p', { class: 't-small muted' }, 'As a misbehaving agent would. Shows the shop’s own limit check.')));
   }
-  $('#result-summary').textContent = !checks.length ? ''
-    : accepted ? `All ${checksRan(checks)} checks passed.`
-      : result.stage === 'proof' && checksRan(checks) < SHOP_CHECKS ? `The shop stopped at the proof (${checksRan(checks)} of its ${SHOP_CHECKS} checks ran).`
-        : `The shop ran ${checksRan(checks) === checks.length ? `its ${checks.length}` : `${checksRan(checks)} of its ${checks.length}`} checks:`;
+  $('#result-summary').textContent = checksSummary(checks, { accepted, stage: result.stage });
   $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
   show($('#result-checks'), checks.length > 0);
   $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');

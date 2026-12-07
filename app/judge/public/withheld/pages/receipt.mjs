@@ -27,8 +27,9 @@ try {
   $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;
   $('#r-tx').replaceChildren(txLinks(r.tx) ?? '');
   $('#r-fee').textContent = r.tx?.sponsorFeeCcd != null
-    ? `${r.tx.sponsorFeeCcd} CCD, paid by the shop as sponsor; the agent paid ${r.tx.senderFeeCcd ?? 'no'} CCD in fees`
+    ? `${fee(r.tx.sponsorFeeCcd)} CCD, paid by the shop as sponsor; the agent paid ${r.tx.senderFeeCcd != null ? fee(r.tx.senderFeeCcd) : 'no'} CCD in fees`
     : 'unknown';
+  $('#r-fee').title = r.tx?.sponsorFeeCcd != null ? `Exactly ${r.tx.sponsorFeeCcd} CCD on chain` : '';
   $('#r-final').textContent = r.finalizedAt ? when(r.finalizedAt) : 'not read yet';
   $('#r-lines').replaceChildren(...(r.lines ?? []).map((l) => h('li', {}, `${l.qty} × ${l.name}, ${l.subtotalCcd} CCD`)));
   $('#r-checks').replaceChildren(...checksTable(r.checks ?? []).children);

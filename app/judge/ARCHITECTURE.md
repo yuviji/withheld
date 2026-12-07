@@ -132,7 +132,7 @@ The co-signer check and the shop policies live in `packages/withheld-shop/src/`;
 - Production's `/api/state` 500 seen on Dec 6 before the anchored `.vercelignore`; the product function was traced with `@vercel/nft` and ran alone from `/tmp` with the env file, but not on Vercel yet.
 - Ran on a Vercel preview with a real Blob store on Dec 6 (E2E-RESULTS.md): rewrites, Blob write-once claims, the budget record and gRPC owner lookups all worked. Production itself hasn't run this branch yet.
 - The Grok planner and the Redis store have run on the preview only (E2E-RESULTS.md); production needs the same `XAI_API_KEY` and Redis connection, which are set for Production too.
-- gRPC to the node fails from our machine (the owner check falls back to the wallet proxy there); on Vercel it answers.
+- gRPC to the node fails from our machine (the owner check falls back to the wallet proxy there); on Vercel it answers. An account's public key (the agent's hand) is read only over gRPC: the wallet proxy has no endpoint for an account's credential keys (checked Dec 7: `accEncryptionKey` is the encryption key, the other account paths are 404). With gRPC closed the key is null and no hand is drawn, never a guess.
 - Per-instance memory caps reset on a cold start; the store-backed caps and the money floors are the backstop.
 - A grant token lives in the page; losing it means the owner taps once more.
 - Read-back receipts have no signatures (see the receipts route); the pay response and the run stream do.

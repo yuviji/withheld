@@ -509,15 +509,15 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
   fs.rmSync(out, { recursive: true, force: true });
 });
 
-// The team's deploy quota: agent and worktree branches don't deploy; main and release/** do (Vercel matches the keys
-// with minimatch, and any matching true wins, so only false keys are listed).
-test('vercel.json: lead/**, worktree-*, simon/** and jony/** pushes make no deployment; main and release/** do', () => {
+// The deploy quota: only main and release/** deploy. Vercel matches the keys with minimatch, and when a branch matches
+// several keys any true wins, so "**" (every branch, slashes included) switches the rest off.
+test('vercel.json: only main and release/** deploy; every other branch, however it is named, makes no deployment', () => {
   const { git } = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
-  assert.deepEqual(git.deploymentEnabled, { 'lead/**': false, 'worktree-*': false, 'simon/**': false, 'jony/**': false });
+  assert.deepEqual(git.deploymentEnabled, { main: true, 'release/**': true, '**': false });
   if (typeof path.matchesGlob !== 'function') return; // Node 22.5 and later
-  const deploys = (branch) => !Object.entries(git.deploymentEnabled).some(([glob, on]) => !on && path.matchesGlob(branch, glob));
-  for (const b of ['lead/ui-style', 'lead/a/b', 'worktree-bob', 'simon/app-e2e', 'jony/hero']) assert.equal(deploys(b), false, b);
-  for (const b of ['main', 'release/ui-style', 'release/a/b', 'leader', 'worktree']) assert.equal(deploys(b), true, b);
+  const deploys = (branch) => Object.entries(git.deploymentEnabled).some(([glob, on]) => on && path.matchesGlob(branch, glob));
+  for (const b of ['lead/ui-style', 'lead/a/b', 'worktree-x', 'someone/else', 'feature', 'leader', 'worktree']) assert.equal(deploys(b), false, b);
+  for (const b of ['main', 'release/ui-style', 'release/a/b']) assert.equal(deploys(b), true, b);
 });
 
 // A Git build applies .vercelignore to the whole checkout: a bare "fixtures/" dropped app/cosigner/fixtures/ and

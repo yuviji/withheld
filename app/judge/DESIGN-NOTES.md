@@ -80,7 +80,7 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 | --- | --- | --- |
 | Error state: slip still said "Over to the shop." under "The run stopped."; message twice; primary jumped to the other agent | P0 | New `#shop-stopped` ("The AI signed. / The run stopped." with the reason); the reason shows once on the page; the retry stays on the same agent ("Try Agent 1799 again") |
 | "Not checked: the proof failed first" repeated the verdict; order looks odd | P0 | The leading "Not checked:" is stripped from the reason. Order kept: the contract says show the API's order and labels as given |
-| "The credential was not valid." reads like a bug | P0 | Kept: it is Concordium's verifier's own words, the same line the approved reel quotes. Left for the builder/lead if they want a gloss |
+| "The credential was not valid." reads like a bug | P0 | Kept: it is Concordium's verifier's own words, the same line the approved reel quotes. Left for later if a gloss is wanted |
 | Phone checks table collapsed to ~70 px reasons | P0 | Rows become label, then verdict and reason, under 700 px |
 | 768 column squeezed (hook 4 lines, button 3) | P1 | Slip column min 320 / max 600, side column ≥ 320 |
 | Phone hero below the fold | P1 | Runs before the slip on the phone, lede hidden there (the rows under the slip carry it); pressing scrolls the slip into view |
@@ -133,9 +133,9 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 | N2 | YES | 52 px buttons, 44 px links, visible focus, live regions, every state designed |
 | N3 | YES | This file |
 
-**27/27 = 100% by my own count, no hard fail.** An outside review's 21/27 was on the earlier renders; its P0/P1 items are fixed or answered above. Weakest, honestly: S2 on tablet and phone (1.4×), the run's evidence arriving in one batch at `checked`, and "The credential was not valid." as a refusal reason. A self-grade is not Simon's gate.
+**27/27 = 100% by my own count, no hard fail.** An outside review's 21/27 was on the earlier renders; its P0/P1 items are fixed or answered above. Weakest, honestly: S2 on tablet and phone (1.4×), the run's evidence arriving in one batch at `checked`, and "The credential was not valid." as a refusal reason. A self-grade is not the final review.
 
-## For the builder
+## For the build
 
 - Deploy root `app/judge/` with `outputDirectory: public` (already in `vercel.json`) serves everything the page needs: `/slip/deposit-slip-hero.html`, `/slip/sig-path.js`, `/brand/badge/svg/Badge_Light_Square_Logomark.svg`, `/fonts/*`, `/clock.js`. Run `public/dev/sync-slip.sh -c` in tests or before deploy; it fails if a copy drifted from `design/` or `app/web/`.
 - **Exclude `public/dev/`** from the deploy (fixture server and shot script; fixture data must not be public). A `.vercelignore` with `public/dev` would do it.

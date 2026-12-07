@@ -69,18 +69,21 @@ export async function claimIndex(identity, store, purpose, {
 // Deploy the account at a claimed index and wait until it is on chain. -> { address, credId, credIndex, deployTx }.
 // If the node rejects the credential, that index stays claimed (it is skipped from then on), the server logs it, the
 // step says so, and the next index is tried once.
-export async function newAccount(identity, store, purpose, { onStep = () => {}, ...limits } = {}) {
+export async function newAccount(identity, store, purpose, { onStep = () => {}, deploy = deployAccount, wait = waitFinal, ...limits } = {}) {
+  let refused = null;
   for (let attempt = 0; ; attempt += 1) {
     const credIndex = await claimIndex(identity, store, purpose, limits);
-    onStep({ id: 'deploy', status: 'started', label: `New testnet account (credential ${credIndex})` });
+    // The retry line is replaced by this step's next line at once, so the next line carries it.
+    onStep({ id: 'deploy', status: 'started', label: `New testnet account (credential ${credIndex}${refused === null ? '' : `; ${refused} was refused`})` });
     try {
-      const { address, credId, hash } = await deployAccount(identity, credIndex);
-      await waitFinal(hash);
+      const { address, credId, hash } = await deploy(identity, credIndex);
+      await wait(hash);
       onStep({ id: 'deploy', status: 'done', label: `New testnet account ${address}`, tx: hash });
       return { address, credId, credIndex, deployTx: hash };
     } catch (err) {
       console.warn(`withheld: ${identity.name} credential ${credIndex} not deployed (${String(err.message ?? err).slice(0, 120)})`);
       if (attempt >= 1) throw new AccountsExhausted('Concordium testnet didn’t accept a new account just now. Try again in a minute.');
+      refused = credIndex;
       onStep({ id: 'deploy', status: 'retry', label: `Credential ${credIndex} wasn’t accepted by the node; trying the next one` });
     }
   }

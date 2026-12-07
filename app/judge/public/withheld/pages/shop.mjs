@@ -58,7 +58,7 @@ async function boot() {
   else {
     // No agent to check out as: no empty field to fail on, a line to the app that makes one.
     $('#checkout-agent').required = false;
-    show($('#agent-row'), false);
+    show($('#checkout-fields'), false);
     show($('#checkout-ask'), false);
     show($('#no-agent'), true);
   }

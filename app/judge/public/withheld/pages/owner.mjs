@@ -20,8 +20,7 @@ $('#demo-form').addEventListener('submit', async (e) => {
   say(err, '');
   const persona = new FormData(e.target).get('persona');
   $('#demo-steps').replaceChildren();
-  const progress = stepButton($('#demo-create'), $('#demo-steps'));
-  $('#demo-create').textContent = 'Opening a testnet account…';
+  const progress = stepButton($('#demo-create'), $('#demo-steps'), 'Opening a testnet account…');
   await busy([$('#demo-create'), $('#wallet-connect')], async () => {
     try {
       await api.demoOwner(persona, { onEvent: progress.onEvent });

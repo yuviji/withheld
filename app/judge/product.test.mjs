@@ -7,7 +7,7 @@ import { serializeTypeValue } from '../spike/sdk.mjs';
 import fs from 'node:fs';
 import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
-import { claimIndex } from './lib/product/accounts.mjs';
+import { claimIndex, newAccount } from './lib/product/accounts.mjs';
 import { receiptsOf, recordActivity } from './lib/product/activity.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { networksReader } from './lib/product/networks.mjs';
@@ -448,4 +448,24 @@ test('agent view and receipts: the hand is drawn from the wallet’s on-chain pu
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('newAccount: a refused credential is said as a retry, and the next attempt’s line carries it so it stays readable', async () => {
+  const identity = { name: 'owner', maxAccounts: 200, addressOf: (i) => `addr${i}` };
+  const steps = [];
+  const deployed = [];
+  const out = await newAccount(identity, memoryStore(), 'test', {
+    onStep: (e) => steps.push([e.status, e.label]),
+    exists: async () => false, globalContext: async () => ({}),
+    deploy: async (_id, i) => {
+      deployed.push(i);
+      if (deployed.length === 1) throw new Error('node said no');
+      return { address: `addr${i}`, credId: 'c', hash: 'h' };
+    },
+    wait: async () => {},
+  });
+  assert.equal(out.credIndex, deployed[1]);
+  assert.deepEqual(steps.map((s) => s[0]), ['started', 'retry', 'started', 'done']);
+  assert.match(steps[1][1], new RegExp(`Credential ${deployed[0]} wasn’t accepted`));
+  assert.equal(steps[2][1], `New testnet account (credential ${deployed[1]}; ${deployed[0]} was refused)`);
 });

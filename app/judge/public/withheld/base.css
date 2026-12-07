@@ -1,6 +1,6 @@
 /* Withheld pages: the design system's components (design/system/mocks/system.css, copied) plus adapters for the
    markup the page controllers build (step logs, activity, checks, sheets). Tokens: tokens.css. */
-/* Reference components for Withheld, built only on ../tokens.css. The builder may lift these as is. */
+/* Reference components for Withheld, built only on ../tokens.css. Pages may lift these as is. */
 @import url('tokens.css');
 
 *, *::before, *::after { box-sizing: border-box; }

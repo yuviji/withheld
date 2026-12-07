@@ -1,4 +1,4 @@
-// DOM helpers shared by the pages: element builder, transaction links, streamed step logs, busy buttons, focus.
+// DOM helpers shared by the pages: element helper, transaction links, streamed step logs, busy buttons, focus.
 import { txOf } from './api.mjs';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -85,13 +85,15 @@ export function stepLog(list) {
   };
 }
 
-// A button that says what is happening: its label follows the streamed step ("New testnet account (credential 13)…", and on a
-// retry the step's own line), and the step list is kept in view. -> onEvent for api calls; call restore() when the call ends.
-export function stepButton(button, steps) {
+// A button that says what is happening: it starts as `starting` ("Opening a testnet account…"), then follows the streamed
+// step ("New testnet account (credential 13)…", and on a retry the step's own line), and the step list is kept in view.
+// -> onEvent for api calls; call restore() when the call ends.
+export function stepButton(button, steps, starting) {
   const idle = button.textContent;
   const log = stepLog(steps);
-  let label = idle;
+  let label = starting ?? idle;
   let since = Date.now();
+  button.textContent = label;
   // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - since) / 1000);
@@ -104,7 +106,7 @@ export function stepButton(button, steps) {
       label = `${e.label}…`;
       since = Date.now();
       button.textContent = label;
-      steps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      steps.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     },
     restore() {
       clearInterval(tick);

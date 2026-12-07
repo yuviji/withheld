@@ -85,6 +85,18 @@ function reasonNodes(c, asks) {
 // How many of a shop's checks actually ran: the ones that came back pass or fail. A check that says "not checked" didn't run.
 export const checksRan = (checks = []) => checks.filter((c) => c.ok !== null && c.ok !== undefined).length;
 
+// The wine shop's checks on a payment (design/system/DIRECTION.md §7).
+export const SHOP_CHECKS = 9;
+
+// The one line over a run's check table, always counted against all of the shop's checks.
+export function checksSummary(checks = [], { accepted = false, stage = null } = {}) {
+  const ran = checksRan(checks);
+  if (!checks.length) return '';
+  if (accepted) return `All ${ran} checks passed.`;
+  if (stage === 'proof' && ran < SHOP_CHECKS) return `The shop stopped at the proof (${ran} of its ${SHOP_CHECKS} checks ran).`;
+  return ran >= SHOP_CHECKS ? `The shop ran its ${SHOP_CHECKS} checks:` : `The shop ran ${ran} of its ${SHOP_CHECKS} checks:`;
+}
+
 // asks: the fact the shop asks for, named when the verifier rejects the proof.
 export function checksTable(checks = [], { asks = '21 or older' } = {}) {
   return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c) => {

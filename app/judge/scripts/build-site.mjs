@@ -1,4 +1,4 @@
-// Vercel's build step: copies public/ into site/ (the Output Directory) without public/dev/, the designer's fixture
+// Vercel's build step: copies public/ into site/ (the Output Directory) without public/dev/, the fixture
 // server and screenshot script, so no fixture data or dev tool is ever served from the deployed page.
 //   node scripts/build-site.mjs [outDir=site]
 import fs from 'node:fs';
