@@ -88,24 +88,33 @@ export function stepLog(list) {
 // A button that says what is happening: it starts as `starting` ("Opening a testnet account…"), then follows the streamed
 // step ("New testnet account (credential 13)…", and on a retry the step's own line), and the step list is kept in view.
 // -> onEvent for api calls; call restore() when the call ends.
+// On a phone the step list right under the button already says the whole line, so the button gets the short form, once.
+export const shortStep = (text) => String(text)
+  .replace(/^Credential \d+ wasn’t accepted.*$/, 'Trying the next credential')
+  .replace(/\s*\([^)]*\)/g, '')
+  .replace(/ from the .*$/, '');
+const phone = () => globalThis.matchMedia?.('(max-width: 699px)').matches === true;
+
 export function stepButton(button, steps, starting) {
   const idle = button.textContent;
   const log = stepLog(steps);
   let label = starting ?? idle;
   let since = Date.now();
-  button.textContent = label;
-  // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
-  const tick = setInterval(() => {
+  const paint = () => {
     const s = Math.round((Date.now() - since) / 1000);
-    button.textContent = s >= 5 ? `${label} ${s} s` : label;
-  }, 1000);
+    const text = phone() ? `${shortStep(label.replace(/…$/, ''))}…` : label;
+    button.textContent = s >= 5 ? `${text} ${s} s` : text;
+  };
+  paint();
+  // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
+  const tick = setInterval(paint, 1000);
   return {
     onEvent(e) {
       log(e);
       if (e.event !== 'step' || e.status === 'done') return;
       label = `${e.label}…`;
       since = Date.now();
-      button.textContent = label;
+      paint();
       steps.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     },
     restore() {
