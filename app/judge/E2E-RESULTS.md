@@ -1,5 +1,34 @@
 # Withheld product: live end-to-end runs (Concordium testnet)
 
+## Vercel preview run (latest): Dec 6, 2026, ~9:00 to 9:12 PM PT
+
+Against the branch preview `https://withheld-git-lead-product-yuvijis-projects.vercel.app` (Vercel, protected; the scripts send `x-vercel-protection-bypass` from `VERCEL_BYPASS`), deployments of `58427c1` (e2e) and `10695ee` (wallet-owner check), with a real Vercel Blob store and the nine env vars. `GET /api/v1`: `ready: true`, `store: "vercel-blob"`, wine shop sponsor `2yHPLU4B…`.
+
+- **Rewrites work:** `/api/v1/*`, `/shops/*` and `/cards/*` reach `api/product.mjs`. `/cards/1882.json` hashes to Agent 1882's pin (`f96fa373…`), `/shops/wine/checkout` answers 402, `/api/v1/owners/me` without a session answers 401 `{"line"}`.
+- **The owner lookup uses gRPC on Vercel:** the owner check reads "credential held by the registry owner 3So875c1…; read from the gRPC node", at the grant and at the payment (from our machine it falls back to the wallet proxy).
+- **Write-once claims on the real Blob store:** the preview's fresh store claimed demo-adult credential 5 and demo-born2008 credential 5, skipping 2 to 4 already used on chain by the local runs; the agent wallets came next on demo-agents.
+- **`e2e-product.mjs --base <preview>`: 14 of 14 checks pass** in 284 s. Slower than locally: one accepted payment took about 70 s end to end and one plan about 40 s (cold instances; each call still under 300 s).
+
+| Step | Result | Transactions |
+| --- | --- | --- |
+| Demo owner (21+) `3So875c1…3TGW`, credential 5 | ready | [b6504cba…](https://ccdexplorer.io/testnet/transaction/b6504cba2c3e2a5263ffe8a3c0cf2afb537465186b2d43d464a0caee568c761c) deploy, [282744dd…](https://ccdexplorer.io/testnet/transaction/282744dd9db949fd24fe5ea5ce22481553784a904f2b36327d0a0eb806a8b408) faucet |
+| **Agent 1893** (`JyP9VnyZoCjk266ceBuzv`), limit 25/60, 100 CCD from its owner | ready | [56c5eec7…](https://ccdexplorer.io/testnet/transaction/56c5eec79f8e9d3a72dcca31c06caa31b1e947b86baf3b3e24e3644f5168f175) register, [5beb5624…](https://ccdexplorer.io/testnet/transaction/5beb5624ce214294098b634fa9172d42a958a6db5aed3b54e93625113acec4af) fund |
+| "buy a red under 20 CCD" → waiting → owner approves (gRPC owner check) → resumed | **accepted**, 18 CCD, agent fee 0, sponsor `2yHPLU4B…` 7.319952 CCD; the receipt carries both public keys and both signatures | [d232ff8d…](https://ccdexplorer.io/testnet/transaction/d232ff8d018f906e7d1103a51e70a7e8ff33f4c6736994d6719ae81c52db77de) |
+| Stop lending → same instruction | **refused**, nothing sent | [31ee9138…](https://ccdexplorer.io/testnet/transaction/31ee9138ad843a03d9e3304eef25c2c42064d6dd0ca651e1167efc4c0bc74099) consent |
+| Restore → same instruction, no new proof | **accepted**, 18 CCD, agent fee 0 | [eedc4f54…](https://ccdexplorer.io/testnet/transaction/eedc4f54d611c8935d2898ab0f649da356be10b51fa2dd414296e4482af74976) restore, [b7dbfb16…](https://ccdexplorer.io/testnet/transaction/b7dbfb166e3a11cee42d86974a2a2ccc6bc34c8a6247d7a979bffebe90a6c3f4) payment |
+| Over the limit (32 CCD) | refused by the agent; with `ignoreLimit` refused by the shop ("Over Agent 1893’s limit of 25 CCD a payment.") | — |
+| Revoke → same instruction | **refused**: "Owner revoked this agent." | [94ad6f88…](https://ccdexplorer.io/testnet/transaction/94ad6f88f87a7d818d0d2fa7c1989659e670ec3984f7abb1b8b5875bab528837) revoke |
+| Born-2008 owner `4dXVQGEK…3JT` (credential 5), **Agent 1894** (`JyP9Vp53jEEfrDLQ5uoXa`) | approve answers 200 `refused` at the verifier; the resumed run is refused with its checks | [ce92c1a9…](https://ccdexplorer.io/testnet/transaction/ce92c1a901ba966a94b1d2445ccbdb9529e415636332a2ab95c6b98f40ff71ff) deploy, [417397d4…](https://ccdexplorer.io/testnet/transaction/417397d4984290923a5dccbdcca5e228640d8b2834395273491bd5b3647c32c9) register |
+| Activity (public: chain only; owner: plus "The Demo wine shop refused: …"), 281-character instruction refused, logout → 401 | as designed | — |
+
+**`wallet-owner-check.mjs 5 --base <preview>`: PASS** (standing in for `3So875c1…`): Agent 1895, wallet `33zT3dNo…AHN` deployed at attach [414aa384…](https://ccdexplorer.io/testnet/transaction/414aa384a697d078d45b96ee587dfd944d5b0dc1253593a1e8fe6a0d99d03ed5), 50 CCD from the treasury once [73b64cb3…](https://ccdexplorer.io/testnet/transaction/73b64cb3bf0f399e17fb6b0c70b4d46f18f326f67ce570019a9e57d01e2ee9ac), register [125f1b0e…](https://ccdexplorer.io/testnet/transaction/125f1b0eaf29f1d364547bab7347625e376177d9162f966463647d07651dd100), bind [c96cbcdd…](https://ccdexplorer.io/testnet/transaction/c96cbcdd02802894e2a9fe34ce9b013839af8bbfb48559265e1479b793bc724a), card [7bef990f…](https://ccdexplorer.io/testnet/transaction/7bef990f1f28aaa5259787cb8a2bb6c3a6ce31c1790793e72a46299dd135d232), consent confirmed by `POST /tx/confirm` [53dabcb8…](https://ccdexplorer.io/testnet/transaction/53dabcb8a1c2815acbd8ad26fa828f46c9d8dea27528932eafeed0c27f67cbea).
+
+**Blob budget on the preview (`GET /api/v1/budget`):** 30 counted writes after the e2e (13 store writes plus lease writes plus leased writes the instances never used: each Vercel instance leases its own five), 37 after the wallet check (its claim, a lease, one treasury funding counted). The dashboard's real operation counts weren't readable from here; the counter runs ahead of them by design.
+
+## Round 3, local (Dec 6, 2026, ~8:45 PM PT)
+
+Dev server, file store: **14 of 14** (13 plus the receipt's keys and signatures). Agents 1891 and 1892; accepted payments [ec6047e6…](https://ccdexplorer.io/testnet/transaction/ec6047e67916189f0a855702a66c0f81f71586617fc20a096bd57a8aba68de56) and [3c2bea49…](https://ccdexplorer.io/testnet/transaction/3c2bea495b24c475630241e4df76b8cef060a9ad8973a3b214eb17ca30c26df7), stop/restore [c49deb76…](https://ccdexplorer.io/testnet/transaction/c49deb7688f7affb653990f0b5bf4ef157804684a371a9c514c07530a8f065d9), [3a39ad2a…](https://ccdexplorer.io/testnet/transaction/3a39ad2a51cd53e8f26fc760b1b000223ed519d280cf5d3375001a842c9cb4b0), revoke [f3376f91…](https://ccdexplorer.io/testnet/transaction/f3376f91b85273248d837460c1fc74ce3d3144d295545b07c0f2224becc2fbff). Store: 13 writes and 18 counted by the budget (one instance), 44 reads.
+
 ## Round 2 (latest): stateless tokens, own sponsor, Dec 6, 2026, 8:18 to 8:22 PM PT
 
 `node app/judge/scripts/e2e-product.mjs http://127.0.0.1:4431` against the dev server on branch `lead/product` (fresh file store, `WITHHELD_LOG_STORE=1`). Everything goes through the HTTP API, and the agent reaches the shop over HTTP. Sessions, the proof request, the owner's answer and the shop's grant are sealed tokens; the agent carries its grant on every later run. The wine shop pays fees from its own sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (demo-agents credential 3). **12 of 12 checks pass**, 126 s. Owner proofs come from a deploy-only fictional test identity on our server ("Demo: a test key proves for a fictional owner").

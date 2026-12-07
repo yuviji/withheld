@@ -8,9 +8,10 @@ export class BudgetExhausted extends Error {}
 const monthKey = (t) => new Date(t).toISOString().slice(0, 7);
 const hourKey = (t) => new Date(t).toISOString().slice(0, 13);
 
-// 1,900 counted writes a month stays under Hobby's 2,000 (the count includes leased writes not yet used, so it runs
-// ahead of the real number); 80 an hour lets four or five full walkthroughs through and slows a scripted spender.
-export const DEFAULT_BUDGET = { monthCap: 1900, hourCap: 80, lease: 5 };
+// 1,900 counted writes a month stays under Hobby's 2,000 however the work spreads over instances (the count includes
+// leased writes an instance never used, so it runs ahead of the real number: 30 counted for one full walkthrough on the
+// Vercel preview, about 18 real). 120 an hour lets about four full walkthroughs an hour through there.
+export const DEFAULT_BUDGET = { monthCap: 1900, hourCap: 120, lease: 5 };
 
 // -> { spend(n = 1): Promise<void> (throws BudgetExhausted), bump(kind, cap): Promise<void> (an hourly counter, e.g.
 // treasury fundings; throws BudgetExhausted at the cap), state() }.
