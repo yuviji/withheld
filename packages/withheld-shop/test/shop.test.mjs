@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import {
-  ccdText, checkGrant, checkPayment, fileStore, GRANT_TTL_MS, limitValue, memoHex, memoJson, memoryStore, microCcdOf, parseLimit,
+  ccdText, checkGrant, checkPayment, createShop, fileStore, GRANT_TTL_MS, limitValue, memoHex, memoJson, memoryStore, microCcdOf, parseLimit,
   registryConsent, registryLimits, SHOPS, walletSpentToday,
 } from '../index.mjs';
+import { createHash } from 'node:crypto';
+
 import { signer } from '../src/tokens.mjs';
 
 const recorded = JSON.parse(fs.readFileSync(new URL('../../../app/cosigner/fixtures/recorded.json', import.meta.url), 'utf8'));
@@ -186,4 +188,72 @@ test('the memo names agent, shop and order, in the form x402 payloads carry it',
   const memo = memoHex(1865, 'wine', '5f'.repeat(16));
   assert.equal(Buffer.from(memo, 'hex').subarray(2).toString(), `agent 1865 wine ${'5f'.repeat(16)}`);
   assert.equal(memoJson(1865, 'wine', '5f'.repeat(16)), (memo.length / 2).toString(16).padStart(4, '0') + memo);
+});
+
+test('createShop keeps no state: the grant is a sealed token the agent carries, valid for its agent and shop only', async () => {
+  // The recorded proof answered a challenge issued at the recording time for Agent 1799, so the shop's clock and its
+  // proof request are set to match it.
+  const shop = createShop({
+    key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }],
+    sponsor: { address: WALLET, signingKey: '11'.repeat(32) },
+    verify: async (p) => recorded.cases[p].answer, read: async (tool) => recorded.registry[tool],
+    lookup: { holderOf: async (c) => recorded.holders[c] }, now: () => AT + 60_000,
+  });
+  const out = await shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red', qty: 2 }] });
+  assert.equal(out.status, 402);
+  assert.equal(out.body.amountCcd, '24');
+  assert.equal(out.body.proof.needed, true);
+  assert.ok(out.headers['PAYMENT-REQUIRED'] ?? out.headers['payment-required']);
+  // A proof request token this shop never issued is refused before anything is checked.
+  await assert.rejects(shop.grant({ agentId: String(AGENT), request: 'forged.token', presentation: 'wine-owner' }), /didn’t issue this proof request/);
+  // The recorded case's own challenge, sealed as this shop's request, stands in for a fresh one.
+  const sealed = signer(createHash('sha256').update(`withheld-shop:wine:${'11'.repeat(32)}`).digest('hex'))
+    .seal('proof', { shop: 'wine', agentId: String(AGENT), nonce: grant.nonce, issuedAt: grant.issuedAt, statement: grant.statement });
+  const young = await shop.grant({ agentId: String(AGENT), request: sealed, presentation: 'wine-owner2' });
+  assert.equal(young.ok, false);
+  assert.equal(young.grant, undefined);
+  const ok = await shop.grant({ agentId: String(AGENT), request: sealed, presentation: 'wine-owner' });
+  assert.equal(ok.ok, true);
+  assert.ok(ok.grant.token.length > 100);
+  assert.equal(shop.grantOf(String(AGENT), ok.grant.token).credId, ok.grant.credId);
+  assert.equal(shop.grantOf('1800', ok.grant.token), null);
+  const kept = await shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red' }], grant: ok.grant.token });
+  assert.equal(kept.body.proof.needed, false);
+  await assert.rejects(shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red', qty: 4 }] }), /Quantity must be 1 to 3/);
+  await assert.rejects(shop.pay({ order: 'forged', paymentHeader: 'x' }), /didn’t issue this order/);
+});
+
+const SPONSOR_KEY = '11'.repeat(32);
+const shopSecret = createHash('sha256').update(`withheld-shop:wine:${SPONSOR_KEY}`).digest('hex');
+const sealedOrder = () => signer(shopSecret).seal('order', {
+  v: 1, shop: 'wine', agentId: '1882', nonce: 'ab'.repeat(16), lines: [], amountMicroCcd: '18000000',
+  issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600_000).toISOString(),
+});
+const floorShop = (sponsorBalance) => createShop({
+  key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }], sponsor: { address: WALLET, signingKey: SPONSOR_KEY }, sponsorBalance,
+});
+
+test('sponsor floor: under 50 CCD, or unreadable, the shop refuses before checking or signing anything', async () => {
+  const low = await floorShop(async () => 49_000_000n).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(low.status, 503);
+  assert.equal(low.body.line, 'The shop’s test CCD is running low. The shop didn’t sign.');
+  assert.equal(low.body.checks[0].ok, false);
+  const unread = await floorShop(async () => { throw new Error('proxy down'); }).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(unread.status, 503);
+  assert.equal(unread.body.line, 'The shop couldn’t read its own balance. The shop didn’t sign.');
+  // Above the floor it goes on to x402, which refuses a header that isn't a payment.
+  const fine = await floorShop(async () => 20_000_000_000n).pay({ order: sealedOrder(), paymentHeader: 'x' });
+  assert.equal(fine.status, 402);
+});
+
+test('token sizes: a grant with a real 21+ presentation fits under the token limit with headroom', () => {
+  const { presentation, verifierStatus } = JSON.parse(fs.readFileSync(new URL('../fixtures/presentation-21plus.json', import.meta.url), 'utf8'));
+  assert.equal(verifierStatus, 200);
+  const s = signer('k'.repeat(64));
+  const grantToken = s.seal('grant', {
+    agentId: '1882', shop: 'wine', nonce: 'ab'.repeat(16), issuedAt: new Date().toISOString(),
+    statement: JSON.parse(presentation).verifiableCredential[0].credentialSubject.statement, presentation, credId: 'c'.repeat(96),
+  });
+  assert.ok(grantToken.length < 8192 * 0.7, `grant token ${grantToken.length} characters`);
+  assert.ok(s.open('grant', grantToken));
 });

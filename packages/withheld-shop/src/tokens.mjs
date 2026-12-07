@@ -1,6 +1,7 @@
-// Signed, self-contained records the shop hands out and takes back: an order (what the 402 asked for) and a proof
-// request (the challenge the owner proves once). The shop keeps no table of them: an HMAC with the shop's secret shows
-// it issued one, and a write-once "used" marker in its store makes an order single-use.
+// Signed, self-contained records handed out and taken back: orders, proof requests and grants (the shop), sessions,
+// requests, answers and reservations (the deploy). They are HMAC-SHA256 signed, not encrypted: anyone holding one can
+// read it (a grant carries the owner's presentation in base64), but only the key's holder can make or change one.
+// Nothing is kept server-side; a payment settles once because the chain uses each account nonce once.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const b64 = (buf) => Buffer.from(buf).toString('base64url');

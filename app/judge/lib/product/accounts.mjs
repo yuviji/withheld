@@ -1,37 +1,89 @@
-// New testnet accounts for demo owners and agent wallets, each at the next free credential index of its identity.
-// An index is claimed with a write-once store record, so two servers never deploy the same one; an index already used
-// on chain by earlier scripts is skipped. Each identity allows maxAccounts credentials (200 for our test identities).
+// New testnet accounts for demo owners, agent wallets and shop sponsors, each at the next free credential index of its
+// identity (maxAccounts = 200 per test identity). Each index is claimed with one write-once store record, so two servers
+// never deploy the same index, and an index already on chain is skipped. The next free index is found by reading (claim
+// records and the chain, both cheap reads) and kept per instance; the hourly cap reads one claim record. Store cost per
+// new account: one write.
 import { balanceOf, deployAccount, faucetDrop, globalOf, waitFinal } from './chain.mjs';
 
 export class AccountsExhausted extends Error {}
 
-// -> credential index, claimed for `purpose`. Starts after the highest index claimed in the store.
-export async function claimIndex(identity, store, purpose, { exists = async (address) => (await balanceOf(address)) !== null } = {}) {
-  const global = await globalOf();
-  const claimed = (await store.list(`accounts/${identity.name}/`)).map((k) => Number(k.split('/').pop())).filter(Number.isInteger);
-  let i = claimed.length ? Math.max(...claimed) + 1 : 1;
-  for (; i < identity.maxAccounts; i += 1) {
-    if (await exists(identity.addressOf(i, global))) {
-      await store.put(`accounts/${identity.name}/${String(i).padStart(4, '0')}`, { index: i, purpose: 'already on chain', at: new Date().toISOString() });
+const HOUR = 3600_000;
+const pad = (i) => String(i).padStart(4, '0');
+const tops = new WeakMap(); // store -> Map(identity name -> highest index known to be used)
+
+// Indexes 1.. are used from the bottom up, so "used" (claimed or on chain) holds for a prefix: find its end.
+async function highestUsed(used, max) {
+  let lo = 0;
+  let hi = 1;
+  while (hi < max && (await used(hi))) {
+    lo = hi;
+    hi = Math.min(hi * 2, max);
+  }
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (await used(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// -> credential index, claimed for `purpose`.
+//   hourlyCap: at most this many claims on this identity in an hour (the claim `hourlyCap` indexes back is under an hour old).
+//   reserve: stop when fewer than this many indexes remain (WITHHELD_ACCOUNT_RESERVE; DEPLOY.md says how to release it).
+//   skip: indexes never handed out (the treasury, shop sponsors).
+export async function claimIndex(identity, store, purpose, {
+  hourlyCap = Infinity, reserve = 0, skip = [], now = Date.now, globalContext = globalOf,
+  exists = async (address) => (await balanceOf(address)) !== null,
+} = {}) {
+  const global = await globalContext();
+  const claimKey = (i) => `accounts/${identity.name}/${pad(i)}`;
+  const used = async (i) => skip.includes(i) || (await store.get(claimKey(i))) !== null || (await exists(identity.addressOf(i, global)));
+  if (!tops.has(store)) tops.set(store, new Map());
+  const known = tops.get(store);
+  let top = known.get(identity.name) ?? (await highestUsed(used, identity.maxAccounts));
+  if (Number.isFinite(hourlyCap) && top - hourlyCap + 1 > 0) {
+    const old = await store.get(claimKey(top - hourlyCap + 1));
+    if (old?.at && now() - Date.parse(old.at) < HOUR) throw new AccountsExhausted('That’s a lot of new accounts this hour. Try again later.');
+  }
+  for (let i = top + 1; i < identity.maxAccounts; i += 1) {
+    if (identity.maxAccounts - i < reserve) throw new AccountsExhausted('New test accounts are paused to keep the rest for judges.');
+    if (skip.includes(i) || (await exists(identity.addressOf(i, global)))) {
+      top = i;
       continue;
     }
-    if (await store.put(`accounts/${identity.name}/${String(i).padStart(4, '0')}`, { index: i, purpose, at: new Date().toISOString() })) return i;
+    if (!(await store.put(claimKey(i), { index: i, purpose, at: new Date(now()).toISOString() }))) {
+      top = i;
+      continue;
+    }
+    known.set(identity.name, i);
+    return i;
   }
   throw new AccountsExhausted(`No free test accounts left on the ${identity.name} identity.`);
 }
 
 // Deploy the account at a claimed index and wait until it is on chain. -> { address, credId, credIndex, deployTx }.
-export async function newAccount(identity, store, purpose, { onStep = () => {} } = {}) {
-  const credIndex = await claimIndex(identity, store, purpose);
-  onStep({ id: 'deploy', status: 'started', label: `New testnet account (credential ${credIndex})` });
-  const { address, credId, hash } = await deployAccount(identity, credIndex);
-  await waitFinal(hash);
-  onStep({ id: 'deploy', status: 'done', label: `New testnet account ${address}`, tx: hash });
-  return { address, credId, credIndex, deployTx: hash };
+// If the node rejects the credential, that index stays claimed (it is skipped from then on), the server logs it, the
+// step says so, and the next index is tried once.
+export async function newAccount(identity, store, purpose, { onStep = () => {}, ...limits } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    const credIndex = await claimIndex(identity, store, purpose, limits);
+    onStep({ id: 'deploy', status: 'started', label: `New testnet account (credential ${credIndex})` });
+    try {
+      const { address, credId, hash } = await deployAccount(identity, credIndex);
+      await waitFinal(hash);
+      onStep({ id: 'deploy', status: 'done', label: `New testnet account ${address}`, tx: hash });
+      return { address, credId, credIndex, deployTx: hash };
+    } catch (err) {
+      console.warn(`withheld: ${identity.name} credential ${credIndex} not deployed (${String(err.message ?? err).slice(0, 120)})`);
+      if (attempt >= 1) throw new AccountsExhausted('Concordium testnet didn’t accept a new account just now. Try again in a minute.');
+      onStep({ id: 'deploy', status: 'retry', label: `Credential ${credIndex} wasn’t accepted by the node; trying the next one` });
+    }
+  }
 }
 
 // Fund a new account from the testnet faucet (one drop per account); if the faucet refuses, from the treasury.
-export async function fundNew(address, { treasury, sendTransfer, fallbackMicroCcd = 400_000_000n, onStep = () => {} } = {}) {
+// The treasury fallback sends `fallbackMicroCcd` (100 CCD) and only while the treasury holds over `floorMicroCcd`.
+export async function fundNew(address, { treasury, sendTransfer, fallbackMicroCcd = 100_000_000n, floorMicroCcd = 2_000_000_000n, onStep = () => {} } = {}) {
   onStep({ id: 'fund', status: 'started', label: 'Test CCD from the testnet faucet' });
   try {
     const hash = await faucetDrop(address);
@@ -40,6 +92,8 @@ export async function fundNew(address, { treasury, sendTransfer, fallbackMicroCc
     return { hash, from: 'faucet' };
   } catch (err) {
     if (!treasury) throw err;
+    const left = await balanceOf(treasury.address).catch(() => null);
+    if (left === null || left < floorMicroCcd) throw new AccountsExhausted('The testnet faucet didn’t answer and the demo treasury is low. Try again later.');
     const hash = await sendTransfer(treasury, address, fallbackMicroCcd);
     await waitFinal(hash);
     onStep({ id: 'fund', status: 'done', label: 'Test CCD from the demo treasury', tx: hash });

@@ -1,6 +1,12 @@
-# Same Hands
+# Withheld
 
-**A deposit check for brokers whose clients pay through AI agents.**
+**An AI agent buys for you. Each shop learns the one fact it needs, never your name.**
+
+A shop that sells wine needs to know the buyer is 21 or older. Withheld lets an AI agent pay such a shop over x402 on Concordium: the agent's owner proves that one fact with a Concordium ID proof (zero-knowledge, over attributes an identity provider signed), and the shop's own key co-signs the payment only when the proof comes from the agent's registered owner, the Agent Registry shows the agent Active, and the money comes from the agent's registered wallet. The shop's line then reads "21 or older. Name withheld."
+
+**Try it:** https://withheld-omega.vercel.app (Concordium testnet, demo shop, fictional test identities). The full product (owner app, shop checkout, agent console, shop middleware) is being built on this deploy. Until it lands, the page runs the wine-shop payment and a refused proof on Concordium testnet, and shows recorded runs whenever live runs are paused.
+
+The slips below are the earlier proof that started the project: a deposit check run on December 4, 2026.
 
 ![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” Footer: “Concordium testnet. Demo broker.”](design/readme/hero.png)
 
@@ -10,20 +16,20 @@ Both slips come from one completed testnet run on December 4, 2026. The refused 
 
 ![An animated pink deposit slip for CCD 1.00, headed “The AI signed. The broker didn't.” Blue ink writes the AI agent's signature above Agent 1741, beside an empty dotted circle labelled “Concordium badge”. The broker's line stays empty, and three lines appear under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” The view slides to the same slip one payment earlier, headed “One payment earlier, both signed.” The AI agent signs, then the broker signs, the official badge fills the circle, “Deposit received.” and the transaction hash appear, and the receipt fills in with Agent 1741 and Demo broker.](design/readme/teaser.gif)
 
-## What it does
+## The earlier proof: a deposit check (Dec 4–5)
 
-When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Same Hands checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
+When an AI agent pays a deposit, the broker needs to know that the agent is still authorised and that the money comes from the right wallet. Our demo broker checks both in Concordium's Agent Registry before the broker adds its signature. **The broker co-signs only if this agent is still Active and the payer is that agent's own registered wallet. Proven on testnet for one agent with one wallet.** If the owner revokes the agent, the broker refuses its next deposit.
 
-> **Status (Dec 5, 2026):** the whole loop works on Concordium testnet with real transactions. A local one-page app in [`app/web/`](app/web/) shows an agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is **not deployed**. Through the app, deposits from two agents were accepted and co-signed on testnet, and an agent that was already revoked was refused. **The owner's revoke step has not yet been run live in the app.** It is kept for the filmed take with agent #1799, which the registry shows as Active today. The revoke-then-refuse sequence itself has run on testnet many times through the scripts in `app/spike/`, as listed below.
+> **Status of `app/web` (Dec 5, 2026):** the whole loop works on Concordium testnet with real transactions. A local one-page app in [`app/web/`](app/web/) shows an agent's registry status, sends a real deposit to our broker, and has the owner's revoke step. It runs on localhost only and is **not deployed**. Through the app, deposits from two agents were accepted and co-signed on testnet, and an agent that was already revoked was refused. **The owner's revoke step has not yet been run live in the app.** It is kept for the filmed take with agent #1799, which the registry shows as Active today. The revoke-then-refuse sequence itself has run on testnet many times through the scripts in `app/spike/`, as listed below.
 
-## How a deposit works
+### How a deposit works
 
 1. **Ask.** The agent asks to make a deposit. The broker answers `402 Payment Required` with its x402 payment terms.
 2. **Sign.** The agent signs a payment to the broker's account and sends it to the broker.
 3. **Check.** The broker reads the registry live. The agent must be Active, and the payer must be its registered wallet. The agent's owner must be the client on file, and its Agent Card file must match the hash on chain.
 4. **Co-sign or refuse.** The broker repeats the checks just before signing. If they all pass, it signs, pays the network fee and submits the payment. If any check fails, it answers `403`, doesn't sign and submits nothing.
 
-## What ran on testnet
+### What ran on testnet
 
 The slips show these three steps, with real transactions and Concordium's hosted registry. The broker is our own demo broker, running on localhost.
 
@@ -71,7 +77,7 @@ Gate on `on_chain.status` (or `checks.status_active`): the check answers HTTP 20
 
 ## Run it
 
-You need Node 24 and npm. From a clean clone, without any keys:
+You need Node 22 and npm. From a clean clone, without any keys:
 
 ```
 git clone https://github.com/yuviji/trusted-agents.git
@@ -96,7 +102,7 @@ To use your own accounts instead, the spike scripts create them, one step each: 
 ## Path to production
 
 - **Pay in a token, not CCD.** Add token payments to the x402 adapter (`app/spike/x402-https.mjs`), with the same memo inside the transfer, and use a wallet that holds no CCD.
-- **Prove the owner to the broker.** Today the broker compares the owner account with its client on file. A zero-knowledge proof from the owner's identity would let it confirm the client without seeing more than it needs.
+- **Prove the broker's own-customer fact the way the wine shop proves 21 or older.** Today the demo broker compares the owner account with its client on file.
 - **Run the broker as a service.** Hosted, with the sponsor key in managed key storage, the checks next to the key as they are now, and crediting a client account after each deposit.
 - **Mainnet.** The same calls against the mainnet registry and an identity provider with real checks.
 

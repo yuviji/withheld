@@ -1,27 +1,36 @@
 // The agent at work: from a typed instruction to a paid order, or a plain refusal. It plans, checks out through the
 // shop's x402 402, asks its owner when the shop wants a fact it hasn't been given, signs the payment with its own
 // wallet and lets the shop decide. Every step is streamed (emit); real transaction hashes come back from the chain.
-import { randomBytes } from 'node:crypto';
 import { buildBasicAccountSigner, DataBlob, x402Client, x402HTTPClient } from '../../../spike/sdk.mjs';
 import { HttpsConcordiumScheme, NETWORK } from '../../../spike/x402-https.mjs';
-import { memoHex, microCcdOf, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { memoHex, microCcdOf, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { recordActivity } from './activity.mjs';
 import { agentView, agentWalletAccount } from './agents.mjs';
 import { AuthError } from './owners.mjs';
 import { plan as rulePlan } from './planner.mjs';
-import { createRequest, requestOf } from './requests.mjs';
+import { createRequest, openAnswer, openRequest } from './requests.mjs';
 
-const stamp = () => new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 17);
+export const MAX_INSTRUCTION = 280;
 
 // How the agent reaches a shop: over HTTP (the shop's public routes) or, where a deploy can't call itself, in process.
 export function shopClient(ctx, key, { baseUrl } = {}) {
   if (!baseUrl) {
     const shop = ctx.shops[key];
+    // The same answers the HTTP routes give: a ShopError is a 4xx with its line, not a crash.
+    const answer = async (fn) => {
+      try {
+        return await fn();
+      } catch (err) {
+        if (err instanceof ShopError) return { status: err.status, body: { line: err.line } };
+        throw err;
+      }
+    };
     return {
       transport: 'in-process',
       info: async () => shop.info(),
       catalog: async () => shop.catalog(),
-      checkout: async (body) => shop.checkout(body),
-      pay: async (order, paymentHeader) => shop.pay({ order, paymentHeader }),
+      checkout: (body) => answer(() => shop.checkout(body)),
+      pay: (order, paymentHeader, grant) => answer(() => shop.pay({ order, paymentHeader, grant })),
     };
   }
   const url = `${baseUrl.replace(/\/$/, '')}/shops/${key}`;
@@ -36,12 +45,18 @@ export function shopClient(ctx, key, { baseUrl } = {}) {
     info: async () => (await call('')).body,
     catalog: async () => (await call('/catalog')).body.items,
     checkout: (body) => post('/checkout', body),
-    pay: (order, paymentHeader) => post('/pay', { order }, { 'payment-signature': paymentHeader }),
+    pay: (order, paymentHeader, grant) => post('/pay', { order, grant }, { 'payment-signature': paymentHeader }),
   };
 }
 
 // The agent's x402 client: reads the shop's 402 and signs one payment with its own wallet, no more than `maxMicroCcd`,
 // to the shop's sponsor account only. The memo names this agent, the shop and the order. Sends nothing.
+// What the owner app needs to answer a request: the question, the wallet's proof request, and the token to send back.
+const publicRequest = (r) => ({
+  id: r.id, token: r.token, agentId: r.agentId, shop: r.shop, shopName: r.shopName, asks: r.asks, question: r.question,
+  challenge: r.challenge, credentialStatements: r.credentialStatements, createdAt: r.createdAt,
+});
+
 export async function signPayment({ wallet, agentId, shopKey, payTo, required, maxMicroCcd }) {
   const account = { address: wallet.address, publicKey: wallet.publicKey, signer: buildBasicAccountSigner(wallet.signingKey) };
   const scheme = new HttpsConcordiumScheme(account, ({ extra }) => new DataBlob(Buffer.from(memoHex(agentId, shopKey, extra.orderNonce), 'hex')));
@@ -58,14 +73,8 @@ export async function signPayment({ wallet, agentId, shopKey, payTo, required, m
   return { header: encoded['PAYMENT-SIGNATURE'] ?? Object.values(encoded)[0], paymentSigHex: signatures.sender[0][0] };
 }
 
-async function record(ctx, agentId, item) {
-  const entry = { id: `act-${stamp()}-${randomBytes(3).toString('hex')}`, at: new Date().toISOString(), agentId: String(agentId), ...item };
-  await ctx.store.put(`activity/${agentId}/${stamp()}-${entry.id}`, entry).catch(() => {});
-  return entry;
-}
-
 // Throws AuthError before anything streams (wrong owner, no such agent). Then emits events and returns the result.
-export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', resume } = {}) {
+export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', resume, answer } = {}) {
   if (!ctx.shops[shopKey]) throw new AuthError(400, `No shop ${shopKey}. Shops: ${Object.keys(ctx.shops).join(', ')}.`);
   const view = await agentView(ctx, agentId);
   if (!view) throw new AuthError(404, `The Agent Registry has no Agent ${agentId}.`);
@@ -74,19 +83,21 @@ export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', 
   if (!wallet) throw new AuthError(409, `Agent ${agentId}’s wallet isn’t one this deploy can sign for.`);
   let resumed = null;
   if (resume) {
-    resumed = await requestOf(ctx, resume);
-    if (resumed.request.agentId !== String(agentId)) throw new AuthError(400, 'That request is for another agent.');
+    const request = openRequest(ctx, resume, owner);
+    if (request.agentId !== String(agentId)) throw new AuthError(400, 'That request is for another agent.');
+    resumed = { request: { ...request, token: resume }, answer: openAnswer(ctx, answer, request) };
+    shopKey = request.shop;
   }
   return { view, wallet, resumed, shopKey };
 }
 
-export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, baseUrl, plan = rulePlan }, emit) {
+export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, grant = null, baseUrl, plan = rulePlan }, emit) {
   const agentId = view.agentId;
   const agent = view.name;
   const result = { agentId, agentName: agent, shop: shopKey, instruction, outcome: 'error', line: null, tx: null, receipt: null };
   const finish = async (fields, activity) => {
     Object.assign(result, fields);
-    if (activity) await record(ctx, agentId, { ...activity, instruction: result.instruction, line: result.line });
+    if (activity) await recordActivity(ctx, agentId, { ...activity, instruction: result.instruction, line: result.line });
     emit({ event: 'done', result });
     return result;
   };
@@ -95,11 +106,12 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
       const { request, answer } = resumed;
       result.instruction = instruction = request.instruction;
       ignoreLimit = request.ignoreLimit;
-      if (!answer) return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: { id: request.id } });
-      if (answer.status !== 'approved') return finish({ outcome: 'refused', line: answer.line }, { type: answer.status === 'declined' ? 'declined' : 'proof-refused', shop: shopKey });
+      if (!answer) return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: publicRequest(request) });
+      if (answer.status !== 'approved') return finish({ outcome: 'refused', line: answer.line, checks: answer.checks ?? [], stage: answer.status === 'declined' ? 'owner' : 'proof' });
       emit({ event: 'resumed', request: request.id, line: `The owner proved ‘${request.asks}’ to the ${request.shopName}.` });
     }
     if (typeof instruction !== 'string' || !instruction.trim()) return finish({ outcome: 'refused', line: 'Tell me what to buy.' });
+    if (instruction.length > MAX_INSTRUCTION) return finish({ outcome: 'refused', line: `Keep the instruction under ${MAX_INSTRUCTION} characters.` });
     const shop = shopClient(ctx, shopKey, { baseUrl });
     const [info, catalog, spentToday] = await Promise.all([
       shop.info(), shop.catalog(), walletSpentToday()({ payer: wallet.address }).catch(() => undefined),
@@ -110,35 +122,36 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     const planned = plan(instruction, catalog, limits);
     emit({ event: 'planned', ok: planned.ok, plan: planned, line: planned.ok ? `Buying ${planned.summary}.` : planned.line });
     const overLimit = ['over-payment', 'over-day', 'no-limit'].includes(planned.reason);
-    if (!planned.ok && !(ignoreLimit && overLimit)) return finish({ outcome: 'refused', line: planned.line, stage: 'planner' }, { type: 'planner-refused', shop: shopKey });
+    if (!planned.ok && !(ignoreLimit && overLimit)) return finish({ outcome: 'refused', line: planned.line, stage: 'planner' }, { kind: 'agent-refused', shop: shopKey });
     if (!planned.ok) emit({ event: 'note', line: 'Ignoring my own limit check, as a misbehaving agent would. The shop checks the limit too.' });
 
-    const checkout = await shop.checkout({ agentId, items: planned.items });
+    const checkout = await shop.checkout({ agentId, items: planned.items, grant });
     if (checkout.status !== 402) return finish({ outcome: 'error', line: checkout.body?.line ?? `The shop answered ${checkout.status} to the checkout.` });
     const order = checkout.body;
     emit({ event: 'checkout', amountCcd: order.amountCcd, lines: order.lines, proofNeeded: order.proof.needed, asks: order.proof.asks, transport: shop.transport });
 
     if (order.proof.needed) {
       if (resumed) return finish({ outcome: 'refused', line: `The ${info.name} still has no proof from the owner. Nothing was paid.` });
-      const request = await createRequest(ctx, { agentId, owner: owner.account, shopKey, shopRequest: order.proof.request, instruction, ignoreLimit });
-      emit({ event: 'needs-owner', request: { id: request.id, question: request.question, asks: request.asks, ownerKind: owner.kind } });
-      return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: { id: request.id } }, { type: 'waiting', shop: shopKey, requestId: request.id });
+      const request = createRequest(ctx, { agentId, owner: owner.account, shopKey, shopRequest: order.proof.request, instruction, ignoreLimit });
+      emit({ event: 'needs-owner', request: { ...publicRequest(request), ownerKind: owner.kind } });
+      return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: publicRequest(request) }, { kind: 'waiting', shop: shopKey, requestId: request.id });
     }
 
     const signed = await signPayment({
       wallet, agentId, shopKey, payTo: info.sponsor, required: { headers: checkout.headers, body: order }, maxMicroCcd: microCcdOf(order.amountCcd),
     });
     emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd });
-    const paid = await shop.pay(order.order, signed.header);
+    const paid = await shop.pay(order.order, signed.header, grant);
     const body = paid.body ?? {};
     if (body.checks?.length) emit({ event: 'checked', checks: body.checks, sign: paid.status === 200 });
     if (paid.status === 200) {
-      emit({ event: 'submitted', tx: body.tx });
+      emit({ event: 'submitted', tx: body.tx, agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, sponsorPublicKey: body.sponsorPublicKey ?? null, sponsorSigHex: body.sponsorSigHex ?? null });
       return finish({ outcome: 'accepted', line: body.slipLine, tx: body.tx, receipt: body, amountCcd: body.amountCcd });
     }
-    return finish({ outcome: 'refused', line: body.line ?? `The shop answered ${paid.status}. Nothing was paid.`, checks: body.checks ?? [], amountCcd: order.amountCcd, stage: 'shop' });
-  } catch (err) {
-    const message = `Something broke on our side: ${String(err.message ?? err).slice(0, 200)}`;
+    const line = body.line ?? `The shop answered ${paid.status}. Nothing was paid.`;
+    return finish({ outcome: 'refused', line, checks: body.checks ?? [], amountCcd: order.amountCcd, stage: 'shop' }, { kind: 'refused', shop: shopKey });
+  } catch {
+    const message = 'Something broke on our side. Nothing was paid.';
     emit({ event: 'error', message });
     return finish({ outcome: 'error', line: message });
   }

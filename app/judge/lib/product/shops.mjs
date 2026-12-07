@@ -1,12 +1,14 @@
 // The demo shops this deploy runs, each the same packages/withheld-shop template with its own config. All fictional.
-// A shop is live when its sponsor account and signing key are set; adding one is a config entry plus a funded
-// sponsor account (a further account on the sponsor test identity, app/spike/03-deploy-account.mjs).
+// A shop is live when its sponsor account can sign: either a credential of the demo-agents identity (its key derives
+// from SH_ID_DEMO_AGENTS, no further env var) or an account whose key is in an env var. Adding a shop is a config
+// entry plus a funded sponsor account.
 export const SHOP_CONFIGS = {
   wine: {
     key: 'wine',
-    sponsor: '2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw', // credential 1 of the sponsor test identity
-    keyEnv: 'SH_SHOP_WINE_KEY',
-    keyRole: 'shop-wine',
+    // The product's own sponsor: credential 3 of the demo-agents identity, deployed and funded by the testnet faucet on
+    // Dec 6, 2026 (597e985f…, efec7e47…). The judge page's wine shop (2zJA3Lpa…, api/run.mjs) is a separate account.
+    sponsorIndex: 3,
+    sponsor: '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1',
     catalog: [
       { sku: 'red-hillside', name: 'Hillside Red 2021', kind: 'wine', colour: 'red', priceCcd: '12' },
       { sku: 'red-ridge', name: 'Ridge Line Red 2019', kind: 'wine', colour: 'red', priceCcd: '18' },

@@ -1,5 +1,6 @@
-// The shop's store: write-once JSON records. `put(key, value, { once })` with once:true fails (returns false) when the
-// key exists, which is how an order is used exactly once. Records are never overwritten, so a cached read is never stale.
+// JSON record stores for a host that keeps records (the shop itself keeps none). `put(key, value)` is write-once by
+// default: it returns false when the key exists (the deploy claims account indexes this way); `{ once: false }`
+// overwrites (the deploy's activity and budget records). Reads skip caches, so a read after a write sees it.
 // Adapters: files (development, one server), Vercel Blob (production) and memory (tests).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -80,10 +81,22 @@ export async function vercelBlobStore({ token = process.env.BLOB_READ_WRITE_TOKE
   };
 }
 
-// The store for this environment: Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else files.
-export const storeFromEnv = async (env = process.env) => (env.BLOB_READ_WRITE_TOKEN
-  ? vercelBlobStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS ?? 'private' })
-  : fileStore(env.WITHHELD_STORE_DIR || undefined));
+export class StoreUnavailable extends Error {}
+
+// A store that refuses every operation: on Vercel without a Blob store, so a per-instance temp directory never
+// silently stands in for shared state.
+export const unavailableStore = (missing) => {
+  const refuse = async () => { throw new StoreUnavailable(`no shared store (${missing})`); };
+  return { kind: 'unavailable', missing, put: refuse, get: refuse, list: refuse };
+};
+
+// The store for this environment: Vercel Blob when BLOB_READ_WRITE_TOKEN is set; on Vercel without it, none; files
+// elsewhere (local development).
+export const storeFromEnv = async (env = process.env) => {
+  if (env.BLOB_READ_WRITE_TOKEN) return vercelBlobStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS ?? 'private' });
+  if (env.VERCEL) return unavailableStore('BLOB_READ_WRITE_TOKEN');
+  return fileStore(env.WITHHELD_STORE_DIR || undefined);
+};
 
 export function memoryStore() {
   const map = new Map();

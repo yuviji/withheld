@@ -1,4 +1,4 @@
-# Same Hands app: design notes
+# Withheld app: design notes
 
 Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, the layout half of 5, K2 and L2). Approved slip frames are untouched; the new slip states are new URL hashes on the same source file.
 

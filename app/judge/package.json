@@ -1,9 +1,9 @@
 {
-  "name": "same-hands-judge",
+  "name": "withheld-judge",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Judge path of Same Hands: a page and two functions on Concordium testnet. No dependencies of its own: it imports app/spike and app/cosigner (run npm ci in app/spike first).",
+  "description": "Judge path of Withheld: a page and two functions on Concordium testnet. No dependencies of its own: it imports app/spike and app/cosigner (run npm ci in app/spike first).",
   "engines": {
     "node": "22.x"
   },

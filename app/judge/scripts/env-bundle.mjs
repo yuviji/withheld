@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envFromFolder } from '../lib/keys.mjs';
-import { identityFromFolder, IDENTITY_ENV, packIdentity } from '../lib/product/identities.mjs';
+import { identityFromFolder, IDENTITY_ENV, IDENTITY_FILE, packIdentity } from '../lib/product/identities.mjs';
 import { DEFAULT_PUBLIC_URL } from '../lib/product/card.mjs';
 import { SECRETS } from '../../spike/lib.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const env = {
   ...envFromFolder(SECRETS), // the judge page's five (SH_OWNER_PROOF … SH_SHOP_WINE_KEY)
-  ...Object.fromEntries(Object.entries(IDENTITY_ENV).map(([name, variable]) => [variable, packIdentity(identityFromFolder(SECRETS, name))])),
+  ...Object.fromEntries(Object.entries(IDENTITY_ENV).map(([name, variable]) => [variable, packIdentity(identityFromFolder(SECRETS, IDENTITY_FILE[name]))])),
   WITHHELD_PUBLIC_URL: DEFAULT_PUBLIC_URL,
 };
 

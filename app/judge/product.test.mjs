@@ -4,14 +4,20 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { serializeTypeValue } from '../spike/sdk.mjs';
-import { memoryStore } from '../../packages/withheld-shop/index.mjs';
+import fs from 'node:fs';
+import { memoryStore, storeFromEnv, tokenSigner } from '../../packages/withheld-shop/index.mjs';
+import { claimIndex } from './lib/product/accounts.mjs';
+import { recordActivity } from './lib/product/activity.mjs';
+import { BudgetExhausted, writeBudget } from './lib/product/budget.mjs';
+import { createRequest } from './lib/product/requests.mjs';
+import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet } from './lib/product/activity.mjs';
-import { consentKeysFor, walletTx } from './lib/product/agents.mjs';
+import { agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
 import { parseInstruction, plan } from './lib/product/planner.mjs';
-import { productRouter } from './lib/product/router.mjs';
+import { linked, productRouter } from './lib/product/router.mjs';
 import { SHOP_CONFIGS } from './lib/product/shops.mjs';
 
 const CCD = 1_000_000n;
@@ -72,10 +78,13 @@ test('wallet payload: the ByteArray type schema serializes to exactly the regist
 
 test('Agent Card: deterministic bytes, its own URL, the badge and the wallet at creation', () => {
   const input = { agentId: 1865, badge: 'JyP9VGL5iUmknbSqkcn7S', owner: '3c3MhG5fPQMcvGV1R8Hj1waEqZf5kapLSTpXbWTXKGou4smTCZ', wallet: '3vprYkcT6Fwht7JBBSmsvD8SQjm8h37sx3paEtXowLuMhr625V', base: 'https://withheld-omega.vercel.app' };
-  const a = cardBytes(input);
-  assert.equal(a.sha256, cardBytes(input).sha256);
-  // The hash pinned on chain for Agent 1865 on Dec 7, 2026 (E2E-RESULTS.md).
+  const a = cardBytes({ ...input, version: 1 });
+  assert.equal(a.sha256, cardBytes({ ...input, version: 1 }).sha256);
+  // The hash pinned on chain for Agent 1865 on Dec 7, 2026 (E2E-RESULTS.md): version 1 still reproduces it.
   assert.equal(a.sha256, 'a2fc6bc3c5f0ac20b50c3984b6c54e1b9f9d3581056ecce5b3203a61f8cc31dd');
+  const current = JSON.parse(cardBytes(input).bytes);
+  assert.doesNotMatch(current.description, /\bonly\b/);
+  assert.notEqual(cardBytes(input).sha256, a.sha256);
   const card = JSON.parse(a.bytes);
   assert.equal(card.url, 'https://withheld-omega.vercel.app/cards/1865.json');
   assert.equal(card.name, 'Agent 1865');
@@ -98,22 +107,21 @@ test('Vercel rewrites reach the product function with the original path', () => 
 const ACCOUNT = '3c3MhG5fPQMcvGV1R8Hj1waEqZf5kapLSTpXbWTXKGou4smTCZ';
 const CRED = 'a'.repeat(96);
 
-test('wallet sign-in: valid proof, our challenge, from this account’s credential; once', async () => {
-  const ctx = { store: memoryStore() };
-  const { challenge, credentialStatements } = await walletChallenge(ctx, ACCOUNT);
+test('wallet sign-in: valid proof, our sealed challenge, from this account’s credential; nothing stored', async () => {
+  const ctx = { tokens: tokenSigner('t'.repeat(64)), store: { put: async () => { throw new Error('no store writes'); }, get: async () => { throw new Error('no store reads'); } } };
+  const { challenge, token, credentialStatements } = walletChallenge(ctx, ACCOUNT);
   assert.equal(credentialStatements[0].idQualifier.type, 'cred');
   const answer = (ch) => ({ status: 200, text: JSON.stringify({ challenge: ch, credentialStatements: [{ id: `did:ccd:testnet:cred:${CRED}` }] }) });
   const deps = { verify: async () => answer(challenge), holderOf: async (c) => (c === CRED ? ACCOUNT : undefined) };
-  const { token, owner } = await walletSession(ctx, { account: ACCOUNT, challenge, presentation: '{}' }, deps);
-  assert.equal(owner.kind, 'wallet');
-  assert.equal((await ownerOf(ctx, { headers: { authorization: `Bearer ${token}` } })).account, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge, presentation: '{}' }, deps), /already used/);
-
-  const second = await walletChallenge(ctx, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge: second.challenge, presentation: '{}' }, { ...deps, verify: async () => answer(second.challenge), holderOf: async () => 'someone else' }), /isn’t from a credential of this account/);
-  const third = await walletChallenge(ctx, ACCOUNT);
-  await assert.rejects(walletSession(ctx, { account: ACCOUNT, challenge: third.challenge, presentation: '{}' }, { ...deps, verify: async () => ({ status: 400, text: 'bad' }) }), /verifier didn’t accept/);
-  await assert.rejects(ownerOf(ctx, { headers: {} }), /Start an owner session/);
+  const session = await walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, deps);
+  assert.equal(session.owner.kind, 'wallet');
+  assert.equal(ownerOf(ctx, { headers: { authorization: `Bearer ${session.token}` } }).account, ACCOUNT);
+  await assert.rejects(walletSession(ctx, { account: 'X'.repeat(50), token, presentation: '{}' }, deps), /Ask for a sign-in challenge/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, holderOf: async () => 'someone else' }), /isn’t from a credential of this account/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, verify: async () => ({ status: 400, text: 'bad' }) }), /verifier didn’t accept/);
+  await assert.rejects(walletSession(ctx, { account: ACCOUNT, token, presentation: '{}' }, { ...deps, verify: async () => answer('f'.repeat(64)) }), /wasn’t made for this sign-in/);
+  assert.throws(() => ownerOf(ctx, { headers: {} }), /Start an owner session/);
+  assert.throws(() => ownerOf(ctx, { headers: { authorization: `Bearer ${tokenSigner('u'.repeat(64)).seal('session', { kind: 'wallet', account: ACCOUNT, createdAt: new Date().toISOString() })}` } }), /Start an owner session/);
 });
 
 // A request/response pair for the router, without a server.
@@ -132,17 +140,160 @@ function call(route, method, path, { body, headers = {} } = {}) {
   });
 }
 
-test('router: plain refusals before anything touches the chain', async () => {
-  const ctx = { store: memoryStore(), shops: {}, ready: false, missing: ['SH_ID_OWNER'], read: async () => { throw new Error('no network in tests'); } };
+test('router: plain { line } refusals, and no store operation on any unauthenticated or failed request', async () => {
+  const ops = [];
+  const base = memoryStore();
+  const store = Object.fromEntries(['put', 'get', 'list'].map((op) => [op, (...a) => { ops.push(op); return base[op](...a); }]));
+  const ctx = { store, shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], tokens: tokenSigner('t'.repeat(64)), caps: {}, read: async () => { throw new Error('no network in tests'); } };
   const route = productRouter(ctx);
-  assert.equal((await call(route, 'POST', '/api/v1/owners/demo', { body: { persona: 'adult' } })).status, 503);
-  assert.equal((await call(route, 'POST', '/api/v1/agents', { body: {} })).status, 401);
-  assert.equal((await call(route, 'POST', '/api/v1/agents/1865/run', { body: { instruction: 'buy a red' } })).status, 401);
-  assert.equal((await call(route, 'GET', '/api/v1/owners/me')).status, 401);
-  assert.equal((await call(route, 'GET', '/api/v1/agents/1865/run')).status, 405);
-  assert.equal((await call(route, 'GET', '/api/v1/nothing')).status, 404);
+  const cases = [
+    ['POST', '/api/v1/owners/demo', { persona: 'adult' }, 503],
+    ['POST', '/api/v1/owners/wallet/challenge', { account: 'x' }, 503],
+    ['POST', '/api/v1/agents', {}, 401],
+    ['POST', '/api/v1/agents/1865/run', { instruction: 'buy a red' }, 401],
+    ['POST', '/api/v1/requests/approve', { request: 'forged' }, 401],
+    ['POST', '/api/v1/owners/logout', undefined, 401],
+    ['GET', '/api/v1/owners/me', undefined, 401],
+    ['GET', '/api/v1/agents/1865/receipts', undefined, 401],
+    ['GET', '/api/v1/agents/1865/run', undefined, 405],
+    ['GET', '/api/v1/nothing', undefined, 404],
+    ['GET', '/shops/wine/catalog', undefined, 404],
+  ];
+  for (const [method, path, body, status] of cases) {
+    const out = await call(route, method, path, { body });
+    assert.equal(out.status, status, `${method} ${path}`);
+    const parsed = JSON.parse(out.body);
+    assert.equal(typeof parsed.line, 'string', `${method} ${path} has a line`);
+    assert.ok(!('detail' in parsed) && !('message' in parsed), `${method} ${path} has no internal detail`);
+  }
+  assert.deepEqual(ops, []);
+  const forged = await call(route, 'GET', '/api/v1/owners/me', { headers: { authorization: 'Bearer abc.def' } });
+  assert.equal(forged.status, 401);
+  assert.deepEqual(ops, []);
   const info = await call(route, 'GET', '/api/v1');
   assert.equal(JSON.parse(info.body).ready, false);
   assert.equal(await route({ method: 'GET', url: '/index.html', headers: {} }, {}, '/index.html'), false);
-  assert.match(DEMO_LABEL, /^Demo owner: a test key proves for a fictional owner$/);
+  assert.equal(DEMO_LABEL, 'Demo: a test key proves for a fictional owner');
+});
+
+test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () => {
+  const h = 'ab'.repeat(32);
+  const out = linked({ tx: h, txs: { register: h }, steps: [{ fundTx: h }], walletTx: { type: 'update' }, other: h });
+  for (const t of [out.tx, out.txs.register, out.steps[0].fundTx]) assert.deepEqual(Object.keys(t), ['hash', 'ccdexplorer', 'ccdscan']);
+  assert.equal(out.other, h);
+  assert.deepEqual(out.walletTx, { type: 'update' });
+});
+
+// A stand-in identity: addresses are labels, nothing is derived.
+const fakeIdentity = (max = 20) => ({ name: 'test-id', maxAccounts: max, addressOf: (i) => `addr-${i}` });
+const noGlobal = async () => ({});
+
+test('claimIndex: next free index past the chain and the claims, skip list, hourly cap and reserve', async () => {
+  const store = memoryStore();
+  const onChain = new Set(['addr-1', 'addr-2', 'addr-3']);
+  const opts = { globalContext: noGlobal, exists: async (a) => onChain.has(a) };
+  assert.equal(await claimIndex(fakeIdentity(), store, 'x', opts), 4);
+  assert.equal(await claimIndex(fakeIdentity(), memoryStore(), 'x', { ...opts, skip: [4, 5] }), 6);
+  // A fresh instance (new store object, same records) finds the top from the claim records.
+  const copy = memoryStore();
+  await copy.put('accounts/test-id/0004', { index: 4, at: new Date().toISOString() });
+  assert.equal(await claimIndex(fakeIdentity(), copy, 'x', opts), 5);
+  // Hourly cap: the claim `cap` indexes back is under an hour old.
+  const capped = memoryStore();
+  for (const i of [1, 2]) await capped.put(`accounts/test-id/000${i}`, { index: i, at: new Date().toISOString() });
+  await assert.rejects(claimIndex(fakeIdentity(), capped, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), /a lot of new accounts this hour/);
+  const old = memoryStore();
+  for (const i of [1, 2]) await old.put(`accounts/test-id/000${i}`, { index: i, at: new Date(Date.now() - 2 * 3600_000).toISOString() });
+  assert.equal(await claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), 3);
+  // Reserve: with 20 accounts and a reserve of 17, index 4 leaves 16: refused.
+  await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
+});
+
+test('treasuryFund: once per wallet, above the floor, under the hourly cap', async () => {
+  const treasury = { address: 'T' };
+  const sent = [];
+  const deps = (over = {}) => ({
+    balanceOf: async () => 10_000_000_000n, receivedFrom: async () => false, bump: async () => {}, send: async (t, w, a) => { sent.push([w, a]); return 'h'.repeat(64); }, ...over,
+  });
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps()), 'h'.repeat(64));
+  assert.deepEqual(sent, [['W', 50_000_000n]]);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); } })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ balanceOf: async () => 1_999_000_000n })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ bump: async () => { throw new Error('cap'); } })), null);
+  assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps()), null);
+  assert.equal(sent.length, 1);
+});
+
+test('write budget: leases count against the month and the hour, and a spent budget refuses plainly', async () => {
+  const store = memoryStore();
+  const b = writeBudget(store, { monthCap: 20, hourCap: 13, lease: 5 });
+  for (let i = 0; i < 10; i += 1) await b.spend();
+  assert.equal((await b.state()).month, 12); // two leases of 5, plus one write each for the lease
+  await assert.rejects(async () => { for (let i = 0; i < 10; i += 1) await b.spend(); }, BudgetExhausted);
+  const c = writeBudget(memoryStore(), { monthCap: 100, hourCap: 100 });
+  await c.bump('treasury fundings', 2);
+  await c.bump('treasury fundings', 2);
+  await assert.rejects(c.bump('treasury fundings', 2), /most treasury fundings this hour/);
+});
+
+test('activity: approve or decline replays write nothing once the request is answered', async () => {
+  let puts = 0;
+  const base = memoryStore();
+  const ctx = { store: { ...base, put: (...a) => { puts += 1; return base.put(...a); } } };
+  await recordActivity(ctx, 7, { kind: 'waiting', requestId: 'req-1', line: 'Waiting' });
+  await recordActivity(ctx, 7, null, { resolves: 'req-1' });
+  assert.equal(puts, 2);
+  await recordActivity(ctx, 7, null, { resolves: 'req-1' });
+  await recordActivity(ctx, 7, { kind: 'declined', line: 'x' }, { resolves: 'req-1' });
+  await recordActivity(ctx, 7, { kind: 'refused', line: 'x' }, { resolves: 'req-unknown' });
+  assert.equal(puts, 2);
+  const { items } = await base.get('activity/7');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].resolved.status, 'approved');
+});
+
+test('storeFromEnv: on Vercel without a Blob token there is no store, never a temp directory', async () => {
+  const s = await storeFromEnv({ VERCEL: '1' });
+  assert.equal(s.kind, 'unavailable');
+  await assert.rejects(s.put('a', {}), /no shared store/);
+  assert.equal((await storeFromEnv({ WITHHELD_STORE_DIR: fs.mkdtempSync('/tmp/wh-test-') })).kind, 'files');
+});
+
+test('logout: honoured by a second instance on its next write, and an unreadable store fails closed', async () => {
+  const shared = memoryStore();
+  const tokens = tokenSigner('t'.repeat(64));
+  const ctx = (store) => ({ store, shops: {}, ready: true, missing: [], tokens, caps: {}, read: async () => { throw new Error('no network'); } });
+  const session = tokens.seal('session', { kind: 'wallet', label: 'x', account: ACCOUNT, credId: CRED, createdAt: new Date().toISOString() });
+  const auth = { authorization: `Bearer ${session}` };
+  const a = productRouter(ctx(shared));
+  const b = productRouter(ctx(shared));
+  // b has seen the session work (a read).
+  assert.equal((await call(b, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 400);
+  assert.equal((await call(a, 'POST', '/api/v1/owners/logout', { headers: auth })).status, 200);
+  // b's next write checks the shared list.
+  assert.equal((await call(b, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth })).status, 401);
+  const broken = { ...memoryStore(), get: async () => { throw new Error('BlobServiceNotAvailable'); } };
+  const c = productRouter(ctx(broken));
+  const out = await call(c, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth });
+  assert.equal(out.status, 503);
+  assert.match(JSON.parse(out.body).line, /couldn’t check this session/);
+});
+
+test('request tokens: a 280-character instruction fits; a longer one is refused before any token is made', () => {
+  const tokens = tokenSigner('t'.repeat(64));
+  const ctx = { tokens, shops: { wine: { policy: { name: 'Demo wine shop', fact: '21 or older' } } } };
+  const shopRequest = { challenge: 'c'.repeat(64), token: 'x'.repeat(700), credentialStatements: [{ idQualifier: { type: 'cred', issuers: [0] }, statement: [{ type: 'AttributeInRange', attributeTag: 'dob', lower: '18000101', upper: '20051208' }] }] };
+  const r = createRequest(ctx, { agentId: 1882, owner: ACCOUNT, shopKey: 'wine', shopRequest, instruction: 'x'.repeat(MAX_INSTRUCTION) });
+  assert.ok(r.token.length < 8192 * 0.6, `request token ${r.token.length}`);
+  assert.equal(MAX_INSTRUCTION, 280);
+});
+
+test('agent wallets: never the treasury’s or the sponsor’s index; a revoked agent’s wallet must be in its AgentWalletSet history', async () => {
+  const history = { events: [{ event_name: 'AgentWalletSet', payload: { raw_hex: `f508${'00'.repeat(8)}01${'11'.repeat(32)}${'00'.repeat(8)}` } }] };
+  const [addr] = walletsSetIn(history);
+  assert.equal(typeof addr, 'string');
+  const ctx = { ids: {}, reservedAgentIndexes: [0, 3], read: async () => history };
+  assert.equal(await agentWalletAccount(ctx, { walletIndex: 0, wallet: 'anything', status: 'Active' }), null);
+  assert.equal(await agentWalletAccount(ctx, { walletIndex: 3, wallet: null, status: 'Revoked' }), null);
 });

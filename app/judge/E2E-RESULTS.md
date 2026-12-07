@@ -1,6 +1,45 @@
-# Withheld product: live end-to-end run (Concordium testnet)
+# Withheld product: live end-to-end runs (Concordium testnet)
 
-`app/judge/scripts/e2e-product.mjs`, run against the local dev server (`node app/judge/dev-server.mjs`, port 4431, file store) on **Sun Dec 6, 2026, 7:02 to 7:04 PM PT** (03:02 to 03:04 UTC, Dec 7). Everything goes through the HTTP API (`/api/v1/*`), and the agent reaches the shop over HTTP (`/shops/wine/*`, `transport: "http"`). Nothing is mocked. **11 of 11 checks pass.** Elapsed: 104 s. Owner proofs come from a fictional test identity's seed on our server ("Demo owner: a test key proves for a fictional owner"). The owner check ran over the wallet-proxy fallback, because gRPC fails from this machine.
+## Round 2 (latest): stateless tokens, own sponsor, Dec 6, 2026, 8:18 to 8:22 PM PT
+
+`node app/judge/scripts/e2e-product.mjs http://127.0.0.1:4431` against the dev server on branch `lead/product` (fresh file store, `WITHHELD_LOG_STORE=1`). Everything goes through the HTTP API, and the agent reaches the shop over HTTP. Sessions, the proof request, the owner's answer and the shop's grant are sealed tokens; the agent carries its grant on every later run. The wine shop pays fees from its own sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (demo-agents credential 3). **12 of 12 checks pass**, 126 s. Owner proofs come from a deploy-only fictional test identity on our server ("Demo: a test key proves for a fictional owner").
+
+| Step | Result | Transactions |
+| --- | --- | --- |
+| Demo owner (21+) `3dWPNBWk…83Qk`, demo-adult credential 2, faucet-funded | ready in 16 s | [64af6827…](https://ccdexplorer.io/testnet/transaction/64af682730ea3b5ff0c878b42e70d67fc320572fa7615a15f2206fec47c616c9) deploy, [f9df2c32…](https://ccdexplorer.io/testnet/transaction/f9df2c32acf594dac0da5863036a6ce7c726b51e914821cc440826d984c1db5a) faucet |
+| **Agent 1882** (badge `JyP9VawGYvFXtiV74KicC`), wallet `3jMkWdx3…K1V`, limit `25/60`, funded 100 CCD by its owner | ready 17 s later | [6c35b929…](https://ccdexplorer.io/testnet/transaction/6c35b929340d70fb80697b0c23c370fdae517de7e20994778d936e5a371c5f32) wallet, [233d658b…](https://ccdexplorer.io/testnet/transaction/233d658ba9d76fb97267d3dc59d22eb29613fafa47cdfe57f36dbfea89aadaf7) register, [ea1a4088…](https://ccdexplorer.io/testnet/transaction/ea1a4088d28979710bb8fca8a83cc03e8a7e9855698e8697f7c48f914a37589d) bind, [ac76dc31…](https://ccdexplorer.io/testnet/transaction/ac76dc31a5eb24d1259897ff3cc066abf09568b13648669068afae101b9fa800) card, [f76e2ab3…](https://ccdexplorer.io/testnet/transaction/f76e2ab384839235c6f0a0e1904d547bc92e4d35d2ed8f01984ac036f8864e35) fund |
+| "buy a red under 20 CCD" | **waiting**: "Demo wine shop asks: are you 21 or older?" (request token) | — |
+| Owner approves | 200 `approved`, grant token returned (proof, binding, status, owner all `true`) | — |
+| Resume with the request, the answer and the grant | **accepted**, 18 CCD, agent fee 0, sponsor `2yHPLU4B…` paid 7.313648 CCD | [0b6530ca…](https://ccdexplorer.io/testnet/transaction/0b6530ca1ec14a455b2f0ce85cef7fe030088e92b6092b8922eb414232845249) |
+| Owner stops lending 21+ to the shop | on chain | [c16005f6…](https://ccdexplorer.io/testnet/transaction/c16005f6b00ccc9e0cfe6287532177c829b40578dc6eb4657ae3edc2273d577e) |
+| Same instruction, with the grant | **refused**, nothing sent: "Owner stopped lending ‘21 or older’ to this shop." | — |
+| Owner restores it | on chain | [2d8805fe…](https://ccdexplorer.io/testnet/transaction/2d8805fe39de7ab2182d6ffe653791d87b956d7fb99d9636491c0c3108f443a1) |
+| Same instruction, no new proof | **accepted**, 18 CCD, agent fee 0 | [6e31b9d7…](https://ccdexplorer.io/testnet/transaction/6e31b9d73a15b870d263dbe68e899a4bc50127cd5e13323bcf28499f1fa1f010) |
+| "buy the Old Vine Reserve" (32 CCD) | **refused by the agent**: "That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay." | — |
+| Same with `ignoreLimit` | **refused by the shop**: "Over Agent 1882’s limit of 25 CCD a payment. The shop didn’t sign." | — |
+| Owner revokes Agent 1882 | on chain | [6d819a16…](https://ccdexplorer.io/testnet/transaction/6d819a1611b54871f46cd939bd21fd83be5ff34c701a7f40e37fbafce6da205a) |
+| Same instruction | **refused**: "Owner revoked this agent." | — |
+| Demo owner born 2008 `38PjNiEu…yL2`, **Agent 1883** (`JyP9Vc2kUwkTiqiubvRNb`) | ready | [251a6f4b…](https://ccdexplorer.io/testnet/transaction/251a6f4b87fdd8af210762d96a772d963f89b4b20c1aff15e7aa6cebf275a0e6) deploy, [aba3e3cd…](https://ccdexplorer.io/testnet/transaction/aba3e3cd0ef11a69454ac8ba411e19fefc4cd04ec507cde92b53d0c4c165b16e) register |
+| Run → owner approves | 200 `refused` at Concordium's verifier (proof `false`): "Can’t prove 21 or older. The shop didn’t sign." | — |
+| Resume with that answer | **refused**, never pays; the result carries the checks | — |
+| Activity without a session | chain events only (`private: false`) | — |
+| Activity with the owner's session | adds the stored lines, e.g. "The Demo wine shop refused: owner revoked this agent." next to the registry's "Owner revoked this agent."; the waiting line shows `resolved: approved` | — |
+| `GET /agents/1882/receipts`, then a receipt URL | two receipts; `/shops/wine/receipts/6e31b9d7…` read back from chain: Agent 1882, 18 CCD, `sponsoredByShop: true`, memo `agent 1882 wine dfba845d…` | — |
+| Logout | `/owners/me` answers 401 afterwards | — |
+
+Both payments, read back from the wallet proxy: `finalized`, `success`, `cost` 0, sponsor `2yHPLU4B…` paying 7.313648 CCD, 18 CCD to the shop.
+
+**Store operations of this whole walkthrough:** 17 writes, 16 reads, 0 lists (two account claims plus two hint writes for the owners, the same for the agents, eight activity writes, one logout).
+
+**Agent Cards** on the same server, against each agent's on-chain pin: 1882, 1873, 1871, 1865 and 1860 serve bytes whose SHA-256 is the pin (the older ones through the registry's wallet and card version 1); #1799 answers 404 (its card is pinned elsewhere).
+
+### Wallet owner, server side (no extension), Agent 1884
+
+`node app/judge/scripts/wallet-owner-check.mjs 2 http://127.0.0.1:4431`, ~8:22 PM PT, standing in for the demo-adult account `3dWPNBWk…` and signing exactly the `walletTx` payloads. **PASS**: sign-in by proof → `walletTx` register [8aac1501…](https://ccdexplorer.io/testnet/transaction/8aac15017235c4c4f88bb54e2bacf34425a6c37daa7bb445943989f10b5868b5) → attach streamed: Agent 1884 registered, its wallet `3jRMzWXD…D6z` deployed at attach [7d2cd46b…](https://ccdexplorer.io/testnet/transaction/7d2cd46b8373251f32006f2ac631f5f7d84c3ddce0db29b5ebb427ea2949696c), 50 CCD from the treasury [d025dabc…](https://ccdexplorer.io/testnet/transaction/d025dabc32bf826d181827da36d547c91308b9f734387fd3dd819478467e38f1) → bind [06ce0514…](https://ccdexplorer.io/testnet/transaction/06ce05146872b86a6dfd4e7dd444b28b75c42556e0b335e318b2c29ce8c7b385), card [94aa014f…](https://ccdexplorer.io/testnet/transaction/94aa014f07bc30b148d986f34a19eb10a9870d48fd527b19fd0e8a6b48371533) → consent payload sent and confirmed by `POST /tx/confirm` [8cb3ae26…](https://ccdexplorer.io/testnet/transaction/8cb3ae2648f8769fc313e064e362106830adf34c7cba7e84454f674763d2b5c0) → the registry shows limit 20/40, consent `false`, wallet balance 50.
+
+## First run (Dec 6, 7:02 to 7:04 PM PT, earlier identities)
+
+`app/judge/scripts/e2e-product.mjs`, run against the local dev server (`node app/judge/dev-server.mjs`, port 4431, file store) on **Sun Dec 6, 2026, 7:02 to 7:04 PM PT** (03:02 to 03:04 UTC, Dec 7). Everything goes through the HTTP API (`/api/v1/*`), and the agent reaches the shop over HTTP (`/shops/wine/*`, `transport: "http"`). Nothing is mocked. **10 of 10 checks pass** (an earlier version of this file said 11; the script had 10). Elapsed: 104 s. Owner proofs come from a fictional test identity's seed on our server ("Demo owner: a test key proves for a fictional owner"). The owner check ran over the wallet-proxy fallback, because gRPC fails from this machine.
 
 `tx(h)` = `https://ccdexplorer.io/testnet/transaction/<h>`.
 
@@ -80,3 +119,27 @@ What this does **not** prove: that Concordium Wallet for Web accepts these paylo
 - **Agents 1861, 1862, 1863**: e2e attempts while fixing bugs. The shop's memo comparison missed the SDK's 2-byte length prefix, and the forced over-limit attempt hit x402's `preflight_insufficient_funds` because the wallet held only 24 CCD. 1861 and 1863 are revoked; 1863 has two accepted 18 CCD payments ([tx(f915f162…ea90)](https://ccdexplorer.io/testnet/transaction/f915f162891ff093aaf9454ccc2439f65bc686c4dbbfdf93cab51e34962dea90), [tx(602b5af3…43df)](https://ccdexplorer.io/testnet/transaction/602b5af38f1bc0a01f912af585b80cd093409c84a61f76139d71fb1950da43df)). 1862 and 1866 belong to born-2008 owners and never paid.
 
 **Not yet true:** the Agent Cards of 1860–1866 are pinned at `https://withheld-omega.vercel.app/cards/<id>.json`, which serves them only once this branch is deployed. Until then the hosted badge check reports `card_fetched: false` for them. The bytes the deploy will serve were checked locally: `GET /cards/1860.json` on the dev server hashes to the pinned SHA-256.
+
+## Re-run on the deploy-only identities (Dec 6, 2026, 7:25 to 7:28 PM PT)
+
+The same script (`e2e-product.mjs`) against the dev server on port 4432 with a fresh file store, after the product moved to three new fictional Test IDP identities (`demo-adult`, `demo-born2008`, `demo-agents`; ARCHITECTURE.md "Seed isolation"). Issued 7:24 PM PT with `app/spike/01-identity-request.mjs`, `01b-issue-identity.mjs` and `02-fetch-identity.mjs`; the treasury, `demo-agents` credential 0 `35pmwttfT6Sf8k75g3rSCbetCzZRmpyHJj4XQwRXJjFFxkTqec`, was deployed in [tx(1fb07ab9…ff73)](https://ccdexplorer.io/testnet/transaction/1fb07ab9ab8b0d1cb052bd60aab39f02f9e348b2f0e9cb516e9bbe1b0ddbff73) and funded by the faucet (20,000 CCD) in [tx(f683e905…da67)](https://ccdexplorer.io/testnet/transaction/f683e905b22331e637a6bc02b9f61fb35e501fc39f9942a9c4fc0fcab992da67). **All 10 checks pass** (the script has 10 `expect` calls). Elapsed: 150 s.
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Demo owner (21+), `demo-adult` credential 1, `34MzP2uR…TKSKn` | deployed and faucet-funded in 13 s | [deploy](https://ccdexplorer.io/testnet/transaction/b2e1796df98382cecba7f8f16c173e45ba27b9b1bc206294dbea5cd586490ec8), [faucet](https://ccdexplorer.io/testnet/transaction/62726bbf6429e5b89957b35e5339ad0a93f8c15b23081f671d673801aaf14ace) |
+| **Agent 1872** (badge `JyP9VPzTEfGFbU7FXTzyR`), wallet `4mXKf33a…CthA` (`demo-agents` credential 1), limit 25/60, card SHA-256 `2ac91501…729a` | ready 29 s after start | [wallet](https://ccdexplorer.io/testnet/transaction/2fdaa740fd628f7bd8ab051c5d15ac60fc92acca5d2b89fdba9ff32bb5a37e53), [register](https://ccdexplorer.io/testnet/transaction/1633f1bb9ed4cfc30f431acbae1e188c5a247cb98f5ef215c1cc0d0b21b5fe7b), [bind](https://ccdexplorer.io/testnet/transaction/a2a2da4c608ddca63a103582150c73c0f87a26f5f0e40c8b6d6302123e754c9a), [card](https://ccdexplorer.io/testnet/transaction/b4242ecc762d9be451ca4305219b4203854c0c97bd2b2474c70ae443ab434920), [fund 100 CCD](https://ccdexplorer.io/testnet/transaction/25383f2464b83eb92291566e266a06a9ca9efcc7c8a989c3435ec39231e76cce) |
+| "buy a red under 20 CCD" → 402 → owner approves | waiting, then approved: "21 or older. Name withheld." | — |
+| Resumed: 9 of 9 checks, shop co-signs | **accepted**, 18 CCD, sender fee 0, shop sponsor fee 7.311755 CCD | [tx(4a15ea58…3b26)](https://ccdexplorer.io/testnet/transaction/4a15ea5841c0541601790f6175873bf6987f453753ea06a35ab732f7ce8d3b26) |
+| Owner stops lending "21 or older" | on chain | [tx(6a3b22e5…08a7)](https://ccdexplorer.io/testnet/transaction/6a3b22e596d294ae512aea38703bf02ae54b83e2e7f2ee07fd60991fdcb608a7) |
+| Same instruction | **refused**, no transaction: "Owner stopped lending ‘21 or older’ to this shop." | — |
+| Owner lends it again | on chain | [tx(1afec70b…028b)](https://ccdexplorer.io/testnet/transaction/1afec70b08c7c890e34ef4548c761966c121dd595d48042cd3009a821908028b) |
+| Same instruction, kept proof re-checked | **accepted**, 18 CCD, sender fee 0 | [tx(d821b482…8eaa)](https://ccdexplorer.io/testnet/transaction/d821b482888f951bc6395dc45acb5e37c1ad7fb8c5ae5c4138e80d70ef5e8eaa) |
+| "buy the Old Vine Reserve" (32 CCD) | **refused by the agent**: "That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay." | — |
+| Same, `ignoreLimit` | **refused by the shop**, no transaction: "Over Agent 1872’s limit of 25 CCD a payment. The shop didn’t sign." | — |
+| Owner revokes Agent 1872 | on chain | [tx(c5a4fd2f…5960)](https://ccdexplorer.io/testnet/transaction/c5a4fd2f302bad561d232399c0fb3d29ca86a9ab9d1b822207a11641b3245960) |
+| "buy a red under 20 CCD" | **refused**, no transaction: "Owner revoked this agent." | — |
+| Demo owner born 2008, `demo-born2008` credential 1, `3R8jZug2…xqQ` | deployed and faucet-funded in 55 s (13 s in the earlier run) | [deploy](https://ccdexplorer.io/testnet/transaction/d0cb7d3a3c97a958d657dc6154b62d10cc5bd1aa3349811dccb9c5e009450657), [faucet](https://ccdexplorer.io/testnet/transaction/7503dbd54e8aeed58fe9a7189c40e27343deac28486e6394c23b38d517b43556) |
+| **Agent 1873** (badge `JyP9VR5wAgmBRbM6DuQFK`), wallet `3nirrcEf…RuXpH` (`demo-agents` credential 2) | registered, bound, pinned, funded 60 CCD | [wallet](https://ccdexplorer.io/testnet/transaction/32b7ea049a483952081b6e78cd514eb957dcb2eebcfc9f6d7fac90997daf50d3), [register](https://ccdexplorer.io/testnet/transaction/88acb2fd277ef2b04f5a1ac0f6d1c178d473dbff4c44e2c91e4355c015373b22), [bind](https://ccdexplorer.io/testnet/transaction/d18248b5271ec3375f362a30781d0100899122aa4e5c02fdc6acef9c81ebf389), [card](https://ccdexplorer.io/testnet/transaction/5f41ef368fc602fa88c1e1da4c11d0581bb9369bb9fea6cb31103454d6902b0d), [fund](https://ccdexplorer.io/testnet/transaction/5a5a12f472027896e4a6663f8175aa74023c6d5b8641aa2773b31026b3555aaf) |
+| "buy a red under 20 CCD" → 402 → owner approves | **refused at Concordium's verifier** (proof `false`): "Can’t prove 21 or older. The shop didn’t sign." The agent resumes and never pays. | — |
+
+Both accepted payments, read back from the wallet proxy: `finalized`, `success`, sender `4mXKf33a…` (Agent 1872's wallet), `cost` 0, sponsor `2zJA3Lpa…GWJyw` paying 7.311755 CCD, 18 CCD to the shop. The owner's balance afterwards: 19,765.897953 CCD. Every account in the run derives from the new identities (checked against `loadIdentities()`: demo-adult 1, demo-born2008 1, demo-agents 1 and 2); the treasury wasn't needed, because the faucet answered both demo owners.

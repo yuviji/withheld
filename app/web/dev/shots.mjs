@@ -1,5 +1,5 @@
 // STAND-IN SCREENSHOTS, INTERNAL ONLY: for the designer and the critic. Never put one in the README, the video or Devpost.
-// Drives the stand-in (dev/standin.mjs) into every page state and writes /tmp/same-hands-states/<state>-<width>.png,
+// Drives the stand-in (dev/standin.mjs) into every page state and writes /tmp/withheld-states/<state>-<width>.png,
 // plus <state>-<width>.txt with the page text and where focus ended. Output stays outside the repo.
 //
 //   node dev/shots.mjs                 # every state at 1440, 768 and 390 wide
@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { startStandin } from './standin.mjs';
 
-const OUT = process.env.OUT ?? '/tmp/same-hands-states';
+const OUT = process.env.OUT ?? '/tmp/withheld-states';
 const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome';
 const SIZES = [[1440, 900], [768, 1024], [390, 844]];
 
