@@ -159,3 +159,106 @@ Yes. Identity (the proof sheet: what the shop learns and what it doesn't, with t
 
 ## Escalation
 Final gates on anything going to Yuvraj go to Simon via Farmer. Do not treat this file as Simon's sign-off.
+
+---
+
+# r2: Withheld / product UI system, critic round 2 (designer round 3)
+
+- Date (America/Los_Angeles): Sun Dec 6, 2026, night
+- Grader: Claude critic. I loaded `critique/CRITIC.md` and `critique/anti-slop.md` first, then `/workspace/design-kb/anti-slop.md` §6–7.
+- Sign-off: pending Simon
+- Artifact and commit: `lead/design` at `07fbc0f` (`design/system/DIRECTION.md`, `tokens.css`, `mocks/*.html`, `shots/*.png`: 21 mocks at 1440 and 390, with `-full` versions). Checked against `origin/lead/product` at `a9eaade`.
+- Checklist: **26/27 = 96%** (29/30 = 97% with the ask items). Hard fails: none. NO: **N2**.
+- Band: SHIP
+- **VERDICT: PASS.** Findings 1 and 2 must land before the builder copies the sheet CSS and the refused-receipt copy. Both are small, and the lead can check them with the measurements below without another grade from me.
+- Contest verdict: **PLACE**, rising to WIN if the built product matches these mocks on the live deploy (the creation stream and the proof sheet are the Concordium moments).
+
+## How I observed it
+
+- **Shots:** I opened the 1440 `-full` shot for all 21 mocks. At 390 I opened landing, owner-connect, owner-creating, owner-home, owner-proof, owner-proving, owner-revoke, owner-revoked, agent-done, agent-running, agent-limit, shop-checkout and shop-receipt-refused.
+- **Re-render:** I re-rendered every mock from a `git archive` copy under `/tmp` with `render.mjs` (`FULL=1`). All 80 shots are pixel-identical to the committed ones. Per shot: 14 px minimum, 0 px horizontal overflow, at most 5 sizes.
+- **Copy scan:** `scan-copy.py` gives 0 hits. My own grep for the STATE banned words found only a CSS selector (`:first-child`).
+- **Sheet fit:** I measured the sheet at other viewports with system Chrome (Playwright).
+- **Product code:** I read `E2E-RESULTS.md`, `lib/product/{shops,planner,runner,agents,owners}.mjs` and `packages/withheld-shop/src/{cosign,shop,http,policies}.mjs` on `origin/lead/product`.
+- **Agent 1865's wallet:** the wallet proxy shows a balance of 64 CCD (100 − 18 − 18), which matches the two accepted payments. `accInfo` answers "Not found", so I couldn't get its public key either.
+- **Not verified:** I didn't check the shop's 1865 co-signature hex (`shop5dc4`) against the dev store, because I couldn't find the store on disk.
+
+## r1 findings, re-checked
+
+| r1 # | Status | Evidence |
+| --- | --- | --- |
+| 1 (C1 ◆, Agent 1799 flow) | **Fixed** | The landing CTA is "Start as a demo owner", and the flow runs persona → create → creating → home → console on Agent 1865. Agent 1799 appears only on the landing receipt, captioned "A recorded payment" |
+| 2 (catalog, planner) | **Fixed** | The bottles and prices match `SHOP_CONFIGS.wine`. "Buying Ridge Line Red 2019 at 18 CCD." is `Buying ${summary}.`. "Looking for: red, under 20 CCD." and "“old vine reserve”" are `describe()`'s output. The over-limit line is the planner's `over-payment` line, verbatim |
+| 3 (mock receipt) | **Fixed** | Tx `5dc4c825…fdc3`, 18 CCD, fee 7.34 (7.336368), 7:02 PM PST (03:02:51 UTC). The agent's hand is a stand-in, documented in DIRECTION §9 and not borrowed from another payment (see finding 8) |
+| 4 (treasury, steps) | **Fixed** | "From your testnet account" and the five-transaction line. Both match `createAgentDemo` |
+| 5 (unlabelled limits) | **Fixed** | 25/60 is 1865's limit as written on chain |
+| 6 ("at once") | **Fixed** | Now "Most it may pay in one payment", and the scan list has the word |
+| 7 (missing states) | **Fixed** | Persona choice, creation stream, empty console, both limit refusals, revoked home, Proving… and the verifier error (labelled "Mock state" / "Drawn state, not a recorded run") are all drawn |
+| 8 ("Docsfor shops") | **Fixed** | Landing 1440 nav reads "Docs for shops" |
+| 9 (stale DIRECTION) | **Fixed** | 9 checks; an id-to-label table in §7; §7 now matches the drawn refused receipt; "ten lines" is gone |
+| 10 (phone) | **Fixed** | The console field is full width with short placeholders; the landing footer is clear; the shop's note sits on its own line at 390 |
+| 11 (docs) | **Fixed** | `GET /` and `GET /catalog` match `http.mjs`'s switch; the status and no-limit rules are right |
+| 12 (paraphrased reasons) | **Fixed** | Every reason on agent-done, agent-limit, agent-error and shop-receipt-refused matches a `cosign.mjs` / `shop.mjs` template, and "not checked: " is mapped to the verdict word |
+| 13 (CET) | **Fixed** | Viewer-local PST with a zone label; the day limit says UTC |
+| 14 (judge depth) | **Fixed** | Badge string in mono, plus Agent Card, Registration on CCDExplorer and Its wallet |
+| 15 (fee twice) | **Fixed** | The fee appears once, in the receipt footer |
+| 16 (stock tagline) | **Fixed** | "Be the owner." followed by what an owner does |
+
+## Checklist (anti-slop §6)
+
+S1 ◆ YES · S2 ◆ YES · S3 ◆ YES · C1 ◆ YES (see finding 2) · C2 ◆ YES · C3 YES · C4 YES · T1 YES (≤5 sizes measured) · T2 YES · T3 YES (14 px floor) · T4 YES · K1 YES · K2 YES · K3 YES · L1 ◆ YES · L2 YES · L3 YES · L4 YES · M1/M2/M3 YES/N/A/YES (specified; no motion to observe in stills) · W1 YES · W2 YES · W3 YES · A1 YES (agent-empty: one label, one input, one send) · A2 YES · A3 YES · N1 YES · **N2 NO** (findings 1 and 3) · N3 YES (passes logged; scan clean, re-run by me).
+
+Notes on the grades:
+- **C1** is YES because every number, hash, ID, route, reason and time I traced is real and consistent. The one false sentence (finding 2) is caption wording, not data. It still has to change.
+- **Owned vs default:** it's better than r1. The creation stream, with each registry transaction a line with its explorer link, is the strongest new screen. Connect, create and empty still wear the neutral app look; that's acceptable for a system that puts its identity in the receipts and hands.
+
+## Findings, by severity
+
+1. **N2: sheets don't fit common viewports, and the cut-off part can't be reached.** `.sheet-desk` is centred with `translate(-50%,-50%)` and `.sheet-phone` is `position: fixed; bottom: 0`. Neither has a max-height or `overflow`. Measured heights and clipping:
+
+   | Mock | Viewport | Sheet height | Clipped |
+   | --- | --- | --- | --- |
+   | owner-proving | 1366×768 | 834 px | 33 px off the top and bottom (`/tmp/wh-proving-1366x768.png`) |
+   | owner-proof | 1366×768 | 822 px | 27 px off the top |
+   | owner-proving | 375×667 | 883 px | 216 px off the top, so the title "Are you 21 or older?" is hidden |
+   | owner-proof | 375×667 | 855 px | 188 px off the top |
+   | owner-proving | 390×844 (the committed shot) | 883 px | 39 px off the top; the grabber is gone |
+
+   This is the identity moment, and a judge on a 768 px laptop sees it cut off.
+
+   **Fix:** in `system.css`, add `max-height: calc(100dvh - 32px); overflow-y: auto` to both sheet classes. Keep the action buttons visible: sticky footer on the phone. Cut the sheet's serif paragraph to two sentences ("You prove it once for Agent 1865; the shop keeps the proof and re-checks it on every payment. Private, not anonymous: the proof carries a credential ID."). Drop the Proving footnote's second sentence.
+
+   **Check:** owner-proof and owner-proving at 1366×768 and 375×667 must have the sheet top ≥ 0.
+
+2. **Copy contradicts the product: shop-receipt-refused says "Concordium’s verifier rejected the owner’s proof, so this shop never asked for payment."** The shop did ask for payment. It answered 402 Payment Required (checkout screen; E2E "→ 402 → the owner approves → refused"). **Fix:** "Concordium’s verifier rejected the owner’s proof, so the agent never paid."
+
+3. **N2 (phone): agent-limit 390.** The secondary button "Try anyway, as a misbehaving agent would" wraps to two centred lines. **Fix:** label it "Try anyway". The helper line already says what it shows; add "as a misbehaving agent would" there.
+
+4. **owner-creating 390: the account and wallet strings break across lines** ("3c3MhG5f… / 4smTCZ", "3vprYkcT… / Mhr625V"). DIRECTION says data strings never break. **Fix:** `white-space: nowrap` on the mono span, so it drops to its own line as a whole.
+
+5. **Check reasons break long addresses mid-string in the UI face** (agent-done, agent-limit and agent-error at 1440 and 390: "…LuMhr6 / 25V"). **Fix:** set the address part of `payer` / `owner` reasons in Geist Mono, shortened `3vprYkcT…r625V` with the full value in `title` and copy. Document the mapping in §7 next to the "not checked:" rule.
+
+6. **agent-done's "Bought. The shop ran its 9 checks, co-signed and paid the network fee." isn't from an event.** The runner's accepted line is `slipLine` ("21 or older. Name withheld."), and the line isn't in §7 Step's source list. **Fix:** list it in §7 as the designed `accepted` summary, built from `checked.checks.length` and `submitted`, so the builder doesn't hunt for it.
+
+7. **owner-revoked keeps "Edit" on spending limits and offers create twice** ("Create another agent" filled, plus a "Create an agent" row). **Fix:** hide Edit after revoke. Drop the "More agents" row on this screen.
+
+8. **The hands for 1865 and 1866 are stand-ins** (wallet-address bytes), documented in §9. The wallet proxy's `accInfo` returns "Not found", so the key isn't reachable from here either. **Builder note, not a design fix:** store `agentPublicKey` and `paymentSigHex` (from the `signed` event) on the receipt record. Otherwise the product's own receipt page can't draw the agent's real hand after the run.
+
+9. **Stale-risk lines while the product's round 2 lands** (flag only, not graded):
+   - the docs `POST /grants` row and "kept for up to 30 days" (stateless tokens);
+   - "fund it from the testnet faucet" on owner-connect (the deploy now has its own sponsor and treasury, and the faucet can fall back to the treasury);
+   - the 25/60 default and "9 checks" (caps);
+   - the Agent 1865 example itself: it was made on the pre-isolation owner identity. The new-identity re-run is Agent 1872 (tx `4a15ea58…3b26`, fee 7.311755), and `cards/1865.json` is served only if the deploy keeps those cards.
+
+   Re-sync `data.js`, `receipt.js` and DIRECTION §9 once product r2 merges.
+
+10. **Low:** the check table's verdict column shifts width between agent-limit and agent-error (576 vs 593 px at 1440). Fix the column width.
+
+## What would raise the odds
+
+1. Fix findings 1 and 2 (CSS and one sentence), then hand the system to the builder.
+2. When product r2 merges, re-base the example data on its run (finding 9). Draw the creation stream from live `onStep` events in the built app: that's the screen that shows a Concordium judge the Agent Registry working.
+3. Persist the agent's key and payment signature on receipts so every hand is real (finding 8).
+
+## Escalation
+Final gates on anything going to Yuvraj go to Simon via Farmer. Do not treat this file as Simon's sign-off.
