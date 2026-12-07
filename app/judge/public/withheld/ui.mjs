@@ -31,6 +31,25 @@ export function txLinks(tx, label) {
 
 const TX_NAMES = { setAgentWallet: 'Bind wallet', setAgentURI: 'Pin card', fund: 'Fund', deployWallet: 'Wallet', register: 'Register', deploy: 'Account' };
 
+// One CCDExplorer link for a transaction, named when a step has several ("Bind wallet on CCDExplorer").
+export function explorerLink(tx, name) {
+  const t = txOf(tx);
+  if (!t) return null;
+  return h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener', title: t.hash, dataset: { tx: t.hash } }, name ? `${name} on CCDExplorer` : 'CCDExplorer');
+}
+
+// Account addresses in a line, set in mono and never broken.
+export function monoAddresses(text) {
+  const out = [];
+  let last = 0;
+  for (const m of String(text).matchAll(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g)) {
+    out.push(text.slice(last, m.index), h('span', { class: 'mono', title: m[0] }, `${m[0].slice(0, 8)}…${m[0].slice(-6)}`));
+    last = m.index + m[0].length;
+  }
+  out.push(String(text).slice(last));
+  return out;
+}
+
 // A list that shows a chain write's streamed steps: one item per step id, "started" then "done" with its transactions.
 // -> onEvent for api calls; pass the <ol> (it should carry aria-live="polite").
 export function stepLog(list) {
@@ -48,9 +67,11 @@ export function stepLog(list) {
       list.append(li);
     }
     li.dataset.status = e.status;
+    li.className = `step ${e.status === 'started' ? 'now' : 'done'}`;
     li.setAttribute('aria-busy', e.status === 'started' ? 'true' : 'false');
-    const txs = e.tx ? [txLinks(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => txLinks(v, TX_NAMES[k] ?? k));
-    li.replaceChildren(h('span', { class: 'label' }, e.status === 'started' ? `${e.label}…` : e.label), ...txs.flatMap((t) => [' ', t]));
+    const txs = e.tx ? [explorerLink(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => explorerLink(v, TX_NAMES[k] ?? k));
+    li.replaceChildren(h('span', { class: 'mark', 'aria-hidden': 'true' }),
+      h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(e.status === 'started' ? `${e.label}…` : e.label)), txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
   };
 }
 

@@ -3,7 +3,8 @@
 // wallet owner's come back as WalletTx payloads that the wallet signs here.
 import { api, isAbort, isWalletTx, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
-import { $, busy, fail, focusNext, h, poll, say, show, stepLog, time, txLinks } from '../ui.mjs';
+import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time, txLinks } from '../ui.mjs';
+import { clock, drawWhenReady, hand, zone } from '../receipt-view.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -75,6 +76,7 @@ function render() {
   show($('#create'), Boolean(me));
   if (!me) {
     show($('#agent'), false);
+    show($('#agent-who'), false);
     return;
   }
   const o = me.owner;
@@ -82,11 +84,14 @@ function render() {
   $('#owner-persona').textContent = o.personaLabel ?? 'Your own Concordium identity';
   $('#owner-account').textContent = o.account;
   $('#owner-balance').textContent = me.balanceCcd != null ? `${me.balanceCcd} CCD` : 'unknown';
+  $('#owner-account').title = o.account;
   $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
   show($('#agents-empty'), me.agents.length === 0);
-  show($('#agent-pick-label'), me.agents.length > 0);
+  show($('#agent-pick-label'), me.agents.length > 1);
+  document.body.classList.toggle('has-agent', me.agents.length > 0);
+  $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
@@ -127,6 +132,8 @@ function selectAgent(agentId) {
   $('#activity').replaceChildren();
   $('#activity').setAttribute('aria-live', 'off'); // the first page of history isn't read out; later items are
   show($('#agent'), true);
+  show($('#agent-who'), true);
+  $('#activity-zone').textContent = `Your time (${zone()})`;
   refreshAgent();
   loadRequests();
   poll(() => loadActivity(agentId, feed.signal), 10_000, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
@@ -145,32 +152,53 @@ async function refreshAgent() {
   }
 }
 
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
+// The agent's identity hand: from its wallet address bytes (AgentView has no public key; see receipt-view.mjs).
+const addressOrKey = (v) => v.publicKey ?? v.wallet ?? v.badge;
+
 function renderAgent(v) {
   const revoked = v.status === 'Revoked';
   $('#agent-h').textContent = v.name;
-  $('#agent-status').textContent = v.status ?? 'unknown';
+  document.body.classList.toggle('agent-revoked', revoked);
+  $('#agent-hand').replaceChildren(hand(addressOrKey(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
+  drawWhenReady($('#agent-hand'));
+  $('#agent-status').replaceChildren(revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'));
+  show($('#agent-badge-img'), v.status === 'Active');
+  $('#open-console').textContent = `Tell ${v.name} what to buy`;
+  show($('#open-console'), !revoked);
+  $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ?? 'none';
   $('#agent-balance').textContent = v.walletBalanceCcd != null ? `${v.walletBalanceCcd} CCD` : 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
-  $('#agent-card').replaceChildren(...[
-    v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener' }, 'Agent Card') : 'not pinned yet',
-    v.card?.sha256 ? [' ', h('code', {}, `SHA-256 ${v.card.sha256.slice(0, 12)}…`)] : [],
-  ].flat());
+  $('#agent-card').replaceChildren(v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener', title: v.card.sha256 ? `SHA-256 ${v.card.sha256}` : null }, 'Agent Card') : h('span', { class: 'muted' }, 'Agent Card not pinned yet'));
   $('#open-console').href = `/agent?agent=${v.agentId}`;
   const shops = store.get().shops;
   const name = (key) => shops.find((s) => s.key === key) ?? { name: key, asks: 'its fact' };
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
-  $('#lend-controls').replaceChildren(...Object.entries(v.consent ?? {}).map(([k, lent]) => h('button', {
-    class: 'btn', type: 'button', dataset: { shop: k, lend: String(!lent) }, disabled: revoked || lent === null,
-    onclick: () => write((opts) => api.setConsent(v.agentId, { shop: k, lend: !lent }, opts)),
-  }, lent ? `Stop lending ‘${name(k).asks}’ to the ${name(k).name}` : `Lend ‘${name(k).asks}’ to the ${name(k).name} again`)));
+  $('#lend-controls').replaceChildren(...(revoked
+    ? [h('div', { class: 'lend' }, h('p', { class: 'how reading muted' }, `Shops that check the registry refuse its payments. Its wallet still holds its CCD.`),
+      h('a', { class: 'btn btn-primary', href: '#create' }, 'Create another agent'))]
+    : Object.entries(v.consent ?? {}).map(([k, lent]) => h('div', { class: 'lend', dataset: { shop: k } },
+      h('p', { class: 'shop' }, name(k).name),
+      h('p', { class: 'fact t-display' }, lent === false ? h('s', {}, `${cap(name(k).asks)}.`) : `${cap(name(k).asks)}.`),
+      h('p', { class: 'how reading muted' }, lent === null
+        ? 'The registry couldn’t be read just now.'
+        : lent ? 'You prove it once for this agent when the shop first asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
+          : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
+      h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` })))),
+      h('button', {
+        class: 'btn btn-secondary', type: 'button', dataset: { shop: k, lend: String(!lent) }, disabled: lent === null,
+        onclick: () => write((opts) => api.setConsent(v.agentId, { shop: k, lend: !lent }, opts)),
+      }, lent ? `Stop lending ‘${name(k).asks}’ to this shop.` : `Lend ‘${name(k).asks}’ to this shop again.`)))));
   const lf = $('#limit-form');
   if (v.limit && !lf.contains(document.activeElement)) {
     lf.perPaymentCcd.value = v.limit.perPaymentCcd;
     lf.perDayCcd.value = v.limit.perDayCcd;
   }
   for (const el of document.querySelectorAll('#limit-form button, #fund-form button, #revoke')) el.disabled = revoked;
+  for (const el of document.querySelectorAll('#limit-form input')) el.disabled = revoked;
   $('#revoke-name').textContent = v.name;
 }
 
@@ -226,11 +254,18 @@ async function loadRequests() {
   try {
     const { requests } = await api.requests(agentId);
     show($('#requests'), requests.length > 0);
-    $('#request-list').replaceChildren(...requests.map((r) => h('li', { dataset: { request: r.id } },
-      h('p', {}, r.question, ' ', h('span', { class: 'muted' }, `(for “${r.instruction}”, ${time(r.createdAt)})`)),
+    $('#request-list').replaceChildren(...requests.map((r) => h('li', { class: 'ask-card', dataset: { request: r.id } },
+      h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
+      h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
+      h('p', { class: 'muted' }, `For “${r.instruction}”, ${time(r.createdAt)}.`),
+      h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, `${cap(r.asks ?? '')}.`),
+        h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...[['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]]
+          .map(([n, w]) => h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
+      h('p', { class: 'honest reading muted' }, 'You prove it once for this agent; the shop keeps the proof and re-checks it on every payment. Private, not anonymous: the proof carries a credential ID.'),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn btn-primary', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : 'Approve (demo: a test key proves)'),
-        h('button', { class: 'btn', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Decline')))));
+        h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
+        h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
+      h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.'))));
   } catch (x) {
     fail(err, x);
   }
@@ -238,6 +273,8 @@ async function loadRequests() {
 
 async function answer(request, yes, button) {
   const li = button.closest('li');
+  const label = button.textContent;
+  if (yes) button.textContent = 'Proving…';
   await busy([...li.querySelectorAll('button')], async () => {
     try {
       let out;
@@ -245,17 +282,37 @@ async function answer(request, yes, button) {
       else if (isWallet()) out = await api.approve(request.id, { presentation: await (await walletModule()).prove(request) });
       else out = await api.approve(request.id);
       const next = h('a', { href: `/agent?agent=${request.agentId}&resume=${request.id}` }, 'Let the agent carry on');
-      li.replaceChildren(h('p', { role: 'status' }, out.line ?? (yes ? 'Approved.' : 'Declined.'), ' '), next);
+      li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
+      next.className = 'btn btn-primary';
       focusNext(next);
     } catch (x) {
+      button.textContent = label;
       fail(err, x);
     }
   });
 }
 
 // ---------- activity ----------
-// A shop's refusal line ("Owner revoked this agent.") reads like the registry event itself without this.
-const KIND_PREFIX = { refused: 'The shop refused a payment: ', 'agent-refused': 'The agent didn’t try: ', declined: 'Declined: ' };
+// One activity item as a row: time · the API's line · a second line · trailing amount or word · CCDExplorer link.
+// A shop's refusal line ("Owner revoked this agent.") reads like the registry event itself, so its second line
+// says whose it is.
+function activityRow(i) {
+  const SECOND = { refused: 'The shop refused a payment. No transaction.', 'agent-refused': 'The agent’s own limit check. It didn’t try to pay.', declined: 'You declined the shop’s question.', waiting: 'The shop asked you a question.', funding: 'Transfer', registry: 'Agent Registry', revoked: 'Agent Registry' };
+  let what = i.line ?? '';
+  let second = SECOND[i.kind] ?? '';
+  if (i.kind === 'payment') {
+    const m = /^(.*?\.)\s+(.+)$/.exec(what);
+    if (m) [what, second] = [m[1], m[2]];
+  }
+  const trail = i.kind === 'payment' ? h('span', { class: 'amount' }, `${i.amountCcd} CCD`)
+    : i.kind === 'refused' ? h('span', { class: 'amount refused-word' }, 'Refused')
+      : i.kind === 'agent-refused' ? h('span', { class: 'amount muted' }, 'Didn’t pay') : '';
+  return h('li', { class: `act-row${i.kind === 'refused' ? ' refused' : ''}${['registry', 'revoked', 'funding', 'waiting', 'declined'].includes(i.kind) ? ' by-owner' : ''}`, dataset: { key: i.key, kind: i.kind } },
+    h('time', { class: 'time', datetime: i.at, title: time(i.at) }, clock(i.at)),
+    h('span', { class: 'what' }, ...monoAddresses(what)), trail,
+    h('span', { class: 'line' }, second),
+    i.tx ? h('span', { class: 'tx' }, explorerLink(i.tx)) : '');
+}
 
 async function loadActivity(agentId, signal) {
   const out = await api.activity(agentId, { signal });
@@ -266,9 +323,11 @@ async function loadActivity(agentId, signal) {
   // Only new items are added (newest first), so a screen reader hears each once.
   const fresh = items.filter((i) => !known.has(i.key));
   for (const i of fresh.reverse()) {
-    list.prepend(h('li', { dataset: { key: i.key, kind: i.kind } }, h('time', { datetime: i.at }, time(i.at)), ' ', KIND_PREFIX[i.kind] ?? '', i.line, i.tx ? [' ', txLinks(i.tx)] : ''));
+    list.prepend(activityRow(i));
   }
   say($('#activity-read'), `Read from the chain and the shop at ${time(out.readAt)}.`);
+  const reg = out.items.find((i) => i.kind === 'registry' && /^Registered/.test(i.line ?? '') && i.tx);
+  $('#agent-register').replaceChildren(reg ? explorerLink(reg.tx, 'Registration') : '');
   list.setAttribute('aria-live', 'polite');
   if (known.size && fresh.length) refreshAgent();
 }
