@@ -1,0 +1,632 @@
+{
+  "note": "Real Concordium testnet runs of the judge path. Public values only.",
+  "runs": [
+    {
+      "id": "run-20261206234201-68495f",
+      "recorded": true,
+      "at": "2026-12-06T23:42:01.247Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "accepted",
+      "slipLine": "21 or older. Name withheld.",
+      "reason": null,
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "f9b1eb19885123b97168b77a0e2342582878d41e51042cf0f1067339315f1ec19b018751c0466031332c2e71ded96d7f92394ac93255d338d1380b79304c4401",
+      "shopPublicKey": "19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446",
+      "shopSigHex": "34bae6e2b573033a46f9bfa8fef9f4e8d9061af186e306754e17767c089294c587e397ccc99e18403ae12bf1015fe4d5de290dd51c58a0959b11c016a8f5530b",
+      "tx": {
+        "hash": "b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd",
+        "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd",
+        "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd",
+        "sponsor": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+        "sponsorFeeCcd": "7.40226",
+        "senderFeeCcd": "0"
+      },
+      "finalizedAt": "2026-12-06T23:42:07.033Z",
+      "ranFrom": "our development machine, through the dev server"
+    },
+    {
+      "id": "run-20261206234156-5c2e44",
+      "recorded": true,
+      "at": "2026-12-06T23:41:56.550Z",
+      "shop": "wine",
+      "owner": "owner2",
+      "agentId": 1849,
+      "agentName": "Agent 1849",
+      "badge": "JyP9UxpNp4nuWbeM6VbBa",
+      "outcome": "refused",
+      "slipLine": "Can’t prove 21 or older. The shop didn’t sign.",
+      "reason": "Can’t prove 21 or older. The shop didn’t sign.",
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": false,
+          "reason": "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.",
+          "detail": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1849’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1849’s registered owner",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "a61ec2a35587061c88b6c7451ca7b109d85f55c2d60ec443f79dacafb4388eb8",
+      "paymentSigHex": "497fa89b801a422506d94316e54a3e6953d2252742c4bdc7d64c9d3e43ef348f00360b6035354cd5870fcfcda30d9fe679941486b46965fda7401cdb12773c06",
+      "shopPublicKey": null,
+      "shopSigHex": null,
+      "tx": null,
+      "finalizedAt": null,
+      "ranFrom": "our development machine, through the dev server"
+    },
+    {
+      "id": "run-20261206233045-33c464",
+      "recorded": true,
+      "at": "2026-12-06T23:30:45.242Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "accepted",
+      "slipLine": "21 or older. Name withheld.",
+      "reason": null,
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "0ea103f50d97ae9697c5f9a3019db2009af1b03927079334a1f105df245bee47392c6b3c522b5cf072f62fb450b846cb76e9a77a525527b4c78d79f2be616307",
+      "shopPublicKey": "19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446",
+      "shopSigHex": "55b0c7f9188cc937cbb8afb925f27cc1d8199081cf1117e5420c0045d92a2494a9feb6009f4bdd2e8ea5391989473b37f226f51f77d0174d458e6a1f69fe280c",
+      "tx": {
+        "hash": "8d44730a627d6cfd55183dbc68a1d302921dfe95819f38fef22021abbb5e11fd",
+        "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=8d44730a627d6cfd55183dbc68a1d302921dfe95819f38fef22021abbb5e11fd",
+        "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/8d44730a627d6cfd55183dbc68a1d302921dfe95819f38fef22021abbb5e11fd",
+        "sponsor": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+        "sponsorFeeCcd": "7.40226",
+        "senderFeeCcd": "0"
+      },
+      "finalizedAt": "2026-12-06T23:30:53.033Z",
+      "ranFrom": "our development machine"
+    },
+    {
+      "id": "run-20261206233041-27b847",
+      "recorded": true,
+      "at": "2026-12-06T23:30:41.904Z",
+      "shop": "wine",
+      "owner": "owner2",
+      "agentId": 1849,
+      "agentName": "Agent 1849",
+      "badge": "JyP9UxpNp4nuWbeM6VbBa",
+      "outcome": "refused",
+      "slipLine": "Can’t prove 21 or older. The shop didn’t sign.",
+      "reason": "Can’t prove 21 or older. The shop didn’t sign.",
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": false,
+          "reason": "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.",
+          "detail": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1849’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1849’s registered owner",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "a61ec2a35587061c88b6c7451ca7b109d85f55c2d60ec443f79dacafb4388eb8",
+      "paymentSigHex": "8eac80afc343b6ce32ca1c99cee301a61b8e29def0a1ce26b9aefd30bf31a7a8eaf482b1e5c327103e753a8deb45b0673275200e8b1c404129690f2a455e350d",
+      "shopPublicKey": null,
+      "shopSigHex": null,
+      "tx": null,
+      "finalizedAt": null,
+      "ranFrom": "our development machine"
+    },
+    {
+      "id": "run-20261206232923-4eee63",
+      "recorded": true,
+      "at": "2026-12-06T23:29:23.685Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "accepted",
+      "slipLine": "21 or older. Name withheld.",
+      "reason": null,
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "5696fa8ebbdbac1d6af3032975a1fa589381edd1379954c02d1fd3d5214c5c960b5ec35c9764be1e95222216742af196ff0c8cfe600d606256b3570f3f66b601",
+      "shopPublicKey": "19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446",
+      "shopSigHex": "773eb346018a99d0634ae3c95cf0d5f077d5462e9bb15444051bcb6597aeed14bd029dfe15d27617f4d87b63bb8947df00d020aefd9dbb1f2320b728bdc7cb05",
+      "tx": {
+        "hash": "b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/b2a7af2b28a4cc0f08d7b97b5d92ecd6bae4717bb6e5b0320a6ae3a4d4fb286b",
+        "sponsor": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+        "sponsorFeeCcd": "7.40226",
+        "senderFeeCcd": "0"
+      },
+      "finalizedAt": "2026-12-06T23:29:31.033Z",
+      "ranFrom": "our development machine, through the dev server"
+    },
+    {
+      "id": "run-20261206232255-1f0cad",
+      "recorded": true,
+      "at": "2026-12-06T23:22:55.610Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "refused",
+      "slipLine": "Owner stopped lending ‘21 or older’ to this shop.",
+      "reason": "Owner stopped lending ‘21 or older’ to this shop.",
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": false,
+          "reason": "the owner stopped lending it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "7c33e4af756c657495fc65758f80e88c09d525bf9d66ffa947fd526f5fd920ed22df2d0d1e1946a41940ae6b00c1843ad729c5177315ad6750023f6cc85f150e",
+      "shopPublicKey": null,
+      "shopSigHex": null,
+      "tx": null,
+      "finalizedAt": null,
+      "ranFrom": "our development machine",
+      "consent": {
+        "withdrawnTx": {
+          "hash": "b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082",
+          "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082",
+          "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082"
+        },
+        "restoredTx": {
+          "hash": "98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228",
+          "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228",
+          "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228"
+        }
+      }
+    },
+    {
+      "id": "run-20261206232027-4760e3",
+      "recorded": true,
+      "at": "2026-12-06T23:20:27.710Z",
+      "shop": "wine",
+      "owner": "owner",
+      "agentId": 1799,
+      "agentName": "Agent 1799",
+      "badge": "JyP9U26JEmrW2MmEkefbm",
+      "outcome": "accepted",
+      "slipLine": "21 or older. Name withheld.",
+      "reason": null,
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": true,
+          "reason": "valid at Concordium’s hosted verifier"
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": true,
+          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1799’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1799’s registered owner",
+          "ok": true,
+          "reason": "credential held by the registry owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ; read from the chain record of the credential (wallet proxy and CCDScan)"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c",
+      "paymentSigHex": "6d482079490ea1d383e5858063abb6688cfc250b5cf1d9cf5c60cea53903ec4cd7ebeda660822dac1914a08b3c49dfbee80ba935f9f97dd3625f5b2f158d3904",
+      "shopPublicKey": "19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446",
+      "shopSigHex": "b8966fe8b0d7188052fc62beca0b3cdd14dc23b3bcc3424678f50ae4d3d7f289dd9efc0a6869f60ba7d0e750eeff772dbd5ff617fac30c5207419ffb9d0a5606",
+      "tx": {
+        "hash": "39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5",
+        "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5",
+        "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5",
+        "sponsor": "2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw",
+        "sponsorFeeCcd": "7.410884",
+        "senderFeeCcd": "0"
+      },
+      "finalizedAt": "2026-12-06T23:20:35.033Z",
+      "ranFrom": "our development machine"
+    },
+    {
+      "id": "run-20261206232017-f528b0",
+      "recorded": true,
+      "at": "2026-12-06T23:20:17.737Z",
+      "shop": "wine",
+      "owner": "owner2",
+      "agentId": 1849,
+      "agentName": "Agent 1849",
+      "badge": "JyP9UxpNp4nuWbeM6VbBa",
+      "outcome": "refused",
+      "slipLine": "Can’t prove 21 or older. The shop didn’t sign.",
+      "reason": "Can’t prove 21 or older. The shop didn’t sign.",
+      "checks": [
+        {
+          "id": "payment",
+          "label": "x402 payment signed for this order",
+          "ok": true,
+          "reason": "valid x402 payment, memo names this agent and this challenge"
+        },
+        {
+          "id": "challenge",
+          "label": "One-time challenge from this shop",
+          "ok": true,
+          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+        },
+        {
+          "id": "proof",
+          "label": "Proof checked at Concordium’s verifier",
+          "ok": false,
+          "reason": "Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.",
+          "detail": "verifier 400: \"Invalid cryptographic proofs: The credential was not valid..\""
+        },
+        {
+          "id": "binding",
+          "label": "Proof made for this payment",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "status",
+          "label": "Agent Registry: Active",
+          "ok": true,
+          "reason": "Active"
+        },
+        {
+          "id": "payer",
+          "label": "Paid from Agent 1849’s registered wallet",
+          "ok": true,
+          "reason": "the registered wallet 3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM"
+        },
+        {
+          "id": "owner",
+          "label": "Proof from Agent 1849’s registered owner",
+          "ok": null,
+          "reason": "not checked: no valid proof"
+        },
+        {
+          "id": "consent",
+          "label": "Owner still lends ‘21 or older’ to this shop",
+          "ok": true,
+          "reason": "the owner lends it"
+        }
+      ],
+      "stubs": [],
+      "amount": "1.00",
+      "currency": "CCD",
+      "agentPublicKey": "a61ec2a35587061c88b6c7451ca7b109d85f55c2d60ec443f79dacafb4388eb8",
+      "paymentSigHex": "e49bce88e053031c6d21a186e7b15d6f0364415eefc762684a4681f14aa6c2bc0d4c8ad6088d99f46b7a3f14ed3eca5566c74538ecb2e2671dabfafa9d38530c",
+      "shopPublicKey": null,
+      "shopSigHex": null,
+      "tx": null,
+      "finalizedAt": null,
+      "ranFrom": "our development machine"
+    }
+  ]
+}

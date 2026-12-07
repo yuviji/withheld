@@ -1,0 +1,4 @@
+/* Self-hosted, Latin subsets of the OFL variable fonts (licence: OFL.txt beside this file). Used by the judge page and by the slip's shop states. */
+@font-face { font-family: 'Inter'; src: url('Inter-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('PlusJakartaSans-latin.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('GeistMono-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }

@@ -1,0 +1,11 @@
+# Kept out of the Vercel upload (patterns are relative to app/judge, the project's Root Directory).
+# The served page is built into site/ by scripts/build-site.mjs, which also leaves public/dev/ out.
+public/dev/
+site/
+judge.test.mjs
+fixtures/
+dev-server.mjs
+scripts/consent.mjs
+scripts/top-up.mjs
+scripts/run.mjs
+scripts/env-bundle.mjs
