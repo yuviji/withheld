@@ -407,3 +407,20 @@ test('receipt page: the fee reads the same in the footer and in Details (two dec
   assert.match(page, /fee\(r\.tx\.sponsorFeeCcd\)\} CCD, paid by the shop as sponsor/);
   assert.match(page, /\$\('#r-fee'\)\.title = /);
 });
+
+test('fee: always two decimals', async () => {
+  const { fee } = await import('./public/withheld/receipt-view.mjs');
+  assert.equal(fee('7.305819'), '7.31');
+  assert.equal(fee('7.3'), '7.30');
+  assert.equal(fee('0'), '0.00');
+  assert.equal(fee(null), null);
+});
+
+test('busy button: the spinner keeps its size and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
+  const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
+  assert.match(css, /\.btn-primary\[aria-busy='true'\]::before \{[^}]*flex: none; margin-right: 0;/);
+  const rule = /\.btn\[aria-busy='true'\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /height: auto/);
+  assert.match(rule, /white-space: normal/);
+  assert.match(css, /@media \(max-width: 700px\) \{ \.btn\[aria-busy='true'\] \{ min-height: var\(--button-phone\)/);
+});

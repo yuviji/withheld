@@ -149,8 +149,8 @@ export function receiptView(r) {
   return el;
 }
 
-// Two decimals at most, no trailing zeros ("7.336368" -> "7.34").
-export const fee = (ccd) => (ccd == null ? null : String(Math.round(Number(ccd) * 100) / 100));
+// Always two decimals ("7.305819" -> "7.31", "7.3" -> "7.30").
+export const fee = (ccd) => (ccd == null ? null : (Math.round(Number(ccd) * 100) / 100).toFixed(2));
 
 // A balance as people read money: grouped, always two decimals ("19866.4" -> "19,866.40 CCD").
 export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CCD`);
