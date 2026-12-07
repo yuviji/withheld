@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 1865 · Withheld</title>
+<link rel="stylesheet" href="system.css">
+</head>
+<body class="on-counter console-page">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Agent console</span></a>
+  <div class="right">
+    <span class="agent-chip"><svg class="hand" data-key="a1865" aria-hidden="true"></svg><span class="t-ui">Agent 1865</span></span>
+    <a class="quiet-link" href="owner-home.html">Owner app</a>
+  </div>
+</div>
+<main class="console">
+  <header class="asked">
+    <p class="t-small">You asked Agent 1865</p>
+    <h1 class="t-display">“buy the Old Vine Reserve”</h1>
+  </header>
+  <ol class="steps">
+    <li class="step-done">Looking for: “old vine reserve”.</li>
+  </ol>
+  <section class="result" aria-live="polite">
+    <p class="say reading t-lead">That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay.</p>
+    <p class="then reading muted">You set that limit; it’s written in the Agent Registry. The shop reads it too.</p>
+    <div class="again"><button class="btn btn-secondary" type="button">Try anyway</button><p class="t-small muted">As a misbehaving agent would. Shows the shop’s own limit check.</p></div>
+  </section>
+  <section class="result" style="margin-top:var(--space-7)">
+    <p class="t-small muted">After “Try anyway”</p>
+    <p class="say reading t-lead" style="margin-top:var(--space-2)">Ignoring my own limit check, as a misbehaving agent would. The shop checks the limit too.</p>
+    <div data-receipt="limit1865" style="margin-top:var(--space-4)"></div>
+    <div class="group-head checks-head"><h2>The shop’s 9 checks</h2></div>
+    <table class="checks" data-checks="limit1865"></table>
+  </section>
+  <div class="dock">
+    <div class="field"><input type="text" placeholder="Another instruction" aria-label="Instruction"><button class="btn btn-primary" type="button">Send</button></div>
+    <p class="t-small muted">Concordium testnet. Demo shop; Agent 1865’s owner is fictional.</p>
+  </div>
+</main>
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="receipt.js"></script>
+<script src="checks.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

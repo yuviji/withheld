@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner app · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .empty { max-width: 560px; margin: 0 auto; padding: var(--space-8) 0; }
+  .empty .sub { margin-top: var(--space-3); }
+  .empty .btn { margin-top: var(--space-6); }
+  .steps-plain { margin-top: var(--space-7); border-top: 1px solid var(--rule); }
+  .steps-plain li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 32px 1fr; gap: var(--space-3); }
+  .steps-plain .n { color: var(--withheld); font-variant-numeric: tabular-nums; }
+  .topbar .right { display: flex; gap: var(--space-4); align-items: center; }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .wordmark .where, .who-label { display: none; }
+    .empty { padding: var(--space-6) var(--gutter-phone); }
+    .empty .btn { width: 100%; height: var(--button-phone); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a>
+  <div class="right"><span class="t-small muted who-label">Demo owner</span><a class="t-small" href="owner-connect.html">Use Concordium Wallet</a></div>
+</div>
+<main class="empty">
+  <h1 class="t-title">No agents yet.</h1>
+  <p class="sub reading muted">Your demo owner is ready: a fictional test identity, 21 or older, with a new testnet account. Create an agent, then send it to the Demo wine shop. When the shop asks for a fact, the question shows up here.</p>
+  <a class="btn btn-primary" href="owner-create.html">Create an agent</a>
+  <ol class="steps-plain">
+    <li><span class="n">1</span><span>Create an agent and set its limits.</span></li>
+    <li><span class="n">2</span><span>Tell it what to buy in the agent console.</span></li>
+    <li><span class="n">3</span><span>Prove the one fact the shop asks for, once.</span></li>
+  </ol>
+  <p class="demo-note" style="margin-top:var(--space-5)">Demo owner: a fictional person on Concordium testnet. A test key on our server proves and signs for them.</p>
+</main>
+</body>
+</html>
