@@ -40,7 +40,7 @@ function agentById(id) { return api.agents.find((a) => a.agentId === id) ?? null
 function baseRun(agent) {
   return {
     agentName: agent?.name ?? 'Agent', badgeShort: agent?.badge ?? '', verified: agent?.status === 'Active',
-    currency: api.shop?.currency ?? 'CCD', amount: api.shop?.amount ?? '1.00', shopName: api.shop?.name ?? 'Demo wine shop',
+    currency: api.shop?.currency ?? 'CCD', amount: api.shop?.amount ?? '1.00', shopName: api.shop?.name ?? 'Demo wine shop (judge page)',
     asks: api.shop?.asks ?? '21 or older',
   };
 }
@@ -210,7 +210,7 @@ function paintChecks(checks) {
 
 // One sentence beside the action for each step while testnet works.
 const STEP = {
-  start: (a) => `Asking the ${api.shop?.name?.replace(/^Demo /, 'demo ') ?? 'demo wine shop'} for payment terms for ${a}.`,
+  start: (a) => `Asking the ${api.shop?.name?.replace(/^Demo /, 'demo ') ?? 'demo wine shop (judge page)'} for payment terms for ${a}.`,
   asked: () => 'The shop asked: 21 or older? The owner’s test key is making the proof.',
   proved: (a, e) => (e.ok ? `Proof made. ${a} is signing the payment.` : 'No proof could be made for this owner.'),
   signed: () => 'Signed. The shop is checking the proof and the Agent Registry.',
