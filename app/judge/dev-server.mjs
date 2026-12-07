@@ -40,6 +40,15 @@ function serveStatic(req, res) {
 }
 
 const product = productInstance({ selfUrl: `http://127.0.0.1:${PORT}` });
+// WITHHELD_LOG_STORE=1 logs every store operation (to count what a walkthrough would cost on Vercel Blob).
+if (process.env.WITHHELD_LOG_STORE === '1') {
+  product.then(({ ctx: p }) => {
+    for (const op of ['put', 'get', 'list']) {
+      const real = p.store[op].bind(p.store);
+      p.store[op] = (key, ...rest) => { console.log(`store ${op} ${key}`); return real(key, ...rest); };
+    }
+  });
+}
 const isProduct = (route) => route === '/api/v1' || /^\/(api\/v1|shops|cards)\//.test(route);
 
 http.createServer((req, res) => {

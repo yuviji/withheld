@@ -9,14 +9,30 @@ For the person deploying from the private GitHub repo `yuviji/trusted-agents` (b
 | Root Directory | `app/judge` |
 | Include files outside the Root Directory in the Build Step | **Enabled** (Vercel's default). Required: the functions import `app/cosigner` and `app/spike`, and the packages live in `app/spike/node_modules`. |
 | Framework Preset | Other |
-| Install Command | `npm ci --prefix ../spike --ignore-scripts` (set in `app/judge/vercel.json`) |
+| Install Command | `npm ci --prefix ../spike --ignore-scripts && npm ci --prefix ../../packages/withheld-shop --ignore-scripts` (set in `app/judge/vercel.json`): two lockfiles, the spike's and the shop middleware's |
 | Build Command | `node scripts/build-site.mjs` (set in `vercel.json`): copies `public/` to `site/` without `public/dev/`, the designer's fixture server and screenshot script |
 | Output Directory | `site` (the page, served as static files; built, never committed) |
 | Node.js Version | 22.x (`engines` in `app/judge/package.json`) |
-| Functions | `api/state.mjs` (GET `/api/state`) and `api/run.mjs` (POST `/api/run`, streamed). `maxDuration: 300` for both (`vercel.json`). Fluid compute on (the default for new projects). A run takes about 3 s refused and about 11 s accepted from our machine, most of it waiting for finalization. |
+| Functions | `api/product.mjs` (the product: `/api/v1/*`, `/shops/*`, `/cards/*` through the rewrites in `vercel.json`), `api/state.mjs` (GET `/api/state`) and `api/run.mjs` (POST `/api/run`, streamed). `maxDuration: 300` for both (`vercel.json`). Fluid compute on (the default for new projects). A run takes about 3 s refused and about 11 s accepted from our machine, most of it waiting for finalization. |
 | Deployment Protection | Leave the **production** `*.vercel.app` URL public, so judges can open it without a Vercel login. Preview URLs can stay protected. |
 
 `app/judge/vercel.json` holds the install, build, output and function settings, so the dashboard only needs the Root Directory. `app/judge/.vercelignore` keeps `public/dev/`, the tests, fixtures and local scripts out of a CLI upload run from `app/judge`. A Git build matches it against the whole checkout, where the anchored patterns match nothing, so every pattern starts with `/`: on Dec 6 a bare `fixtures/` also dropped `app/cosigner/fixtures/`, which the functions read at import, and every function answered `500 FUNCTION_INVOCATION_FAILED`. A test checks the anchoring. The build step is what guarantees `public/dev/` is never served; check `https://<project>.vercel.app/dev/fixture-server.mjs` answers 404 after the first deploy.
+
+## The product (`api/product.mjs`)
+
+Contract: [`ARCHITECTURE.md`](ARCHITECTURE.md). On top of the judge page's five variables below it needs:
+
+| Name | Holds | Value size |
+| --- | --- | --- |
+| `SH_ID_DEMO_ADULT` | base64 of gzipped `{seedHex, idObject}` of the deploy-only fictional test identity "21 or older": new demo owners | 9,872 bytes |
+| `SH_ID_DEMO_BORN2008` | the same for the identity born 2008 | 9,868 bytes |
+| `SH_ID_DEMO_AGENTS` | the same for the agents' identity: new agent wallets, the treasury (credential 0, `35pmwttf…`) and the product wine shop's sponsor (credential 3, `2yHPLU4B…`), plus the key that seals sessions and requests | 9,884 bytes |
+| `WITHHELD_PUBLIC_URL` | the production URL, written into Agent Cards (`https://withheld-omega.vercel.app`) | 33 bytes |
+| `BLOB_READ_WRITE_TOKEN` | set by Vercel when a Blob store is connected to the project (Storage → Blob, private). **Required**: without it `/api/v1` answers `ready:false` with this name in `missing`, and every write answers 503 | set by Vercel |
+
+All nine variables together are **30,699 bytes** of the 64 KB limit (`node app/judge/scripts/env-bundle.mjs --sizes`). `node app/judge/scripts/env-bundle.mjs --out /workspace/trusted-agents-spike-secrets/withheld-env.txt` writes them (chmod 600, refuses a path in the repo). Optional: `BLOB_ACCESS=public` for a public store, `WITHHELD_ACCOUNT_RESERVE` (default 40), `WITHHELD_DEMO_OWNERS_PER_HOUR` (30), `WITHHELD_AGENTS_PER_HOUR` (40), `WITHHELD_SHOP_TRANSPORT=inprocess`.
+
+After deploying: `GET /api/v1` shows `ready:true`, `store:"vercel-blob"` and the wine shop with sponsor `2yHPLU4B…`; `GET /cards/1882.json` hashes to Agent 1882's pin (`f96fa373…`). Blob use is about 17 writes per full walkthrough (Hobby: 2,000 a month, then Blob stops for 30 days); watch it in the Vercel dashboard during judging. Money to watch: the treasury (`35pmwttf…`, funds wallet owners' agents 50 CCD each above a 2,000 CCD floor) and the product sponsor (`2yHPLU4B…`, refuses under 50 CCD).
 
 ## Environment variables (Production)
 

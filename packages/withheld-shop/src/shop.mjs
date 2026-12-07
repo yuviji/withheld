@@ -250,9 +250,10 @@ export function createShop({
       }
       const settled = await paywall.settle(paid);
       if (!settled.success) {
-        const why = String(settled.errorReason ?? 'unknown');
-        const line = submitted ? `The payment was sent but didn’t finalize as expected (${why}).` : `The payment didn’t go through (${why}).`;
-        return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer }) };
+        const line = submitted
+          ? `The payment was sent but didn’t finalize as expected. Check its transaction before trying again.`
+          : `The payment didn’t go through. The ${noun} didn’t sign. Try again in a minute.`;
+        return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer, ...(submitted ? { tx: txLinks(submitted.hash) } : {}) }) };
       }
       const receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, lines: order.lines });
       Object.assign(receipt, { checks, sponsorSigHex: submitted?.sponsorSigHex ?? null });
