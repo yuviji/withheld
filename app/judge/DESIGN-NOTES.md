@@ -180,7 +180,7 @@ Manual review against the spec and the absolute bans, on the shots below:
 
 | Seen | Changed |
 | --- | --- |
-| Owner home: every block a white rounded box (lend, activity, limits, fund, create) | The lend card is the one raised object. Activity, limits, fund, the owner's write steps and "Create another agent" are hairline rows on Counter |
+| Owner home: every block a white rounded box (lend, activity, limits, fund, create) | The lend card is the one raised object. Activity, limits, fund, the owner's write steps and "Create another agent" are hairline rows on Counter. (This first fix was scoped to the owner page and left the base components boxed; superseded by "Owner home, flat" below.) |
 | Owner header: one run-on block ("Demo owner · … · 19866.220347 CCD Account on CCDExplorer…") | Three lines: who; account and balance as a two-row list; the CCDExplorer links and Sign out as 44 px links. Balances grouped to 2 dp ("19,648.27 CCD", also the agent's wallet) |
 | Status line wrapped with a dangling "·" before the badge string | Status and badge string on their own lines |
 | Owner writes (stop lending, limit, fund, revoke) reported their steps ~1,600 px below the button on the phone | The steps move to the end of the section holding the pressed control |
@@ -200,3 +200,24 @@ Manual review against the spec and the absolute bans, on the shots below:
 **Measured** (headless Chrome against `dev-server.mjs` on the Mac, no new testnet transactions; owner pages through a session sealed for the recorded owner `31E3Tz4j…AnJs`, Agents 1898 Active and 1897 Revoked): no horizontal scroll on any shot; at most five text sizes per page (14/17/22/30/44 or 64 on the landing); visually hidden headings excluded. Console end states replay recorded runs (Agent 1908 revoked, Agent 1909 born 2008) through the page's own `agent.mjs` and `receipt-view.mjs`, with `/owners/me` and the run stream answered from the record. Shots: `design/system/shots-live/`.
 
 **Weakest, honestly.** The revoked owner home still lists "Lending: Demo wine shop: lends ‘21 or older’", which is the registry's value but reads oddly next to "Agent 1897 is revoked". A paid receipt of a since-revoked agent keeps the agent's hand in blue (it was signed while Active); the line under it says Revoked. The lend card's stop-lending button wraps to two lines at 390.
+
+## Owner home, flat (Dec 7, Jony's owner-app redesign)
+
+The base components were still white rounded boxes (`.group`, `.stream`, `.fieldset` on `--paper` with `--radius-group`), so the owner home read as five equal cards. Now, in base.css, for every page:
+
+| Change | Where |
+| --- | --- |
+| `.group`, `.stream`, `.fieldset`: no fill, radius 0, a 1 px `--rule` top and bottom. Their rows (`.row`, `.f-row`, `.choice-row`, `.act-row`, stream steps) run flush to the column, with full-width separators; group headings sit flush too | base.css; the owner page's scoped overrides are gone |
+| `.lend` is the one raised object: `--paper`, `--shadow-float`, a 1 px `--rule` edge | pages.css |
+| Amounts are written in, not boxed: no border, Geist Mono at 17 px, right-aligned on a short `--withheld` underline (5:1 on Counter), 2 px ink under focus plus the focus ring, 44 px tall | `.amount-input` (owner limits, fund, create form; shop quantity and agent) |
+| "Save limit" and "Send" are text buttons (44 px tall) | owner.html |
+| "Create another agent →" is a text link, not a row or a primary button, in both places (the home's toggle and the revoked lend card). On phones it closes the page, after Revoke | owner.html, owner.mjs, pages.css |
+| `#bill`, `.fact-box`, `.error-line` are hairline-ruled, not boxed; the shop's catalog and checkout lost their full borders | pages.css, base.css |
+
+Check: only the lend card, the ask card and the sheet (`.sheet`, `dialog.sheet-dialog`) keep a `--paper` fill among the containers. The other `--paper` backgrounds are the page itself (`body`, the shop bar on the white shop), controls (`.btn-secondary`, `select`, the console's instruction `.field`, the skip link), the receipt (paper by design) and the bottle label.
+
+Pages re-checked at 1440 and 390 against the dev server: owner start (persona rows), shop (catalog, checkout rows, 402 bill), agent console, docs and landing (neither uses these components). No horizontal scroll; at 390 every control on the owner page is ≥ 44 px (the inline "Owner app" link in the shop's sentence is 24 px, inline text); body 17 px, labels 14 px (the system floor).
+
+**Shots** (`design/system/shots-live/owner-flat/`, all 2x; 1440×900 and 390×844 full page, 375×667 viewport), a real testnet run against `dev-server.mjs` with a new demo owner (`3GiZgMrt…eKfXW9`) and Agent 1935: home; paid (18 CCD, [`a6334293…2493`](https://ccdexplorer.io/testnet/transaction/a6334293ce6a7ca320bb56dae1cd26ba9750dab05b2ea2635d8db6aa757a2493), rule-based planner, no Grok locally); revoked ([`5c290493…5680`](https://ccdexplorer.io/testnet/transaction/5c29049349b50dd6cad3a8e6d4a6c0f45a332d107684a50b525f4ef1cb7f5680)). Agents 1934 (a first pass of the same run) and 1935 are Revoked.
+
+**Weakest, honestly.** A borderless amount reads as editable only by its underline; a first-time owner may not see the limits as a form until they hover. The owner's header block on phones still takes about a third of the first screen before the agent.

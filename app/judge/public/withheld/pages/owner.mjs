@@ -212,7 +212,7 @@ function renderAgent(v) {
   $('#lend-controls').replaceChildren(...(revoked
     ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'Nothing it signs will be co-signed.'),
       h('p', { class: 'how reading muted' }, 'Shops that check the Agent Registry refuse its payments. Its wallet still holds its CCD.'),
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, 'Create another agent'))]
+      h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, 'Create another agent ', h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→')))]
     : Object.entries(v.consent ?? {}).map(([k, lent]) => h('div', { class: 'lend', dataset: { shop: k } },
       h('p', { class: 'shop' }, name(k).name),
       h('p', { class: 'fact t-display' }, lent === false ? h('s', {}, `${cap(name(k).asks)}.`) : `${cap(name(k).asks)}.`),
