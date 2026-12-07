@@ -36,7 +36,8 @@ async function boot() {
     $('#shop-asks').textContent = info.asks;
     $('#shop-asks-2').textContent = info.asks;
     $('#shop-proof').textContent = info.proof;
-    $('#shop-sponsor').textContent = info.sponsor;
+    $('#shop-sponsor').textContent = `${info.sponsor.slice(0, 8)}…${info.sponsor.slice(-6)}`;
+    $('#shop-sponsor').title = info.sponsor;
     $('#shop-network').textContent = info.network;
     $('#catalog').replaceChildren(...catalog.map((i) => h('li', { class: 'row', dataset: { sku: i.sku } },
       h('div', { class: 'row-main' }, h('p', { class: 'row-title' }, i.name), h('p', { class: 'row-detail' }, cap(i.colour ?? i.kind ?? ''))),
@@ -68,7 +69,8 @@ $('#checkout-form').addEventListener('submit', async (e) => {
       const bill = await api.checkout(key, { agentId: f.agentId, items: [{ sku: f.sku, qty }] });
       const accepted = bill.paymentRequired?.accepts?.[0];
       $('#bill-amount').textContent = `${bill.amountCcd} CCD`;
-      $('#bill-payto').textContent = accepted?.payTo ?? '';
+      $('#bill-payto').textContent = accepted?.payTo ? `${accepted.payTo.slice(0, 8)}…${accepted.payTo.slice(-6)}` : '';
+      $('#bill-payto').title = accepted?.payTo ?? '';
       $('#bill-network').textContent = accepted?.network ?? '';
       $('#bill-proof').textContent = bill.proof.needed
         ? `The shop needs the owner’s proof: ${bill.proof.asks}. The agent will ask its owner.`

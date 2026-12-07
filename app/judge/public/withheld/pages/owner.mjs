@@ -4,7 +4,7 @@
 import { api, isAbort, isWalletTx, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, poll, say, show, stepLog, time, txLinks } from '../ui.mjs';
-import { clock, drawWhenReady, hand, zone } from '../receipt-view.mjs';
+import { addressHex, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -80,9 +80,9 @@ function render() {
     return;
   }
   const o = me.owner;
-  $('#owner-label').textContent = o.label;
+  $('#owner-label').textContent = o.kind === 'wallet' ? 'Your Concordium Wallet' : 'Demo owner';
   $('#owner-persona').textContent = o.personaLabel ?? 'Your own Concordium identity';
-  $('#owner-account').textContent = o.account;
+  $('#owner-account').textContent = short(o.account);
   $('#owner-balance').textContent = me.balanceCcd != null ? `${me.balanceCcd} CCD` : 'unknown';
   $('#owner-account').title = o.account;
   $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
@@ -95,6 +95,11 @@ function render() {
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
+$('#create-toggle').addEventListener('click', (e) => {
+  const open = document.body.classList.toggle('create-open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+  if (open) focusNext($('#create-form [name=perPaymentCcd]'));
+});
 
 $('#create-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -155,7 +160,7 @@ async function refreshAgent() {
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
 // The agent's identity hand: from its wallet address bytes (AgentView has no public key; see receipt-view.mjs).
-const addressOrKey = (v) => v.publicKey ?? v.wallet ?? v.badge;
+const addressOrKey = (v) => v.publicKey ?? addressHex(v.wallet) ?? addressHex(v.owner);
 
 function renderAgent(v) {
   const revoked = v.status === 'Revoked';
@@ -169,7 +174,8 @@ function renderAgent(v) {
   show($('#open-console'), !revoked);
   $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
   $('#agent-badge').textContent = v.badge ?? '';
-  $('#agent-wallet').textContent = v.wallet ?? 'none';
+  $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
+  $('#agent-wallet').title = v.wallet ?? '';
   $('#agent-balance').textContent = v.walletBalanceCcd != null ? `${v.walletBalanceCcd} CCD` : 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
   $('#agent-card').replaceChildren(v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener', title: v.card.sha256 ? `SHA-256 ${v.card.sha256}` : null }, 'Agent Card') : h('span', { class: 'muted' }, 'Agent Card not pinned yet'));
@@ -179,7 +185,7 @@ function renderAgent(v) {
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
   $('#lend-controls').replaceChildren(...(revoked
     ? [h('div', { class: 'lend' }, h('p', { class: 'how reading muted' }, `Shops that check the registry refuse its payments. Its wallet still holds its CCD.`),
-      h('a', { class: 'btn btn-primary', href: '#create' }, 'Create another agent'))]
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, 'Create another agent'))]
     : Object.entries(v.consent ?? {}).map(([k, lent]) => h('div', { class: 'lend', dataset: { shop: k } },
       h('p', { class: 'shop' }, name(k).name),
       h('p', { class: 'fact t-display' }, lent === false ? h('s', {}, `${cap(name(k).asks)}.`) : `${cap(name(k).asks)}.`),

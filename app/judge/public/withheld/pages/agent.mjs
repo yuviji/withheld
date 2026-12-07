@@ -18,7 +18,9 @@ function logEvent(e) {
   if (e.event === 'signed') signed = e;
   const line = runLine(e);
   if (!line) return;
-  log.append(h('li', { dataset: { event: line.kind } }, line.text, line.checks?.length ? checksTable(line.checks) : ''));
+  // A resumed run plans and checks out again; say each of those once.
+  if ([...log.children].some((li) => li.dataset.event === line.kind && li.textContent === line.text)) return;
+  log.append(h('li', { dataset: { event: line.kind } }, line.text));
   if (e.event === 'needs-owner') pending = e.request;
 }
 
@@ -99,7 +101,7 @@ function finish(result) {
   $('#result-summary').textContent = checks.length ? (accepted ? `All ${checks.length} checks passed.` : `The shop’s ${checks.length} checks:`) : '';
   $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
   show($('#result-checks'), checks.length > 0);
-  $('#result-tx').replaceChildren(accepted && result.tx ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
+  $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
   const receipt = $('#result-receipt');
   if (accepted && r?.id) receipt.href = `/shop/${result.shop}/receipt/${r.id}`;
   show(receipt, Boolean(accepted && r?.id));
@@ -131,7 +133,7 @@ async function answer(yes) {
   }
   $('#approve').textContent = label;
   say($('#ask-status'), out.line ?? '');
-  log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? `The owner ${out.status === 'approved' ? 'proved it' : 'answered'}.`, out.checks?.length && out.status !== 'approved' ? checksTable(out.checks) : ''));
+  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? 'The owner didn’t prove it.', out.checks?.length ? checksTable(out.checks) : ''));
   pending = null;
   await run({ resume: rid });
 }

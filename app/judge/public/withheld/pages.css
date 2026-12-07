@@ -183,3 +183,14 @@ dialog p.t-small { margin-top: var(--space-3); }
   .shop-policy dd, #bill dd, .facts dd { margin-bottom: var(--space-2); }
 }
 .catalog-list, .page-shop .fieldset { border: 1px solid var(--rule); }
+
+@media (max-width: 700px) { .frame { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .done { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } .console { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); } }
+.create-toggle { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; display: none; }
+body.has-agent .create-toggle { display: flex; }
+body.has-agent:not(.create-open) #create > :not(.create-toggle) { display: none; }
+body.has-agent.create-open .create-toggle { display: none; }
+.owner-me { display: block; }
+.me-line { gap: 2px var(--space-2); }
+#sign-out { min-height: 0; margin-top: var(--space-1); }
+@media (max-width: 700px) { .shopbar .navlinks a.wide { display: none; } }
+.storefront .bottle-label { left: 6%; right: 6%; }
