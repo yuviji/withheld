@@ -10,7 +10,7 @@
   .checkout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 440px); justify-content: space-between; gap: var(--space-8); padding-top: var(--space-7); padding-bottom: var(--space-8); align-items: start; }
   .step { color: var(--withheld); }
   .checkout h1 { margin-top: var(--space-2); }
-  .why { margin-top: var(--space-4); max-width: 32em; }
+  .explain { margin-top: var(--space-4); max-width: 32em; }
   .disclosure { margin-top: var(--space-6); display: grid; grid-template-columns: 200px 1fr; gap: var(--space-5); background: var(--paper); border-radius: var(--radius-group); padding: var(--space-5); }
   .disclosure .fact { font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: var(--weight-strong); }
   .withheld-list .attr { width: 180px; color: var(--withheld); }
@@ -45,7 +45,7 @@
   <section aria-labelledby="need">
     <p class="step t-small">Checkout · an agent is buying</p>
     <h1 id="need" class="t-display">This shop needs one fact: <span class="nb">21 or older.</span></h1>
-    <p class="why reading muted">This shop answered Agent 1799 with 402 Payment Required and one question for its owner. The shop’s key <span class="nb">co-signs</span> once the owner proves it with a Concordium ID proof and all 9 checks pass.</p>
+    <p class="explain reading muted">This shop answered Agent 1865 with 402 Payment Required and, because its owner hasn’t proved it yet, one question for the owner. The shop’s key <span class="nb">co-signs</span> once the owner proves it with a Concordium ID proof and all 9 checks pass.</p>
 
     <dl class="disclosure">
       <div>
@@ -66,23 +66,23 @@
       </div>
     </dl>
 
-    <p class="state"><span class="t-ui">Waiting for Agent 1799’s owner to prove it.</span><a class="t-small" href="owner-proof.html">What the owner sees</a></p>
+    <p class="state"><span class="t-ui">Waiting for the owner: Demo wine shop asks: are you 21 or older?</span><a class="t-small" href="owner-proof.html">What the owner sees</a></p>
   </section>
 
   <aside class="summary" aria-labelledby="order">
-    <div class="group-head"><h2 id="order">Agent 1799’s order</h2></div>
+    <div class="group-head"><h2 id="order">Agent 1865’s order</h2></div>
     <div class="group">
-      <div class="row"><div class="row-main"><p class="row-title">Garnacha 2023</p><p class="row-detail">Red · 1 bottle</p></div><p class="row-trail num">1.00 CCD</p></div>
+      <div class="row"><div class="row-main"><p class="row-title">Ridge Line Red 2019</p><p class="row-detail">Red · 1 bottle</p></div><p class="row-trail num">18 CCD</p></div>
       <div class="row"><p class="row-main">Network fee</p><p class="row-trail muted">paid by the shop</p></div>
-      <div class="row total"><p class="row-main">Total</p><p class="row-trail num">1.00 CCD</p></div>
+      <div class="row total"><p class="row-main">Total</p><p class="row-trail num">18 CCD</p></div>
     </div>
     <div class="group-head" style="margin-top:var(--space-5)"><h2>Paying</h2></div>
     <div class="group">
-      <div class="row"><div class="row-main payer"><svg class="hand" data-key="a1799" aria-hidden="true"></svg><span><span class="row-title">Agent 1799</span><span class="row-detail" style="display:block">Active in the Agent Registry</span></span></div><img src="../brand/Badge_Light_Square_Logomark.svg" alt="Verified by Concordium" width="44" height="44"></div>
-      <div class="row"><p class="row-main">From</p><p class="row-trail mono muted">4RdnPhrZ…jwdoBg</p></div>
+      <div class="row"><div class="row-main payer"><svg class="hand" data-key="a1865" aria-hidden="true"></svg><span><span class="row-title">Agent 1865</span><span class="row-detail" style="display:block">Active in the Agent Registry</span></span></div><img src="../brand/Badge_Light_Square_Logomark.svg" alt="Verified by Concordium" width="44" height="44"></div>
+      <div class="row"><p class="row-main">From</p><p class="row-trail mono muted">3vprYkcT…Mhr625V</p></div>
       <div class="row"><p class="row-main">With</p><p class="row-trail muted">x402 on Concordium testnet</p></div>
     </div>
-    <p class="demo-note">Agent 1799’s owner is a fictional person; a test key proves for them.</p>
+    <p class="demo-note">Agent 1865’s owner is a fictional test identity; a test key proves for them.</p>
   </aside>
 </main>
 <script src="../../pitches/src/sig-path.js"></script>

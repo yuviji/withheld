@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creating your agent · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .creating { max-width: 600px; margin: 0 auto; padding: var(--space-7) 0 var(--space-8); }
+  .creating .sub { margin-top: var(--space-3); }
+  .creating section { margin-top: var(--space-6); }
+  .creating .stream { margin-top: var(--space-2); }
+  .creating .after { margin-top: var(--space-5); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .wordmark .where { display: none; }
+    .creating { padding: var(--space-4) var(--gutter-phone) var(--space-7); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar"><a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a><span class="t-small muted">Demo owner</span></div>
+<main class="creating" aria-live="polite">
+  <h1 class="t-title">Registering your agent</h1>
+  <p class="sub reading muted">Each line is a real testnet transaction. You can open any of them while the rest finish.</p>
+
+  <section aria-labelledby="owner">
+    <div class="group-head"><h2 id="owner">Your demo owner · Fictional test identity, 21 or older</h2></div>
+    <ol class="stream">
+      <li class="done"><span class="mark"></span><span><span class="t">New testnet account <span class="mono">3c3MhG5f…4smTCZ</span></span><span class="txs"><a href="https://ccdexplorer.io/testnet/transaction/58f5f6910292fa8b63d622158f6468b4157e0d63a95897960304a7bec3faed2e">CCDExplorer</a></span></span></li>
+      <li class="done"><span class="mark"></span><span><span class="t">Test CCD from the testnet faucet</span><span class="txs"><a href="https://ccdexplorer.io/testnet/transaction/68e17c1d3aefa2b4c7988dfac1bbb2489b9609ea0c87dcc4e60d0e23711bc9ce">CCDExplorer</a></span></span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="agent">
+    <div class="group-head"><h2 id="agent">Your agent · 25 CCD a payment, 60 CCD a day</h2></div>
+    <ol class="stream">
+      <li class="done"><span class="mark"></span><span><span class="t">The agent’s wallet <span class="mono">3vprYkcT…Mhr625V</span></span><span class="txs"><a href="https://ccdexplorer.io/testnet/transaction/737abaa3eea2255fb5d0522c35ddabff0a575531649e1502ccc809be309eaf34">CCDExplorer</a></span></span></li>
+      <li class="done"><span class="mark"></span><span><span class="t">Registered as Agent 1865</span><span class="d">In Concordium’s Agent Registry, with your limit</span><span class="txs"><a href="https://ccdexplorer.io/testnet/transaction/e9c599f0df8b029ee43ea4fdb451260e3984b049032bd0a015bd2a4bb192302b">CCDExplorer</a></span></span></li>
+      <li class="now"><span class="mark"></span><span><span class="t">Bind the wallet, pin the Agent Card, fund the wallet</span><span class="d">Three transactions in one round</span></span></li>
+    </ol>
+  </section>
+
+  <p class="after t-small muted">Next: Agent 1865’s page, where you’ll see what it may lend and every payment it makes.</p>
+</main>
+</body>
+</html>

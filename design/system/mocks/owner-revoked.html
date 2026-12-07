@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 1865, revoked · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .owner { display: grid; grid-template-columns: 380px minmax(0, 680px); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: var(--space-8); row-gap: var(--space-6); align-items: start; padding-top: var(--space-5); padding-bottom: var(--space-8); }
+  .owner > .left { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: var(--space-6); }
+  .owner > .lends { grid-column: 2; grid-row: 1; }
+  .owner > .activity { grid-column: 2; grid-row: 2; }
+  .who .id-hand { width: 240px; height: 76px; margin-left: -4px; }
+  .who h1 { margin-top: var(--space-2); }
+  .status { margin-top: var(--space-3); }
+  .status img { height: var(--badge-rect-h); width: auto; display: block; }
+  .status p { margin-top: var(--space-2); }
+  .depth { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: 0 var(--space-4); align-items: center; }
+  .depth a { font-size: var(--text-small); min-height: var(--hit-min); display: inline-flex; align-items: center; }
+  .demo { margin-top: var(--space-3); }
+  .lend { background: var(--paper); border-radius: var(--radius-group); padding: var(--space-6); }
+  .lend .shop { font-weight: var(--weight-ui); }
+  .lend .fact { margin-top: var(--space-1); }
+  .lend .how { margin-top: var(--space-3); max-width: 34em; }
+  .lend .hidden { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--withheld); font-size: var(--text-small); }
+  .lend .hidden span { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .lend .bar { height: 11px; }
+  .lend .btn { margin-top: var(--space-5); }
+  .lend .shop { font-size: var(--text-lead); line-height: var(--lh-lead); }
+  .hand.revoked { color: var(--withheld); }
+  .revoke { padding: 0 var(--space-1); }
+  .revoke p { margin-top: 2px; }
+  .activity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); gap: var(--space-3); flex-wrap: wrap; }
+  .topbar .right { display: flex; align-items: center; gap: var(--space-4); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .wordmark .where, .topbar .right .who-label { display: none; }
+    .owner { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-6); padding-top: var(--space-2); }
+    .owner > .left { display: contents; }
+    .who { order: 1; } .lends { order: 2; } .activity { order: 3; } .limits { order: 4; } .others { order: 5; } .revoke { order: 6; }
+    .who .id-hand { width: 200px; height: 64px; }
+    .lend { padding: var(--space-5) var(--space-4); }
+    .lend .fact { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    .lend .btn { width: 100%; height: var(--button-phone); padding: 0 var(--space-3); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Owner app</span></a>
+  <div class="right">
+    <span class="t-small muted who-label">Demo owner · 21 or older</span>
+    <a class="t-small" href="owner-connect.html">Use Concordium Wallet</a>
+  </div>
+</div>
+
+<main class="frame owner">
+  <div class="left">
+    <section class="who" aria-labelledby="agent-name">
+      <svg class="hand id-hand revoked" data-key="a1865" aria-label="Agent 1865's hand"></svg>
+      <h1 id="agent-name" class="t-title">Agent 1865</h1>
+      <div class="status">
+        <p><span class="refused-word">Revoked</span> in the Agent Registry · <span class="mono">JyP9VGL5iUmknbSqkcn7S</span></p>
+      </div>
+      <p class="depth">
+        <a href="https://withheld-omega.vercel.app/cards/1865.json">Agent Card</a>
+        <a href="https://ccdexplorer.io/testnet/transaction/e9c599f0df8b029ee43ea4fdb451260e3984b049032bd0a015bd2a4bb192302b">Registration on CCDExplorer</a>
+        <a href="https://ccdexplorer.io/testnet/transaction/82c72eda0179ae78db2bb30261dd8534bc7d4609ca38b93e8ba9fe28fb22243c">Revoke on CCDExplorer</a>
+      </p>
+      <p class="demo demo-note">Demo owner: a fictional test identity, 21 or older. A test key on our server makes its Concordium ID proofs.</p>
+    </section>
+
+    <section class="limits" aria-labelledby="limits">
+      <div class="group-head"><h2 id="limits">Spending limits</h2><button class="text-btn t-small" type="button" style="font-size:var(--text-small)">Edit</button></div>
+      <div class="group">
+        <div class="row"><p class="row-main">Each payment</p><p class="row-trail num">up to 25 CCD</p></div>
+        <div class="row"><p class="row-main">Each day (UTC)</p><p class="row-trail num">up to 60 CCD</p></div>
+      </div>
+    </section>
+
+    <section class="others" aria-labelledby="others">
+      <div class="group-head"><h2 id="others">More agents</h2></div>
+      <div class="group">
+        <a class="row quiet-link" href="owner-create.html"><p class="row-main row-title">Create an agent</p><p class="row-trail muted">→</p></a>
+      </div>
+    </section>
+
+  </div>
+
+  <section class="lends" aria-labelledby="lends">
+    <div class="group-head"><h2 id="lends">Agent 1865</h2></div>
+    <div class="lend">
+      <p class="shop">Agent 1865 is revoked, for good.</p>
+      <p class="how reading muted">You revoked it at 7:03 PM. Shops that check the registry refuse its payments: the Demo wine shop refused the next one with “Owner revoked this agent.” Its wallet still holds its CCD.</p>
+      <a class="btn btn-primary" href="owner-create.html">Create another agent</a>
+    </div>
+  </section>
+
+  <section class="activity" aria-labelledby="activity">
+    <div class="activity-head">
+      <h2 id="activity" class="t-lead t-strong">Activity</h2>
+      <span class="t-small muted">Sunday, Dec 6 · your time (PST)</span>
+    </div>
+    <div class="group" data-feed="revoked"></div>
+  </section>
+</main>
+
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="feed.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

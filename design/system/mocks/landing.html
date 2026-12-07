@@ -23,7 +23,7 @@
     .act .btn { height: var(--button-phone); }
     .act .t-small { max-width: none; }
     figure { margin-top: var(--space-6); }
-    body > footer { flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--rule); padding: var(--space-5) var(--gutter-phone) var(--space-6); }
+    body > footer.frame { flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--rule); padding: var(--space-5) var(--gutter-phone) var(--space-6); margin-top: var(--space-5); }
     .topbar.has-nav .navlinks a.wide, .navlinks .long { display: none; }
   }
 </style>
@@ -32,10 +32,10 @@
 <div class="frame topbar has-nav">
   <a class="wordmark" href="#">Withheld</a>
   <nav class="navlinks" aria-label="Product">
-    <a class="wide" href="agent-running.html">Agent console</a>
-    <a href="owner-home.html">Owner app</a>
+    <a class="wide" href="agent-empty.html">Agent console</a>
+    <a href="owner-connect.html">Owner app</a>
     <a href="shop-product.html">Demo wine shop</a>
-    <a href="docs.html">Docs<span class="long"> for shops</span></a>
+    <a href="docs.html">Docs<span class="long">&nbsp;for shops</span></a>
   </nav>
 </div>
 
@@ -44,14 +44,14 @@
     <h1 class="t-hero">The shop needs<br> one fact.<br> Not your name.</h1>
     <p class="t-lead lede muted">Withheld lets an agent pay for you. A shop asks for the one fact it needs, like 21 or older, and you prove it with a Concordium ID proof. Then the shop’s own key <span class="nb">co-signs</span> the payment.</p>
     <div class="act">
-      <a class="btn btn-primary" href="agent-running.html">Send Agent 1799 shopping</a>
-      <p class="t-small muted">Type what to buy and watch it check out at the Demo wine shop.</p>
+      <a class="btn btn-primary" href="owner-connect.html">Start as a demo owner</a>
+      <p class="t-small muted">Pick a fictional owner, create your own agent on testnet, then tell it what to buy.</p>
     </div>
   </section>
 
   <figure>
-    <div data-receipt="accepted" data-floating></div>
-    <figcaption class="t-small muted">A real payment on Concordium testnet. Blue is ink: each hand is drawn from the signer’s own key.</figcaption>
+    <div data-receipt="r1799" data-floating></div>
+    <figcaption class="t-small muted">A recorded payment: Agent 1799 paid the Demo wine shop on Concordium testnet. Blue is ink: each hand is drawn from the signer’s own key.</figcaption>
   </figure>
 </main>
 

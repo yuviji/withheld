@@ -8,17 +8,17 @@ One system for the whole product: landing, owner app, Demo wine shop, agent cons
 
 **Audience.** (1) A Concordium judge who opens the link cold on a laptop and wants to watch the thing work, not read about it. (2) The person who owns an agent, on a phone, deciding what each shop may learn. (3) A shop developer deciding whether to put the check in front of their checkout.
 
-**Hero sentence.** "The shop learns one fact. Not your name." On the object: **"21 or older. Name withheld."** printed under the shop's signature.
+**Hero sentence.** "The shop needs one fact. Not your name." On the object: **"21 or older. Name withheld."** printed under the shop's signature.
 
 **Primary job per surface.**
 
 | Surface | Job | Hero moment (one per screen) |
 | --- | --- | --- |
-| Landing | Say what it is in one sentence and send the judge to the agent console | The real countersigned receipt (tx `39f0a0a4…1ff5`) beside the headline |
-| Agent console | Watch Agent 1799 shop, ask, wait for the owner's proof, pay, and come back with a receipt | Mid-run: the step it's on, large. Finished: the receipt |
-| Owner app | Decide what each shop may learn; see every payment and refusal; stop lending; revoke | Home: Agent 1799's hand (its key-drawn signature) and status. Proof sheet: "Demo wine shop asks: are you 21 or older?" |
+| Landing | Say what it is in one sentence and send the visitor to start as a demo owner | A recorded countersigned receipt (Agent 1799, tx `39f0a0a4…1ff5`, labelled as recorded) beside the headline |
+| Agent console | The visitor's own new agent takes an instruction, plans from the real catalog, meets the 402, waits for the owner's one-time proof, pays, and comes back with a receipt | Empty: one input. Mid-run: the step it's on, large. Finished: the receipt and its 9 checks |
+| Owner app | Pick a demo persona (or connect a wallet), create an agent with limits, watch it register, decide what each shop may learn, see every payment and refusal, stop lending, revoke | Home: the fact you lend per shop. Creation: the streamed testnet transactions. Proof sheet: "Demo wine shop asks: are you 21 or older?" |
 | Demo wine shop | A believable storefront an agent buys from; its checkout and receipt | Checkout: "This shop needs one fact: 21 or older." Receipt: the shop's line, signed or empty |
-| Docs | One page: install, ten lines of middleware, the checks, the limits | The middleware snippet |
+| Docs | One page: install, add the shop, the 9 checks, the limits | The `createShop` snippet |
 
 **What the slip becomes.** The pink Swiss form is retired. What survives is its grammar, redrawn: two signature lines side by side, the agent's and the shop's; signatures drawn from each signer's public key by `sigPath` (one hand per key); the shop's line empty when it refuses; one plain line under it. It now lives inside a white paper receipt with Inter type and hairlines.
 
@@ -29,7 +29,7 @@ What a generic build of this brief looks like, and what we do instead:
 | The default | Here |
 | --- | --- |
 | Indigo-to-blue gradient hero, "Trusted AI agents with zero-knowledge identity", three feature cards (Private / Verified / Instant) | A white page, one sentence in the product's nouns, and a real receipt with a real transaction hash. No feature grid, no icons |
-| Agent console as a chat: avatar orb, sparkle, streaming log lines with green ticks | First-person sentences from Agent 1799, each carrying the real object it touched (the bottles, the shop's 402, the owner's proof, the receipt). Finished steps shrink to one quiet line; the current step is large. No ticks, no dots, no timeline rail |
+| Agent console as a chat: avatar orb, sparkle, streaming log lines with green ticks | Plain sentences built from the runner's events (`planned`, `checkout`, `needs-owner`, `resumed`, `signed`), each carrying the real object it touched (the owner's question, the receipt, the checks). Finished steps shrink to one quiet line; the current step is large. No ticks, no avatar |
 | Robot-in-a-rounded-square agent avatar | The agent's identity is its hand: a signature drawn from its own public key |
 | Owner dashboard: KPI tiles ("4 payments, 4.00 CCD spent, 100% success"), toggles per permission | A grouped list, iOS-style: the agent, what it lends to whom, its limits, then activity in plain sentences with explorer links. Stopping a lend is a sentence-verb button that sends an on-chain write, not a toggle |
 | "Verified" green tick stacks | The official Concordium badge, once, next to an Active agent. Never on a refused or revoked one |
@@ -97,61 +97,80 @@ Each ships with default, hover, focus-visible (2 px Ink ring, 2 px offset), pres
 
 | Component | Anatomy | States |
 | --- | --- | --- |
-| **Receipt** | Paper, 4 px radius, Rule border. Header: shop name left, amount right (tabular). Meta line: "Paid by Agent 1799 · Mon Dec 7, 00:20 CET". Two signature columns: hand above a 1 px Ink rule, signer name below; the shop's column carries its line ("21 or older. Name withheld.") under the rule, in Ink, at title or display size. Footer: fee sentence, shortened tx hash in mono, CCDExplorer then CCDScan | accepted (both hands, badge by the agent), refused (no shop hand; the shop's empty rule is drawn 2 px dashed in Refused; the refusal in Ink at lead size, two sentences that never break mid-sentence; "Nothing was sent to testnet."), waiting (agent hand, shop rule empty, "Waiting for the shop."), writing (shop ink writes on) |
+| **Receipt** | Paper, 4 px radius, Rule border. Header: shop name left; amount right (tabular), or the word "Refused" in Refused when the shop didn't sign. Meta: two designed lines, "Paid by Agent 1865" / "Sun Dec 6, 7:02 PM PST" (viewer's zone). Item row when the record has lines (sku name, qty). Two signature columns: hand above a 1 px Ink rule, signer name below; the agent shows its badge logomark (44 px) and short badge string when Active and paid. The shop's column carries its line under the rule, in Ink, at title size (lead on the phone): "21 or older. Name withheld." Footer: "Fee 7.34 CCD, paid by the shop.", short tx hash (never breaks), CCDExplorer then CCDScan | accepted (both hands); refused (shop rule empty and plain, the refusal line in Ink at title size, sentences of 26 characters or fewer never break, longer ones start on their own line; footer "Nothing was sent to testnet."; no badge); proof-stage refusal (the agent's rule empty too: "Never signed: the shop asks for the fact before any payment."); waiting; writing (the shop's ink writes on) |
 | **Disclosure** | "The shop learns" + the fact in Ink at title size. "It doesn't learn" + Concordium identity attribute names (Name, Birth date, Nationality, Country of residence, ID document number), each followed by a Bar: a 13 px Ink redaction sized like the value it hides. Never a grey bar (that reads as a loading skeleton). One honest line: the credential ID is linkable | asking (sheet), lent (owner app row), stopped |
-| **Hand** | `sigPath(publicKey, signatureHex)` filled in Signed. Identity use (agent header): `sigPath(key, key)` so the mark never changes | drawn, writing, absent (an empty rule) |
+| **Hand** | `sigPath(publicKey, signatureHex)` filled in Signed: the payment's own signer key and signature (runner `signed` event: `agentPublicKey`, `paymentSigHex`; `submitted`: `sponsorPublicKey`, `sponsorSigHex`). Identity use (agent header, chips): `sigPath(key, key)`. Revoked agent: the same hand in Withheld | drawn, writing, absent (an empty rule), revoked |
 | **Button** | 52 px (phone) / 48 px (desktop), 12 px radius. Primary: Ink fill, Paper text, one per screen. Secondary: Paper fill, Rule border, Ink text. Text button: Ink, underlined on hover. Destructive: text in Refused | default, hover (Ink hover), pressed (0.98), focus, disabled (40%), loading ("Proving…" with the label kept, no spinner wheel) |
 | **Grouped list** | Paper block on Counter; rows 52 px min; title 17/500, detail 14 Withheld; trailing value or a text action | default, pressed (Counter pressed), empty (one sentence) |
-| **Activity row** | Time (tabular, Withheld) · sentence in Ink ("Paid Demo wine shop 1.00 CCD") · the receipt line under it in 14 px · trailing "CCDExplorer" link | paid, refused (the trailing amount reads "Refused" in Refused; the reason is the second line, in Ink), owner action (consent writes, revoke; each with its CCDExplorer link) |
-| **Sheet** | Bottom sheet on phone (24 px top radius, grabber), centred 480 px on desktop over a 40% Ink scrim | asking, proving, done, can't prove |
-| **Step** (console) | First-person sentence + attached object. Current: `--text-lead` Ink, object open. Done: one line, 17 px Withheld, object closed (expandable) | upcoming (hidden), current, done, failed |
-| **Instruction field** | One label, one input, one send button. No suggestion chips, no greeting | empty, typing, sent (echoed as the console's heading), disabled while running |
-| **Check row** | Label (as the API sends it) · "passes" / "fails" / "not checked" in words · reason. Collapsed under "The shop ran 8 checks. All passed." | passes, fails (Refused word), not checked (Withheld word, never shown as passing) |
+| **Activity row** | Time in the viewer's zone (tabular, Withheld, 72 px column; the group head names the zone) · the API's activity `line` verbatim in Ink · a second line · trailing amount or word · CCDExplorer link when the record has a tx. Phone: line, then time and link on the last row | `payment` (18 CCD; second line "21 or older. Name withheld."), `refused` ("Refused" in Refused; "No transaction."), `agent-refused` ("Didn't pay" in Withheld; "The agent's own limit check."), `waiting`, `registry` / `funding` / `revoked` (owner or chain event, with link) |
+| **Sheet** | Bottom sheet on phone (24 px top radius, grabber), centred 480 px on desktop over a 40% Ink scrim | asking (Prove / Not now), proving ("Proving…" in the primary's place, what's happening in one line), refused (the shop's line), revoke confirm (destructive Refused fill + "Keep Agent N") |
+| **Step** (console) | One sentence in the reading face, from an event: `planned.line` verbatim ("Buying Ridge Line Red 2019 at 18 CCD." or the planner's refusal), the criteria as "Looking for: red, under 20 CCD." (`describe()` of `plan.criteria`), `checkout` as "The Demo wine shop answered 402 for 18 CCD. Before its key co-signs, it asks my owner one fact: 21 or older.", `needs-owner`/`waiting` line verbatim, `resumed.line` verbatim, `signed` as "I signed 18 CCD from my registered wallet.", `note` verbatim. Current: 22 px Ink with its object. Done: 17 px Withheld | upcoming (hidden), current, done, failed |
+| **Instruction field** | One label ("Tell Agent N what to buy at the Demo wine shop."), one input (placeholder "buy a red under 20 CCD", the planner's own example), one send. Full column width. No chips, no greeting | empty, typing, sent (echoed in quotes as the heading), disabled while running ("Agent N is working…") |
+| **Check row** | Label from the table below (the API sends `{ id, ok, reason }` only) · verdict word from `ok` · `reason` verbatim, with a leading "not checked: " removed because the verdict says it. Collapsed under "All 9 checks passed." with "Show the checks" | passes (`ok: true`), fails (`ok: false`, word in Refused), not checked (`ok: null`, Withheld; never shown as passing) |
 | **Code block** | Counter fill, 12 px radius, Geist Mono 14/22, a "Copy" text button | default, copied ("Copied") |
 | **Demo label** | One plain sentence in 14 px Withheld wherever a fictional owner, a demo shop or a test key is involved. Not a pill | — |
 
+**Check ids and labels** (wine shop: 9, in this order; the broker adds `customer`). The proof-stage refusal (the owner's one-time proof, `POST /grants`) shows `proof`, `binding`, `status`, `owner`.
+
+| id | Label on screen | Source |
+| --- | --- | --- |
+| `payment` | x402 payment signed for this order | `shop.mjs` (`pay`) |
+| `challenge` | One-time challenge from this shop | `cosign.mjs` |
+| `proof` | Proof checked at Concordium’s verifier | `cosign.mjs` |
+| `binding` | Proof made for this shop | `cosign.mjs` |
+| `status` | Agent Registry: Active | `cosign.mjs` |
+| `payer` | Paid from the agent’s registered wallet | `cosign.mjs` |
+| `owner` | Proof from the agent’s registered owner | `cosign.mjs` |
+| `consent` | Owner still lends this fact to this shop | `cosign.mjs` |
+| `limit` | Within the agent’s spending limit | `cosign.mjs` (`limitCheck`) |
+| `customer` | Already a customer of this broker | `cosign.mjs` (broker only) |
+
+**Time.** Records are UTC. Show the viewer's local time with its zone label ("7:02 PM PST"; group heads say "your time (PST)"). The day limit is the UTC day, and the limits group says "Each day (UTC)". The mocks are rendered as a viewer in PST.
+
 ## 8. Copy rules (on every screen)
 
-Product name **Withheld**. Fact first, always: "21 or older. Name withheld." Never "instant", "first", "only", "no one else", "unlinkable" (say "private"), "compliant", "KYC'd", "nothing else", "Under 21", "Too young"; no timing figures; no invented metrics or customers; no rival projects; no AI, bot or model words anywhere on screen (the agent is "Agent 1799", it says "I"). Demo shops and fictional owners are said on screen. Concordium is credited for its parts (ID proof, Agent Registry, badge), never as a partner or author.
+Product name **Withheld**. Fact first, always: "21 or older. Name withheld." Never "instant", "first", "only", "no one else", "unlinkable" (say "private"), "compliant", "KYC'd", "nothing else", "at once", "take back", "Under 21", "Too young"; no timing figures; no invented metrics or customers; no rival projects; no AI, bot or model words anywhere on screen (the agent is "Agent 1799", it says "I"). Demo shops and fictional owners are said on screen. Concordium is credited for its parts (ID proof, Agent Registry, badge), never as a partner or author.
 
 ## 9. Data in the mocks
 
-Real, from `app/judge/recorded-runs.json` and `app/spike/registry-record.json`:
-- Agent 1799, badge `JyP9U26JEmrW2MmEkefbm`, Active; its key `20e828d2…148c` and the payment signature draw its hand. Wallet `4RdnPhrZ…jwdoBg`.
-- The accepted payment on the landing and the shop's receipt page: 1.00 CCD to the Demo wine shop, tx `39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5`, block at 00:20:35 CET on Mon Dec 7 (23:20:35 UTC Dec 6); sponsor = the shop `2zJA3Lpa…GWJyw`, which paid the 7.41 CCD fee; Agent 1799 paid no fee. Shown with **no item**: that payment carried none.
-- Agent 1849 (second fictional owner), badge `JyP9UxpNp4nuWbeM6VbBa`, refused at Concordium's verifier: "Can't prove 21 or older. The shop didn't sign." Nothing sent. Shown with no item.
-- The owner's activity on Dec 7 (CET): paid 00:20, stopped lending 00:22 (`b5aa7236…f082`), refused 00:22, lent again 00:23 (`98c2e692…0228`), paid 00:29 (`b2a7af2b…286b`), 00:30 (`8d44730a…11fd`), 00:42 (`b4e7bb96…bccd`).
-- The owner's other agents: Agent 1735 (Active) and nine revoked test agents (#1736–#1739, #1741, #1743, #1746–#1748).
+The flow follows the product API on `origin/lead/product` (`app/judge/ARCHITECTURE.md`, `E2E-RESULTS.md`, `lib/product/{shops,planner,runner,agents,owners}.mjs`, `packages/withheld-shop`). The visitor runs **their own new agent**; **Agent 1865** (the e2e run, Sun Dec 6, 7:02–7:03 PM PST) is the example everywhere.
 
-From the builder's code on `origin/lead/product` (`cb5a73a`, `674cdf5`; `packages/withheld-shop`, `app/judge/ARCHITECTURE.md`), matched name for name:
-- Package `withheld-shop`, private, not on npm, Node ≥ 22; `createShop({ key, catalog, sponsor })` and `shopHandler(shop)`; routes `/shops/<key>/checkout | grants | pay | receipts/:id`; policies `wine`, `rail`, `broker`.
-- The owner proves once per agent per shop (a grant), kept up to 30 days (`GRANT_TTL_MS`) and re-checked on every payment.
-- **Nine checks at the wine shop**, in this order: `payment`, `challenge`, `proof`, `binding`, `status`, `payer`, `owner`, `consent`, `limit` (the broker adds `customer`). Every mock says 9.
-- Registry metadata the owner alone can write: `withheld.limit` (per payment, per UTC day) and `withheld.consent.<shop>`.
-- Refusal and can't-run lines are the code's own `says` strings ("The shop couldn't check the proof.").
+- **Demo owner** `3c3MhG5f…4smTCZ`, persona "Fictional test identity, 21 or older" (`owners.mjs`); deploy `58f5f691…ed2e`, faucet `68e17c1d…c9ce`. The other persona is "Fictional test identity, born 2008".
+- **Creation stream** (`createAgentDemo`'s `onStep` labels): "The agent’s wallet 3vprYkcT…" `737abaa3…af34`; "Registered as Agent 1865" `e9c599f0…302b` (limit 25/60 written in the register); "Bind the wallet, pin the Agent Card, fund the wallet" → `36d66567…0f29`, `547d8bc5…3253`, `1abd0e51…7447` (100 CCD from the owner's account).
+- **Agent 1865**: badge `JyP9VGL5iUmknbSqkcn7S`, wallet `3vprYkcT6Fwht7JBBSmsvD8SQjm8h37sx3paEtXowLuMhr625V`, card `https://withheld-omega.vercel.app/cards/1865.json` (served once that branch deploys), limit 25 CCD a payment / 60 CCD a day.
+- **Catalog** (`SHOP_CONFIGS.wine`, 8 bottles, 3 reds, 9–45 CCD). Shown: Ridge Line Red 2019 (18), Hillside Red 2021 (12), Old Vine Reserve 2016 (32). **Planner rule:** the priciest item the instruction allows, the cheapest when it says "cheapest". "buy a red under 20 CCD" → Ridge Line Red 2019 at 18 CCD; "buy the Old Vine Reserve" → 32 CCD, over the limit.
+- **The receipt**: `rcpt-20261207030255734-84d358` (the dev store), tx `5dc4c82516e4135840d110345607f287cefb79af6427f7be5cfd6ab41510fdc3`, 18 CCD, sender fee 0, shop fee 7.336368 CCD, block 03:02:51 UTC; its 9 check reasons verbatim.
+- **Refusals, verbatim:** consent ("Owner stopped lending ‘21 or older’ to this shop."), the agent's own limit ("That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay."), the shop's limit (`ref-20261207030321581-826227`: "Over Agent 1865’s limit of 25 CCD a payment. The shop didn’t sign.", limit reason "32 CCD over 25 CCD a payment"), revoke (`82c72eda…243c`, then "Owner revoked this agent."), and Agent 1866 (born-2008 owner) refused at the proof stage, 03:04:00 UTC: "Can’t prove 21 or older. The shop didn’t sign." with checks `proof` false, `binding`/`owner` not checked, `status` true.
+- **Activity feed**: `GET /api/v1/agents/1865/activity` as listed in E2E-RESULTS.md, verbatim lines, times converted to PST.
+- **Agent 1799** appears once: the landing's receipt, captioned "A recorded payment" (tx `39f0a0a4…1ff5`, 1.00 CCD, 3:20 PM PST), with both hands from that run's own keys and signatures.
 
-**Mock values, said so on screen where they touch a payment:** the wine list and prices; the agent-console receipt (item "Garnacha 2023", meta "Mock receipt", footer "Mock: the real receipt links the payment's testnet transaction here."); the verifier-down state ("Mock state"); the limit values 25.00 / 60.00 CCD (ARCHITECTURE's example); the create form's 100.00 test CCD.
+**Hands.** Agent 1799's receipt: both hands from that payment's recorded keys and signatures. Agent 1865's receipt: the shop's hand is real (the wine shop's key `19765d9f…4446` and that payment's co-signature `sponsorSigHex`, from the store). The store doesn't keep the agent's public key or payment signature, and the node's gRPC is unreachable from this machine, so **Agent 1865's and 1866's hands are drawn from their wallet addresses' 32 bytes as a stand-in**, never from another payment's signature. The product draws them from the runner's `signed` event.
+
+**Drawn states, not recorded runs** (said on screen): the verifier-down error (`agent-error`, "Mock state"), the creation stream frozen mid-way, the proving sheet.
 
 ## 10. Mocks and shots
 
-Mocks (`mocks/`, open from this folder; they load `../tokens.css`, `../fonts/`, `../brand/` and `design/pitches/src/sig-path.js`):
+Mocks (`mocks/`; shared pieces `system.css`, `receipt.js` (presets from real records), `checks.js` (id → label, verbatim reasons), `feed.js` (1865's activity), `hands.js` + `data.js`, `bottle.js`):
 
 | Surface | Mock | State |
 | --- | --- | --- |
-| Landing | `landing` | one screen; the real receipt |
-| Owner app | `owner-connect` | wallet or Demo owner |
-| | `owner-empty` | no agents yet |
-| | `owner-create` | create an agent, limit fields |
-| | `owner-home` | lends per shop (hero), activity, limits, other agents |
-| | `owner-proof` | a shop asks: are you 21 or older? |
-| | `owner-revoke` | permanent revoke, confirm |
-| Agent console | `agent-running` | waiting for the owner's proof |
-| | `agent-done` | bought, mock receipt |
-| | `agent-error` | a check can't run (verifier down), the 9 checks drawn |
-| Demo wine shop | `shop-product`, `shop-checkout`, `shop-receipt-accepted`, `shop-receipt-refused` | the shop's own voice ("This shop…") throughout |
-| Docs | `docs` | install, add the shop, the 9 checks, limits |
+| Landing | `landing` | one screen; CTA "Start as a demo owner"; the recorded 1799 receipt |
+| Owner app | `owner-connect` | persona choice (21 or older / born 2008) or wallet |
+| | `owner-empty` | demo owner ready, no agents |
+| | `owner-create` | limits, starting CCD from your account |
+| | `owner-creating` | the streamed transactions, two done, one in progress |
+| | `owner-home` | Agent 1865: the lend (hero), judge links (badge, Agent Card, registration), activity, limits |
+| | `owner-proof`, `owner-proving` | the shop's question; Proving… |
+| | `owner-revoke`, `owner-revoked` | permanent confirm; the home after revoke |
+| Agent console | `agent-empty` | one label, one input, one send |
+| | `agent-running` | waiting for the owner |
+| | `agent-done` | the real receipt and its 9 checks |
+| | `agent-limit` | the agent's own limit refusal, then the shop's |
+| | `agent-error` | a check can't run (drawn state) |
+| Demo wine shop | `shop-product`, `shop-checkout`, `shop-receipt-accepted`, `shop-receipt-refused` | real catalog; 1865's receipt; 1866's proof-stage refusal with its checks |
+| Docs | `docs` | install, add the shop, routes incl. `GET /` and `/catalog`, the 9 checks, limits |
 
-Shots: `node design/system/render.mjs` writes `shots/<mock>-1440.png` and `-390.png` (`FULL=1` adds `-full`), and prints the smallest text, horizontal overflow and the distinct font sizes per shot. Last run (round 2): 15 mocks × 2 widths; smallest text 14 px everywhere; 0 px overflow; at most 5 sizes on any shot; fonts loaded from `fonts/`.
+Shots: `node design/system/render.mjs` (`FULL=1` adds `-full`) prints the smallest text, horizontal overflow and the distinct sizes per shot. Copy scan: `python3 design/system/scan-copy.py` (HTML text and script strings). Last run (round 3): 21 mocks × 2 widths; smallest text 14 px; 0 px overflow; ≤5 sizes per shot; 0 banned-word hits.
 
 ## 11. Passes
 
@@ -177,42 +196,64 @@ impeccable: no PRODUCT.md (`init` needs Yuvraj; context is in CLAUDE.md, scope-v
 
 impeccable (round 2): detector `[]`. Manual pass against the absolute bans: no side stripes, no gradient text, no glass, no card grid, no eyebrows; one numbered list (the empty state's three real steps). deslop (round 2): scripted scan of all on-screen copy for only, first, instant, no one else, unlinkable, compliant, KYC, nothing else, under 21, too young, AI, bot, model, "Try it", "10 minutes", "Ten lines": none left. Agent narration reads as one capable voice, first person, no filler.
 
-## 12. Self-grade (round 2, anti-slop §6, on the 1440 and 390 shots)
+### Round 3 (critic r1 on `c41f12e`: FAIL on C1, 24/27 otherwise; `critique/verdicts/2026-12-06-design-system-r1.md`)
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | The flow ran Agent 1799, which the API refuses | Everything runs the visitor's own new agent, Agent 1865 as the example. The landing CTA is "Start as a demo owner" → persona → create → creating → home → console. 1799 stays only on the landing's recorded receipt |
+| 2 | Invented catalog and planner | Real `SHOP_CONFIGS.wine` items and prices; narration from the runner's events and the planner's own lines; "buy a red under 20 CCD" → Ridge Line Red 2019 |
+| 3 | Mock receipt with borrowed signatures | The real 1865 receipt (`5dc4c825…fdc3`); the shop's hand from that payment's co-signature; the agent's hand a documented stand-in (§9) |
+| 4 | "From the demo treasury"; wrong step list | "From your testnet account"; "This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it." |
+| 5 | Unlabelled limits on 1799 | 1865's 25/60 is on chain |
+| 6 | "at once" | "Most it may pay in one payment"; "at once" and "take back" added to `scan-copy.py` |
+| 7 | Missing states | Drawn: creation stream, empty console, persona choice, both limit refusals, revoked home, Proving… |
+| 8 | "Docsfor shops" | `&nbsp;` inside the span |
+| 9 | Stale DIRECTION lines | §1, §2, §7 rewritten to the mocks; id → label table; ten-lines claim gone |
+| 10 | Phone defects | Console field full column width, short placeholders; landing footer spacing (selector specificity was dropping its margin); shop's fictional note on its own line |
+| 11 | Docs gaps | `GET /`, `GET /catalog`; status "The registry shows the agent Active. Any other status is refused."; "No limit set means the shop refuses." |
+| 12 | Paraphrased reasons | Reasons verbatim from the records; "not checked: " mapped to the verdict word (§7) |
+| 13 | CET | Viewer's local time with zone; limits say UTC day |
+| 14 | No judge depth on owner home | Badge string in mono, Agent Card, registration on CCDExplorer, its wallet |
+| 15 | Fee said twice | Once, inside the receipt footer, with the amount |
+| 16 | Stock tagline | Owner-connect leads with "Be the owner." and what an owner does |
+
+impeccable (round 3): detector `[]`; manual pass against the bans: the creation stream uses plain ink dots and a spinner ring, no tick marks; no side stripes; one numbered list (the empty state's three real steps). deslop (round 3): `scan-copy.py` over all HTML text and script strings: 0 hits; narration lines that the code writes are left exactly as written.
+
+## 12. Self-grade (round 3, anti-slop §6, on the 1440 and 390 shots)
+
+27/27 by my count, no hard fail. C1: every value on screen is from a record named in §9, or a drawn state said on screen; the one stand-in is the agent hands for 1865/1866 (documented above, no borrowed signature). N2: creation, empty, persona, limit, revoked and proving states drawn; phone targets ≥44 px. N3: impeccable and deslop rerun and logged. I graded myself 27/27 last round and the critic found a hard fail, so read this as a claim for the gate to test.
 
 | Item | Grade | Evidence |
 | --- | --- | --- |
-| S1 ◆ | YES | Landing: headline, the real receipt, "Send Agent 1799 shopping" |
-| S2 ◆ | YES | Landing 64 vs 17; owner home's lend fact 44 vs 17; console instruction 44; sheets dominate by scrim (title 30) |
-| S3 ◆ | YES | Each screen is one moment: a lend, an ask, a step, a receipt |
-| C1 ◆ | YES | Real data from the recorded runs; package, routes, checks and keys from `withheld-shop`; mock values labelled on screen where they touch a payment (§9) |
-| C2 ◆ | YES | No KPIs, meters or quota bars |
-| C3 | YES | Agent 1799 / 1849 / 1735, key-drawn hands, Demo wine shop, fictional owners said on screen |
-| C4 | YES | Precision is evidence: tx hashes, the 7.41 CCD fee, CET times, check reasons |
-| T1 | YES | Measured: ≤5 sizes per shot |
-| T2 | YES | Inter (display cut + UI), Source Serif 4 (reading), Geist Mono (data), hands (expressive) |
-| T3 | YES | No tracked capitals; 14 px floor measured |
-| T4 | YES | Docs prose in the reading face at 17/28 (1.65), 66ch |
-| K1 | YES | Six named colours; Concordium blue appears only as signature ink |
-| K2 | YES | One black primary per screen; Refused for refusals and Revoke |
-| K3 | YES | Flat; one float shadow for paper and sheets |
+| S1 ◆ | YES | Landing: headline, a recorded receipt, "Start as a demo owner" |
+| S2 ◆ | YES | 64 px landing; 44 px lend fact, console instruction, "Paid." |
+| S3 ◆ | YES | Each screen is one moment: a lend, a creation stream, an ask, a receipt |
+| C1 ◆ | YES | §9: real records throughout; drawn states labelled; hand stand-in documented |
+| C2 ◆ | YES | No KPIs or meters; limits are two rows |
+| C3 | YES | Agent 1865 / 1866, real catalog names, fictional personas said on screen |
+| C4 | YES | Precision is evidence: hashes, the 7.34 CCD fee, verbatim check reasons |
+| T1 | YES | Measured ≤5 sizes per shot |
+| T2 | YES | Inter (display, UI), Source Serif 4 (reading), Geist Mono (data), hands |
+| T3 | YES | 14 px floor measured; no tracked capitals |
+| T4 | YES | Reading face at 17/28, ~66ch in docs |
+| K1 | YES | Six named colours; blue only as signature ink |
+| K2 | YES | One Ink primary per screen; Refused for refusals, Revoked, Revoke |
+| K3 | YES | Flat; one float shadow |
 | L1 ◆ | YES | Two columns at most |
-| L2 | YES | Owner home: the lend is the hero, wallet is a text link; one filled button per screen |
-| L3 | YES | No pills, chips, live dots or toggles |
+| L2 | YES | One filled action per screen (owner home: "Tell Agent 1865 what to buy"; the lend's stop button is secondary) |
+| L3 | YES | No pills, chips, live dots, toggles, tick stacks |
 | L4 | YES | Radius by object |
-| M1 | YES | Specified, with a reduced-motion path in tokens |
-| M2 | YES (N/A) | Not a teaser |
-| M3 | YES | One signature motion: the shop's hand writes on |
-| W1 | YES | Product nouns: lend, fact, co-sign, receipt |
-| W2 | YES | Plain verbs on buttons; no emoji |
-| W3 | YES | First-person agent; one aside ("Nothing ships: this is a demo shop.") |
-| N1 | YES | iOS grouped lists and sheets in the owner app; the shop looks like a shop |
-| N2 | YES | ≥44 px targets on phone; empty, error, confirm and connect states drawn |
-| N3 | YES | impeccable and deslop run twice, logged above |
-
-**27/27 by my own count, no hard fail.** The round-1 self-grade (26/27) missed what the independent review found, so weigh this one the same way; the critic gates next.
+| M1 / M2 / M3 | YES / N/A / YES | Specified in tokens; the shop's hand writes on; spinner off under reduced motion |
+| W1 | YES | Product nouns: lend, fact, co-sign, receipt, limit |
+| W2 | YES | Plain verbs; no emoji |
+| W3 | YES | First-person agent from the runner's own lines; one aside on the shop's receipt |
+| A1–A3 | YES | Empty console is one label, input, send; answers land as the receipt; refusals in the product's voice |
+| N1 | YES | iOS grouped lists and sheets; shop looks like a shop |
+| N2 | YES | All listed states drawn; ≥44 px phone targets |
+| N3 | YES | Round 3 passes logged above |
 
 **Weakest, honestly.**
-1. The console's browsing step is still a sentence. The builder's planner is rule-based, so there is no rich browsing to show, and the console relies on the ask card and the receipt to feel like a product.
-2. The serif runs at 17 px, the same step as the UI; Source Serif's smaller x-height makes it read a little small next to Inter.
-3. Agent 1799 predates `withheld.limit`; the 25 / 60 limits on its page are mock values until it gets one written.
-4. The bottle is still a plain silhouette.
+1. Agent 1865's hand is a stand-in until the builder draws it from the `signed` event.
+2. The serif at 17 px reads slightly small beside Inter at 17 px.
+3. The surfaces between receipts (connect, create, empty) still lean on the neutral app look; the owned pieces (hands, receipts, redaction bars) carry the identity.
+4. The bottle is a plain silhouette.

@@ -3,63 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent 1799 · Withheld</title>
+<title>Agent 1865 · Withheld</title>
 <link rel="stylesheet" href="system.css">
-<style>
-  .topbar .right { display: flex; align-items: center; gap: var(--space-5); }
-  .agent-chip { display: flex; align-items: center; gap: var(--space-2); }
-  .agent-chip svg { width: 64px; height: 26px; }
-  .steps { margin-top: var(--space-5); }
-  .result { margin-top: var(--space-5); }
-  .result .say { margin-bottom: var(--space-4); }
-  .why { margin-top: var(--space-4); display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
-  .why .text-btn { font-size: var(--text-small); }
-  @media (max-width: 700px) {
-    .frame { padding: 0 var(--gutter-phone); }
-    .topbar { height: 60px; }
-    .wordmark .where, .topbar .right a { display: none; }
-  }
-</style>
 </head>
-<body class="on-counter">
+<body class="on-counter console-page">
 <div class="frame topbar">
   <a class="wordmark" href="landing.html">Withheld <span class="where">Agent console</span></a>
   <div class="right">
-    <span class="agent-chip"><svg class="hand" data-key="a1799" aria-hidden="true"></svg><span class="t-ui">Agent 1799</span></span>
+    <span class="agent-chip"><svg class="hand" data-key="a1865" aria-hidden="true"></svg><span class="t-ui">Agent 1865</span></span>
     <a class="quiet-link" href="owner-home.html">Owner app</a>
   </div>
 </div>
-
 <main class="console">
   <header class="asked">
-    <p class="t-small">You asked Agent 1799</p>
-    <h1 class="t-display">Buy a red under 2 CCD.</h1>
+    <p class="t-small">You asked Agent 1865</p>
+    <h1 class="t-display">“buy a red under 20 CCD”</h1>
   </header>
-
   <ol class="steps">
-    <li class="step-done">I took the Garnacha 2023 at 1.00 CCD, the cheaper of the two reds under 2 CCD.</li>
-    <li class="step-done">The shop asked my owner one question. They proved 21 or older.</li>
-    <li class="step-done">I signed the payment from my registered wallet.</li>
+    <li class="step-done">Buying Ridge Line Red 2019 at 18 CCD.</li>
+    <li class="step-done">The owner proved ‘21 or older’ to the Demo wine shop.</li>
+    <li class="step-done">I signed 18 CCD from my registered wallet.</li>
   </ol>
-
   <section class="result" aria-live="polite">
-    <p class="say reading t-lead">Bought. The shop checked, <span class="nb">co-signed</span> and paid the network fee.</p>
-    <div data-receipt="accepted" data-mock data-item="Garnacha 2023, red"></div>
-    <div class="why">
-      <p class="t-small">The shop ran 9 checks. All passed.</p>
-      <button class="text-btn" type="button" aria-expanded="false">Show the checks</button>
-    </div>
+    <p class="say reading t-lead">Bought. The shop ran its 9 checks, <span class="nb">co-signed</span> and paid the network fee.</p>
+    <div data-receipt="r1865" style="margin-top:var(--space-4)"></div>
+    <div class="why"><p class="t-small">All 9 checks passed.</p><button class="text-btn" type="button" aria-expanded="true">Hide the checks</button></div>
+    <table class="checks" data-checks="r1865"></table>
   </section>
-
   <div class="dock">
-    <div class="field"><input type="text" placeholder="Give Agent 1799 another instruction" aria-label="Instruction"><button class="btn btn-primary" type="button">Send</button></div>
-    <p class="t-small muted">Concordium testnet. Demo shop; Agent 1799’s owner is fictional.</p>
+    <div class="field"><input type="text" placeholder="Another instruction" aria-label="Instruction"><button class="btn btn-primary" type="button">Send</button></div>
+    <p class="t-small muted">Concordium testnet. Demo shop; Agent 1865’s owner is fictional.</p>
   </div>
 </main>
-
 <script src="../../pitches/src/sig-path.js"></script>
 <script src="data.js"></script>
 <script src="receipt.js"></script>
+<script src="checks.js"></script>
 <script src="hands.js"></script>
 </body>
 </html>
