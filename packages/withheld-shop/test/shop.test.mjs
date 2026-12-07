@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import {
   ccdText, checkGrant, checkPayment, createShop, fileStore, GRANT_TTL_MS, limitValue, memoHex, memoJson, memoryStore, microCcdOf, parseLimit,
-  registryConsent, registryLimits, SHOPS, walletSpentToday,
+  registryConsent, registryLimits, registryReader, SHOPS, walletSpentToday,
 } from '../index.mjs';
 import { createHash } from 'node:crypto';
 
@@ -256,4 +256,38 @@ test('token sizes: a grant with a real 21+ presentation fits under the token lim
   });
   assert.ok(grantToken.length < 8192 * 0.7, `grant token ${grantToken.length} characters`);
   assert.ok(s.open('grant', grantToken));
+});
+
+test('network: the shop reads the registry on testnet by default and on mainnet when asked; nothing else', async () => {
+  const seen = [];
+  const stub = async (url, init) => {
+    const call = JSON.parse(init.body).params;
+    seen.push(call);
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: '{"ok":true}' }], structuredContent: { ok: true } } }), { status: 200 });
+  };
+  await registryReader({ fetchImpl: stub })('is_active', { token_id: 1 });
+  await registryReader({ network: 'mainnet', fetchImpl: stub })('is_active', { token_id: 1 });
+  await registryReader({ network: 'mainnet', fetchImpl: stub })('token_address', { token_id: 1 });
+  assert.deepEqual(seen.map((c) => [c.name, c.arguments.network]), [['is_active', 'testnet'], ['is_active', 'mainnet'], ['token_address', undefined]]);
+
+  const original = globalThis.fetch;
+  globalThis.fetch = stub;
+  try {
+    const sponsor = { address: WALLET, signingKey: '11'.repeat(32) };
+    const catalog = [{ sku: 'red', name: 'Red', priceCcd: '12' }];
+    assert.throws(() => createShop({ key: 'wine', catalog, sponsor, network: 'devnet' }), /network must be/);
+    seen.length = 0;
+    const shop = createShop({
+      key: 'wine', catalog, sponsor, network: 'mainnet', verify: async (p) => recorded.cases[p].answer,
+      lookup: { holderOf: async (c) => recorded.holders[c] }, now: () => AT + 60_000,
+    });
+    const sealed = signer(createHash('sha256').update(`withheld-shop:wine:${'11'.repeat(32)}`).digest('hex'))
+      .seal('proof', { shop: 'wine', agentId: String(AGENT), nonce: grant.nonce, issuedAt: grant.issuedAt, statement: grant.statement });
+    await shop.grant({ agentId: String(AGENT), request: sealed, presentation: 'wine-owner' }).catch(() => {});
+    assert.ok(seen.length > 0, 'the shop read the registry');
+    assert.ok(seen.every((c) => c.arguments.network === 'mainnet'), 'every registry read asked for mainnet');
+    assert.ok(seen.every((c) => !c.name.startsWith('build_')), 'no transaction builder was called');
+  } finally {
+    globalThis.fetch = original;
+  }
 });

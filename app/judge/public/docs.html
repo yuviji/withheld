@@ -77,6 +77,7 @@ http.createServer(async (req, res) =&gt; {
       <li><code>POST /pay</code><span>the x402 payment with the order and grant: runs the checks, then <span class="nb">co-signs</span> or refuses</span></li>
       <li><code>GET /receipts/:txHash</code><span>a receipt, read back from the chain</span></li>
     </ul>
+    <p class="reading"><strong>Mainnet, read-only.</strong> <code>createShop</code> takes <code>network: 'testnet'</code> (the default) or <code>network: 'mainnet'</code>, which points its registry checks at Concordium’s mainnet Agent Registry. The reader holds no key and sends no transaction. <code>GET /api/v1/networks</code> on this deploy shows a live read of both registries: the contract, the agent count and the latest block.</p>
     <p class="reading"><strong>The shop keeps no state.</strong> Orders and grants are HMAC-sealed tokens, receipts are read back from the chain by transaction hash, and the chain’s nonce rule stops a signed payment from settling twice. It needs no database. Under its sponsor floor (default 50 CCD) the shop refuses before anything signs.</p>
 
     <h2 id="flow">The agent’s flow</h2>
@@ -117,6 +118,7 @@ http.createServer(async (req, res) =&gt; {
     <ul class="routes-list">
       <li><code>GET /</code><span>whether this deploy is ready, its shops and its store</span></li>
       <li><code>GET /budget</code><span>the store-backed write budget: counted writes this month and hour, and the caps</span></li>
+      <li><code>GET /networks</code><span>a live, read-only registry read on testnet and on mainnet: contract, agent count, latest block</span></li>
       <li><code>POST /owners/demo</code><span>a demo owner: a new testnet account, faucet-funded (stream)</span></li>
       <li><code>POST /owners/wallet/challenge</code><span>a sign-in challenge for Concordium Wallet for Web</span></li>
       <li><code>POST /owners/wallet/session</code><span>the wallet’s proof, checked at the verifier, opens a session</span></li>

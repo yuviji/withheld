@@ -10,6 +10,7 @@ import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs'
 import { claimIndex } from './lib/product/accounts.mjs';
 import { recordActivity } from './lib/product/activity.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
+import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet, fundingSender } from './lib/product/activity.mjs';
@@ -364,4 +365,54 @@ test('agent wallets: never the treasury’s or the sponsor’s index; a revoked 
   const ctx = { ids: {}, reservedAgentIndexes: [0, 3], read: async () => history };
   assert.equal(await agentWalletAccount(ctx, { walletIndex: 0, wallet: 'anything', status: 'Active' }), null);
   assert.equal(await agentWalletAccount(ctx, { walletIndex: 3, wallet: null, status: 'Revoked' }), null);
+});
+
+test('networks: testnet and mainnet read through the same reader, read-only, cached, plain refusal on failure', async () => {
+  const calls = [];
+  let clock = 1_000_000;
+  const answers = {
+    contract_info: (n) => ({ network_name: `Concordium ${n}`, cis8004_contract: { index: n === 'mainnet' ? 10082 : 12802, subindex: 0 } }),
+    network_status: () => ({ latest_block_height: 55264569 }),
+    list_agents: (n) => ({ total: n === 'mainnet' ? 5820 : 1921, agents: [{ token_id: 0, status: 'Active', registered_at: '2026-05-27T13:50:50.532+00:00', agent_uri: '"><img src=x onerror=alert(1)>' }] }),
+  };
+  let failMainnet = false;
+  const readerFor = (network) => async (tool, args) => {
+    calls.push([network, tool]);
+    if (network === 'mainnet' && failMainnet) throw new Error('registry down: secret detail');
+    return answers[tool](network, args);
+  };
+  const ctx = { shops: {}, ready: false, missing: [], store: memoryStore(), tokens: tokenSigner('t'.repeat(64)), caps: {}, networks: networksReader({ readerFor, now: () => clock }) };
+  const route = productRouter(ctx);
+  const get = async () => { const out = await call(route, 'GET', '/api/v1/networks'); return { status: out.status, body: JSON.parse(out.body) }; };
+
+  const first = await get();
+  assert.equal(first.status, 200);
+  assert.equal(first.body.readOnly, true);
+  assert.equal(first.body.networks.mainnet.registry.index, 10082);
+  assert.equal(first.body.networks.testnet.registry.index, 12802);
+  assert.equal(first.body.networks.mainnet.agents, 5820);
+  assert.equal(first.body.networks.mainnet.readOnly, true);
+  assert.deepEqual(first.body.networks.mainnet.firstAgent, { tokenId: 0, status: 'Active', registeredAt: '2026-05-27T13:50:50.532+00:00' });
+  assert.ok(!JSON.stringify(first.body).includes('onerror'), 'an agent’s own text is never passed on');
+  assert.ok(calls.every(([, tool]) => ['contract_info', 'network_status', 'list_agents'].includes(tool)), 'only reads');
+  assert.equal(calls.length, 6);
+
+  clock += 30_000;
+  await get();
+  assert.equal(calls.length, 6, 'cached within the TTL');
+  clock += 2 * 60_000;
+  await get();
+  assert.equal(calls.length, 9, 'testnet re-read after a minute, mainnet kept five');
+  clock += 4 * 60_000;
+  failMainnet = true;
+  const failed = await get();
+  assert.equal(failed.status, 200);
+  assert.equal(failed.body.networks.testnet.registry.index, 12802);
+  assert.deepEqual(Object.keys(failed.body.networks.mainnet).sort(), ['line', 'network', 'readOnly']);
+  assert.ok(!JSON.stringify(failed.body).includes('secret'));
+
+  const down = productRouter({ ...ctx, networks: async () => ({ readOnly: true, networks: { testnet: { line: 'x.' }, mainnet: { line: 'x.' } } }) });
+  const both = await call(down, 'GET', '/api/v1/networks');
+  assert.equal(both.status, 503);
+  assert.deepEqual(Object.keys(JSON.parse(both.body)).sort(), ['code', 'line']);
 });
