@@ -15,7 +15,7 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 
 ## Live now
 
-- **Deploy:** https://withheld-omega.vercel.app (Vercel project `withheld`, team `yuvijis-projects`, root `app/judge`, Node 22, 5 Sensitive env vars `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY`). **Git-linked since ~6 PM PT Dec 6:** production follows `main`; PR previews sit behind Vercel Authentication. **Production broke on the first Git deploy** (`main` `d6ce720`, 02:00 UTC Dec 7): `/api/state` → `500 FUNCTION_INVOCATION_FAILED`. Escalated as blocked on #49 (rollback to Farmer's upload `dpl_4yfTb31E1NHZBuFkMTCPXBPPfPHL` + function log); a builder is fixing the cause on `lead/rename` (PR #60).
+- **Deploy:** https://withheld-omega.vercel.app (Vercel project `withheld`, team `yuvijis-projects`, root `app/judge`, Node 22, 5 Sensitive env vars `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY`). **Git-linked since ~6 PM PT Dec 6:** production follows `main`; PR previews sit behind Vercel Authentication. **Production broke on the first Git deploy** (`main` `d6ce720`, 02:00 UTC Dec 7): `/api/state` → `500 FUNCTION_INVOCATION_FAILED`. Escalated as blocked on #49. Production answered 200 `live:true` again by 02:24 UTC (rollback asked for; Farmer hasn't confirmed what restored it). Cause fixed in `9dc180b` (an unanchored `fixtures/` in `app/judge/.vercelignore` dropped `app/cosigner/fixtures/`, which the functions read at import). Merging PR #60 redeploys `main`: check `/api/state` 200 `live:true`, a 1849 refusal and a 1799 acceptance, `/dev/fixture-server.mjs` 404; on any failure ask Farmer to roll back to `dpl_4yfTb31E1NHZBuFkMTCPXBPPfPHL`.
 - **Judge page** (`app/judge/`, critic PASS r2 27/27): Agent 1799 pays 1.00 CCD to the Demo wine shop with a 21+ proof and live registry checks, and the shop sponsors the x402 payment; Agent 1849 (owner born 2008) is refused at the verifier. A consent row is recorded. First accepted payment carrying proof + registry checks + sponsored x402: `39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5` (Dec 6, 3:20 PM PT).
 
 ## In progress (session 6)
@@ -67,7 +67,7 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 - CLAUDE.md and `critique/CRITIC.md` still name the product Same Hands (Yuvraj's and Simon's files; flagged to Farmer). Withheld wins.
 - Never: sign up, accept terms, contact organizers, post publicly, submit, flip visibility, spend real money, touch KYC/payouts. Mainnet, the LLM planner key, and the real-wallet filming tap are Yuvraj's calls (the testnet-mnemonic restore into Concordium Wallet for Web is approved; ask Farmer to drive the browser extension).
 
-## Before making this repo public (checklist for Tue night; Farmer flips Wed)
+## Before making this repo public (checklist for Tue night; Yuvraj flips Wed)
 
 1. No secrets: `app/SECRET-SCAN-2026-12-05.md`, plus a fresh full-history scan.
 2. Internal process out of the public tree: STATE.md, `critique/`, agent/bot/critic/Simon/Jony/Farmer mentions in README, docs/, app copy (`git grep -n -i 'claude\|simon\|jony\|farmer\|bot\b\|critic'`).
