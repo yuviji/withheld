@@ -4,6 +4,7 @@
 // credential, the shop's sponsor key); slant and pressure come from the key itself, never from another payment's
 // signature. The agent console's receipt, from the pay response, has both keys and both signatures.
 import { api } from '../api.mjs';
+import { receiptState } from '../receipt-state.mjs';
 import { checksTable, fee, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
@@ -13,19 +14,16 @@ try {
   const r = await api.receipt(key, id);
   document.title = `Receipt ${r.id} · Withheld`;
   const view = await api.agent(r.agentId).then((a) => a, () => null); // live; unsaid when unread
-  const status = view?.status ?? null;
-  // A receipt is the shop's act: it co-signed (sponsored) a payment from the agent's own registered wallet. A revoked
-  // agent's wallet is cleared in the registry, so there the wallet's key, read from its credential, stands in.
-  const fromAgent = r.payer && ((view?.wallet && view.wallet === r.payer) || (view?.walletPublicKey && view.walletPublicKey === r.agentPublicKey));
-  const paid = r.sponsoredByShop === true && Boolean(fromAgent);
+  // Paid: the shop co-signed. Badge: also the agent's wallet paid it and the registry says Active, read now (receipt-state.mjs).
+  const { paid, status, badge } = receiptState(r, view);
   $('#receipt-h').textContent = paid ? 'Paid.' : 'A transfer to the shop.';
-  $('#receipt-sub').textContent = paid ? 'Nothing ships: this is a demo shop.' : 'The shop didn’t co-sign it, or it wasn’t sent from this agent’s registered wallet.';
+  $('#receipt-sub').textContent = paid ? 'Nothing ships: this is a demo shop.' : 'The shop didn’t co-sign it.';
   $('#receipt-line').textContent = paid ? r.slipLine ?? '' : '';
   $('#receipt-slot').replaceChildren(...(paid ? [receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
-    status, statusLine: paidStatusLine(status), badge: status === 'Active' ? view.badge : null,
+    status, statusLine: paidStatusLine(status), badge,
   })] : []));
   $('#r-shop').textContent = r.shopName;
   $('#r-agent').replaceChildren(paid ? r.agentName : `Named in the memo: ${r.agentName}`, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
@@ -41,6 +39,8 @@ try {
   $('#r-checks').replaceChildren(...checksTable(r.checks ?? []).children);
   show($('#r-checks'), Boolean(r.checks?.length));
   show($('#r-checks-head'), Boolean(r.checks?.length));
+  show($('#r-hands-dt'), paid);
+  show($('#r-hands'), paid); // the hands are only drawn for a co-signed payment
   $('#r-hands').textContent = r.signaturesRecovered
     ? 'Drawn from each signer’s key and this payment’s signatures.'
     : `Read back from the chain, which doesn’t return a transaction’s signatures. Each hand is drawn from the signer’s key.`;

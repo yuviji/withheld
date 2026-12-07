@@ -455,3 +455,16 @@ test('the judge page’s shop is named apart from the product shop, and the slip
   assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Demo judge shop'/);
   assert.ok(!/\?\? 'Demo wine shop'/.test(judge));
 });
+
+test('receipt page states: co-signed and agent Active shows the badge; co-signed with the agent unread is Paid without it; not co-signed is neutral', async () => {
+  const { receiptState } = await import('./public/withheld/receipt-state.mjs');
+  const r = { sponsoredByShop: true, payer: 'WALLET', agentPublicKey: 'ab'.repeat(32) };
+  const view = { status: 'Active', wallet: 'WALLET', walletPublicKey: 'ab'.repeat(32), badge: 'JyP9Wtest' };
+  assert.deepEqual(receiptState(r, view), { paid: true, status: 'Active', badge: 'JyP9Wtest' });
+  assert.deepEqual(receiptState(r, null), { paid: true, status: null, badge: null }, 'agent lookup failed: Paid, no badge');
+  assert.equal(receiptState(r, { ...view, status: 'Revoked' }).badge, null, 'never on a revoked agent');
+  assert.equal(receiptState(r, { ...view, wallet: 'OTHER', walletPublicKey: 'cd'.repeat(32) }).badge, null, 'another wallet’s payment');
+  assert.equal(receiptState(r, { ...view, wallet: null }).badge, 'JyP9Wtest', 'the wallet’s own key stands in');
+  assert.deepEqual(receiptState({ ...r, sponsoredByShop: false }, view), { paid: false, status: 'Active', badge: null });
+  assert.equal(receiptState({ ...r, sponsoredByShop: undefined }, view).paid, false);
+});
