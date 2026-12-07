@@ -362,3 +362,13 @@ test('docs: the snippet imports withheld-shop and the page says how to install i
   assert.match(html, /from 'withheld-shop'/);
   assert.match(html, /npm install \/path\/to\/this-repository\/packages\/withheld-shop/);
 });
+
+test('checks ran: the count says how many returned pass or fail, never the rows that read "not checked"', async () => {
+  const { checksRan } = await import('./public/withheld/receipt-view.mjs');
+  const rows = [{ id: 'payment', ok: true }, { id: 'proof', ok: false }, { id: 'binding', ok: null }, { id: 'status', ok: null }];
+  assert.equal(checksRan(rows), 2);
+  assert.equal(checksRan([]), 0);
+  assert.equal(checksRan(rows.map((r) => ({ ...r, ok: true }))), 4);
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/agent.mjs'), 'utf8');
+  assert.doesNotMatch(page, /\$\{checks\.length\} of its/, 'the count in the line is checksRan, not the number of rows');
+});

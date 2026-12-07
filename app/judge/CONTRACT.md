@@ -1,6 +1,6 @@
 # Judge path: page ↔ API contract (lead, Dec 6, 2026)
 
-The deployed judge page (`app/judge/public/`, designer) talks to the API (`app/judge/api/`, builder) only through this contract. Change it only by editing this file in the same commit as the code, and tell the other side in your report.
+The deployed judge page (`app/judge/public/`) talks to the API (`app/judge/api/`) only through this contract. Change it only by editing this file in the same commit as the code, and tell the other side in your report.
 
 ## What a judge can do
 

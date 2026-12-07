@@ -82,6 +82,9 @@ function reasonNodes(c, asks) {
   return out;
 }
 
+// How many of a shop's checks actually ran: the ones that came back pass or fail. A check that says "not checked" didn't run.
+export const checksRan = (checks = []) => checks.filter((c) => c.ok !== null && c.ok !== undefined).length;
+
 // asks: the fact the shop asks for, named when the verifier rejects the proof.
 export function checksTable(checks = [], { asks = '21 or older' } = {}) {
   return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c) => {
