@@ -8,7 +8,8 @@
 
 Living handoff notes. Every session reads this first and rewrites stale sections before exiting. A new session should be able to continue from this file alone. Do not append endlessly.
 
-Last updated: Sun Dec 6, 2026, ~3:15 PM PT (America/Los_Angeles) by the Claude Code lead (session 4 of Dec 6: concept reel v5, critic PASS r4 26/27; co-signer skeleton, critic PASS r3; PR `lead/reel-v5`)
+Last updated: Sun Dec 6, 2026, ~6:15 PM PT (America/Los_Angeles) by the Claude Code lead (session 5 of Dec 6: the deployable judge path, critic PASS r2 27/27; PR `lead/judge`)
+Last updated previously: Sun Dec 6, 2026, ~3:15 PM PT (America/Los_Angeles) by the Claude Code lead (session 4 of Dec 6: concept reel v5, critic PASS r4 26/27; co-signer skeleton, critic PASS r3; PR `lead/reel-v5`)
 Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~10:35 AM PT (session 3 of Dec 6: Simon's app-e2e fixes plus the refusal slips, critic PASS r2 27/27; DISCLOSURE.md dropped; PR `lead/app-e2e`)
 Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~4:50 AM PT (session 2 of Dec 6: email rewrite done, card re-host blocked on #52, pre-public cleanup and DISCLOSURE draft; PR `lead/rehost`)
 Last updated previously by the Claude Code lead: Sun Dec 6, 2026, ~4:45 AM PT (concept reel v4: Simon's concept-v3 FAIL fixed, critic PASS r2; PR #51 `lead/scope-v3`)
@@ -37,7 +38,31 @@ Last sessions kept from all sides:
 - Lead, Dec 6, 2:51 to ~4:45 AM PT: concept reel v4 (Simon's concept-v3 FAIL fixed), critic PASS r2, milestone to Farmer for Simon's changed-beat re-check.
 - Lead, Dec 6, 4:22 AM PT on, `lead/rehost`: email rewrite done, card re-host blocked (#52), pre-public cleanup, DISCLOSURE draft (dropped in session 3). See "Lead: history rewrite, card re-host, pre-public cleanup" below.
 - Lead session 3, Dec 6, 4:47 to ~10:40 AM PT, `lead/app-e2e`: Simon's app-e2e fixes 1–5 plus the refusal slips, critic PASS r2 27/27. See "Lead: app-e2e fixes and refusal slips" below.
+- Lead session 5, Dec 6, 3:07 to ~6:15 PM PT, `lead/judge`: the deployable judge path (real wine-shop payment with a Concordium ID proof, live registry checks and the shop's sponsored x402 co-sign; Agent 1849 refused at the verifier), critic PASS r2 27/27. Deploy request #58. See "Lead: the judge path, deployable" below.
 - Lead session 4, Dec 6, 10:20 AM to ~3:15 PM PT, `lead/reel-v5`: concept reel v5 (Yuvraj's v4 CHANGES), critic PASS r4 26/27; co-signer policy-check skeleton, critic PASS r3. See "Lead: concept reel v5 and the co-signer skeleton" below.
+
+
+## Lead: the judge path, deployable (Dec 6, session 5, 3:07 PM to ~7 PM PT)
+
+**Done: a judge page with two real functions, ready for Yuvraj's Vercel. Lead critic: PASS r2, 27/27, SHIP band, no hard fails (contest: PLACE once deployed). Merged by PR `lead/judge`.** This is Simon's scope-audit item 1 (due Mon Dec 7, 6 PM PT) and item 4 (no text under 14 px). Deploy request to Farmer: issue #58 (project from `main`, root `app/judge`, 5 env vars, public production URL). **Not deployed yet**: only Farmer's Vercel connector can do it.
+- **What a judge presses** (`app/judge/`, contract `CONTRACT.md`, deploy `DEPLOY.md`, design `DESIGN-NOTES.md`):
+  - **Agent 1799 pays 1.00 CCD to the Demo wine shop.** The shop issues a one-time challenge, and the owner proves "21 or older" (a Concordium ID proof made on our server from proof material only, labelled "Demo: a test key proves for a fictional owner"). Then `checkPayment` (app/cosigner) checks the verifier, binding, registry Active, payer = registered wallet, proof from the registry owner and on-chain consent. Only then does the shop's own sponsor key co-sign the x402 payment. The slip reads "The AI signed. / So did the shop." and "21 or older. Name withheld.", with links to CCDScan and CCDExplorer.
+  - **Agent 1849 (new: second fictional owner, born 2008, own wallet).** The verifier answers 400, so the slip reads "Can't prove 21 or older. The shop didn't sign." Nothing is sent.
+  - **Consent row (recorded):** the owner withdrew "21 or older" from the shop on chain (`b5aa7236…`), the next payment was refused, then consent was restored (`98c2e692…`).
+  - Runs stream as NDJSON and the slip fills in place. Without keys or funds, the page shows the recorded real runs ("Recorded run · Concordium testnet").
+- **First real accepted payment that carries all three together** (proof + live registry checks + sponsored x402), Dec 6, 3:20 PM PT: tx `39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5` (sponsor = the shop, agent fee 0). Later accepted runs: `b2a7af2b…`, `8d44730a…`, `b4e7bb96…` (through the page's buttons), plus the critic's own runs. All of them are in `app/judge/README.md` and `recorded-runs.json`.
+- **New on testnet:** wine shop sponsor `2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw` (topped up to ~3000 CCD); Agent 1849 (badge `JyP9UxpNp4nuWbeM6VbBa`, owner `3wL5zaFz…`, wallet `3NQq1rF1…eckyM`); Agent 1799's wallet topped up to ~600 CCD. Consent key `sameHands.consent.wine` (owner-only registry metadata; absent = lent). #1799 is still Active and lends again.
+- **Owner lookup:** gRPC first. From this box it falls back to HTTPS (the account address is the SHA-256 of its first credential, and the wallet proxy + CCDScan confirm the deployment). It fails closed. Limit: it sees the first credential only.
+- **Lock:** per-instance without Redis (a nonce clash returns "busy"; no double spend). An Upstash store needs Yuvraj's OK on their terms. **Funds floor:** live runs switch off when the shop has under 60 CCD or the agent under 10 CCD. Top up on the mornings of Dec 10 and 11 (`app/judge/scripts/top-up.mjs`, DEPLOY.md).
+- **Tests:** judge 28/28, cosigner 44 (+2 live skipped), web 39/39. The four approved slip frames re-render with 0 px difference. Smallest text: 18 px on the page, 15 px on the slip, at 1440/768/390.
+- **Critic rounds:** r1 REVISE 25/27 (the refusal repeated 3–4×, funds could run dry, consent not visible, server-clock time, CONTRACT wording) → **r2 PASS 27/27**. Open follow-ups (not blocking): put CCDExplorer first in the links row and add "CCDScan can take a minute to list a new transaction." for a fresh run (CCDScan lagged ~30–50 s); peek the rate-limit counters before taking the lock; consent row wording ("Recorded:" first); a plainer no-keys reason. Verdicts are in `critique/verdicts/2026-12-06-judge-path-r{1,2}.md`.
+- **GitHub email:** at about 4:20 PM PT, pushes of gmail-authored commits were refused (GH007). By about 5:50 PM PT they worked again. Noted on #52. "Keep my email private" may now be on, which would unblock the gist re-host: test it with a throwaway gist first.
+
+**Next (in order):**
+1. Farmer deploys (#58). Then: check `/api/state` `live:true`, press 1849 then 1799 on the `*.vercel.app` URL, confirm gRPC or the fallback works from Vercel, and check that `/dev/fixture-server.mjs` returns 404. Put the URL in the README.
+2. Simon audit item 3 (Tue noon): the positioning line in the README and the video. Item 5: the filmed wallet tap only with Yuvraj's OK. Item 6 (only if 1–5 are done by Tue 6 PM): a read-only mainnet registry check on the page.
+3. #55 leftovers on the old broker app (`app/web`): T3 slip scale ~0.8, re-shoot the registry-error frame, raise the mobile headline scale, and scrub the "critic"/"Simon" wording from `app/web/README.md` and `dev/standin.mjs`. Film #1799 sign → revoke → send (now unblocked; revoke ends #1799's judge runs, so do it **after** judging or on another agent — decide first).
+4. The ≤3:00 submission video plan, the README with real screenshots of the deployed page, pre-public cleanup (rival names, `research/scope-v3-sources/raw/`), and the card re-host once the gist test passes.
 
 
 ## Lead: concept reel v5 and the co-signer skeleton (Dec 6, session 4, 10:20 AM to ~3:15 PM PT)
