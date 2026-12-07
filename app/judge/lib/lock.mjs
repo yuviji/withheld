@@ -9,7 +9,7 @@ export const LIMITS = {
   perIp: { max: 6, windowS: 600 }, // runs per IP per 10 minutes
   global: { max: 40, windowS: 3600 }, // runs per hour, all judges together (each accepted run spends test CCD)
 };
-const LOCK_KEY = 'same-hands:judge:lock';
+const LOCK_KEY = 'withheld:judge:lock';
 
 export function redisFrom(env = process.env) {
   const url = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL;
@@ -44,8 +44,8 @@ function redisLock({ url, token }, fetchImpl) {
       const ipWindow = Math.floor(now / 1000 / LIMITS.perIp.windowS);
       const globalWindow = Math.floor(now / 1000 / LIMITS.global.windowS);
       const [mine, all] = await Promise.all([
-        count(`same-hands:judge:ip:${ip}:${ipWindow}`, LIMITS.perIp.windowS),
-        count(`same-hands:judge:all:${globalWindow}`, LIMITS.global.windowS),
+        count(`withheld:judge:ip:${ip}:${ipWindow}`, LIMITS.perIp.windowS),
+        count(`withheld:judge:all:${globalWindow}`, LIMITS.global.windowS),
       ]);
       return mine <= LIMITS.perIp.max && all <= LIMITS.global.max;
     },

@@ -1,0 +1,58 @@
+# Unit tests and the judge site build. No secrets, no deploy.
+# app/spike/20-broker.test.mjs is left out: it signs with the spike wallet keys and reads the live registry.
+name: ci
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'critique/**'
+      - 'research/**'
+      - 'design/**/*.md'
+      - 'STATE.md'
+      - '*.md'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'critique/**'
+      - 'research/**'
+      - 'design/**/*.md'
+      - 'STATE.md'
+      - '*.md'
+
+# Pushes to main run here; branch work runs through its pull request (one run per change; a newer push to the same PR cancels the older run).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/spike/package-lock.json
+      # The only lockfile: app/judge, app/cosigner, app/web and app/agent-card import app/spike's dependencies.
+      - run: npm ci --ignore-scripts
+        working-directory: app/spike
+      - name: judge
+        run: npm test
+        working-directory: app/judge
+      - name: cosigner
+        run: npm test
+        working-directory: app/cosigner
+      - name: web
+        run: npm test
+        working-directory: app/web
+      - name: agent-card (reads the public hosted registry)
+        run: node --test serve.test.mjs
+        working-directory: app/agent-card
+      - name: build the judge site (Vercel's buildCommand)
+        run: node scripts/build-site.mjs
+        working-directory: app/judge

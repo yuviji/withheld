@@ -364,11 +364,11 @@ test('the slip is Jony’s source file, byte for byte, plus the badge SVGs; noth
   app.close();
 });
 
-test('the page is titled Same Hands', async () => {
+test('the page is titled Withheld', async () => {
   const app = await serve(fakes().deps);
   const page = (await app.call('GET', '/')).text;
-  assert.match(page, /<title>Same Hands: /);
-  assert.match(page, /<h1>Same Hands<\/h1>/);
+  assert.match(page, /<title>Withheld: /);
+  assert.match(page, /<h1>Withheld<\/h1>/);
   app.close();
 });
 
