@@ -1,6 +1,12 @@
 # Withheld
 
-**A deposit check for brokers whose clients pay through AI agents.**
+**An AI agent buys for you. Each shop learns the one fact it needs, never your name.**
+
+A shop that sells wine needs to know the buyer is 21 or older. A broker needs to know the money comes from its own customer. Withheld lets an AI agent pay such a shop over x402 on Concordium: the agent's owner proves that one fact with a Concordium ID proof (zero-knowledge, over attributes an identity provider signed), and the shop's own key co-signs the payment only when the proof comes from the agent's registered owner, the Agent Registry shows the agent Active, and the money comes from the agent's registered wallet. The shop's line then reads "21 or older. Name withheld."
+
+**Try it:** https://withheld-omega.vercel.app (Concordium testnet, demo shop, fictional test identities). The full product (owner app, shop checkout, agent console, shop SDK) is being built on this deploy; until it lands, the page runs the wine-shop payment and a refused proof live.
+
+The slips below are the earlier proof that started the project: a deposit check run on December 4, 2026.
 
 ![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: “Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction.” Footer: “Concordium testnet. Demo broker.”](design/readme/hero.png)
 
