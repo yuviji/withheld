@@ -19,7 +19,7 @@ on:
       - 'STATE.md'
       - '*.md'
 
-# Pushes to main run here; branch work runs through its pull request (one run per change, none cancelled).
+# Pushes to main run here; branch work runs through its pull request (one run per change; a newer push to the same PR cancels the older run).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

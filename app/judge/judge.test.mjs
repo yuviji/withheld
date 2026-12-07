@@ -511,7 +511,7 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
 
 // A Git build applies .vercelignore to the whole checkout: a bare "fixtures/" dropped app/cosigner/fixtures/ and
 // every function crashed at import.
-test('.vercelignore names only paths inside app/judge', () => {
+test('.vercelignore patterns are anchored (never match app/cosigner or app/spike)', () => {
   const patterns = fs.readFileSync(new URL('./.vercelignore', import.meta.url), 'utf8').split('\n')
     .map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
   assert.ok(patterns.length > 0);

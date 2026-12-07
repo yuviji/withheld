@@ -1,7 +1,7 @@
-# Kept out of the Vercel deployment. Every pattern starts with "/" so it can only name a path inside app/judge:
-# on a Git build Vercel applies this file (the project's Root Directory one) to the whole checkout, and a bare
-# "fixtures/" also matched app/cosigner/fixtures/, which the functions read at import (the Dec 6 500s).
-# The served page is built into site/ by scripts/build-site.mjs, which also leaves public/dev/ out.
+# Every pattern starts with "/" so it never matches outside app/judge. A CLI upload run from app/judge drops
+# these paths. A Git build matches this file against the whole checkout, where these patterns match nothing,
+# so the build step (scripts/build-site.mjs) is what keeps public/dev/ unserved. A bare "fixtures/" also matched
+# app/cosigner/fixtures/, which the functions read at import (the Dec 6 500s).
 /public/dev/
 /site/
 /judge.test.mjs
