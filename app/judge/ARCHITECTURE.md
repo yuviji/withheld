@@ -69,18 +69,28 @@ Store adapter (`lib/product/store.mjs`): Vercel Blob when `BLOB_READ_WRITE_TOKEN
 
 | Role | Account | Key on the server |
 | --- | --- | --- |
-| Demo owner, 21+ (`adult`) | New account per session on the owner test identity, next free credential index | derived from `SH_ID_OWNER` (seed + identity object) |
-| Demo owner, born 2008 | Same, on owner2's identity | `SH_ID_OWNER2` |
-| Agent wallet | New account per agent on the agent test identity | `SH_ID_AGENT`; index in `withheld.walletIndex` |
-| Treasury | Agent identity, credential 0, `3MLMk6xC…CHEAG4` (20,000 test CCD from the faucet): falls back for demo owners, funds wallet owners' agents | from `SH_ID_AGENT` |
+| Demo owner, 21+ (`adult`) | New account per session on the `demo-adult` test identity, next free credential index from 1 | derived from `SH_ID_DEMO_ADULT` (seed + identity object) |
+| Demo owner, born 2008 | Same, on the `demo-born2008` identity | `SH_ID_DEMO_BORN2008` |
+| Agent wallet | New account per agent on the `demo-agents` identity, from credential 1 | `SH_ID_DEMO_AGENTS`; index in `withheld.walletIndex` |
+| Treasury | `demo-agents` credential 0, `35pmwttf…xkTqec` (20,000 test CCD from the faucet, Dec 6): falls back for demo owners, funds wallet owners' agents | from `SH_ID_DEMO_AGENTS` |
 | Wine shop sponsor | `2zJA3Lpa…GWJyw` (unchanged) | `SH_SHOP_WINE_KEY` |
 | Wallet owner | The judge's own account | none: the browser signs |
 
-**Budget:** each identity allows `maxAccounts` = 200 credentials (read from each identity object). In use after the Dec 6 build and e2e runs: owner 0–12, owner2 0–4, agent 0–8. That leaves **187 demo sessions (21+), 195 (born 2008) and 191 agent wallets** across all judges; the rate limits (3 demo owners per IP per hour, 40 per hour per instance, 6 agents per owner per hour) keep one visitor from using them up. Indexes are claimed with write-once store records, so two instances never deploy the same one. New demo owners are funded by the testnet faucet's one drop per account (20,000 CCD), falling back to the treasury. Fallbacks if it runs low: issue a further Test IDP identity (`app/spike/01*.mjs`, no sign-up) and add it to the env, or reuse a demo owner account idle over 30 min. Funding is guarded by a floor like `lib/funds.mjs`.
+**Seed isolation.** The three identities were issued on Concordium's Test Identity Provider on Dec 6, 2026 for this deploy alone (`app/spike/01*.mjs`, fictional attributes, no sign-up). None of their seeds is the seed of `owner` (Agent 1799's owner and its wallet `hero-wallet-5`), `owner2` (Agent 1849's owner and wallet), `agent` or `sponsor`, and none of their 200 credential addresses is one of those accounts or the shop's. So the deploy can't revoke a judge agent, change its consent or move its owner's CCD, and the treasury sits on an identity that controls no judge agent. Agents created on the earlier identities (1860 to 1871) are test agents; their `withheld.walletIndex` points into the old agent identity, so this deploy serves them a card whose wallet and SHA-256 don't match their pin.
+
+**Budget:** each identity allows `maxAccounts` = 200 credentials (read from each identity object). In use after the Dec 6 e2e run on the new identities: demo-adult 1, demo-born2008 1, demo-agents 0 (treasury) to 2. That leaves **198 demo sessions (21+), 198 (born 2008) and 197 agent wallets** across all judges; the rate limits (3 demo owners per IP per hour, 40 per hour per instance, 6 agents per owner per hour) keep one visitor from using them up. Indexes are claimed with write-once store records, and an index already on chain is skipped, so two instances never deploy the same one and a fresh store doesn't reuse an account. New demo owners are funded by the testnet faucet's one drop per account (20,000 CCD), falling back to the treasury. Fallbacks if it runs low: issue a further Test IDP identity (`app/spike/01*.mjs`, no sign-up) and add it to the env, or reuse a demo owner account idle over 30 min. Funding is guarded by a floor like `lib/funds.mjs`.
 
 ## Env vars (values only in `/workspace/trusted-agents-spike-secrets/withheld-env.txt`, chmod 600)
 
-`SH_ID_OWNER`, `SH_ID_OWNER2`, `SH_ID_AGENT` (each base64 of gzipped `{seedHex, idObject}`), `SH_SHOP_WINE_KEY`, `WITHHELD_PUBLIC_URL` (the production URL, used in Agent Cards), `BLOB_READ_WRITE_TOKEN` (a Vercel Blob store: needed in production), plus the five existing `SH_*` vars of the old judge page. `scripts/env-bundle.mjs` writes the file.
+`scripts/env-bundle.mjs --out` writes nine; `--sizes` measured **30,699 bytes** of Vercel's 64 KB on Dec 6, 2026:
+
+| Name | Holds | Value size |
+| --- | --- | --- |
+| `SH_ID_DEMO_ADULT`, `SH_ID_DEMO_BORN2008`, `SH_ID_DEMO_AGENTS` | Each base64 of gzipped `{seedHex, idObject}` for one of the three deploy-only identities above | about 9.9 KB each |
+| `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY` | The old judge page's five (DEPLOY.md): proof material only for the two owners (no seed, can't sign), the two agent wallets' keys, the shop's sponsor key | 350, 350, 64, 64, 64 bytes |
+| `WITHHELD_PUBLIC_URL` | The production URL, used in Agent Cards | 33 bytes |
+
+Plus `BLOB_READ_WRITE_TOKEN`, not in the file: Vercel sets it when a Blob store is connected to the `withheld` project, and production needs it (without it the store falls back to the function's temp dir, which instances don't share). Optional: `BLOB_ACCESS=public` for a public store; `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or the `UPSTASH_REDIS_REST_*` pair) for the old judge page's cross-instance lock.
 
 ## Measured (Dec 6, 2026, from our machine; E2E-RESULTS.md)
 
