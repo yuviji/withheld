@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
 import { claimIndex, newAccount } from './lib/product/accounts.mjs';
-import { receiptsOf, recordActivity } from './lib/product/activity.mjs';
+import { newestFirst, receiptsOf, recordActivity, sendOrder } from './lib/product/activity.mjs';
+import { orderLines } from './lib/product/order-lines.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
 import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
@@ -468,4 +469,44 @@ test('newAccount: a refused credential is said as a retry, and the next attempt�
   assert.deepEqual(steps.map((s) => s[0]), ['started', 'retry', 'started', 'done']);
   assert.match(steps[1][1], new RegExp(`Credential ${deployed[0]} wasn’t accepted`));
   assert.equal(steps[2][1], `New testnet account (credential ${deployed[1]}; ${deployed[0]} was refused)`);
+});
+
+test('receipt read-back: a co-signed payment’s lines are saved under its transaction hash before pay answers, and come back only for that hash', async () => {
+  const store = memoryStore();
+  const hash = 'a'.repeat(64);
+  const lines = [{ sku: 'red-ridge', name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
+  const base = { key: 'wine', pay: async () => ({ status: 200, body: { id: hash, lines } }), receipt: async (h) => (h === 'unknown' ? null : { id: h, memo: `agent 1933 wine ${'b'.repeat(32)}`, lines: null }) };
+  const shop = orderLines(store, 'wine').wrap(base);
+  assert.equal((await shop.receipt(hash)).lines, null, 'nothing recorded yet');
+  assert.equal((await shop.pay({})).status, 200);
+  assert.deepEqual((await shop.receipt(hash)).lines, lines, 'saved by the time pay returned');
+  assert.equal((await shop.receipt('c'.repeat(64))).lines, null, 'a copied memo on another transfer gets no lines');
+  assert.equal(await shop.receipt('unknown'), null);
+  const refused = orderLines(memoryStore(), 'wine').wrap({ ...base, pay: async () => ({ status: 403, body: { id: hash, lines } }) });
+  await refused.pay({});
+  assert.equal((await refused.receipt(hash)).lines, null, 'only a 200 saves');
+  const known = '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d';
+  assert.equal((await shop.receipt(known)).lines[0].name, 'Ridge Line Red 2019', 'the landing’s recorded receipt names its item');
+  const down = orderLines({ put: async () => { throw new Error('store down'); }, get: async () => { throw new Error('store down'); } }, 'wine');
+  assert.equal((await down.wrap(base).pay({})).status, 200, 'a store that throws never fails the payment');
+  assert.equal((await down.wrap(base).receipt(hash)).lines, null);
+  const slow = orderLines({ put: () => new Promise(() => {}), get: async () => null }, 'wine', { waitMs: 30 });
+  const t0 = Date.now();
+  assert.equal((await slow.wrap(base).pay({})).status, 200);
+  assert.ok(Date.now() - t0 < 1000, 'a store that never answers is waited on only briefly');
+});
+
+test('activity: items from one block come newest first by send order (bound, pinned, funded -> funded, pinned, bound)', () => {
+  const at = '2026-12-07T09:06:45.033Z';
+  const history = [{ tx_hash: 'reg', event_index: 0 }, { tx_hash: 'bind', event_index: 0 }, { tx_hash: 'pin', event_index: 0 }];
+  const transfers = [{ transactionHash: 'fund2' }, { transactionHash: 'fund1' }]; // newest first, as the wallet proxy lists them
+  const items = [
+    { id: 'pin:0', at }, { id: 'fund1', at }, { id: 'bind:0', at }, { id: 'reg:0', at: '2026-12-07T09:06:39.033Z' }, { id: 'fund2', at },
+    { id: 'act-1', at },
+  ];
+  const stored = [{ id: 'act-1' }];
+  const sorted = sendOrder(items, { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
+  assert.deepEqual(sorted, ['act-1', 'fund2', 'fund1', 'pin:0', 'bind:0', 'reg:0']);
+  const again = sendOrder([...items].reverse(), { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
+  assert.deepEqual(again, sorted, 'the input order never decides');
 });

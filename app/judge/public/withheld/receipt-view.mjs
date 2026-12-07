@@ -70,6 +70,7 @@ const local = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: '
 // plainly, ISO times in the viewer's zone, account addresses in mono, shortened, with the full value in title.
 function reasonNodes(c, asks) {
   let text = String(c.reason ?? '').replace(/^not checked: /, '');
+  if (c.id === 'status' && c.ok === true && text === 'Active') text = 'Status read from the registry'; // the label already says Active
   if (c.id === 'proof' && c.ok === false && /^verifier 4\d\d\b/.test(text)) text = `Concordium’s verifier rejected the proof: it doesn’t show ‘${asks}’.`;
   text = text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, local);
   const out = [];
@@ -137,6 +138,7 @@ export function receiptView(r) {
       h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
     : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
   const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `${l.qty} ${l.qty === 1 ? 'bottle' : 'bottles'}`)));
+  if (r.lines === null) items.push(h('p', { class: 'receipt-item' }, h('span', { class: 'muted' }, 'Item not on record')));
   const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}`, 'aria-label': 'Receipt' },
     h('header', { class: 'receipt-head' },
       h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : `Paid by ${r.agentName}`, h('br'), when(r.at) || ' ')),

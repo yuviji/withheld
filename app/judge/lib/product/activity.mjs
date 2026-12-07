@@ -116,6 +116,22 @@ export const fundingSender = (from, { owner, treasury } = {}) => (
   from && from === owner ? 'its owner' : from && from === treasury ? 'the demo treasury' : from || 'an unknown account');
 
 // owner: the caller's session, or null. Stored items only when it is the agent's registry owner. since: ISO time.
+// Same-block items share a timestamp, so newest first falls back to send order: the registry's history is listed oldest
+// first, its transfers newest first, and in a block the registry's writes come before the transfers, those before the
+// off-chain lines. Returns each item's send position (higher is later).
+const TRANSFERS = 10_000;
+const STORED = 20_000;
+export function sendOrder(items, { history = [], transfers = [], stored = [] } = {}) {
+  const position = new Map();
+  history.forEach((e, i) => position.set(`${e.tx_hash}:${e.event_index}`, i));
+  transfers.forEach((t, i) => position.set(t.transactionHash, TRANSFERS + transfers.length - 1 - i));
+  stored.forEach((a, i) => position.set(a.id, STORED + stored.length - 1 - i));
+  return items.map((item) => ({ ...item, order: position.get(item.id) ?? 0 }));
+}
+
+// Newest first; equal times (the same block) by send order, latest first.
+export const newestFirst = (a, b) => Date.parse(b.at) - Date.parse(a.at) || (b.order ?? 0) - (a.order ?? 0);
+
 export async function activityOf(ctx, agentId, { owner = null, since = null, limit = 50 } = {}) {
   const view = await agentView(ctx, agentId);
   if (!view) return null;
@@ -148,6 +164,7 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
   }
   for (const a of stored ?? []) items.push({ ...a, at: iso(a.at), line: a.kind === 'refused' ? refusalLine(ctx, a) : a.line, shopLine: a.kind === 'refused' ? a.line : undefined });
   const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;
-  const shown = items.filter((i) => after === null || Date.parse(i.at) > after).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const ordered = sendOrder(items, { history: events, transfers: transfers?.status === 200 ? transfers.body.transactions ?? [] : [], stored });
+  const shown = ordered.filter((i) => after === null || Date.parse(i.at) > after).sort(newestFirst);
   return { agent: view, items: shown.slice(0, limit), private: mine, readAt: iso(Date.now()) };
 }

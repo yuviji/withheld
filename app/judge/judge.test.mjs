@@ -72,7 +72,7 @@ test('state: no keys means recorded runs only, with a plain reason', async () =>
   assert.match(body.liveReason, /recorded runs only/);
   assert.equal(body.busy, false);
   assert.deepEqual(body.recorded, runs);
-  assert.deepEqual(body.shop, { id: 'wine', name: 'Demo wine shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: SHOP.sponsor });
+  assert.deepEqual(body.shop, { id: 'wine', name: 'Demo judge shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: SHOP.sponsor });
 });
 
 test('state: agents carry the registry status read live (recorded answers)', async () => {

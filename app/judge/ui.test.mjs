@@ -440,3 +440,31 @@ test('landing: the recorded receipt is a payment to the product wine shop, by th
   const bottle = SHOP_CONFIGS.wine.catalog.find((i) => i.name === src.match(/lines: \[\{ name: '([^']+)'/)[1]);
   assert.equal(bottle?.priceCcd, src.match(/amountCcd: '(\d+)'/)[1]);
 });
+
+test('stepButton on a phone: the short form of each step, once (no parenthesis, no source), the full line stays in the step list', async () => {
+  const { shortStep } = await import('./public/withheld/ui.mjs');
+  assert.equal(shortStep('New testnet account (credential 25)'), 'New testnet account');
+  assert.equal(shortStep('New testnet account (credential 25; 24 was refused)'), 'New testnet account');
+  assert.equal(shortStep('Test CCD from the testnet faucet'), 'Test CCD');
+  assert.equal(shortStep('Credential 7 wasn’t accepted by the node; trying the next one'), 'Trying the next credential');
+  assert.equal(shortStep('Opening a testnet account'), 'Opening a testnet account');
+});
+
+test('the judge page’s shop is named apart from the product shop, and the slip fallback says so too', () => {
+  const judge = fs.readFileSync(path.join(PUBLIC, 'judge.js'), 'utf8');
+  assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Demo judge shop'/);
+  assert.ok(!/\?\? 'Demo wine shop'/.test(judge));
+});
+
+test('receipt page states: co-signed and agent Active shows the badge; co-signed with the agent unread is Paid without it; not co-signed is neutral', async () => {
+  const { receiptState } = await import('./public/withheld/receipt-state.mjs');
+  const r = { sponsoredByShop: true, payer: 'WALLET', agentPublicKey: 'ab'.repeat(32) };
+  const view = { status: 'Active', wallet: 'WALLET', walletPublicKey: 'ab'.repeat(32), badge: 'JyP9Wtest' };
+  assert.deepEqual(receiptState(r, view), { paid: true, status: 'Active', badge: 'JyP9Wtest' });
+  assert.deepEqual(receiptState(r, null), { paid: true, status: null, badge: null }, 'agent lookup failed: Paid, no badge');
+  assert.equal(receiptState(r, { ...view, status: 'Revoked' }).badge, null, 'never on a revoked agent');
+  assert.equal(receiptState(r, { ...view, wallet: 'OTHER', walletPublicKey: 'cd'.repeat(32) }).badge, null, 'another wallet’s payment');
+  assert.equal(receiptState(r, { ...view, wallet: null }).badge, 'JyP9Wtest', 'the wallet’s own key stands in');
+  assert.deepEqual(receiptState({ ...r, sponsoredByShop: false }, view), { paid: false, status: 'Active', badge: null });
+  assert.equal(receiptState({ ...r, sponsoredByShop: undefined }, view).paid, false);
+});

@@ -3,7 +3,7 @@
 
 export const SHOP = {
   id: 'wine',
-  name: 'Demo wine shop',
+  name: 'Demo judge shop',
   asks: '21 or older',
   amount: '1.00',
   currency: 'CCD',

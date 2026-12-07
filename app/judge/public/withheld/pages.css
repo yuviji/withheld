@@ -142,7 +142,7 @@ dialog p.t-small { margin-top: var(--space-3); }
 .try-anyway { margin: var(--space-4) 0; display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
 #no-session { margin-top: var(--space-7); max-width: 600px; }
 .signed-out .lead-in { margin-top: var(--space-4); }
-#no-session-next { margin-top: var(--space-2); }
+#no-session-why, #no-session-next { margin-top: var(--space-2); }
 .signed-out .btn { margin-top: var(--space-5); }
 
 /* ---------- shop ---------- */
