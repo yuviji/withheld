@@ -43,7 +43,7 @@ export async function waitFinal(hash, { timeoutMs = 75_000, absentMs = 20_000 } 
       return body;
     }
     if (body?.status === 'absent' && Date.now() - start > absentMs) throw new Error(`${hash} is not on chain`);
-    await sleep(1500);
+    await sleep(1000);
   }
   throw new Error(`${hash} not finalized after ${timeoutMs} ms`);
 }
