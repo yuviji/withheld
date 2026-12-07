@@ -170,16 +170,26 @@ $('#run-form').addEventListener('submit', (e) => {
 });
 
 // ---------- boot ----------
+// The signed-out state says why, and leads to the Owner app.
+function signedOut(why) {
+  $('#no-session-why').textContent = why;
+  $('#no-session-go').textContent = 'Open the Owner app';
+  show($('#no-session'), true);
+}
+
 async function boot() {
   if (!session.token()) {
-    show($('#no-session'), true);
+    signedOut('You’re signed out: this tab has no owner session. A demo owner stays in the tab where it was started, so a new tab begins signed out.');
     return;
   }
   try {
     me = await api.me();
   } catch (x) {
+    if (x.status === 401) {
+      signedOut('You’re signed out: this owner session ended. Start one again in the Owner app.');
+      return;
+    }
     fail(err, x);
-    show($('#no-session'), x.status === 401);
     return;
   }
   const agents = (me.agents ?? []).filter(Boolean);
