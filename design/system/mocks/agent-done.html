@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 1799 · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .topbar .right { display: flex; align-items: center; gap: var(--space-5); }
+  .agent-chip { display: flex; align-items: center; gap: var(--space-2); }
+  .agent-chip svg { width: 64px; height: 26px; }
+  .steps { margin-top: var(--space-5); }
+  .result { margin-top: var(--space-5); }
+  .console { padding-bottom: 0; }
+  .result .say { margin-bottom: var(--space-4); }
+  .why { margin-top: var(--space-4); display: flex; gap: var(--space-4); align-items: baseline; flex-wrap: wrap; }
+  .why .text-btn { font-size: var(--text-small); min-height: 0; }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 56px; }
+    .wordmark .where, .topbar .right a { display: none; }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Agent console</span></a>
+  <div class="right">
+    <span class="agent-chip"><svg class="hand" data-key="a1799" aria-hidden="true"></svg><span class="t-ui">Agent 1799</span></span>
+    <a class="quiet-link" href="owner-home.html">Owner app</a>
+  </div>
+</div>
+
+<main class="console">
+  <header class="asked">
+    <p class="t-small">You asked Agent 1799</p>
+    <h1 class="t-display">Buy a red under 2 CCD.</h1>
+  </header>
+
+  <ol class="steps">
+    <li class="step-done">I chose the Garnacha 2023 at 1.00 CCD, the cheaper of the two reds under 2 CCD.</li>
+    <li class="step-done">The shop needed one fact before its key would co&#8209;sign. My owner proved 21 or older.</li>
+    <li class="step-done">I signed the payment from my registered wallet.</li>
+  </ol>
+
+  <section class="result" aria-live="polite">
+    <p class="say t-lead">Bought. The shop checked, co&#8209;signed and paid the network fee.</p>
+    <div data-receipt="accepted" data-item="Garnacha 2023, red"></div>
+    <div class="why">
+      <p class="t-small">The shop ran 8 checks. All passed.</p>
+      <button class="text-btn" type="button" aria-expanded="false">Show the checks</button>
+    </div>
+  </section>
+  <div class="dock inline">
+    <div class="field"><input type="text" placeholder="Give Agent 1799 another instruction" aria-label="Instruction"><button class="btn btn-primary" type="button">Send</button></div>
+  </div>
+</main>
+
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="receipt.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

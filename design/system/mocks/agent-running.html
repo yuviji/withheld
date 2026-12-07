@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 1799 · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .topbar .right { display: flex; align-items: center; gap: var(--space-5); }
+  .agent-chip { display: flex; align-items: center; gap: var(--space-2); }
+  .agent-chip svg { width: 64px; height: 26px; }
+  .ask-card { background: var(--paper); border-radius: var(--radius-group); padding: var(--space-5); display: grid; grid-template-columns: 1fr 200px; gap: var(--space-5); }
+  .ask-card .where { color: var(--withheld); }
+  .ask-card .q { margin-top: var(--space-1); }
+  .ask-card .learns { margin-top: var(--space-4); }
+  .ask-card .withheld-list li { min-height: 26px; }
+  .ask-card .withheld-list .attr { width: 150px; font-size: var(--text-small); color: var(--withheld); }
+  .ask-card .bar { height: 11px; }
+  .waiting { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rule); grid-column: 1 / -1; }
+  .waiting .demo-note { margin-left: auto; }
+  .bottle-mini { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: var(--counter); border-radius: 12px; padding: var(--space-4) var(--space-3) var(--space-3); }
+  .bottle-mini svg { height: 150px; width: auto; }
+  .bottle-mini p { margin-top: var(--space-2); text-align: center; }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 56px; }
+    .wordmark .where, .topbar .right a { display: none; }
+    .ask-card { grid-template-columns: 1fr; padding: var(--space-4); }
+    .bottle-mini { display: none; }
+    .waiting { flex-wrap: wrap; }
+    .waiting .demo-note { margin-left: 0; }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Agent console</span></a>
+  <div class="right">
+    <span class="agent-chip"><svg class="hand" data-key="a1799" aria-hidden="true"></svg><span class="t-ui">Agent 1799</span></span>
+    <a class="quiet-link" href="owner-home.html">Owner app</a>
+  </div>
+</div>
+
+<main class="console" aria-live="polite">
+  <header class="asked">
+    <p class="t-small">You asked Agent 1799</p>
+    <h1 class="t-display">Buy a red under 2 CCD.</h1>
+  </header>
+
+  <ol class="steps">
+    <li class="step-done"><span>I opened the Demo wine shop. It lists six bottles; four are red.</span></li>
+    <li class="step-done"><span>Two reds are under 2 CCD. I chose the Garnacha 2023 at 1.00 CCD, the cheaper one.</span></li>
+    <li class="step-done"><span>At checkout the shop answered 402 Payment Required: before its key co&#8209;signs, it needs one fact.</span></li>
+    <li class="step-now">
+      <p class="say t-lead">I’ve asked my owner to prove they’re 21 or older.</p>
+      <div class="obj ask-card">
+        <div>
+          <p class="t-small where">On my owner’s phone</p>
+          <p class="q t-ui">Demo wine shop asks: are you 21 or older?</p>
+          <dl class="disclosure learns">
+            <dt>The shop learns</dt>
+            <dd class="fact">21 or older.</dd>
+            <dt style="margin-top:var(--space-3)">It doesn’t learn</dt>
+            <dd>
+              <ul class="withheld-list">
+                <li><span class="attr">Name</span><span class="bar" style="width:96px"></span></li>
+                <li><span class="attr">Birth date</span><span class="bar" style="width:60px"></span></li>
+                <li><span class="attr">Nationality</span><span class="bar" style="width:52px"></span></li>
+              </ul>
+            </dd>
+          </dl>
+        </div>
+        <div class="bottle-mini">
+          <p class="t-small muted" style="margin:0 0 auto;align-self:flex-start">In my basket</p>
+          <svg viewBox="0 0 60 200" aria-hidden="true"><path d="M23 0h14v46c0 10 19 22 19 52v94a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V98c0-30 19-42 19-52z" fill="#15171C"/><rect x="8" y="112" width="44" height="52" rx="2" fill="#FFFFFF"/><rect x="16" y="128" width="28" height="3" fill="#15171C"/><rect x="21" y="138" width="18" height="2" fill="#666B74"/></svg>
+          <p class="t-small">Garnacha 2023<br><span class="muted">1.00 CCD</span></p>
+        </div>
+        <div class="waiting">
+          <span class="t-small">Waiting for my owner’s tap.</span>
+          <span class="demo-note">Demo: a test key proves for a fictional owner.</span>
+        </div>
+      </div>
+      <p class="next t-small muted">Then I sign the payment from my registered wallet, and the shop runs its checks. Its key co&#8209;signs only if every check passes.</p>
+    </li>
+  </ol>
+</main>
+
+<div class="dock">
+  <div class="field disabled"><input type="text" value="" placeholder="Agent 1799 is working on this…" disabled aria-label="Instruction"><button class="btn btn-primary" type="button" disabled>Send</button></div>
+</div>
+
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

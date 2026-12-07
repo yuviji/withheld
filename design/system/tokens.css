@@ -1,0 +1,104 @@
+/* Withheld design tokens. Import as is: `@import url('tokens.css');` then use the custom properties.
+   Spec and reasons: DIRECTION.md (same folder). Fonts are self-hosted OFL subsets in ./fonts (licence: fonts/OFL.txt). */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/Inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('fonts/GeistMono-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Colour: six named values. Blue is only ever the ink of a key's signature. */
+  --paper: #FFFFFF;      /* receipts, sheets, grouped rows, docs page */
+  --counter: #F3F3F1;    /* what things sit on: app and shop backgrounds */
+  --ink: #15171C;        /* text, the one filled button, focus ring */
+  --withheld: #666B74;   /* secondary text, labels, empty signature lines, what a shop didn't learn */
+  --signed: #2667FF;     /* Concordium Trust Blue: the ink of a signature drawn by a key. Nothing else */
+  --refused: #C4302B;    /* a refusal's marker; destructive actions (Revoke) */
+
+  /* Tints of the six */
+  --rule: #E2E3E6;             /* hairlines */
+  --bar: #15171C;              /* the withheld bar: an Ink redaction, never a grey skeleton */
+  --ink-hover: #2A2D34;
+  --counter-pressed: #E9E9E6;
+  --scrim: rgb(21 23 28 / 0.4);
+
+  /* Type */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --text-hero: 64px;     --lh-hero: 66px;     --track-hero: -0.035em;
+  --text-display: 44px;  --lh-display: 48px;  --track-display: -0.03em;
+  --text-title: 30px;    --lh-title: 36px;    --track-title: -0.02em;
+  --text-lead: 22px;     --lh-lead: 30px;     --track-lead: -0.01em;
+  --text-body: 17px;     --lh-body: 26px;     --lh-reading: 28px;
+  --text-small: 14px;    --lh-small: 20px;    /* the floor: nothing renders smaller */
+
+  --weight-text: 400;
+  --weight-ui: 500;
+  --weight-strong: 600;
+  --opsz-display: 32;    /* Inter Display cut, for 30 px and up */
+
+  --measure: 66ch;       /* reading text */
+
+  /* Space: 4 px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --frame-max: 1200px;
+  --gutter-desktop: 48px;
+  --gutter-phone: 20px;
+  --column-reading: 680px;
+
+  /* Size of things you press */
+  --hit-min: 44px;
+  --button-phone: 52px;
+  --button-desktop: 48px;
+  --row-min: 52px;
+
+  /* Radius follows the object */
+  --radius-paper: 4px;    /* receipts */
+  --radius-control: 12px; /* buttons, inputs, code blocks */
+  --radius-group: 16px;   /* grouped rows */
+  --radius-sheet: 24px;   /* sheet top corners */
+
+  /* Elevation: flat, except what floats */
+  --shadow-float: 0 1px 2px rgb(21 23 28 / 0.06), 0 16px 40px rgb(21 23 28 / 0.10);
+
+  /* Motion: answers an action */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 100ms;
+  --dur-state: 180ms;
+  --dur-sheet: 320ms;
+  --dur-ink: 600ms;       /* the one signature motion: the shop's hand writes on */
+  --press-scale: 0.98;
+
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-state: 0ms;
+    --dur-sheet: 0ms;
+    --dur-ink: 0ms;
+    --press-scale: 1;
+  }
+}
