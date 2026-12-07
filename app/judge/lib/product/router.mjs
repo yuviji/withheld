@@ -140,11 +140,19 @@ export function productRouter(ctx, { selfUrl } = {}) {
     }],
     ['POST', /^\/api\/v1\/requests\/(req-[0-9a-z]+-[0-9a-f]{8})\/decline$/, async (req, res, [rid]) => sendJson(res, 200, await decline(ctx, await owned(req), rid))],
     ['GET', /^\/cards\/(\d+)\.json$/, async (req, res, [id]) => {
-      const [record, badge, walletIndex] = await Promise.all([
-        ctx.read('agent_of', { token_id: Number(id) }).catch(() => null),
-        ctx.read('token_address', { contract_index: CIS8004.index, contract_subindex: CIS8004.subindex, token_id: Number(id) }).catch(() => null),
-        ctx.read('get_metadata', { token_id: Number(id), key: 'withheld.walletIndex' }).catch(() => null),
-      ]);
+      let record;
+      let badge;
+      let walletIndex;
+      try {
+        [record, badge, walletIndex] = await Promise.all([
+          ctx.read('agent_of', { token_id: Number(id) }),
+          ctx.read('token_address', { contract_index: CIS8004.index, contract_subindex: CIS8004.subindex, token_id: Number(id) }),
+          ctx.read('get_metadata', { token_id: Number(id), key: 'withheld.walletIndex' }),
+        ]);
+      } catch {
+        // A failed read isn't "no card": a badge check that gets 404 would call the card missing.
+        return sendJson(res, 503, { message: 'The Agent Registry couldn’t be read. Try again in a moment.' });
+      }
       const index = walletIndex?.value_hex ? Number(Buffer.from(walletIndex.value_hex, 'hex').toString('utf8')) : NaN;
       if (!record?.owner_account || !badge?.token_address || !Number.isInteger(index) || !ctx.ids) return sendJson(res, 404, { message: 'No Withheld Agent Card for this agent.' });
       const { bytes } = cardBytes({ agentId: id, badge: badge.token_address, owner: record.owner_account, wallet: ctx.ids.agent.addressOf(index, await globalOf()), base: ctx.publicUrl });
