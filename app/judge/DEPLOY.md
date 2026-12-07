@@ -1,6 +1,6 @@
 # Deploying the judge path to Vercel
 
-For the person deploying from the private GitHub repo `yuviji/trusted-agents` (branch `main` once `lead/judge` is merged) to Yuvraj's Vercel account. Free Hobby plan, `*.vercel.app` only, no custom domain. The repo stays private.
+For the person deploying from the GitHub repo `yuviji/withheld` (branch `main`) to Yuvraj's Vercel account. Free Hobby plan, `*.vercel.app` only, no custom domain.
 
 ## Project settings
 
@@ -14,7 +14,7 @@ For the person deploying from the private GitHub repo `yuviji/trusted-agents` (b
 | Output Directory | `site` (the page, served as static files; built, never committed) |
 | Node.js Version | 22.x (`engines` in `app/judge/package.json`) |
 | Functions | `api/product.mjs` (the product: `/api/v1/*`, `/shops/*`, `/cards/*` through the rewrites in `vercel.json`), `api/state.mjs` (GET `/api/state`) and `api/run.mjs` (POST `/api/run`, streamed), `maxDuration: 300`; `api/planner.py` (Python, the Grok planner, called only by the product function; `requirements.txt` pins `xai-sdk` 1.21.0 and its dependencies, Vercel installs them), `maxDuration: 15` (`vercel.json`). Four functions of Hobby's 12. Fluid compute on (the default for new projects). A run takes about 3 s refused and about 11 s accepted from our machine, most of it waiting for finalization. |
-| Git deployments | Only `main` and `release/**` deploy: every other branch is switched off with the `"**"` key (`git.deploymentEnabled` in `vercel.json`: Vercel matches the keys with minimatch and a branch that matches any `true` key deploys; the team's deploy quota ran out on Dec 7). `main` deploys to production and every other branch to a preview. To preview a change, push it to `release/<name>`. |
+| Git deployments | Only `main` and `release/**` deploy: every other branch is switched off with the `"**"` key (`git.deploymentEnabled` in `vercel.json`: Vercel matches the keys with minimatch and a branch that matches any `true` key deploys; the team's deploy quota ran out on Dec 7). `main` deploys to production and `release/<name>` to a preview, so push a change there to preview it. |
 | Deployment Protection | Leave the **production** `*.vercel.app` URL public, so judges can open it without a Vercel login. Preview URLs can stay protected. |
 
 `app/judge/vercel.json` holds the install, build, output and function settings, so the dashboard only needs the Root Directory. `app/judge/.vercelignore` keeps `public/dev/`, the tests, fixtures and local scripts out of a CLI upload run from `app/judge`. A Git build matches it against the whole checkout, where the anchored patterns match nothing, so every pattern starts with `/`: on Dec 6 a bare `fixtures/` also dropped `app/cosigner/fixtures/`, which the functions read at import, and every function answered `500 FUNCTION_INVOCATION_FAILED`. A test checks the anchoring. The build step is what guarantees `public/dev/` is never served; check `https://<project>.vercel.app/dev/fixture-server.mjs` answers 404 after the first deploy.

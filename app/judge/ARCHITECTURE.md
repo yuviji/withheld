@@ -1,6 +1,6 @@
 # Withheld: product architecture (backend)
 
-The product a judge drives on Concordium testnet: an **owner app** (own wallet or a labelled demo owner), a **Demo wine shop** with a real x402 checkout, an **agent** that takes a typed instruction, and a **shop middleware** other shops can adopt. This file is the contract between the backend and the page (`lead/ui`). Everything on chain is real; nothing on a demo path is mocked.
+The product a judge drives on Concordium testnet: an **owner app** (own wallet or a labelled demo owner), a **Demo wine shop** with a real x402 checkout, an **agent** that takes a typed instruction, and a **shop middleware** other shops can adopt. This file is the contract between the backend and the pages. Everything on chain is real; nothing on a demo path is mocked.
 
 ## Surfaces
 
@@ -10,7 +10,7 @@ The product a judge drives on Concordium testnet: an **owner app** (own wallet o
 | Shop | `packages/withheld-shop/` (middleware), mounted at `/shops/<shop>/*` | Catalog, x402 checkout (402 + proof request), grants, pay (co-sign or refuse), receipts |
 | Agent | `lib/product/grok-planner.mjs` → `api/planner.py`, `planner.mjs`, `runner.mjs` | `plan(instruction, catalog, limits)`: Grok (xAI) through a Python function, the rule-based planner as fallback; then a real checkout over HTTP |
 | Agent Cards | `/cards/<agentId>.json` | Rebuilt from public facts, served only when the bytes hash to the agent's on-chain pin |
-| Old judge page | `/` and `/judge` (`api/state.mjs`, `api/run.mjs`) | Unchanged, its own shop sponsor `2zJA3Lpa…` |
+| Old judge page | `/judge` (`api/state.mjs`, `api/run.mjs`) | Unchanged, its own shop sponsor `2zJA3Lpa…` |
 
 Vercel Hobby allows 12 functions: the whole product is **one** function, `api/product.mjs`, reached through rewrites in `vercel.json` (`/api/v1/*`, `/shops/*`, `/cards/*` → `/api/product?route=…`), plus the planner `api/planner.py` (Python), which only the product function calls. Total: 4 functions.
 
@@ -21,7 +21,7 @@ Vercel Hobby allows 12 functions: the whole product is **one** function, `api/pr
 - **Streams:** chain-writing calls answer NDJSON (`application/x-ndjson`): `{"event":"step","id","label","status":"started"|"done"|"retry","tx"?}` lines, then `{"event":"done","result":{"ok":true,…}}`.
 - **Auth:** `authorization: Bearer <session token>`. A session is an HMAC-SHA256-signed token (key derived from the demo-agents seed; signed, not encrypted: it holds public facts only), valid 24 h, ended early by `POST /owners/logout`. A write checks the shared logout list every time; a read within a minute per instance; a store that can't answer fails closed (503).
 - **Owner label:** a demo owner's is exactly "Demo: a test key proves for a fictional owner"; a wallet owner's "Your Concordium wallet (testnet)".
-- **Wallet-owner payloads:** `walletTx` = `{type:"update", label, sender, contract:{index,subindex}, receiveName, maxEnergy, amountMicroCcd, parameter:{hex, json, schema, schemaType:"TypeSchema"}}` or `{type:"transfer", label, sender, to, microCcd}`. The schema is a ByteArray(n) type schema (tag `0x1e`); `serializeTypeValue(json, schema)` gives exactly the registry's parameter bytes (tested). After the browser sends one, `POST /tx/confirm` streams until it is final. Browser helper: `public/withheld/wallet-owner.mjs` (on `lead/ui`: `createAgent(account, limits, { onStep })`).
+- **Wallet-owner payloads:** `walletTx` = `{type:"update", label, sender, contract:{index,subindex}, receiveName, maxEnergy, amountMicroCcd, parameter:{hex, json, schema, schemaType:"TypeSchema"}}` or `{type:"transfer", label, sender, to, microCcd}`. The schema is a ByteArray(n) type schema (tag `0x1e`); `serializeTypeValue(json, schema)` gives exactly the registry's parameter bytes (tested). After the browser sends one, `POST /tx/confirm` streams until it is final. Browser helper: `public/withheld/wallet-owner.mjs` (`createAgent(account, limits, { onStep })`).
 
 ## Endpoints
 
