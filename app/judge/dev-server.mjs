@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { defaultContext, runHandler, stateHandler } from './lib/handlers.mjs';
+import { productInstance } from './lib/product/instance.mjs';
 import { saveRecorded } from './lib/recorded.mjs';
 
 const PORT = Number(process.env.PORT ?? 4430);
@@ -38,8 +39,20 @@ function serveStatic(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
+const product = productInstance({ selfUrl: `http://127.0.0.1:${PORT}` });
+const isProduct = (route) => route === '/api/v1' || /^\/(api\/v1|shops|cards)\//.test(route);
+
 http.createServer((req, res) => {
   const route = new URL(req.url, 'http://localhost').pathname;
+  if (route === '/judge') req.url = '/index.html';
+  if (isProduct(route)) {
+    product.then(({ route: handle }) => handle(req, res, route)).catch((err) => {
+      console.error(err);
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: 'server error' }));
+    });
+    return;
+  }
   const handle = route === '/api/state' ? stateHandler : route === '/api/run' ? runHandler : null;
   if (!handle) return serveStatic(req, res);
   handle(req, res, ctx).catch((err) => {
@@ -49,4 +62,5 @@ http.createServer((req, res) => {
   });
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`judge page on http://127.0.0.1:${PORT} (${ctx.keys.ok ? 'live: test keys loaded' : 'recorded runs only'}, lock: ${ctx.lock.kind})`);
+  product.then(({ ctx: p }) => console.log(`product API on /api/v1 (${p.ready ? 'ready' : `missing ${p.missing.join(', ')}`}, store: ${p.store.kind}, shops: ${Object.keys(p.shops).join(', ')})`));
 });

@@ -10,7 +10,7 @@ import { ccdText, microCcdOf, registryConsent, registryLimits, walletSpentToday 
 import { readRegistry } from './registry.mjs';
 import { fileStore } from './store.mjs';
 import { signer } from './tokens.mjs';
-import { accountOf, memoHex, NETWORK, orderPaywall, proxy } from './x402.mjs';
+import { accountOf, memoHex, memoJson, NETWORK, orderPaywall, proxy } from './x402.mjs';
 import { challengeFor, hostedVerify, statementOf, web3Statements } from './zk.mjs';
 
 export const ORDER_TTL_MS = 10 * 60_000;
@@ -199,12 +199,16 @@ export function createShop({
       });
       const paid = await paywall.request(paymentHeader);
       if (paid.type !== 'payment-verified') {
-        const record = await refuse(order, `The payment wasn’t valid for this order. The ${policy.noun} didn’t sign.`, [], { stage: 'x402', detail: paid.response?.body ?? null });
+        const why = String(paid.response?.body?.error ?? paid.response?.body?.invalidReason ?? 'invalid');
+        const line = /insufficient_funds/.test(why)
+          ? `${agent}’s wallet doesn’t hold enough CCD for this order. The ${policy.noun} didn’t sign.`
+          : `The payment wasn’t valid for this order. The ${policy.noun} didn’t sign.`;
+        const record = await refuse(order, line, [{ id: 'payment', ok: false, reason: `x402 refused it: ${why}` }], { stage: 'x402' });
         return { status: 402, body: record };
       }
       const payload = paid.paymentPayload?.payload ?? {};
       const payer = payload.signedTransaction?.header?.sender;
-      const memoOk = payload.signedTransaction?.payload?.type === 'transferWithMemo' && payload.signedTransaction.payload.memo === memoHex(order.agentId, key, order.nonce);
+      const memoOk = payload.signedTransaction?.payload?.type === 'transferWithMemo' && payload.signedTransaction.payload.memo === memoJson(order.agentId, key, order.nonce);
       const paymentCheck = {
         id: 'payment', ok: memoOk,
         reason: memoOk ? 'valid x402 payment; its memo names this agent and this order' : 'the memo doesn’t name this agent and order',

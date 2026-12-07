@@ -1,6 +1,6 @@
 // The shop's store: write-once JSON records. `put(key, value, { once })` with once:true fails (returns false) when the
 // key exists, which is how an order is used exactly once. Records are never overwritten, so a cached read is never stale.
-// Two adapters: files (development, one server) and Vercel Blob (production; pass `vercelBlobStore(await import('@vercel/blob'))`).
+// Adapters: files (development, one server), Vercel Blob (production) and memory (tests).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,16 +46,16 @@ export function fileStore(dir = path.join(os.tmpdir(), 'withheld-store')) {
   };
 }
 
-// Vercel Blob. Records are public-read by URL, so a key must never hold a secret (sessions are keyed by a hash).
-export function vercelBlobStore(blob, { token = process.env.BLOB_READ_WRITE_TOKEN, prefix = 'withheld/' } = {}) {
+// Vercel Blob (`@vercel/blob`). Private access by default (BLOB_ACCESS=public for a public store), and reads skip the
+// CDN cache, so a record is readable as soon as its put returned.
+export async function vercelBlobStore({ token = process.env.BLOB_READ_WRITE_TOKEN, access = process.env.BLOB_ACCESS ?? 'private', prefix = 'withheld/', blob } = {}) {
+  const sdk = blob ?? (await import('@vercel/blob'));
   const name = (key) => `${prefix}${safe(key)}.json`;
   return {
     kind: 'vercel-blob',
     async put(key, value, { once = true } = {}) {
       try {
-        await blob.put(name(key), JSON.stringify(value), {
-          access: 'public', addRandomSuffix: false, allowOverwrite: !once, contentType: 'application/json', token,
-        });
+        await sdk.put(name(key), JSON.stringify(value), { access, addRandomSuffix: false, allowOverwrite: !once, contentType: 'application/json', token });
         return true;
       } catch (err) {
         if (once && /already exists/i.test(String(err.message))) return false;
@@ -63,22 +63,15 @@ export function vercelBlobStore(blob, { token = process.env.BLOB_READ_WRITE_TOKE
       }
     },
     async get(key) {
-      let meta;
-      try {
-        meta = await blob.head(name(key), { token });
-      } catch (err) {
-        if (/not found/i.test(String(err.message)) || err.name === 'BlobNotFoundError') return null;
-        throw err;
-      }
-      const res = await fetch(meta.url, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) throw new Error(`blob ${key} -> ${res.status}`);
-      return res.json();
+      const got = await sdk.get(name(key), { access, useCache: false, token });
+      if (!got) return null;
+      return JSON.parse(await new Response(got.stream).text());
     },
     async list(keyPrefix) {
       const keys = [];
       let cursor;
       do {
-        const page = await blob.list({ prefix: `${prefix}${safe(keyPrefix)}`, cursor, limit: 1000, token });
+        const page = await sdk.list({ prefix: `${prefix}${safe(keyPrefix)}`, cursor, limit: 1000, token });
         keys.push(...page.blobs.map((b) => b.pathname.slice(prefix.length, -5)));
         cursor = page.hasMore ? page.cursor : undefined;
       } while (cursor);
@@ -86,6 +79,11 @@ export function vercelBlobStore(blob, { token = process.env.BLOB_READ_WRITE_TOKE
     },
   };
 }
+
+// The store for this environment: Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else files.
+export const storeFromEnv = async (env = process.env) => (env.BLOB_READ_WRITE_TOKEN
+  ? vercelBlobStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS ?? 'private' })
+  : fileStore(env.WITHHELD_STORE_DIR || undefined));
 
 export function memoryStore() {
   const map = new Map();

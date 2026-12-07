@@ -172,3 +172,8 @@ export function memoHex(agentId, shopKey, nonce) {
   const head = text.length < 24 ? Buffer.from([0x60 + text.length]) : Buffer.from([0x78, text.length]);
   return Buffer.concat([head, text]).toString('hex');
 }
+// How the memo appears in an x402 Concordium payload (the SDK's DataBlob JSON): a u16 big-endian length, then the bytes.
+export const memoJson = (agentId, shopKey, nonce) => {
+  const memo = memoHex(agentId, shopKey, nonce);
+  return (memo.length / 2).toString(16).padStart(4, '0') + memo;
+};

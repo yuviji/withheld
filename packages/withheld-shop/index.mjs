@@ -10,6 +10,6 @@ export {
 } from './src/readers.mjs';
 export { readRegistry, registryReader, metadataText, REGISTRY_MCP } from './src/registry.mjs';
 export { ownerLookup, proxyHolderOf, accountCreatedBy, WALLET_PROXY } from './src/owner-lookup.mjs';
-export { fileStore, memoryStore, vercelBlobStore } from './src/store.mjs';
-export { NETWORK, memoHex, memoText, sponsorSigner, waitFinalized } from './src/x402.mjs';
+export { fileStore, memoryStore, vercelBlobStore, storeFromEnv } from './src/store.mjs';
+export { NETWORK, memoHex, memoJson, memoText, sponsorSigner, waitFinalized } from './src/x402.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';

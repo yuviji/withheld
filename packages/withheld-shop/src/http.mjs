@@ -7,7 +7,8 @@ import { ShopError } from './shop.mjs';
 const MAX_BODY = 64 * 1024;
 
 export function sendJson(res, status, body, headers = {}) {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  const extra = Object.fromEntries(Object.entries(headers).filter(([k]) => !/^(content-type|cache-control|content-length)$/i.test(k)));
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra });
   res.end(JSON.stringify(body));
 }
 

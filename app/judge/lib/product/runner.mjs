@@ -1,0 +1,146 @@
+// The agent at work: from a typed instruction to a paid order, or a plain refusal. It plans, checks out through the
+// shop's x402 402, asks its owner when the shop wants a fact it hasn't been given, signs the payment with its own
+// wallet and lets the shop decide. Every step is streamed (emit); real transaction hashes come back from the chain.
+import { randomBytes } from 'node:crypto';
+import { buildBasicAccountSigner, DataBlob, x402Client, x402HTTPClient } from '../../../spike/sdk.mjs';
+import { HttpsConcordiumScheme, NETWORK } from '../../../spike/x402-https.mjs';
+import { memoHex, microCcdOf, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { agentView, agentWalletAccount } from './agents.mjs';
+import { AuthError } from './owners.mjs';
+import { plan as rulePlan } from './planner.mjs';
+import { createRequest, requestOf } from './requests.mjs';
+
+const stamp = () => new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 17);
+
+// How the agent reaches a shop: over HTTP (the shop's public routes) or, where a deploy can't call itself, in process.
+export function shopClient(ctx, key, { baseUrl } = {}) {
+  if (!baseUrl) {
+    const shop = ctx.shops[key];
+    return {
+      transport: 'in-process',
+      info: async () => shop.info(),
+      catalog: async () => shop.catalog(),
+      checkout: async (body) => shop.checkout(body),
+      pay: async (order, paymentHeader) => shop.pay({ order, paymentHeader }),
+    };
+  }
+  const url = `${baseUrl.replace(/\/$/, '')}/shops/${key}`;
+  const call = async (path, init = {}) => {
+    const res = await fetch(`${url}${path}`, { ...init, signal: AbortSignal.timeout(240_000) });
+    const headers = Object.fromEntries(res.headers.entries());
+    return { status: res.status, headers, body: await res.json() };
+  };
+  const post = (path, body, headers = {}) => call(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  return {
+    transport: 'http',
+    info: async () => (await call('')).body,
+    catalog: async () => (await call('/catalog')).body.items,
+    checkout: (body) => post('/checkout', body),
+    pay: (order, paymentHeader) => post('/pay', { order }, { 'payment-signature': paymentHeader }),
+  };
+}
+
+// The agent's x402 client: reads the shop's 402 and signs one payment with its own wallet, no more than `maxMicroCcd`,
+// to the shop's sponsor account only. The memo names this agent, the shop and the order. Sends nothing.
+export async function signPayment({ wallet, agentId, shopKey, payTo, required, maxMicroCcd }) {
+  const account = { address: wallet.address, publicKey: wallet.publicKey, signer: buildBasicAccountSigner(wallet.signingKey) };
+  const scheme = new HttpsConcordiumScheme(account, ({ extra }) => new DataBlob(Buffer.from(memoHex(agentId, shopKey, extra.orderNonce), 'hex')));
+  const core = new x402Client().register(NETWORK, scheme);
+  core.setSpendControls({ allowedAssets: [{ network: NETWORK, asset: 'CCD', maxAmountPerPayment: String(maxMicroCcd) }] });
+  const client = new x402HTTPClient(core);
+  const { headers = {}, body } = required;
+  const requirements = client.getPaymentRequiredResponse((name) => headers[name] ?? headers[name.toLowerCase()], body);
+  const accepted = requirements.accepts?.[0];
+  if (accepted?.payTo !== payTo || accepted?.network !== NETWORK) throw new Error('the 402 asks to pay someone other than the shop');
+  const payment = await client.createPaymentPayload(requirements);
+  const encoded = client.encodePaymentSignatureHeader(payment);
+  const { signatures } = payment.payload.signedTransaction;
+  return { header: encoded['PAYMENT-SIGNATURE'] ?? Object.values(encoded)[0], paymentSigHex: signatures.sender[0][0] };
+}
+
+async function record(ctx, agentId, item) {
+  const entry = { id: `act-${stamp()}-${randomBytes(3).toString('hex')}`, at: new Date().toISOString(), agentId: String(agentId), ...item };
+  await ctx.store.put(`activity/${agentId}/${stamp()}-${entry.id}`, entry).catch(() => {});
+  return entry;
+}
+
+// Throws AuthError before anything streams (wrong owner, no such agent). Then emits events and returns the result.
+export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', resume } = {}) {
+  if (!ctx.shops[shopKey]) throw new AuthError(400, `No shop ${shopKey}. Shops: ${Object.keys(ctx.shops).join(', ')}.`);
+  const view = await agentView(ctx, agentId);
+  if (!view) throw new AuthError(404, `The Agent Registry has no Agent ${agentId}.`);
+  if (view.owner !== owner.account) throw new AuthError(403, `Agent ${agentId} belongs to another owner.`);
+  const wallet = await agentWalletAccount(ctx, view);
+  if (!wallet) throw new AuthError(409, `Agent ${agentId}’s wallet isn’t one this deploy can sign for.`);
+  let resumed = null;
+  if (resume) {
+    resumed = await requestOf(ctx, resume);
+    if (resumed.request.agentId !== String(agentId)) throw new AuthError(400, 'That request is for another agent.');
+  }
+  return { view, wallet, resumed, shopKey };
+}
+
+export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, baseUrl, plan = rulePlan }, emit) {
+  const agentId = view.agentId;
+  const agent = view.name;
+  const result = { agentId, agentName: agent, shop: shopKey, instruction, outcome: 'error', line: null, tx: null, receipt: null };
+  const finish = async (fields, activity) => {
+    Object.assign(result, fields);
+    if (activity) await record(ctx, agentId, { ...activity, instruction: result.instruction, line: result.line });
+    emit({ event: 'done', result });
+    return result;
+  };
+  try {
+    if (resumed) {
+      const { request, answer } = resumed;
+      result.instruction = instruction = request.instruction;
+      ignoreLimit = request.ignoreLimit;
+      if (!answer) return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: { id: request.id } });
+      if (answer.status !== 'approved') return finish({ outcome: 'refused', line: answer.line }, { type: answer.status === 'declined' ? 'declined' : 'proof-refused', shop: shopKey });
+      emit({ event: 'resumed', request: request.id, line: `The owner proved ‘${request.asks}’ to the ${request.shopName}.` });
+    }
+    if (typeof instruction !== 'string' || !instruction.trim()) return finish({ outcome: 'refused', line: 'Tell me what to buy.' });
+    const shop = shopClient(ctx, shopKey, { baseUrl });
+    const [info, catalog, spentToday] = await Promise.all([
+      shop.info(), shop.catalog(), walletSpentToday()({ payer: wallet.address }).catch(() => undefined),
+    ]);
+    const limits = view.limit
+      ? { perPaymentMicroCcd: microCcdOf(view.limit.perPaymentCcd), perDayMicroCcd: microCcdOf(view.limit.perDayCcd), spentTodayMicroCcd: spentToday }
+      : null;
+    const planned = plan(instruction, catalog, limits);
+    emit({ event: 'planned', ok: planned.ok, plan: planned, line: planned.ok ? `Buying ${planned.summary}.` : planned.line });
+    const overLimit = ['over-payment', 'over-day', 'no-limit'].includes(planned.reason);
+    if (!planned.ok && !(ignoreLimit && overLimit)) return finish({ outcome: 'refused', line: planned.line, stage: 'planner' }, { type: 'planner-refused', shop: shopKey });
+    if (!planned.ok) emit({ event: 'note', line: 'Ignoring my own limit check, as a misbehaving agent would. The shop checks the limit too.' });
+
+    const checkout = await shop.checkout({ agentId, items: planned.items });
+    if (checkout.status !== 402) return finish({ outcome: 'error', line: checkout.body?.line ?? `The shop answered ${checkout.status} to the checkout.` });
+    const order = checkout.body;
+    emit({ event: 'checkout', amountCcd: order.amountCcd, lines: order.lines, proofNeeded: order.proof.needed, asks: order.proof.asks, transport: shop.transport });
+
+    if (order.proof.needed) {
+      if (resumed) return finish({ outcome: 'refused', line: `The ${info.name} still has no proof from the owner. Nothing was paid.` });
+      const request = await createRequest(ctx, { agentId, owner: owner.account, shopKey, shopRequest: order.proof.request, instruction, ignoreLimit });
+      emit({ event: 'needs-owner', request: { id: request.id, question: request.question, asks: request.asks, ownerKind: owner.kind } });
+      return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: { id: request.id } }, { type: 'waiting', shop: shopKey, requestId: request.id });
+    }
+
+    const signed = await signPayment({
+      wallet, agentId, shopKey, payTo: info.sponsor, required: { headers: checkout.headers, body: order }, maxMicroCcd: microCcdOf(order.amountCcd),
+    });
+    emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd });
+    const paid = await shop.pay(order.order, signed.header);
+    const body = paid.body ?? {};
+    if (body.checks?.length) emit({ event: 'checked', checks: body.checks, sign: paid.status === 200 });
+    if (paid.status === 200) {
+      emit({ event: 'submitted', tx: body.tx });
+      return finish({ outcome: 'accepted', line: body.slipLine, tx: body.tx, receipt: body, amountCcd: body.amountCcd });
+    }
+    return finish({ outcome: 'refused', line: body.line ?? `The shop answered ${paid.status}. Nothing was paid.`, checks: body.checks ?? [], amountCcd: order.amountCcd, stage: 'shop' });
+  } catch (err) {
+    const message = `Something broke on our side: ${String(err.message ?? err).slice(0, 200)}`;
+    emit({ event: 'error', message });
+    return finish({ outcome: 'error', line: message });
+  }
+}
+

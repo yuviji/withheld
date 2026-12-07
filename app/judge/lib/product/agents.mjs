@@ -254,9 +254,11 @@ export async function agentsOf(ctx, owner) {
 }
 
 // The agent wallet's signing account, from the agent identity and the index on chain. Refuses an agent whose
-// registered wallet isn't the one the index derives (so only our agents' wallets are ever signed for).
+// registered wallet isn't the one the index derives (so only our agents' wallets are ever signed for). A revoke clears
+// the registered wallet; the agent can still try to pay from the derived one, and the shop refuses it.
 export async function agentWalletAccount(ctx, view) {
-  if (!Number.isInteger(view?.walletIndex) || !view.wallet) return null;
+  if (!Number.isInteger(view?.walletIndex) || !ctx.ids) return null;
+  if (!view.wallet && view.status !== 'Revoked') return null;
   const account = agentWalletOf(ctx, view.walletIndex, await globalOf());
-  return account.address === view.wallet ? account : null;
+  return !view.wallet || account.address === view.wallet ? account : null;
 }
