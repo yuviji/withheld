@@ -1,6 +1,6 @@
 // FIXTURE SERVER, DESIGN ONLY. Serves app/judge/public and a stub of app/judge/CONTRACT.md so the page can be built and
 // screenshotted before the real API exists. Nothing here touches testnet. Live runs below are fixtures (only the agents'
-// names, badges and Agent 1799's public key are real); the recorded runs are the builder's real ones. Never deploy this folder (exclude public/dev/ from the build).
+// names, badges and Agent 1799's public key are real); the recorded runs are the real ones. Never deploy this folder (exclude public/dev/ from the build).
 //
 //   node app/judge/public/dev/fixture-server.mjs [port=4431] [mode=live|recorded|busy|down|error] [holdAfter=<event>]
 //
@@ -61,9 +61,9 @@ const result = (owner, recorded, at = new Date()) => {
   };
 };
 
-// The real recorded runs the builder ships (app/judge/recorded-runs.json): real testnet values.
+// The real recorded runs shipped (app/judge/recorded-runs.json): real testnet values.
 const recorded = JSON.parse(fs.readFileSync(path.join(PUBLIC, '..', 'recorded-runs.json'), 'utf8')).runs;
-// Until the builder's file carries it: the consent run's real withdraw and restore transactions (CONTRACT.md `consent`).
+// Until the recorded-runs file carries it: the consent run's real withdraw and restore transactions (CONTRACT.md `consent`).
 const tx = (hash) => ({ hash, ccdscan: `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`, ccdexplorer: `https://ccdexplorer.io/testnet/transaction/${hash}` });
 for (const r of recorded) {
   if (r.id === 'run-20261206232255-1f0cad' && !r.consent) {

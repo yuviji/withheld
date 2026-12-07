@@ -15,6 +15,13 @@ main { padding-bottom: var(--space-8); }
 .btn-destructive { background: var(--refused); color: var(--paper); }
 .btn-destructive:hover { background: #A9281F; }
 .btn-primary[aria-busy='true'] { opacity: 1; background: var(--ink-hover); }
+/* a busy button reads as working, not idle: a small ring before its label, and the progress cursor */
+.btn[aria-busy='true'][disabled] { pointer-events: auto; cursor: progress; }
+.btn-primary[aria-busy='true']::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: var(--space-2); vertical-align: -2px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin 900ms linear infinite; flex: none; margin-right: 0; }
+/* a busy button's label is the step's own line: it wraps inside the button instead of spilling out of it */
+.btn[aria-busy='true'] { height: auto; min-height: var(--button-desktop); padding-top: var(--space-2); padding-bottom: var(--space-2); white-space: normal; text-align: center; line-height: 1.3; }
+@media (max-width: 700px) { .btn[aria-busy='true'] { min-height: var(--button-phone); } }
+@media (prefers-reduced-motion: reduce) { .btn-primary[aria-busy='true']::before { animation: none; border-style: dashed; } }
 select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--paper); color: var(--ink); }
 
 /* ---------- owner: start ---------- */
@@ -29,7 +36,7 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 #start .or .btn { margin-top: var(--space-4); }
 #start .or [role=status] { margin-top: var(--space-2); }
 .group-head h3 { font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-strong); color: var(--withheld); margin: 0; }
-.stream-block { margin-top: var(--space-5); }
+#demo-form .stream { margin-top: var(--space-4); }
 .stream:empty { display: none; }
 .stream li.step { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: var(--space-4); position: relative; }
 .stream .stopped .mark { border-color: var(--refused); }
@@ -212,7 +219,7 @@ dialog p.t-small { margin-top: var(--space-3); }
 @media (max-width: 700px) {
   .shop-policy dl, #bill dl, .facts { grid-template-columns: 1fr; gap: 0; }
   .shop-policy dd, #bill dd, .facts dd { margin-bottom: var(--space-2); }
-  .facts dd a { min-height: var(--hit-min); display: inline-flex; align-items: center; }
+  .facts dd a { min-height: var(--hit-min); display: inline-flex; align-items: center; margin-block: calc((var(--hit-min) - 1lh) / -2); } /* a 44 px target without 44 px of row */
 }
 .catalog-list, .page-shop .fieldset { border: 1px solid var(--rule); }
 

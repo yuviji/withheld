@@ -2,7 +2,7 @@
 // the token signer, the shops (packages/withheld-shop), the treasury and the creation caps.
 import { createHash } from 'node:crypto';
 import {
-  createShop, ownerLookup, readRegistry, registryConsent, storeFromEnv, tokenSigner, walletSpentToday,
+  accountKey, createShop, ownerLookup, readRegistry, registryConsent, storeFromEnv, tokenSigner, walletSpentToday,
 } from '../../../../packages/withheld-shop/index.mjs';
 import { consentKeysFor } from './agents.mjs';
 import { publicUrl } from './card.mjs';
@@ -54,12 +54,12 @@ export async function productContext(env = process.env) {
       sponsor = { address: env[config.sponsorEnv], signingKey: env[config.keyEnv] };
     }
     if (!sponsor) continue;
-    shops[config.key] = createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday() });
+    shops[config.key] = createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday(), accountKeyOf: accountKey });
   }
   if (!shops.wine && !missing.length) missing.push('SH_ID_DEMO_AGENTS');
   let treasury = null;
   return {
-    ids, store, budget, read, lookup, shops, publicUrl: publicUrl(env), missing, ready: missing.length === 0,
+    ids, store, budget, read, lookup, accountKey, shops, publicUrl: publicUrl(env), missing, ready: missing.length === 0,
     // The agent's planner: Grok through api/planner.py on Vercel, else (and on any failure) rule-based.
     plan: plannerFromEnv(env),
     // Agent wallets never use the treasury's index (0) or a shop sponsor's.

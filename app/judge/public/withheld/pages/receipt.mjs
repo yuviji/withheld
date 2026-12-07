@@ -1,10 +1,9 @@
 // A receipt: /shop/<key>/receipt/<tx hash> -> GET /shops/<key>/receipts/<tx hash>, drawn as the design's receipt.
 // It is read back from the chain, which gives the shop's public key but not the two signatures (signaturesRecovered:
-// false; ARCHITECTURE.md). So the hands here are the documented fallback: the shop's hand from its real key, the
-// agent's from its key when this tab's owner owns it (GET /agents/:id/receipts), else from its wallet address; slant
-// and pressure come from the key itself, never from another payment's signature. The agent console's receipt, from
-// the pay response, has both keys and both signatures.
-import { api, session } from '../api.mjs';
+// false; ARCHITECTURE.md). So each hand is drawn from the signer's own public key (the agent wallet's from its on-chain
+// credential, the shop's sponsor key); slant and pressure come from the key itself, never from another payment's
+// signature. The agent console's receipt, from the pay response, has both keys and both signatures.
+import { api } from '../api.mjs';
 import { checksTable, fee, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
@@ -12,10 +11,6 @@ const [, , key, , id] = location.pathname.split('/');
 
 try {
   const r = await api.receipt(key, id);
-  if (!r.agentPublicKey && session.token()) {
-    const mine = await api.receipts(r.agentId).catch(() => []);
-    r.agentPublicKey = mine.find((x) => x.tx?.hash === r.id)?.agentPublicKey ?? null;
-  }
   document.title = `Receipt ${r.id} · Withheld`;
   $('#receipt-h').textContent = 'Paid.';
   $('#receipt-line').textContent = r.slipLine ?? '';
@@ -32,8 +27,9 @@ try {
   $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;
   $('#r-tx').replaceChildren(txLinks(r.tx) ?? '');
   $('#r-fee').textContent = r.tx?.sponsorFeeCcd != null
-    ? `${r.tx.sponsorFeeCcd} CCD, paid by the shop as sponsor; the agent paid ${r.tx.senderFeeCcd ?? 'no'} CCD in fees`
+    ? `${fee(r.tx.sponsorFeeCcd)} CCD, paid by the shop as sponsor; the agent paid ${r.tx.senderFeeCcd != null ? fee(r.tx.senderFeeCcd) : 'no'} CCD in fees`
     : 'unknown';
+  $('#r-fee').title = r.tx?.sponsorFeeCcd != null ? `Exactly ${r.tx.sponsorFeeCcd} CCD on chain` : '';
   $('#r-final').textContent = r.finalizedAt ? when(r.finalizedAt) : 'not read yet';
   $('#r-lines').replaceChildren(...(r.lines ?? []).map((l) => h('li', {}, `${l.qty} × ${l.name}, ${l.subtotalCcd} CCD`)));
   $('#r-checks').replaceChildren(...checksTable(r.checks ?? []).children);
@@ -41,7 +37,7 @@ try {
   show($('#r-checks-head'), Boolean(r.checks?.length));
   $('#r-hands').textContent = r.signaturesRecovered
     ? 'Drawn from each signer’s key and this payment’s signatures.'
-    : `Read back from the chain, which doesn’t return a transaction’s signatures. Each hand is drawn from the signer’s key${r.agentPublicKey ? '' : ' (the agent’s from its wallet address)'}.`;
+    : `Read back from the chain, which doesn’t return a transaction’s signatures. Each hand is drawn from the signer’s key.`;
   show($('#receipt'), true);
 } catch (x) {
   $('#receipt-h').textContent = 'Receipt';

@@ -3,7 +3,7 @@
 import { api, session } from '../api.mjs';
 import { instructionFor } from '../orders.mjs';
 import { drawBottle, labelLines } from '../bottle.mjs';
-import { $, busy, fail, focusNext, h, query, show, time } from '../ui.mjs';
+import { $, busy, fail, focusNext, h, query, short, show, time } from '../ui.mjs';
 
 const [, , key = 'wine', sub] = location.pathname.split('/');
 const err = $('#error');
@@ -36,7 +36,7 @@ async function boot() {
     $('#shop-asks').textContent = info.asks;
     $('#shop-asks-2').textContent = info.asks;
     $('#shop-proof').textContent = info.proof;
-    $('#shop-sponsor').textContent = `${info.sponsor.slice(0, 8)}…${info.sponsor.slice(-6)}`;
+    $('#shop-sponsor').textContent = short(info.sponsor);
     $('#shop-sponsor').title = info.sponsor;
     $('#shop-network').textContent = info.network;
     $('#catalog').replaceChildren(...catalog.map((i) => h('li', { class: 'row', dataset: { sku: i.sku } },
@@ -55,6 +55,13 @@ async function boot() {
   $('#checkout-sku').addEventListener('change', (e) => feature(e.target.value));
   const agent = q.get('agent') ?? session.agent();
   if (agent) $('#checkout-agent').value = agent;
+  else {
+    // No agent to check out as: no empty field to fail on, a line to the app that makes one.
+    $('#checkout-agent').required = false;
+    show($('#checkout-fields'), false);
+    show($('#checkout-ask'), false);
+    show($('#no-agent'), true);
+  }
   if (sub === 'checkout') focusNext($('#checkout-h'));
 }
 
@@ -69,7 +76,7 @@ $('#checkout-form').addEventListener('submit', async (e) => {
       const bill = await api.checkout(key, { agentId: f.agentId, items: [{ sku: f.sku, qty }], grant: session.grant(f.agentId, key) });
       const accepted = bill.paymentRequired?.accepts?.[0];
       $('#bill-amount').textContent = `${bill.amountCcd} CCD`;
-      $('#bill-payto').textContent = accepted?.payTo ? `${accepted.payTo.slice(0, 8)}…${accepted.payTo.slice(-6)}` : '';
+      $('#bill-payto').textContent = accepted?.payTo ? short(accepted.payTo) : '';
       $('#bill-payto').title = accepted?.payTo ?? '';
       $('#bill-network').textContent = accepted?.network ?? '';
       $('#bill-proof').textContent = bill.proof.needed

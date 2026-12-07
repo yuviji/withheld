@@ -261,7 +261,7 @@ function draw(run) {
     text(right, at.label, 'strong', 'Broker'),
     line(right, signLine, right + column, signLine, 'sign'),
     state === 'blank' || state === 'held'
-      ? text(right, at.under[0], '', `Co-signs only while ${run.agentName} is Active`)
+      ? text(right, at.under[0], '', `Co-signs while ${run.agentName} is Active`)
         + text(right, at.under[1], '', 'and pays from its own registered wallet.')
         + (state === 'held' ? text(right, at.noTx, 'small', `Signed at ${run.signedAtLocal}. Not sent yet.`) : '')
     : state === 'refused'
@@ -383,7 +383,7 @@ function drawShop() {
     { blank: `The shop checks${stop}`, held: `Over to the shop${stop}`, accepted: `So did the shop${stop}`, stopped: `The run stopped${stop}` }[state]
       ?? `The shop didn${DIDNT}`,
   ];
-  const rule = ['Signs only if the agent’s owner', `proves ${curly(run.asks ?? '21 or older')}.`];
+  const rule = ['Signs when the agent’s owner', `proves ${curly(run.asks ?? '21 or older')}.`];
   const under = state === 'blank' || state === 'held' ? rule
     : state === 'stopped' ? twoLines(run.reason ?? 'Something broke on our side.', '')
     : accepted ? twoLines(run.slipLine ?? '21 or older. Name withheld.', '')

@@ -39,8 +39,16 @@ export async function createDemoOwner(ctx, persona, { onStep = () => {} } = {}) 
   const p = PERSONAS[persona];
   if (!p) throw new AuthError(400, 'persona must be "adult" or "born2008"');
   const identity = ctx.ids[p.identity];
-  const acct = await newAccount(identity, ctx.store, `demo owner (${persona})`, { onStep, ...ctx.caps.demoOwners });
-  const fund = await fundNew(acct.address, { treasury: await ctx.treasury().catch(() => null), sendTransfer, onStep });
+  // Where the time goes, in the server log: each step's start (seconds since the call began) and any retry.
+  const began = Date.now();
+  const trace = [];
+  const timed = (e) => {
+    trace.push(`${e.id} ${e.status} ${((Date.now() - began) / 1000).toFixed(1)}s`);
+    onStep(e);
+  };
+  const acct = await newAccount(identity, ctx.store, `demo owner (${persona})`, { onStep: timed, ...ctx.caps.demoOwners });
+  const fund = await fundNew(acct.address, { treasury: await ctx.treasury().catch(() => null), sendTransfer, onStep: timed });
+  console.log(`withheld: demo owner steps: ${trace.join(', ')}, done ${((Date.now() - began) / 1000).toFixed(1)}s`);
   const session = {
     kind: 'demo', label: DEMO_LABEL, persona, identity: p.identity, account: acct.address, credIndex: acct.credIndex, credId: acct.credId,
     deployTx: acct.deployTx, fundTx: fund.hash, createdAt: new Date().toISOString(),

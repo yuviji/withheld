@@ -38,7 +38,7 @@
     <p class="lede t-lead">withheld-shop is a shop’s side of Withheld. It answers an agent’s checkout with 402 and one question for the agent’s owner. Its sponsor key <span class="nb">co-signs</span> the agent’s x402 payment once the owner has proved the fact and every check passes.</p>
 
     <h2 id="install">Run it</h2>
-    <p class="reading">It isn’t on npm. It lives in this repository, in <code>packages/withheld-shop</code>, on the stock <code>@x402/core</code> facilitator with <code>@x402/concordium</code>’s exact scheme. Chain access goes over the wallet proxy (HTTPS), so it also works where gRPC port 20000 is closed.</p>
+    <p class="reading">It isn’t on npm. It lives in this repository, in <code>packages/withheld-shop</code>, on the stock <code>@x402/core</code> facilitator with <code>@x402/concordium</code>’s exact scheme. Chain access goes over the wallet proxy (HTTPS), so the checks also run where gRPC port 20000 is closed. The one read that needs gRPC is the agent’s public key, which draws its hand on a receipt: with port 20000 closed, the shop still checks and signs, and the receipt’s agent hand is left out rather than drawn from a wrong key.</p>
     <div class="code"><button class="copy" type="button">Copy</button><pre>cd packages/withheld-shop &amp;&amp; npm ci
 SHOP_SPONSOR_ADDRESS=&lt;testnet account&gt; \
 SHOP_SPONSOR_KEY=&lt;its signing key, hex&gt; \
@@ -46,7 +46,8 @@ SHOP_SPONSOR_KEY=&lt;its signing key, hex&gt; \
 curl localhost:4480/shops/wine/catalog</pre></div>
 
     <h2 id="check">Add the shop</h2>
-    <p class="reading"><code>example/server.mjs</code> is the whole shop. One shop is one policy, a catalog and a sponsor account on Concordium testnet; <code>shopHandler</code> mounts its routes on any Node server.</p>
+    <p class="reading"><code>example/server.mjs</code> is the whole shop. One shop is one policy, a catalog and a sponsor account on Concordium testnet; <code>shopHandler</code> mounts its routes on any Node server. To use it from your own project, run <code>npm ci</code> in <code>packages/withheld-shop</code> as above, then install it by path:</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>npm install /path/to/this-repository/packages/withheld-shop</pre></div>
     <div class="code"><button class="copy" type="button">Copy</button><pre>import http from 'node:http';
 import { createShop, shopHandler }
   from 'withheld-shop';

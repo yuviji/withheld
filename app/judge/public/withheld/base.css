@@ -1,6 +1,6 @@
 /* Withheld pages: the design system's components (design/system/mocks/system.css, copied) plus adapters for the
    markup the page controllers build (step logs, activity, checks, sheets). Tokens: tokens.css. */
-/* Reference components for Withheld, built only on ../tokens.css. The builder may lift these as is. */
+/* Reference components for Withheld, built only on ../tokens.css. Pages may lift these as is. */
 @import url('tokens.css');
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -151,6 +151,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .code pre { margin: 0; font-family: var(--font-mono); font-size: var(--text-small); line-height: 22px; color: var(--ink); }
 .code .c { color: var(--withheld); }
 .code .copy { position: absolute; top: 0; right: 8px; min-width: 44px; min-height: 44px !important; font-size: var(--text-small); font-weight: var(--weight-ui); background: none; border: 0; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
+dl code { background: none; padding: 0; } /* a value in a facts list lines up with its neighbours */
 code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-small); background: var(--counter); padding: 1px 5px; border-radius: 4px; }
 
 /* ---------- check rows ---------- */
@@ -244,7 +245,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
   .act-row .time { align-self: center; }
   .topbar.has-nav { height: auto; flex-wrap: wrap; row-gap: 0; padding-top: var(--space-3); }
   .topbar.has-nav .navlinks { display: flex; width: 100%; gap: var(--space-4); overflow-x: auto; }
-  .topbar.has-nav .navlinks a { font-size: var(--text-small); min-height: var(--hit-min); display: inline-flex; align-items: center; white-space: nowrap; }
+  .topbar.has-nav .navlinks a { font-size: var(--text-small); min-height: var(--hit-min); min-width: var(--hit-min); justify-content: center; display: inline-flex; align-items: center; white-space: nowrap; }
   .code { padding: var(--space-4) var(--space-3); }
 }
 
@@ -256,7 +257,8 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .f-row .hint { display: block; font-weight: var(--weight-text); font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
 .amount-input { display: inline-flex; align-items: center; gap: var(--space-2); border: 1px solid var(--rule); border-radius: var(--radius-control); padding: 0 var(--space-3); background: var(--paper); }
 .amount-input input { width: 84px; height: var(--hit-min); padding: 0; border: 0; font: inherit; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); background: none; outline: none; }
-.amount-input:focus-within { box-shadow: var(--focus-ring); }
+.amount-input input:focus-visible { box-shadow: none; } /* one ring: the group's */
+.amount-input:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 
 .reading.t-lead { line-height: var(--lh-lead); }
 .checks { margin-top: var(--space-4); }
@@ -267,7 +269,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 @media (max-width: 700px) {
   .shopbar .topbar { height: auto !important; min-height: 64px; padding-top: var(--space-2); padding-bottom: var(--space-2); align-items: center; }
   .shopbar .topbar > div { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
-  .shopbar .navlinks a { white-space: nowrap; }
+  .shopbar .navlinks a { white-space: nowrap; min-width: var(--hit-min); justify-content: center; }
 }
 
 .checks td.reason { overflow-wrap: anywhere; }

@@ -100,13 +100,13 @@ function paymentsOf(ctx, transfers, wallet) {
 
 const walletTransfers = (wallet) => (wallet ? proxy(`/v1/accTransactions/${wallet}?order=descending&limit=100`).catch(() => undefined) : undefined);
 
-// The agent's receipts: payments read from chain, with both public keys (the agent's derived from its wallet index,
+// The agent's receipts: payments read from chain, with both public keys (the agent wallet's from its on-chain credential,
 // the shop's sponsor key). Signatures aren't readable over HTTPS (see the shop's receiptOf), so they are null here.
 export async function receiptsOf(ctx, view) {
-  const account = await agentWalletAccount(ctx, view);
-  const wallet = account?.address ?? view.wallet;
+  const wallet = view.wallet ?? (await agentWalletAccount(ctx, view))?.address;
+  const agentPublicKey = view.walletPublicKey ?? (wallet ? await ctx.accountKey?.(wallet).catch(() => null) : null) ?? null;
   return paymentsOf(ctx, await walletTransfers(wallet), wallet).map((p) => ({
-    ...p, agentPublicKey: account?.publicKey ?? null, sponsorPublicKey: ctx.shops[p.shop]?.sponsorPublicKey ?? null,
+    ...p, agentPublicKey, sponsorPublicKey: ctx.shops[p.shop]?.sponsorPublicKey ?? null,
     paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
   }));
 }
