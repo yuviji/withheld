@@ -107,7 +107,13 @@ test('falls back on refusals from the function, timeouts, network errors, and wi
   assert.equal((await off('buy a red under 20 CCD', catalog, limits)).fallback, 'off');
   // A real 8 s budget: a planner that never answers is cut off.
   const slow = grokPlanner({ url: 'u', key: KEY, timeoutMs: 50, fetchImpl: (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason))) });
-  assert.equal((await slow('buy a red under 20 CCD', catalog, limits)).fallback, 'timeout');
+  // AbortSignal.timeout's timer is unref'd: keep the loop alive (Node 22 otherwise exits and cancels the test).
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    assert.equal((await slow('buy a red under 20 CCD', catalog, limits)).fallback, 'timeout');
+  } finally {
+    clearInterval(keepAlive);
+  }
 });
 
 test('planner URL: a preview calls itself, production its public URL, local dev none', () => {
