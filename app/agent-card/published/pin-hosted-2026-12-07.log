@@ -17,3 +17,8 @@ badge-check JyP9XeEWhYjc92bBNKjMS and JyP9U26JEmrW2MmEkefbm: http_status 200, ca
 # Explorer: https://ccdexplorer.io/testnet/transaction/59e358e0d0958fe15c70093f97fa3bfbdfb0a7be37743a7f508747af7b2b4386
 #           https://ccdexplorer.io/testnet/transaction/52614f91f13798a27bdecb2c673c44e092dda03edb0b4a0304ff4959e80ce6c2
 # Before: #1735 gist .../9aba5588.../agent-card.json (1e078f14...), #1799 gist .../a929f5cc.../agent-card-1799.json (f2518bbc...)
+# Same day, #1849 (owner2 3wL5zaFz...tnY9Na; it had no card before): node app/agent-card/pin-hosted.mjs owner2 1849 --submit
+pin https://withheld-omega.vercel.app/cards/1849.json sha256 9acbaf9c0c05c83cd7fbccf51a1c7e6f6bd14dd124ea8dab32a1b4326a15de0a
+tx d5a635c39ac642b7693e241475fe1e3d70a81a610bb617985dfb470bf9c431a9 success, cost 19.628439 CCD
+# https://ccdexplorer.io/testnet/transaction/d5a635c39ac642b7693e241475fe1e3d70a81a610bb617985dfb470bf9c431a9
+GET /cards/1849.json -> sha256 9acbaf9c...; badge-check JyP9UxpNp4nuWbeM6VbBa: http_status 200, card_fetched true, hash_matches_on_chain true, badge_valid true, issues []
