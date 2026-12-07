@@ -1,12 +1,12 @@
 # Withheld
 
-**An AI agent buys for you. Its owner is identity-verified, and each shop learns the one fact it needs, like "21 or older". Never your name.**
+**An AI agent buys for you. You, its owner, are identity-verified with Concordium, and each shop learns the one fact it needs, like "21 or older". Never your name.**
 
-The owner proves that fact with a Concordium zero-knowledge ID proof over attributes an identity provider signed. The shop's own key won't co-sign (sponsor) the agent's x402 payment until the proof checks out and comes from the account that registered the agent.
+<p align="center"><img src="design/readme/01-receipt.png" width="524" alt="A receipt from the Demo wine shop for 1.00 CCD, paid by Agent 1799 on Sun, Dec 6. Two blue signatures sit on two lines: Agent 1799, with the Concordium badge and the badge string JyP9U26J…Ekefbm, and the Demo wine shop, whose line reads &quot;21 or older. Name withheld.&quot; Below: &quot;Fee 7.41 CCD, paid by the shop&quot;, a transaction hash, and links to CCDExplorer and CCDScan. Under the receipt: &quot;A recorded payment: Agent 1799 paid the Demo wine shop on Concordium testnet. Blue is ink: each hand is drawn from the signer's own key.&quot;"></p>
 
-**Beyond a badge check.** A registry badge tells a shop that an agent exists and is Active. Withheld asks at checkout for one fact signed by an identity provider, and the proof must come from the agent's registered owner. The owner's consent to lend that fact to that shop lives on chain. The shop's sponsor key enforces all of it before any money moves.
+The shop's own key co-signs (sponsors) the agent's x402 payment. Before it does, your Concordium zero-knowledge ID proof has to check out, and it has to come from the account that registered the agent.
 
-![The Withheld landing page. Headline: "The shop needs one fact. Not your name." Beside it, a receipt from the Demo wine shop for 1.00 CCD paid by Agent 1799 on Sun, Dec 6. Two blue signatures sit on two lines: Agent 1799, with the Concordium badge and the badge string JyP9U26J…Ekefbm, and the Demo wine shop, whose line reads "21 or older. Name withheld." Below: "Fee 7.41 CCD, paid by the shop", a transaction hash, and links to CCDExplorer and CCDScan.](design/readme/01-landing.png)
+**Beyond a badge check.** A registry badge tells a shop that an agent exists and is Active. Withheld asks at checkout for one fact signed by an identity provider, and the proof must come from the agent's registered owner. The owner's consent to lend that fact to that shop lives on chain. The shop's sponsor key won't sign until all of it checks out.
 
 ## Try it
 
@@ -20,9 +20,13 @@ The owner proves that fact with a Concordium zero-knowledge ID proof over attrib
 | `/docs` | Developer docs for shops: routes, the flow, the middleware |
 | `/judge` | The earlier one-button page: a paid run and a refused proof, live on testnet |
 
-![The agent console after "buy a red under 20 CCD". Agent 1897 narrates: it is buying Ridge Line Red 2019 at 18 CCD; the shop answered 402 and asked its owner one fact, 21 or older; the owner proved it; the agent signed 18 CCD from its registered wallet; the shop ran its 9 checks and co-signed as sponsor. Under "Bought.", a receipt with both blue signatures, "21 or older. Name withheld." and "Fee 7.34 CCD, paid by the shop." Below it, the table of 9 checks, every one "passes".](design/readme/02-agent-bought.png)
+The same instruction, "buy a red under 20 CCD", from two demo owners: one 21 or older, one born 2008.
+
+<p align="center"><img src="design/readme/02-bought.png" width="390" align="top" alt="The agent console after the purchase, on a phone. &quot;Bought. The shop ran its 9 checks, co-signed and paid the network fee.&quot; A receipt from the Demo wine shop for 18 CCD, paid by Agent 1897, for Ridge Line Red 2019, 1 bottle. Agent 1897's blue signature with its Concordium badge, and the Demo wine shop's blue signature over &quot;21 or older. Name withheld.&quot; Then &quot;Fee 7.34 CCD, paid by the shop.&quot;, a transaction hash and explorer links. Below: &quot;All 9 checks passed.&quot;"> <img src="design/readme/04-refused.png" width="390" align="top" alt="The agent console for the owner born 2008, on a phone. &quot;Not bought.&quot; The receipt is marked Refused: Agent 1909, nothing sent. Agent 1909's line is empty: &quot;Never signed: the shop asks for the fact before any payment.&quot; The Demo wine shop's line reads &quot;Can't prove 21 or older. The shop didn't sign.&quot; and &quot;Nothing was sent to testnet.&quot; Below: &quot;Proof checked at Concordium's verifier: fails. Concordium's verifier rejected the proof: it doesn't show '21 or older'.&quot;"></p>
 
 ## How a purchase works
+
+<p align="center"><img src="design/readme/05-bought.gif" width="360" alt="A 10-second silent recording of the agent console on Concordium testnet, Dec 6. Caption: &quot;Grok planned it. It never saw who the owner is.&quot; over the narration &quot;Buying Ridge Line Red 2019 at 18 CCD.&quot; Then &quot;Nine checks pass. Then the shop's key signs too.&quot; over &quot;Bought. The shop ran its 9 checks, co-signed and paid the network fee.&quot; and the checks, each &quot;passes&quot;. Then &quot;The shop sponsors the x402 payment.&quot; over the Demo wine shop's blue signature, &quot;21 or older. Name withheld.&quot; and &quot;Fee 7.32 CCD, paid by the shop. 2d475706…&quot;"></p>
 
 1. **Instruction.** The owner tells the agent what to buy, in plain words.
 2. **Plan.** The agent plans the order with Grok (xAI). Grok sees the instruction, the shop's catalog and the agent's limit. It never sees who the owner is. Our code checks every line of the plan against the catalog and the limit.
@@ -43,13 +47,11 @@ The owner proves that fact with a Concordium zero-knowledge ID proof over attrib
 
 **Owner controls.** A spending limit per payment and per day. A button to stop lending a fact to one shop: "Stop lending '21 or older' to this shop." And revoke. Each is an Agent Registry write that the owner alone can make, and the shop reads all three at every payment.
 
-![The owner app for Agent 1898. Left: the demo owner (fictional test identity, 21 or older), the agent's blue signature, the official Verified by Concordium badge, "Active in the Agent Registry", its badge string, links to its Agent Card and its registration on CCDExplorer, and its wallet, limit of 20 CCD a payment and 40 CCD a day, and lending. Right: a card headed "Demo wine shop, 21 or older." with name, birth date, nationality and country of residence blacked out and the button "Stop lending '21 or older' to this shop."; an activity list of registry events with CCDExplorer links; spending-limit and fund controls; and "Revoke this agent".](design/readme/03-owner-app.png)
-
-![The agent console for a demo owner born 2008. Grok planned Ridge Line Red 2019 at 18 CCD and never saw who the owner is. The shop asked for 21 or older and the result is "Not bought." The receipt is marked Refused: Agent 1909 never signed, the shop's line reads "Can't prove 21 or older. The shop didn't sign." and "Nothing was sent to testnet." The checks show the proof failing at Concordium's verifier and the shop stopping there.](design/readme/04-refused-born-2008.png)
+<p align="center"><img src="design/readme/03-owner-agent.png" width="390" align="top" alt="The owner app on a phone, for Agent 1898 of a demo owner: the agent's blue signature, the official Verified by Concordium badge, &quot;Active in the Agent Registry&quot;, its badge string, links to its Agent Card and its registration on CCDExplorer, the button &quot;Tell Agent 1898 what to buy&quot;, then its wallet, a wallet balance of 50 CCD, a limit of 20 CCD a payment and 40 CCD a day, and &quot;Lending: Demo wine shop: lends '21 or older'&quot;."> <img src="design/readme/03-owner-lending.png" width="390" align="top" alt="The owner app's lending card, headed &quot;What you lend through Agent 1898&quot;: &quot;Demo wine shop. 21 or older.&quot; &quot;You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.&quot; Name, birth date, nationality and country of residence are blacked out. A button: &quot;Stop lending '21 or older' to this shop.&quot;"></p>
 
 ## What ran on testnet
 
-Real transactions from live runs of the product on Concordium testnet. The full runs, step by step, are in [`app/judge/E2E-RESULTS.md`](app/judge/E2E-RESULTS.md).
+Real transactions from live runs of the product on Concordium testnet. The top five rows come from one run on Dec 6, written up step by step in [`app/judge/E2E-RESULTS.md`](app/judge/E2E-RESULTS.md) with the other runs of that day. The last two are later payments; each link opens the transaction on CCDExplorer.
 
 | What happened | Result | Transaction |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ Real transactions from live runs of the product on Concordium testnet. The full 
 | The owner stops lending "21 or older" to the shop, then the agent tries again | **Refused.** Nothing sent | [`202e25de…9ea4`](https://ccdexplorer.io/testnet/transaction/202e25dee6049e43c8355722bccf9bb033452c0adfc25c095515b25aa16b9ea4) (the consent write) |
 | The owner revokes Agent 1899, then the agent tries again | **Refused**: "Owner revoked this agent." Nothing sent | [`750c5532…43b9`](https://ccdexplorer.io/testnet/transaction/750c55324301b4c2cb1f0d362686f9b9c7e86a5697134d5bc6e574b352d143b9) (the revoke) |
 | Agent 1901, owned by a fictional owner born 2008, tries the same purchase | **Refused at Concordium's verifier.** Nothing sent | [`9b13f60e…1160`](https://ccdexplorer.io/testnet/transaction/9b13f60e8892bf5b561cfeb4e4a4de49c63fa6b498e80abdcf209887dbeb1160) (its registration) |
-| Agent 1915 buys a bottle at the Demo wine shop | **Accepted.** 18 CCD, sponsored by the shop | [`2d475706…2f38`](https://ccdexplorer.io/testnet/transaction/2d47570655988aa8bac53e726b5df3ac2fef060706853612deb1fdb89eb62f38) |
+| Agent 1915 buys a bottle at the Demo wine shop (the recording above) | **Accepted.** 18 CCD, sponsored by the shop | [`2d475706…2f38`](https://ccdexplorer.io/testnet/transaction/2d47570655988aa8bac53e726b5df3ac2fef060706853612deb1fdb89eb62f38) |
 | Agent 1799 pays through the `/judge` page | **Accepted.** 1 CCD, sponsored by the shop | [`fbebbe42…0a23`](https://ccdexplorer.io/testnet/transaction/fbebbe42a54725a3bd84d80c8fb83a90f957938533a996d18487368cd4780a23) |
 
 Each accepted payment's memo names the agent, the shop and a one-time order reference.
@@ -69,6 +71,7 @@ Each accepted payment's memo names the agent, the shop and a one-time order refe
 | --- | --- |
 | Concordium ID and identity providers | Demo owners and agents get accounts on identities issued by Concordium's Test Identity Provider (fictional attributes); a wallet owner brings their own. The owner proves one attribute fact, "21 or older", as a zero-knowledge verifiable presentation, checked at Concordium's hosted verifier. The shop also checks that the proof's credential belongs to the agent's registered owner. |
 | Agent Registry (CIS-8004) | Owners register agents, bind each to its own wallet and revoke them on the testnet registry. The shop reads status, owner and wallet at every payment. The owner's consent per fact per shop (`withheld.consent.<shop>`) and spending limit (`withheld.limit`) are registry metadata that the owner alone can write. |
+| Agent Registry MCP (hosted) | The shop's registry reads (status, owner, wallet, consent, spending limit) go through Concordium's hosted Agent Registry MCP at `agent-registry-mcp.concordium.com/mcp` ([`registry.mjs`](packages/withheld-shop/src/registry.mjs)). `/api/v1/networks` reads the testnet and mainnet registries through it too. |
 | ERC-8004 Agent Cards | Withheld serves each new agent's card at `/cards/<id>.json` and pins its SHA-256 on chain. The route refuses to serve bytes that don't hash to the pin. |
 | Verified by Concordium badge | The owner app shows the official badge while the registry says Active and hides it once the agent is revoked. Receipts carry it for accepted payments, never for a refusal. |
 | x402 with sponsored transactions | The agent signs an x402 payment from its registered wallet. The shop's sponsor key co-signs, pays the network fee and submits, so the agent pays no fee. The 9 checks run before that signature. |
@@ -76,7 +79,7 @@ Each accepted payment's memo names the agent, the shop and a one-time order refe
 
 ## For developers
 
-Any shop can run the check with [`packages/withheld-shop`](packages/withheld-shop/) (not published to npm). This is the whole example shop, [`example/server.mjs`](packages/withheld-shop/example/server.mjs):
+Any shop can run the check with [`packages/withheld-shop`](packages/withheld-shop/) (not published to npm). Trimmed from the example shop, [`example/server.mjs`](packages/withheld-shop/example/server.mjs):
 
 ```js
 import http from 'node:http';
@@ -100,11 +103,14 @@ The shop keeps no database: orders and grants are sealed tokens, and it reads re
 
 ## Path to production
 
+- **Who adopts it.** Online sellers of age-restricted goods, such as wine and spirits, once agents place orders with them. They need to know the buyer is of age, not the buyer's name. That is the Demo wine shop's policy. We have no customers or pilots yet.
+- **Who pays the fee.** The shop pays the network fee on every payment it sponsors. Concordium prices a transaction's energy in euros and converts it to CCD at an oracle's CCD/EUR rate, so the fee stays stable in euros. Its Governance Committee can change the euro price with at least a month's notice ([Concordium docs, "Transaction fees"](https://docs.concordium.com/en/mainnet/learn/transactions/transaction-fees.html), read Dec 7, 2026). The 7.41 CCD on the receipts above is a testnet fee. We haven't priced a sponsored payment on mainnet yet.
+- **The sponsor key.** In this demo the shop's key sits in an environment variable. In production it belongs in managed key storage (a cloud KMS or an HSM). Each shop gets its own sponsor account with a small balance, and the middleware already refuses to sign once that account falls under a 50 CCD floor.
 - **Hosted or self-hosted.** Shops that want a service get hosted middleware. Shops that hold their own sponsor key run the same package themselves, so no single service has to stay up for a shop to sell.
 - **Token payments.** Accept a token instead of CCD through the same x402 flow. Not built yet.
 - **Real identity providers on mainnet.** The same proof request, answered from identities issued by Concordium's production identity providers. A shop can run Concordium's verifier itself instead of the hosted one.
 - **More facts.** The middleware already ships policies for EU/EEA residence and "already a customer" next to "21 or older".
-- **Mainnet, read-only today.** The middleware takes `network: 'mainnet'`, which points its registry checks at Concordium's mainnet Agent Registry (CIS-8004 contract `<10082,0>`). [`/api/v1/networks`](https://withheld-omega.vercel.app/api/v1/networks) reads both registries live: the contract, the agent count and the latest block. It holds no key and sends no transaction. Payments and sponsor accounts on mainnet are the next step, not built.
+- **Mainnet, read-only today.** The middleware takes `network: 'mainnet'`, which points its registry checks at Concordium's mainnet Agent Registry (CIS-8004 contract `<10082,0>`). [`/api/v1/networks`](https://withheld-omega.vercel.app/api/v1/networks) reads both registries live through the hosted Agent Registry MCP: the contract, the agent count and the latest block (code: [`networks.mjs`](app/judge/lib/product/networks.mjs)). It holds no key and sends no transaction. Payments and sponsor accounts on mainnet are the next step, not built.
 
 ## Run it locally
 
@@ -116,7 +122,7 @@ git clone https://github.com/yuviji/withheld.git && cd withheld
 (cd packages/withheld-shop && npm ci --ignore-scripts && npm test)
 (cd app/judge && npm test && node scripts/build-site.mjs)
 (cd app/cosigner && npm test)
-(cd app/judge && pip install -r requirements.txt pytest && python -m pytest -q tests)
+(cd app/judge && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt pytest && python -m pytest -q tests)
 node app/judge/dev-server.mjs   # http://127.0.0.1:4430
 ```
 
@@ -137,7 +143,7 @@ Without keys, the dev server serves every page and `/judge` shows recorded runs.
 
 The project began as a deposit check: a demo broker that co-signed an agent's deposit as long as the registry showed the agent Active. In that run the owner revoked Agent 1741, and the broker refused its next deposit. The registry shows Revoked for Agent 1741.
 
-![A pink Swiss deposit slip for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: "Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction." Footer: "Concordium testnet. Demo broker."](design/readme/hero.png)
+![A pink deposit slip headed "The AI signed. The broker didn't." for CCD 1.00. The AI agent's line is signed in blue ink, labelled Agent 1741, badge JyP9XkoQHhjB7n1rU8zeW. The broker's line is empty. Under it: "Owner revoked this agent at 14:03 CET. The broker checked and did not sign. No transaction." Footer: "Concordium testnet. Demo broker."](design/readme/hero.png)
 
 ## The event
 

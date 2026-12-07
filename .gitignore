@@ -47,3 +47,6 @@ packages/withheld-shop/shop-data/
 # Python caches (app/judge/api/planner.py, its tests)
 __pycache__/
 .pytest_cache/
+
+# Python virtual environments
+.venv/
