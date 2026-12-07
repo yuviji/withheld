@@ -17,6 +17,8 @@ let selected = 'owner';
 let running = false;
 let lastRun = null, lastOutcome = null, lastError = null; // the last finished run, for the next-step line and the retry label
 let poll;
+const sentence = (s) => { const t = curly(s).trim().replace(/^./, (x) => x.toUpperCase()); return t && !/[.!?]$/.test(t) ? `${t}.` : t; };
+const same = (a, b) => curly(a).trim().toLowerCase() === curly(b).trim().toLowerCase();
 
 // ---- Layout: the wide slip only while it can stay legible (its 24 px small type at >= 14 px) ----
 const SMALLEST_SLIP = 24, FLOOR = 14, COLUMN = 420;
@@ -68,8 +70,7 @@ function says() {
 function paintSlip(state, run) {
   slip = { state, run };
   frame.contentWindow?.postMessage({ slip }, location.origin);
-  $('slip').setAttribute('aria-label', `Payment slip. ${says()}`);
-  $('slip-says').textContent = says();
+  $('slip-says').textContent = `Payment slip. ${says()}`; // the figure's only label: the slip's line is read once
 }
 
 addEventListener('message', (e) => {
@@ -92,25 +93,44 @@ function paintRuns() {
     document.querySelector(`[data-owner="${key}"]`).textContent = `Owner: ${label}.${/born/.test(label) ? ' The shop never sees the birth date.' : ''}`;
     const button = document.querySelector(`[data-run="${key}"]`);
     const recorded = recordedFor(key);
-    button.textContent = !api.live ? `Show ${name}’s recorded run`
+    button.textContent = !api.live ? `Show ${name}’s run`
       : lastError === key ? `Try ${name} again`
       : `${name} pays ${api.shop?.amount ?? '1.00'} ${api.shop?.currency ?? 'CCD'}`;
     button.disabled = running || (api.live ? api.busy : !recorded);
-    button.classList.toggle('primary', key === 'owner'); // the hero run keeps the fill
+    // The fill is the next thing to press: Agent 1799 until it has been accepted, then the owner who can't prove it.
+    button.classList.toggle('primary', key === (nextIsOwner2() ? 'owner2' : 'owner'));
   }
-  $('next').hidden = !(lastRun === 'owner' && lastOutcome === 'accepted');
+  $('next').hidden = !nextIsOwner2();
+  const consent = consentRun();
+  $('also').hidden = !consent;
+  document.querySelector('[data-consent]').disabled = running || !consent;
   const off = $('live-off');
   off.hidden = api.live;
-  off.textContent = api.live ? '' : `These are recorded runs on Concordium testnet; the paid ones link to CCDScan and CCDExplorer. Live runs are off. ${api.liveReason ?? 'The testnet keys aren’t on this server.'}`;
+  off.textContent = api.live ? '' : `Live runs are paused${pausedBecause(api.liveReason)}. These are real testnet runs we recorded.`;
   if (api.live && api.busy && !running) say('Someone else is running the demo. Try again in a minute.');
   else if (!running && $('working').dataset.kind === 'busy') say('');
 }
 
+const nextIsOwner2 = () => lastRun === 'owner' && lastOutcome === 'accepted';
+
+// "Live runs are paused: <why>." Only the reason's first clause is used (the API's "…; showing recorded runs until
+// it’s topped up" would repeat the notice). It is folded in lower case when it starts with a plain word; anything
+// else (a proper noun such as "Agent 1799’s wallet") is kept as written.
+function pausedBecause(reason) {
+  const t = curly(reason ?? '').split(/;|, so /)[0].trim().replace(/[.\s]+$/, '');
+  if (!t) return '';
+  return `: ${/^(The|This|There|Our|We|No|It|Its)\b/.test(t) ? t[0].toLowerCase() + t.slice(1) : t}`;
+}
+
 // The recorded run a button shows: Agent 1799's accepted run first (the hero), else that owner's newest.
 function recordedFor(key) {
-  const mine = api.recorded.filter((r) => r.owner === key);
+  const mine = api.recorded.filter((r) => r.owner === key && !isConsentRun(r));
   return mine.find((r) => r.outcome === 'accepted') ?? mine[0] ?? null;
 }
+
+// The recorded run where the owner had withdrawn consent for this shop on chain (the third, quiet row).
+const isConsentRun = (r) => Boolean(r.consent) || r.checks?.find((c) => c.ok === false)?.id === 'consent';
+const consentRun = () => api.recorded.find((r) => r.recorded !== false && r.consent) ?? api.recorded.find(isConsentRun) ?? null;
 
 function say(text, kind = '') {
   $('working').textContent = text;
@@ -138,28 +158,43 @@ function showResult(r) {
   else if (r.outcome === 'refused') paintSlip('refused', run);
   else paintSlip(run.paymentSigHex ? 'stopped' : 'blank', { ...run, reason: r.reason, note: run.paymentSigHex ? undefined : 'Nothing was signed. The run stopped.' });
   $('recorded').hidden = !r.recorded;
-  if (r.recorded) $('recorded').textContent = `Recorded run · testnet · ${day(r.at)}, ${clock(r.at)}${r.ranFrom ? ` · ran from ${r.ranFrom}` : ''}`;
+  if (r.recorded) $('recorded').textContent = `Recorded run · Concordium testnet · ${day(r.at).replace(' ', '\u00a0')},\u00a0${clock(r.at)}`;
   paintChecks(r.checks);
   paintResult(r);
 }
 
+// The page says what the slip can't: why the shop signed or didn't, and what followed. Never the slip's own line again.
 function paintResult(r) {
   const el = $('result');
   if (!r) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  const fee = r.tx?.senderFeeCcd === '0' ? ` ${esc(r.agentName)} paid only the ${esc(r.amount)} ${esc(r.currency)}.` : '';
+  const links = (tx, label = '') => `<p class="links">${label ? `<span class="what">${esc(label)}</span>` : ''}<span class="mono hash">${esc(short(tx.hash))}</span>
+        <a href="${esc(tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
+        <a href="${esc(tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
   if (r.outcome === 'accepted' && r.tx) {
-    el.innerHTML = `<p class="say">Paid. The shop learned: ${esc(curly(r.slipLine).replace(/\.$/, ''))}.</p>
-      <p>The shop’s key co-signed as sponsor and paid the network fee.${fee}${r.finalizedAt ? ` Finalized on testnet at ${esc(clock(r.finalizedAt, true))}.` : ''}</p>
-      <p class="links"><span class="mono hash">${esc(short(r.tx.hash))}</span>
-        <a href="${esc(r.tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
-        <a href="${esc(r.tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
+    const fee = r.tx.senderFeeCcd === '0' ? `; ${esc(r.agentName)} paid only the ${esc(r.amount)} ${esc(r.currency)}` : '';
+    const block = r.finalizedAt ? ` In a testnet block at\u00a0${esc(clock(r.finalizedAt, true))}.` : '';
+    el.innerHTML = `<p class="say">Every check passed, so the shop’s key co-signed.</p>
+      <p>As sponsor it paid the network fee${fee}.${block}</p>
+      ${links(r.tx)}`;
   } else if (r.outcome === 'refused') {
-    el.innerHTML = `<p class="say">${esc(curly(r.slipLine))}</p>
-      <p>${r.reason ? `${esc(curly(r.reason))} ` : ''}Without the shop’s signature nothing was sent to testnet.</p>`;
+    const c = r.consent;
+    el.innerHTML = `<p class="say">${esc(cause(r))}</p>
+      <p>Without the shop’s signature nothing was sent to testnet.${c?.withdrawnTx && c?.restoredTx ? ' The owner withdrew consent in one testnet transaction before this run and restored it in another after:' : ''}</p>
+      ${c?.withdrawnTx ? links(c.withdrawnTx, 'Withdrawn') : ''}${c?.restoredTx ? links(c.restoredTx, 'Restored') : ''}`;
   } else {
-    el.innerHTML = `<p class="say">The run stopped.</p><p>${esc(curly(r.reason ?? 'Something broke on our side.'))}</p>`;
+    el.innerHTML = r.tx
+      ? `<p class="say">Sent, but we didn’t see it finalize.</p><p>Look it up on either explorer before trying again.</p>${links(r.tx)}`
+      : '<p class="say">Nothing was paid.</p><p>No transaction from this run reached testnet.</p>';
   }
+}
+
+// Why a refused run was refused, in words the slip doesn't already print.
+function cause(r) {
+  const failed = r.checks?.find((c) => c.ok === false);
+  if (failed?.id === 'consent') return 'In the Agent Registry, the owner had withdrawn consent for this shop.';
+  const said = [failed?.reason, r.reason].filter(Boolean).map(sentence).find((t) => !same(t, r.slipLine));
+  return said ?? (failed ? `${sentence(failed.label).replace(/\.$/, '')}: fails.` : 'A check failed.');
 }
 
 const VERDICT = { true: 'passes', false: '<span class="fails">fails</span>', null: 'not checked' };
@@ -183,13 +218,19 @@ const STEP = {
   submitted: () => 'Sent. Waiting for testnet to finalize it.',
 };
 
+function showRecorded(r, key) {
+  if (!r) return;
+  fail('');
+  selected = r.owner;
+  showResult(r);
+  lastRun = key; lastOutcome = r.outcome;
+  paintRuns();
+  bringSlipIntoView();
+}
+
 async function run(key) {
   fail('');
-  if (!api.live) {
-    const r = recordedFor(key);
-    if (r) { selected = key; showResult(r); lastRun = key; lastOutcome = r.outcome; paintRuns(); }
-    return;
-  }
+  if (!api.live) { showRecorded(recordedFor(key), key); return; }
   running = true;
   selected = key;
   const agent = agentFor(key);
@@ -233,16 +274,17 @@ async function run(key) {
     showResult(done);
     lastRun = key; lastOutcome = done.outcome; lastError = done.outcome === 'error' ? key : null;
   } catch (err) {
-    fail(err.message);
     lastError = key;
-    if (current.paymentSigHex) paintSlip('stopped', { ...current, reason: err.message });
+    // Said once: on the slip when the agent had signed (the stopped slip prints the reason), else beside the buttons.
+    if (current.paymentSigHex) { paintSlip('stopped', { ...current, reason: err.message }); paintResult({ outcome: 'error', tx: current.tx }); }
+    else fail(err.message);
   } finally {
     running = false;
     say('');
     loadState().then(() => {
       paintRuns();
       if (!api.live && !done && api.recorded.length) showResult(recordedFor(key) ?? api.recorded[0]);
-    }, () => paintRuns());
+    }, () => paintRuns()).finally(schedulePoll);
   }
 }
 
@@ -267,7 +309,7 @@ function step(e, current, name) {
       paintSlip('held', current);
       break;
     case 'submitted':
-      current = { ...current, note: undefined, shopKeyHex: e.shopPublicKey, shopSigHex: e.shopSigHex, txHash: e.tx?.hash,
+      current = { ...current, note: undefined, shopKeyHex: e.shopPublicKey, shopSigHex: e.shopSigHex, txHash: e.tx?.hash, tx: e.tx,
         slipLine: `${curly(api.shop?.asks ?? '21 or older').replace(/^./, (c) => c.toUpperCase())}. Name withheld.` };
       paintSlip('accepted', current);
       break;
@@ -285,20 +327,28 @@ function bringSlipIntoView() {
 }
 
 for (const b of document.querySelectorAll('[data-run]')) b.addEventListener('click', () => run(b.dataset.run));
+document.querySelector('[data-consent]').addEventListener('click', () => showRecorded(consentRun(), 'consent'));
 
-// While someone else holds the lock, check again now and then so the buttons come back on their own.
-function watchBusy() {
-  clearInterval(poll);
-  if (!api.busy) return;
-  poll = setInterval(() => loadState().then(() => { paintRuns(); if (!api.busy) clearInterval(poll); }).catch(() => {}), 8000);
+// Re-read the state now and then, often while someone else holds the lock, so the buttons come back on their own
+// (and go to recorded runs if live runs pause). Never during our own run; not while the tab is hidden.
+function schedulePoll() {
+  clearTimeout(poll);
+  poll = setTimeout(async () => {
+    if (!running && !document.hidden) { try { await loadState(); paintRuns(); } catch { /* keep the last state */ } }
+    schedulePoll();
+  }, api.busy ? 8000 : 30000);
 }
 
 try {
   await loadState();
   paintRuns();
-  watchBusy();
-  if (!api.live && api.recorded.length) showResult(api.recorded.find((r) => r.outcome === 'accepted') ?? api.recorded[0]);
-  else showBlank('owner');
+  schedulePoll();
+  if (!api.live && api.recorded.length) {
+    const first = recordedFor('owner') ?? api.recorded[0];
+    showResult(first);
+    lastRun = first.owner; lastOutcome = first.outcome; // the fill moves on to the next run to show
+    paintRuns();
+  } else showBlank('owner');
 } catch {
   fail('Couldn’t reach the demo server. The slip below is blank; reload to try again.');
   paintSlip('blank', baseRun(null));

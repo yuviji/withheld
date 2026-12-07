@@ -19,6 +19,7 @@ const STATES = [
   ['mid-run', 'live', 'signed', 'owner'],
   ['accepted', 'live', '', 'owner'],
   ['refused', 'live', '', 'owner2'],
+  ['consent-recorded', 'live', '', 'consent'],
   ['error', 'error', '', 'owner'],
   ['recorded-only', 'recorded', '', null],
   ['recorded-refused', 'recorded', '', 'owner2'],
@@ -49,7 +50,7 @@ for (const [name, mode, hold, press] of STATES) {
     await page.goto(await server(mode, hold));
     await page.waitForFunction(() => document.getElementById('slip').dataset.drawn, null, { timeout: 15000 });
     if (press) {
-      await page.click(`[data-run="${press}"]`);
+      await page.click(press === 'consent' ? '[data-consent]' : `[data-run="${press}"]`);
       if (hold) await page.waitForFunction(() => document.getElementById('slip').dataset.drawn === 'held');
       else await page.waitForFunction(() => !document.getElementById('working').textContent && !document.querySelector('[data-run]:disabled[data-busy]'), null, { timeout: 20000 });
       await page.waitForTimeout(hold ? 400 : 1600);

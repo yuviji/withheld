@@ -29,18 +29,20 @@ const agents = [
 ];
 const shop = { id: 'wine', name: 'Demo wine shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: '3ShopFixtureSponsor' };
 
+// The checks as the API sends them (lib/run.mjs labels; plain reasons, the verifier's raw words only in `detail`).
 const checks = (owner) => {
   const a = agents.find((x) => x.key === owner).name;
   const ok = owner === 'owner';
   return [
-    { id: 'payment', label: 'x402 payment signed for this order', ok: true, reason: 'valid x402 payment' },
-    { id: 'challenge', label: 'One-time challenge for this payment', ok: true, reason: 'Issued and unused' },
-    { id: 'proof', label: 'Proof of 21 or older at Concordium’s verifier', ok, reason: ok ? 'Accepted' : 'The credential was not valid.' },
-    { id: 'binding', label: 'Proof made for this shop and this agent', ok: ok ? true : null, reason: ok ? 'Matches' : 'Not checked: the proof failed first.' },
-    { id: 'status', label: `${a} is Active in the Agent Registry`, ok: true, reason: 'Active' },
-    { id: 'payer', label: `Paid from ${a}’s registered wallet`, ok: true, reason: 'Matches' },
-    { id: 'owner', label: `Proof from ${a}’s registered owner`, ok: ok ? true : null, reason: ok ? 'Matches' : 'Not checked: the proof failed first.' },
-    { id: 'consent', label: 'Owner lends “21 or older” to this shop', ok: ok ? true : null, reason: ok ? 'Given' : 'Not checked: the proof failed first.' },
+    { id: 'payment', label: 'x402 payment signed for this order', ok: true, reason: 'valid x402 payment, memo names this agent and this challenge' },
+    { id: 'challenge', label: 'One-time challenge from this shop', ok: true, reason: `issued by demo-wine-shop for ${a}, used once` },
+    ok ? { id: 'proof', label: 'Proof checked at Concordium’s verifier', ok: true, reason: 'valid at Concordium’s hosted verifier' }
+      : { id: 'proof', label: 'Proof checked at Concordium’s verifier', ok: false, reason: 'Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.', detail: 'verifier 400: "Invalid cryptographic proofs: The credential was not valid.."' },
+    { id: 'binding', label: 'Proof made for this payment', ok: ok ? true : null, reason: ok ? `answers demo-wine-shop’s challenge for ${a} and this payment` : 'not checked: no valid proof' },
+    { id: 'status', label: 'Agent Registry: Active', ok: true, reason: 'Active' },
+    { id: 'payer', label: `Paid from ${a}’s registered wallet`, ok: true, reason: `the registered wallet ${agents.find((x) => x.key === owner).wallet}` },
+    { id: 'owner', label: `Proof from ${a}’s registered owner`, ok: ok ? true : null, reason: ok ? 'credential held by the registry owner; read from the chain record of the credential' : 'not checked: no valid proof' },
+    { id: 'consent', label: 'Owner still lends ‘21 or older’ to this shop', ok: true, reason: 'the owner lends it' },
   ];
 };
 
@@ -50,21 +52,28 @@ const result = (owner, recorded, at = new Date()) => {
   return {
     id: `fixture-${owner}-${at.getTime()}`, recorded, at: at.toISOString(), shop: 'wine', owner, agentId: a.agentId, agentName: a.name, badge: a.badge,
     outcome: accepted ? 'accepted' : 'refused',
-    slipLine: accepted ? '21 or older. Name withheld.' : "Can't prove 21 or older. The shop didn't sign.",
-    reason: accepted ? null : 'Concordium’s verifier rejected the proof.', checks: checks(owner), stubs: [], amount: '1.00', currency: 'CCD',
+    slipLine: accepted ? '21 or older. Name withheld.' : 'Can’t prove 21 or older. The shop didn’t sign.',
+    reason: accepted ? null : 'Can’t prove 21 or older. The shop didn’t sign.', checks: checks(owner), stubs: [], amount: '1.00', currency: 'CCD',
     agentPublicKey: owner === 'owner' ? AGENT_KEY : OWNER2_KEY, paymentSigHex: SIG[owner],
     shopPublicKey: accepted ? SHOP_KEY : null, shopSigHex: accepted ? SHOP_SIG : null,
     tx: accepted ? { hash: TX, ccdscan: `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${TX}`, ccdexplorer: `https://ccdexplorer.io/testnet/transaction/${TX}`, sponsor: shop.sponsor, senderFeeCcd: '0' } : null,
-    finalizedAt: accepted ? new Date(at.getTime() + 15000).toISOString() : null,
+    finalizedAt: accepted ? new Date(at.getTime() + 11000).toISOString() : null, // the block's own time
   };
 };
 
 // The real recorded runs the builder ships (app/judge/recorded-runs.json): real testnet values.
 const recorded = JSON.parse(fs.readFileSync(path.join(PUBLIC, '..', 'recorded-runs.json'), 'utf8')).runs;
+// Until the builder's file carries it: the consent run's real withdraw and restore transactions (CONTRACT.md `consent`).
+const tx = (hash) => ({ hash, ccdscan: `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`, ccdexplorer: `https://ccdexplorer.io/testnet/transaction/${hash}` });
+for (const r of recorded) {
+  if (r.id === 'run-20261206232255-1f0cad' && !r.consent) {
+    r.consent = { withdrawnTx: tx('b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082'), restoredTx: tx('98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228') };
+  }
+}
 
 function state() {
   return {
-    live: !['recorded', 'down'].includes(mode), liveReason: mode === 'recorded' ? 'The testnet keys aren’t on this server.' : null,
+    live: !['recorded', 'down'].includes(mode), liveReason: mode === 'recorded' ? 'The demo shop’s test CCD is running low; showing recorded runs until it’s topped up.' : null, // lib/funds.mjs
     busy: mode === 'busy', agents, shop, recorded,
   };
 }
@@ -88,7 +97,7 @@ http.createServer(async (req, res) => {
       { event: 'asked', statement: '21 or older', challenge: '3f9a1c…e04b' },
       { event: 'proved', ok: true, reason: null },
       { event: 'signed', agentPublicKey: r.agentPublicKey, paymentSigHex: r.paymentSigHex },
-      ...(mode === 'error' ? [{ event: 'error', message: 'Testnet didn’t answer the shop in time. Nothing was sent.' }, { event: 'done', result: { ...r, outcome: 'error', reason: 'Testnet didn’t answer the shop in time. Nothing was sent.', tx: null, shopSigHex: null } }] : [
+      ...(mode === 'error' ? [{ event: 'error', message: 'Testnet didn’t answer the shop in time. Nothing was sent.' }, { event: 'done', result: { ...r, outcome: 'error', slipLine: null, reason: 'Testnet didn’t answer the shop in time. Nothing was sent.', checks: [], tx: null, shopPublicKey: null, shopSigHex: null, finalizedAt: null } }] : [
         { event: 'checked', checks: r.checks, sign: accepted },
         ...(accepted ? [{ event: 'submitted', tx: { hash: TX, ccdscan: r.tx.ccdscan, ccdexplorer: r.tx.ccdexplorer }, shopPublicKey: SHOP_KEY, shopSigHex: SHOP_SIG }] : []),
         { event: 'done', result: r },
