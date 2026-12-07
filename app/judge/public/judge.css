@@ -81,6 +81,9 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .how dl > div { display: grid; grid-template-columns: max(190px, calc(312px * var(--s))) minmax(0, 1fr); column-gap: 16px; padding: 9px 0; border-bottom: 2px dotted var(--red); }
 .how dt { font-weight: 600; }
 .footer { border-top: 2px solid var(--red); padding: 14px 0 36px; }
+.footer .product { margin-top: 4px; }
+.footer .product a, .name a { display: inline-block; padding: 10px 0; } /* 44 px tall hit areas */
+.name a { margin: -10px 0; }
 
 /* Tablet and narrow laptops: the portrait slip, the runs beside it. */
 .portrait .page { grid-template-columns: minmax(320px, 600px) minmax(320px, 1fr); --pad: 24px; }

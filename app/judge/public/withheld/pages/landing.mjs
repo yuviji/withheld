@@ -17,7 +17,7 @@ $('#recorded-receipt').replaceChildren(receiptView({
 const status = $('#status');
 try {
   const s = await api.status();
-  say(status, s.ready ? `Live on ${s.network}.` : `This deploy is read-only right now: it can’t create owners or agents (missing ${s.missing.join(', ')}).`);
+  say(status, s.ready ? 'This deploy is live.' : `This deploy is read-only right now: it can’t create owners or agents (missing ${s.missing.join(', ')}).`);
 } catch (err) {
   fail(status, err);
 }
