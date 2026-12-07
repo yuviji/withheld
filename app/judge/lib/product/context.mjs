@@ -8,6 +8,7 @@ import { consentKeysFor } from './agents.mjs';
 import { publicUrl } from './card.mjs';
 import { budgetFor, writeBudget } from './budget.mjs';
 import { accountFromKey, globalOf } from './chain.mjs';
+import { orderLines } from './order-lines.mjs';
 import { plannerFromEnv } from './grok-planner.mjs';
 import { DEFAULT_SECRETS, loadIdentities } from './identities.mjs';
 import { SHOP_CONFIGS } from './shops.mjs';
@@ -54,7 +55,8 @@ export async function productContext(env = process.env) {
       sponsor = { address: env[config.sponsorEnv], signingKey: env[config.keyEnv] };
     }
     if (!sponsor) continue;
-    shops[config.key] = createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday(), accountKeyOf: accountKey });
+    const lines = orderLines(store, config.key);
+    shops[config.key] = lines.wrap(createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday(), accountKeyOf: accountKey, onRecord: lines.onRecord }));
   }
   if (!shops.wine && !missing.length) missing.push('SH_ID_DEMO_AGENTS');
   let treasury = null;

@@ -14,12 +14,13 @@ try {
   document.title = `Receipt ${r.id} · Withheld`;
   $('#receipt-h').textContent = 'Paid.';
   $('#receipt-line').textContent = r.slipLine ?? '';
-  const status = await api.agent(r.agentId).then((a) => a.status ?? null, () => null); // live; unsaid when unread
+  const view = await api.agent(r.agentId).then((a) => a, () => null); // live; unsaid when unread
+  const status = view?.status ?? null;
   $('#receipt-slot').replaceChildren(receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
-    status, statusLine: paidStatusLine(status),
+    status, statusLine: paidStatusLine(status), badge: status === 'Active' ? view.badge : null,
   }));
   $('#r-shop').textContent = r.shopName;
   $('#r-agent').replaceChildren(r.agentName, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
