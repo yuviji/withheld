@@ -35,6 +35,7 @@
         <p class="next" id="next" hidden>Now try the owner who can’t prove it.</p>
         <button type="button" class="go" data-run="owner2">Its agent pays 1.00 CCD</button>
       </div>
+      <p class="also" id="also" hidden><button type="button" class="quiet" data-consent>Owner stopped lending ‘21 or older’ to this shop</button> <span class="tag">Recorded run</span></p>
       <p class="disclose">Demo: a test key proves for a fictional owner.</p>
       <p class="working" id="working" role="status" aria-live="polite"></p>
       <p class="error" id="error" aria-live="assertive"></p>
@@ -44,8 +45,8 @@
   <div class="main">
     <p class="recorded" id="recorded" hidden></p>
     <!-- Jony's slip family, drawn by design/pitches/src/deposit-slip-hero.html (copied to /slip/). The page sends it each
-         step of the run; the slip redraws in place. The figure's label says what the slip says. -->
-    <figure class="slip" id="slip" aria-label="Payment slip">
+         step of the run; the slip redraws in place. The figcaption says what the slip says, once. -->
+    <figure class="slip" id="slip">
       <div class="slip-box" id="slip-box">
         <iframe id="slip-frame" src="/slip/deposit-slip-hero.html#shop-blank" title="Payment slip" tabindex="-1" aria-hidden="true"></iframe>
       </div>
@@ -70,7 +71,7 @@
     </section>
 
     <footer class="footer">
-      <p>Concordium testnet. Demo wine shop (fictional). Fictional test identities: we set their attributes; no document check.</p>
+      <p>We set the fictional owners’ attributes ourselves. No document was checked.</p>
     </footer>
   </div>
 </main>

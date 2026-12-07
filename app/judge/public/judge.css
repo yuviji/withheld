@@ -30,6 +30,15 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--black); outline
 .run button { margin-top: 10px; align-self: stretch; }
 .off { background: var(--white); border: 2px solid var(--red); padding: 12px 16px; margin-bottom: 18px; }
 .disclose { border-top: 2px solid var(--red); padding-top: 14px; }
+/* The recorded consent run: a quiet row, text weight, not a third button. */
+.also { border-top: 2px dotted var(--red); padding: 4px 0 12px; }
+.also .tag { display: block; }
+button.quiet {
+  min-height: 44px; padding: 10px 0 6px; border: 0; background: none; font-weight: 600; text-align: left;
+  text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+button.quiet:hover { text-decoration-color: var(--black); }
+button.quiet:disabled { background: none; border: 0; text-decoration-color: rgba(201, 86, 91, 0.4); }
 .working { margin-top: 14px; font-weight: 600; }
 .working:empty, .error:empty { display: none; }
 .error { margin-top: 14px; background: var(--white); border: 2px solid var(--red); padding: 12px 16px; }
@@ -53,7 +62,9 @@ button:active:not(:disabled) { transform: scale(0.98); }
 /* Under the slip, on its own columns: the result, the shop's checks, what runs on Concordium. */
 .result, .checks-wrap, .how, .footer { margin: 0 var(--pad); }
 .result { border-top: 2px solid var(--red); padding: 16px 0 18px; display: flex; flex-direction: column; gap: 6px; }
-.result .say { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.result .say { font-size: 28px; font-weight: 600; line-height: 1.2; max-width: 24em; text-wrap: balance; }
+.result p:not(.say):not(.links), .how dd, .footer p { max-width: 66ch; } /* reading measure at 1440 */
+.result .links .what { font-weight: 600; min-width: 6.5em; }
 .result .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
 .result .links a { display: inline-block; padding: 10px 0; } /* 44 px tall hit area */
 .result .hash { overflow-wrap: anywhere; }

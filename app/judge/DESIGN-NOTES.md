@@ -140,3 +140,24 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 - Deploy root `app/judge/` with `outputDirectory: public` (already in `vercel.json`) serves everything the page needs: `/slip/deposit-slip-hero.html`, `/slip/sig-path.js`, `/brand/badge/svg/Badge_Light_Square_Logomark.svg`, `/fonts/*`, `/clock.js`. Run `public/dev/sync-slip.sh -c` in tests or before deploy; it fails if a copy drifted from `design/` or `app/web/`.
 - **Exclude `public/dev/`** from the deploy (fixture server and shot script; fixture data must not be public). A `.vercelignore` with `public/dev` would do it.
 - The page uses only `/api/state` and `/api/run` per CONTRACT.md. Shots against your dev server: `BASE=http://127.0.0.1:4430 node app/judge/public/dev/shots.mjs initial` (a run there spends real testnet transactions; `initial`, `recorded-only` and `busy` don't press anything).
+
+## Round 2 (Dec 6, 2026, after the critic's REVISE, `critique/verdicts/2026-12-06-judge-path-r1.md`)
+
+Rule for every result: **the slip prints its line once; the page says what the slip can't** (why the shop signed or didn't, and what followed).
+
+| Finding | What changed |
+| --- | --- |
+| 1 Refusal said 3–4× | Result heading = the cause: the first `ok:false` check's plain `reason` ("Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’."), never `r.reason` when it equals `slipLine`. Paragraph: "Without the shop’s signature nothing was sent to testnet." Consent refusal: "In the Agent Registry, the owner had withdrawn consent for this shop." Accepted: "Every check passed, so the shop’s key co-signed." + "As sponsor it paid the network fee; Agent 1799 paid only the 1.00 CCD." Error: "Nothing was paid." (the stopped slip carries the reason; the error box is used only when the slip can't). The figure's `aria-label` is gone; the figcaption is its one label |
+| 2 Measure | `max-width: 66ch` on the result paragraph, `.how dd` and the footer; result heading 24em, balanced |
+| 5 Finalized time | "In a testnet block at 00:42:07 CET." from `finalizedAt` (now the block's time); omitted when null |
+| 7 Fill | After Agent 1799 is accepted (live or recorded), the black fill moves to Agent 1849, the button the "Now try…" line points at. The recorded-only page opens on 1799's accepted run, so it opens with the fill on 1849 |
+| 8 Recorded copy | Label: "Recorded run · Concordium testnet · Dec 7, 00:42 CET" (no `ranFrom`). Notice: "Live runs are paused: <first clause of `liveReason`>. These are real testnet runs we recorded." Buttons: "Show Agent 1799’s run" |
+| 9b Polling | `schedulePoll()` re-reads `/api/state` every 8 s while busy and every 30 s otherwise (never during our own run or in a hidden tab). Tested with a routed state and a fake clock: busy → free re-enables the buttons; free → busy disables them |
+| 10 Footer | Page footer carries only what the slip doesn't: "We set the fictional owners’ attributes ourselves. No document was checked." |
+| 4 Consent | A quiet row under the two agents: "Owner stopped lending ‘21 or older’ to this shop" (underlined text button, "Recorded run" under it). It opens `run-20261206232255-1f0cad` with the withdraw and restore transactions (`consent.withdrawnTx`, `consent.restoredTx`) on CCDScan and CCDExplorer. It works in live, busy and recorded-only modes |
+
+Fixture: checks now carry the API's labels and plain reasons (the verifier's raw words only in `detail`); a refusal's `reason` equals its `slipLine` (as the API sends it), so the de-duplication is exercised; the recorded-only `liveReason` is `lib/funds.mjs`'s low-balance sentence; the error run has no checks.
+
+**Measured** (`dev/shots.mjs`, 9 states × 1440/768/390): smallest page text 18 px, smallest slip text 15.3 px (1440) / 15 px (768, 390); no horizontal scroll, no slip overflow. Approved frames re-rendered: 0 differing pixels on all four. `sync-slip.sh -c` passes (the slip source is unchanged this round).
+
+**Weakest, honestly.** On a refused run the heading and the "fails" row's reason are the same sentence (heading = cause, row = evidence); that's what the critic suggested, but it's still a repeat a strict reader will notice. The consent row's label wraps to two lines in the 420 px column. On the phone the explorer links wrap under the hash.
