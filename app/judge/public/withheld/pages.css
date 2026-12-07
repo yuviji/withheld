@@ -194,3 +194,9 @@ body.has-agent.create-open .create-toggle { display: none; }
 #sign-out { min-height: 0; margin-top: var(--space-1); }
 @media (max-width: 700px) { .shopbar .navlinks a.wide { display: none; } }
 .storefront .bottle-label { left: 6%; right: 6%; }
+.me-line { display: block; }
+.me-line dt { display: none; }
+.me-line dd { display: inline; }
+#owner-label::after { content: ' · '; }
+.me-line dd:nth-of-type(3)::before { content: '\A'; white-space: pre; }
+.me-line dd:nth-of-type(4)::before { content: ' · '; }

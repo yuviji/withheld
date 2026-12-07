@@ -74,7 +74,7 @@ function finish(result) {
   const view = agentView();
   $('#result-h').textContent = accepted
     ? `Bought. The shop ran its ${checks.length} checks, co-signed and paid the network fee.`
-    : planner ? result.line : result.outcome === 'refused' ? 'Not bought. The shop didn’t sign.' : 'Something broke. Nothing was paid.';
+    : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
   $('#result-line').textContent = planner ? 'You set that limit; it’s written in the Agent Registry. The shop reads it too.'
     : result.outcome === 'error' ? result.line ?? '' : '';
   const slot = $('#result-receipt-slot');
