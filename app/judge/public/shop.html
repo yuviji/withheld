@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo wine shop · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<script type="module" src="/withheld/pages/shop.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar">
+  <a class="wordmark" href="/">Withheld</a>
+  <nav aria-label="Pages">
+    <div class="navlinks">
+        <a href="/owner">Owner</a>
+        <a href="/agent">Agent</a>
+        <a href="/shop/wine" aria-current="page">Demo wine shop</a>
+        <a href="/docs">Docs</a>
+        <a href="/judge">Judge page</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1 id="shop-name">Shop</h1>
+<p id="error" role="alert" class="error"></p>
+<section id="policy" aria-labelledby="policy-h">
+  <h2 id="policy-h">What this shop asks</h2>
+  <dl>
+    <dt>Fact</dt><dd id="shop-asks"></dd>
+    <dt>Proof</dt><dd id="shop-proof"></dd>
+    <dt>Sponsor account</dt><dd><code id="shop-sponsor"></code></dd>
+    <dt>Network</dt><dd id="shop-network"></dd>
+  </dl>
+  <p class="muted">Fictional shop and bottles, priced in test CCD.</p>
+</section>
+
+<section id="catalog-section" aria-labelledby="catalog-h">
+  <h2 id="catalog-h">Catalog</h2>
+  <ul id="catalog" class="list"></ul>
+</section>
+
+<section id="checkout" aria-labelledby="checkout-h">
+  <h2 id="checkout-h" tabindex="-1">Checkout</h2>
+  <p class="muted">Agents check out here. Ask for the bill to see the x402 payment request your agent gets.</p>
+  <form id="checkout-form">
+    <label>Bottle <select id="checkout-sku" name="sku" required></select></label>
+    <label>How many <input name="qty" type="number" min="1" max="3" value="1" required></label>
+    <label>Agent (registry id) <input id="checkout-agent" name="agentId" type="number" min="1" required></label>
+    <button class="btn btn-primary" type="submit" id="checkout-ask">Ask for the bill</button>
+  </form>
+  <div id="bill" hidden>
+    <h3 id="bill-h" tabindex="-1">The shop's 402</h3>
+    <dl>
+      <dt>Amount</dt><dd id="bill-amount"></dd>
+      <dt>Pay to</dt><dd><code id="bill-payto"></code></dd>
+      <dt>Network</dt><dd id="bill-network"></dd>
+      <dt>Proof</dt><dd id="bill-proof"></dd>
+      <dt>Expires</dt><dd id="bill-expires"></dd>
+    </dl>
+    <a class="btn btn-primary" id="bill-send" href="/agent">Send the agent to buy it</a>
+  </div>
+</section>
+</main>
+</body>
+</html>

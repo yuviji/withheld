@@ -28,7 +28,31 @@
     },
     {
       "source": "/judge",
-      "destination": "/index.html"
+      "destination": "/judge.html"
+    },
+    {
+      "source": "/owner",
+      "destination": "/owner.html"
+    },
+    {
+      "source": "/agent",
+      "destination": "/agent.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs.html"
+    },
+    {
+      "source": "/shop/:shop",
+      "destination": "/shop.html"
+    },
+    {
+      "source": "/shop/:shop/checkout",
+      "destination": "/shop.html"
+    },
+    {
+      "source": "/shop/:shop/receipt/:id",
+      "destination": "/receipt.html"
     }
   ]
 }

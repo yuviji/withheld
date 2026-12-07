@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<script type="module" src="/withheld/pages/receipt.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar">
+  <a class="wordmark" href="/">Withheld</a>
+  <nav aria-label="Pages">
+    <div class="navlinks">
+        <a href="/owner">Owner</a>
+        <a href="/agent">Agent</a>
+        <a href="/shop/wine" aria-current="page">Demo wine shop</a>
+        <a href="/docs">Docs</a>
+        <a href="/judge">Judge page</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1 id="receipt-h">Receipt</h1>
+<p id="error" role="alert" class="error"></p>
+<section id="receipt" aria-labelledby="receipt-h" hidden>
+  <p id="receipt-line"></p>
+  <dl>
+    <dt>Shop</dt><dd id="r-shop"></dd>
+    <dt>Agent</dt><dd id="r-agent"></dd>
+    <dt>Paid by</dt><dd><code id="r-payer"></code></dd>
+    <dt>Amount</dt><dd id="r-amount"></dd>
+    <dt>Transaction</dt><dd id="r-tx"></dd>
+    <dt>Fee</dt><dd id="r-fee"></dd>
+    <dt>Finalized</dt><dd id="r-final"></dd>
+  </dl>
+  <h2>Items</h2>
+  <ul id="r-lines" class="list"></ul>
+  <h2>The shop's checks</h2>
+  <ul id="r-checks" class="list"></ul>
+</section>
+</main>
+</body>
+</html>

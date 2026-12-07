@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner app · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<script type="module" src="/withheld/pages/owner.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar">
+  <a class="wordmark" href="/">Withheld</a>
+  <nav aria-label="Pages">
+    <div class="navlinks">
+        <a href="/owner" aria-current="page">Owner</a>
+        <a href="/agent">Agent</a>
+        <a href="/shop/wine">Demo wine shop</a>
+        <a href="/docs">Docs</a>
+        <a href="/judge">Judge page</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1>Owner app</h1>
+<p id="error" role="alert" class="error"></p>
+
+<section id="start" aria-labelledby="start-h" hidden>
+  <h2 id="start-h">Start as an owner</h2>
+  <form id="demo-form">
+    <fieldset>
+      <legend>Demo owner: a test key proves for a fictional owner</legend>
+      <label class="inline"><input type="radio" name="persona" value="adult" checked> Fictional test identity, 21 or older</label>
+      <label class="inline"><input type="radio" name="persona" value="born2008"> Fictional test identity, born 2008</label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit" id="demo-create">Create a demo owner</button>
+  </form>
+  <ol id="demo-steps" class="log" aria-live="polite" aria-label="Demo owner steps"></ol>
+  <div class="actions">
+    <button class="btn" type="button" id="wallet-connect">Connect Concordium Wallet for Web</button>
+  </div>
+  <p id="wallet-status" role="status" class="muted"></p>
+</section>
+
+<section id="owner" aria-labelledby="owner-h" hidden>
+  <h2 id="owner-h">You</h2>
+  <dl>
+    <dt>Owner</dt><dd id="owner-label"></dd>
+    <dt>Identity</dt><dd id="owner-persona"></dd>
+    <dt>Account</dt><dd><code id="owner-account"></code></dd>
+    <dt>Balance</dt><dd id="owner-balance"></dd>
+  </dl>
+  <div class="actions"><button class="btn" type="button" id="sign-out">Sign out</button></div>
+</section>
+
+<section id="agents" aria-labelledby="agents-h" hidden>
+  <h2 id="agents-h">Your agents</h2>
+  <p id="agents-empty" class="muted">No agents yet.</p>
+  <label id="agent-pick-label" hidden>Agent <select id="agent-pick"></select></label>
+</section>
+
+<section id="create" aria-labelledby="create-h" hidden>
+  <h2 id="create-h">New agent</h2>
+  <form id="create-form">
+    <label>Most per payment (CCD) <input name="perPaymentCcd" type="number" min="0.000001" step="any" value="25" required></label>
+    <label>Most per day (CCD) <input name="perDayCcd" type="number" min="0.000001" step="any" value="60" required></label>
+    <label>Fund its wallet with (CCD) <input name="fundCcd" type="number" min="0" step="any" value="60"></label>
+    <button class="btn btn-primary" type="submit" id="create-agent">Create agent</button>
+  </form>
+  <ol id="create-steps" class="log" aria-live="polite" aria-label="Agent creation steps"></ol>
+</section>
+
+<section id="agent" aria-labelledby="agent-h" hidden>
+  <h2 id="agent-h" tabindex="-1">Agent</h2>
+  <dl>
+    <dt>Status</dt><dd id="agent-status"></dd>
+    <dt>Badge</dt><dd><code id="agent-badge"></code></dd>
+    <dt>Wallet</dt><dd><code id="agent-wallet"></code></dd>
+    <dt>Wallet balance</dt><dd id="agent-balance"></dd>
+    <dt>Limit</dt><dd id="agent-limit"></dd>
+    <dt>Lending</dt><dd id="agent-lending"></dd>
+    <dt>Agent Card</dt><dd id="agent-card"></dd>
+  </dl>
+  <div class="actions">
+    <a class="btn btn-primary" id="open-console" href="/agent">Open the agent console</a>
+  </div>
+
+  <section id="requests" aria-labelledby="requests-h" hidden>
+    <h3 id="requests-h">Asked of you</h3>
+    <ul id="request-list" class="list"></ul>
+  </section>
+
+  <section aria-labelledby="lend-h">
+    <h3 id="lend-h">Lending</h3>
+    <div id="lend-controls" class="actions"></div>
+  </section>
+
+  <section aria-labelledby="limit-h">
+    <h3 id="limit-h">Limit</h3>
+    <form id="limit-form">
+      <label>Most per payment (CCD) <input name="perPaymentCcd" type="number" min="0.000001" step="any" required></label>
+      <label>Most per day (CCD) <input name="perDayCcd" type="number" min="0.000001" step="any" required></label>
+      <button class="btn" type="submit">Save limit</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="fund-h">
+    <h3 id="fund-h">Fund</h3>
+    <form id="fund-form">
+      <label>Send to the agent's wallet (CCD) <input name="amountCcd" type="number" min="0.000001" max="1000" step="any" value="20" required></label>
+      <button class="btn" type="submit">Send</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="revoke-h">
+    <h3 id="revoke-h">Revoke</h3>
+    <p class="muted">Permanent. The registry marks the agent Revoked and every shop refuses its payments.</p>
+    <button class="btn btn-destructive" type="button" id="revoke">Revoke this agent</button>
+  </section>
+
+  <ol id="write-steps" class="log" aria-live="polite" aria-label="Owner action steps"></ol>
+  <p id="write-status" role="status"></p>
+
+  <section aria-labelledby="activity-h">
+    <h3 id="activity-h">Activity</h3>
+    <p id="activity-read" class="muted"></p>
+    <ol id="activity" class="log" aria-live="polite" aria-relevant="additions"></ol>
+  </section>
+</section>
+
+<dialog id="revoke-dialog" aria-labelledby="revoke-dialog-h">
+  <form method="dialog">
+    <h2 id="revoke-dialog-h">Revoke <span id="revoke-name"></span>?</h2>
+    <p>This can't be undone. The agent stays in the Agent Registry as Revoked, and every shop refuses its payments from then on.</p>
+    <div class="actions">
+      <button class="btn" value="cancel" autofocus>Keep it</button>
+      <button class="btn btn-destructive" value="revoke" id="revoke-confirm">Revoke</button>
+    </div>
+  </form>
+</dialog>
+</main>
+</body>
+</html>

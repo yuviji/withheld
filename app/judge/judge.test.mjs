@@ -499,7 +499,7 @@ test('the deployed site is public/ without public/dev/ (no fixture server, no fi
   const run = spawnSync(process.execPath, [new URL('./scripts/build-site.mjs', import.meta.url).pathname, out], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   const files = fs.readdirSync(out, { recursive: true });
-  assert.ok(files.includes('index.html') && files.includes('judge.js'));
+  assert.ok(files.includes('index.html') && files.includes('judge.html') && files.includes('judge.js'));
   assert.ok(!files.some((f) => f === 'dev' || f.startsWith(`dev${path.sep}`)), 'public/dev/ was copied');
   for (const f of files.filter((x) => /\.(js|mjs|html)$/.test(x))) assert.doesNotMatch(fs.readFileSync(path.join(out, f), 'utf8'), /FIXTURE SERVER|fixture-server/, f);
   const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));

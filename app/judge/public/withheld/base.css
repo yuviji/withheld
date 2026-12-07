@@ -1,0 +1,61 @@
+/* Minimal layout for the Withheld pages until the design system's styles land (design/system on lead/design).
+   Tokens and fonts are the design system's own (tokens.css, fonts/). Class names follow its system.css. */
+@import url('tokens.css');
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background: var(--counter);
+}
+.frame { max-width: calc(var(--frame-max) + 2 * var(--gutter-desktop)); margin: 0 auto; padding: 0 var(--gutter-desktop); }
+@media (max-width: 640px) { .frame { padding: 0 var(--gutter-phone); } }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 72px; }
+.wordmark { font-weight: var(--weight-strong); text-decoration: none; color: var(--ink); }
+.navlinks { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.navlinks a[aria-current] { font-weight: var(--weight-strong); }
+main { display: grid; gap: var(--space-6); padding-bottom: var(--space-8); }
+section, article { display: grid; gap: var(--space-3); }
+h1 { font-size: var(--text-display); line-height: var(--lh-display); margin: var(--space-5) 0 0; }
+h2 { font-size: var(--text-title); line-height: var(--lh-title); margin: 0; }
+h3 { font-size: var(--text-lead); line-height: var(--lh-lead); margin: 0; }
+p { margin: 0; max-width: var(--measure); }
+.muted { color: var(--withheld); }
+.mono, code { font-family: var(--font-mono); font-size: var(--text-small); }
+[hidden] { display: none !important; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+form, fieldset { display: grid; gap: var(--space-3); max-width: 480px; }
+fieldset { border: 1px solid var(--rule); padding: var(--space-4); margin: 0; }
+label { display: grid; gap: var(--space-1); }
+label.inline { display: flex; align-items: center; gap: var(--space-2); }
+input[type='text'], input[type='number'], input:not([type]), select {
+  font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3);
+  border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--paper);
+}
+.btn {
+  font: inherit; font-weight: var(--weight-ui); min-height: var(--button-desktop); padding: 0 var(--space-5);
+  border-radius: var(--radius-control); border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; justify-self: start;
+}
+.btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-destructive { color: var(--refused); }
+.btn[disabled] { opacity: 0.4; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+dt { color: var(--withheld); }
+dd { margin: 0; overflow-wrap: anywhere; }
+ol.log, ul.list { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); }
+.step[data-status='started'] .label, [aria-busy='true'] { color: var(--withheld); }
+.tx { white-space: nowrap; }
+[data-kind='error'], .error { color: var(--refused); }
+[data-outcome='refused'] { color: var(--refused); }
+.panel { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-group); padding: var(--space-5); }
+dialog { border: 1px solid var(--rule); border-radius: var(--radius-group); padding: var(--space-5); max-width: 480px; }
+dialog::backdrop { background: var(--scrim); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: var(--space-4); top: var(--space-4); background: var(--paper); padding: var(--space-2) var(--space-3); }

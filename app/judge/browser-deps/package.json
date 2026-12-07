@@ -1,0 +1,14 @@
+{
+  "name": "withheld-browser-deps",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Builds public/withheld/vendor/concordium-web-sdk.mjs, the few @concordium/web-sdk types the Concordium Wallet for Web helper needs, so the page loads no code from a CDN. Not installed on deploy: the bundle is committed. Rebuild: npm ci --ignore-scripts && node bundle.mjs",
+  "scripts": {
+    "bundle": "node bundle.mjs"
+  },
+  "devDependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "esbuild": "0.24.2"
+  }
+}

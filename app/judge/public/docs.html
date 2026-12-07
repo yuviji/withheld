@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<script type="module" src="/withheld/pages/docs.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar">
+  <a class="wordmark" href="/">Withheld</a>
+  <nav aria-label="Pages">
+    <div class="navlinks">
+        <a href="/owner">Owner</a>
+        <a href="/agent">Agent</a>
+        <a href="/shop/wine">Demo wine shop</a>
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/judge">Judge page</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1>Docs</h1>
+<section aria-labelledby="api-h">
+  <h2 id="api-h">Owner and agent API</h2>
+  <p>JSON over HTTPS. Calls that write to the chain stream NDJSON: <code>step</code> lines, then one <code>done</code> line with the result. A failure ends with <code>error</code>, then <code>done</code> with <code>ok: false</code>. Owner calls take <code>authorization: Bearer &lt;session token&gt;</code>.</p>
+  <ul class="list mono" id="routes">
+    <li>POST /api/v1/owners/demo</li>
+    <li>POST /api/v1/owners/wallet/challenge</li>
+    <li>POST /api/v1/owners/wallet/session</li>
+    <li>GET /api/v1/owners/me</li>
+    <li>POST /api/v1/agents</li>
+    <li>POST /api/v1/agents/attach</li>
+    <li>GET /api/v1/agents/:id</li>
+    <li>POST /api/v1/agents/:id/limit · consent · revoke · fund</li>
+    <li>POST /api/v1/agents/:id/run</li>
+    <li>GET /api/v1/agents/:id/requests</li>
+    <li>POST /api/v1/requests/:rid/approve · decline</li>
+    <li>GET /api/v1/agents/:id/activity</li>
+    <li>GET /cards/:id.json</li>
+  </ul>
+</section>
+<section aria-labelledby="shop-h">
+  <h2 id="shop-h">Shop middleware</h2>
+  <p>The <code>withheld-shop</code> package mounts these routes in front of a shop's checkout:</p>
+  <ul class="list mono">
+    <li>GET /shops/:shop · /shops/:shop/catalog</li>
+    <li>POST /shops/:shop/checkout (402 with x402 PAYMENT-REQUIRED)</li>
+    <li>POST /shops/:shop/grants</li>
+    <li>POST /shops/:shop/pay (PAYMENT-SIGNATURE)</li>
+    <li>GET /shops/:shop/receipts/:id</li>
+  </ul>
+</section>
+<section aria-labelledby="live-h">
+  <h2 id="live-h">This deploy</h2>
+  <pre id="status" class="mono" role="status">Checking…</pre>
+</section>
+</main>
+</body>
+</html>

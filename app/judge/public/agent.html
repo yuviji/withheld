@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent console · Withheld</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<script type="module" src="/withheld/pages/agent.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="frame topbar">
+  <a class="wordmark" href="/">Withheld</a>
+  <nav aria-label="Pages">
+    <div class="navlinks">
+        <a href="/owner">Owner</a>
+        <a href="/agent" aria-current="page">Agent</a>
+        <a href="/shop/wine">Demo wine shop</a>
+        <a href="/docs">Docs</a>
+        <a href="/judge">Judge page</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+<h1>Agent console</h1>
+<p id="error" role="alert" class="error"></p>
+<p id="no-session" hidden>Start as an owner first: <a href="/owner">Owner app</a>.</p>
+
+<section id="console" aria-labelledby="console-h" hidden>
+  <h2 id="console-h">Tell your agent what to buy</h2>
+  <form id="run-form">
+    <label>Agent <select id="agent-pick" name="agent" required></select></label>
+    <label>Instruction <input id="instruction" name="instruction" type="text" maxlength="300" autocomplete="off" placeholder="buy a red under 20 CCD" required></label>
+    <label class="inline"><input type="checkbox" name="ignoreLimit" id="ignore-limit"> Skip the agent's own limit check, as a misbehaving agent would</label>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" id="run">Run</button>
+      <button class="btn" type="button" id="stop" hidden>Stop watching</button>
+    </div>
+  </form>
+  <p class="muted">Shop: <a href="/shop/wine">Demo wine shop</a></p>
+</section>
+
+<section id="run-section" aria-labelledby="run-h" hidden>
+  <h2 id="run-h">Run</h2>
+  <ol id="run-log" class="log" aria-live="polite" aria-label="Agent steps"></ol>
+</section>
+
+<section id="ask" aria-labelledby="ask-h" hidden>
+  <h2 id="ask-h" tabindex="-1">Your agent needs you</h2>
+  <p id="ask-question"></p>
+  <p id="ask-how" class="muted"></p>
+  <div class="actions">
+    <button class="btn btn-primary" type="button" id="approve">Approve</button>
+    <button class="btn" type="button" id="decline">Decline</button>
+  </div>
+  <p id="ask-status" role="status"></p>
+</section>
+
+<section id="result" aria-labelledby="result-h" hidden>
+  <h2 id="result-h" tabindex="-1">Result</h2>
+  <p id="result-line"></p>
+  <ul id="result-checks" class="list" aria-label="The shop's checks"></ul>
+  <p id="result-tx"></p>
+  <p><a id="result-receipt" href="#" hidden>Open the receipt</a></p>
+</section>
+</main>
+</body>
+</html>

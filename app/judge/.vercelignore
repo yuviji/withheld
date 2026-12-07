@@ -13,3 +13,7 @@ product.test.mjs
 scripts/e2e-product.mjs
 E2E-RESULTS.md
 scripts/wallet-owner-check.mjs
+ui.test.mjs
+browser-deps/
+scripts/ui-smoke.mjs
+UI-SMOKE.md
