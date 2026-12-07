@@ -11,8 +11,8 @@ function receiptHTML(kind, { item, floating } = {}) {
     : `<div class="sign"><div class="sign-mark"><svg class="hand" data-key="a1799" data-sig="pay39f0" aria-label="Agent 1799's signature"></svg></div><div class="sign-rule"></div><p class="sign-name">Agent 1799</p>${badge}</div>`;
   const shop = {
     accepted: `<div class="sign"><div class="sign-mark"><svg class="hand" data-key="shop" data-sig="shop39f0" aria-label="The shop's signature"></svg></div><div class="sign-rule"></div><p class="sign-name">Demo wine shop</p><p class="sign-line"><span class="nb">21 or older.</span> <span class="nb">Name withheld.</span></p></div>`,
-    refused: `<div class="sign empty"><div class="sign-mark"></div><div class="sign-rule"></div><p class="sign-name">Demo wine shop</p><p class="sign-line refusal">Can’t prove 21 or older. The shop didn’t sign.</p></div>`,
-    waiting: `<div class="sign empty"><div class="sign-mark"></div><div class="sign-rule"></div><p class="sign-name">Demo wine shop</p><p class="sign-sub muted t-small">Checking. Signs only if every check passes.</p></div>`,
+    refused: `<div class="sign empty"><div class="sign-mark"></div><div class="sign-rule"></div><p class="sign-name">Demo wine shop</p><p class="sign-line refusal"><span class="nb">Can’t prove 21 or older.</span> <span class="nb">The shop didn’t sign.</span></p></div>`,
+    waiting: `<div class="sign empty"><div class="sign-mark"></div><div class="sign-rule"></div><p class="sign-name">Demo wine shop</p><p class="sign-sub muted t-small">Checking. It signs once every check passes.</p></div>`,
   }[kind];
   const meta = {
     accepted: 'Paid by Agent 1799 · Mon Dec 7, 00:20 CET',
