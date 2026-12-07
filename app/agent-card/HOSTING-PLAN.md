@@ -1,5 +1,7 @@
 # Hosting plan: Agent Card for agent #1735 (gate 2)
 
+**Superseded (Dec 7, 2026):** the gist plan below is not used. Agent Cards are served by the Vercel deploy at `/cards/<id>.json` (issue #52, option 2), and #1735 and #1799 are pinned there (`published/pin-hosted-2026-12-07.log`, `pin-hosted.mjs`).
+
 **Status (Fri Dec 4, 2026): ready, waiting for Yuvraj's approval. Nothing has been published, and nothing has been pinned on chain.** `badge_valid` is still `false`, because the agent has no card.
 
 **The decision for Yuvraj:** option A is faster, but it ties the GitHub name `yuviji` to our testnet accounts for good. Option B avoids that and needs a hosting account.

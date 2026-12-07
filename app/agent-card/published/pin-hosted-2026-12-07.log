@@ -1,0 +1,19 @@
+# Dec 7, 2026: #1735 and #1799 re-pinned to the cards the Vercel deploy serves at /cards/<id>.json (issue #52, option 2).
+# node app/agent-card/pin-hosted.mjs owner 1735 1799 --submit; testnet; owner 462jsV8i...cqcQ4AZ
+agent 1735: owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ, wallet 4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH
+  pin   https://withheld-omega.vercel.app/cards/1735.json sha256 1bb11f85e6d30c4baa9e23a28b158f758bc93e0bfd55e47d84cbf11e3b279e7d (2172 bytes); deploy would serve exactly these bytes
+  tx    59e358e0d0958fe15c70093f97fa3bfbdfb0a7be37743a7f508747af7b2b4386
+        https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=59e358e0d0958fe15c70093f97fa3bfbdfb0a7be37743a7f508747af7b2b4386
+  success, cost 22.344126 CCD
+agent 1799: owner 462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ, wallet 4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg
+  pin   https://withheld-omega.vercel.app/cards/1799.json sha256 7366fa618d554a6a636b8689bed552b052dcea77c783a3b074fc5a6b1f4fe8f7 (2172 bytes); deploy would serve exactly these bytes
+  tx    52614f91f13798a27bdecb2c673c44e092dda03edb0b4a0304ff4959e80ce6c2
+        https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=52614f91f13798a27bdecb2c673c44e092dda03edb0b4a0304ff4959e80ce6c2
+  success, cost 21.35851 CCD
+# Production check after both finalized
+GET https://withheld-omega.vercel.app/cards/1735.json -> sha256 1bb11f85e6d30c4baa9e23a28b158f758bc93e0bfd55e47d84cbf11e3b279e7d
+GET https://withheld-omega.vercel.app/cards/1799.json -> sha256 7366fa618d554a6a636b8689bed552b052dcea77c783a3b074fc5a6b1f4fe8f7
+badge-check JyP9XeEWhYjc92bBNKjMS and JyP9U26JEmrW2MmEkefbm: http_status 200, card_fetched true, hash_matches_on_chain true, badge_valid true, issues []
+# Explorer: https://ccdexplorer.io/testnet/transaction/59e358e0d0958fe15c70093f97fa3bfbdfb0a7be37743a7f508747af7b2b4386
+#           https://ccdexplorer.io/testnet/transaction/52614f91f13798a27bdecb2c673c44e092dda03edb0b4a0304ff4959e80ce6c2
+# Before: #1735 gist .../9aba5588.../agent-card.json (1e078f14...), #1799 gist .../a929f5cc.../agent-card-1799.json (f2518bbc...)

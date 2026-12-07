@@ -34,7 +34,6 @@ Last updated: Mon Dec 7, 2026, ~4:45 AM PT by the Claude Code lead (session 8, o
 
 1. **Reel v3 → Simon → Yuvraj** (see below). Yuvraj wanted reels waiting by 7 AM PT Dec 7.
 2. **Concordium Wallet for Web with the real extension** (Farmer drives a browser with our testnet owner; never Yuvraj's wallet). Server and payload path proven with a stand-in wallet (Agent 1900). Simon: the single biggest lift for the product's credibility.
-3. **Agent Card re-pin** of #1735/#1799 to `/cards/…` (#52; option 2, Vercel hosting). `/cards/<id>.json` works on production for product agents.
 4. **≤3:00 submission video** from `~/Projects/hackathon-hq/pitch-videos/concordium/submission-video-plan.md` (re-walk against the live UI, which changed in #68/#69; Yuvraj's voice), Simon gate; add the video link to the README.
 5. **README shot 04** still shows the old doubled "Active"; re-shoot it (and any owner shot) against the flat owner UI.
 6. **Pre-public checklist** below by Tue night.
@@ -54,7 +53,7 @@ Last updated: Mon Dec 7, 2026, ~4:45 AM PT by the Claude Code lead (session 8, o
 - **Registry writes** need ≈315 CCD balance up front (30,000 NRG limit) though they cost 9–23 CCD. Owner-only metadata writes are enforced (`-7201 Unauthorized` for anyone else). Operators are per owner: never approve one from the main owner.
 - **Explorers:** CCDExplorer `https://ccdexplorer.io/testnet/transaction/<hash>` (the submission asks for CCDExplorer); CCDScan lags 30–50 s on new txs.
 - **Owner lookup:** gRPC works from GitHub Actions and (fallback HTTPS) from this box; the deploy uses gRPC first and fails closed.
-- **Agent Card hosting:** decided (Farmer, Dec 6): cards move to the Vercel deploy at `/cards/...`, then #1735/#1799 get re-pinned after dry runs, then #52 closes. No gists.
+- **Agent Card hosting:** done (Dec 7, #52 option 2). #1735 and #1799 pin `https://withheld-omega.vercel.app/cards/<id>.json` (sha256 `1bb11f85…` and `7366fa61…`; txs `59e358e0…`, `52614f91…`, log `app/agent-card/published/pin-hosted-2026-12-07.log`). Production serves them and the hosted badge check says `badge_valid: true`. #1849 and #1807 have no card pinned. A revoke clears the registered wallet, so a revoked legacy agent’s card stops being served (404); the badge is refused then anyway. No gists.
 - **Secrets:** only in `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/` (outside the repo). Env bundle: `cd app/spike && npm ci && node ../judge/scripts/env-bundle.mjs`.
 
 ## Copy rules (all public copy, app and video)
