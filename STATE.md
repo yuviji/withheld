@@ -6,16 +6,16 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 
 ## What we are building
 
-**Withheld.** An AI agent buys things for a person. Each shop learns the one fact it needs (21 or older; lives in the EU/EEA; already a customer of this broker), proven with a Concordium zero-knowledge ID proof over identity-provider-signed attributes. It never learns the person's name. The shop's own key co-signs (sponsors) the agent's x402 payment only after every check passes: the proof is valid for this shop's one-time challenge, it comes from the agent's registered owner, the agent is Active in the Agent Registry (ERC-8004 Agent Card), the payer is the agent's registered wallet, the owner still lends this fact to this shop (on chain), and the payment fits the owner's limit. Revoke is one action, not the headline. Concordium testnet, testnet test identities.
+**Withheld.** An AI agent buys things for a person. Each shop learns the one fact it needs (21 or older; lives in the EU/EEA; already a customer of this broker), proven with a Concordium zero-knowledge ID proof over identity-provider-signed attributes. It never learns the person's name. The shop's own key co-signs (sponsors) the agent's x402 payment only after every check passes: the proof is valid for this shop's one-time challenge, it comes from the agent's registered owner, the agent is Active in the Agent Registry (ERC-8004 Agent Card), the payer is the agent's registered wallet, the owner still lends this fact to this shop (on chain), and the payment fits the owner's limit (the limit check is being built on `lead/product`; nothing on `main` checks a limit yet). Revoke is one action, not the headline. Concordium testnet, testnet test identities.
 
 - **Name:** Withheld (Yuvraj, Dec 6, 3:29 PM PT). It replaces "Same Hands" and "Name Withheld". Agents keep their `Agent NNNN` names. The on-chain metadata key `sameHands.consent.wine` keeps its old name (it's on chain).
 - **Approved direction:** concept reel v5 (Yuvraj "lgtm", Dec 6, 1:33 PM PT), scope `research/scope-v3.md` (A re-cut). The old Swiss-broker deposit pivot, the kill-switch hero and scope B′ are all dropped.
 - **Yuvraj, Dec 6, 4:55 PM PT:** the live judge page is "a slideshow". Build the actual product, deployed by **Wed Dec 9 noon PT**: (1) owner app, (2) real shop checkout, (3) the agent a judge instructs, (4) developer surface (middleware + docs). A **UI revamp** to one new system; the pink slip survives only as the receipt. Plan and sizing: issue #49 (retitled), comment of Dec 6, ~6:20 PM PT.
-- **Deadline:** Wed Dec 9, 3:59 PM PT (23:59 UTC). Internal target: noon PT. Judging Dec 10–11. Repo goes public Wed morning (Farmer flips it after the pre-public checklist; never the lead).
+- **Deadline:** Wed Dec 9, 3:59 PM PT (23:59 UTC). Internal target: noon PT. Judging Dec 10–11. Repo goes public Wed morning: Yuvraj flips it (Farmer only on his explicit OK), after the pre-public checklist; never the lead.
 
 ## Live now
 
-- **Deploy:** https://withheld-omega.vercel.app (Vercel project `withheld`, team `yuvijis-projects`, root `app/judge`, Node 22, 5 Sensitive env vars `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY`). Deployed by Farmer by file upload from `lead/judge` `97564c5`. **Not Git-linked yet:** Yuvraj must connect `yuviji/trusted-agents` (production branch `main`) at https://vercel.com/yuvijis-projects/withheld/settings/git. Until then, every redeploy is a request to Farmer.
+- **Deploy:** https://withheld-omega.vercel.app (Vercel project `withheld`, team `yuvijis-projects`, root `app/judge`, Node 22, 5 Sensitive env vars `SH_OWNER_PROOF`, `SH_OWNER2_PROOF`, `SH_AGENT_1799_KEY`, `SH_AGENT_1849_KEY`, `SH_SHOP_WINE_KEY`). **Git-linked since ~6 PM PT Dec 6:** production follows `main`; PR previews sit behind Vercel Authentication. **Production broke on the first Git deploy** (`main` `d6ce720`, 02:00 UTC Dec 7): `/api/state` → `500 FUNCTION_INVOCATION_FAILED`. Escalated as blocked on #49 (rollback to Farmer's upload `dpl_4yfTb31E1NHZBuFkMTCPXBPPfPHL` + function log); a builder is fixing the cause on `lead/rename` (PR #60).
 - **Judge page** (`app/judge/`, critic PASS r2 27/27): Agent 1799 pays 1.00 CCD to the Demo wine shop with a 21+ proof and live registry checks, and the shop sponsors the x402 payment; Agent 1849 (owner born 2008) is refused at the verifier. A consent row is recorded. First accepted payment carrying proof + registry checks + sponsored x402: `39f0a0a471b05e8c180564b3ebb9c121734665bd95331659ef2a487905de1ff5` (Dec 6, 3:20 PM PT).
 
 ## In progress (session 6)
@@ -27,10 +27,15 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 ## Next (in order)
 
 1. Critic gates the design system (`lead/design`); the designer loops until PASS; merge by PR.
-2. Product core (`lead/product`): critic on the code and the live e2e; merge by PR. Then file the deploy request on #49 (env var names, Blob store) and ask Farmer to redeploy `main` (or Yuvraj connects the Git link).
+2. Product core (`lead/product`): critic on the code and the live e2e; merge by PR. Then file the env/Blob request on #49 (new env var names, Blob store); merging to `main` deploys production.
 3. UI on the core, in the new system: owner app, shop storefront + checkout + receipt, agent console, docs, landing; the current judge page moves to `/judge`. Designer + builder in parallel worktrees; critic at 1440×900 and 390.
 4. Real wallet-connect path tested in a driven browser (Farmer drives the Concordium Wallet for Web extension with our testnet owner mnemonic; never Yuvraj's wallet).
 5. **Milestone reel** once owner app + shop checkout work end to end on the deploy (~2 min, 9:16, the new UI): critic, then Simon, then Farmer/Yuvraj. Then the ≤3:00 submission cut (captioned silent cut + voiceover script for Yuvraj's own voice), README with real screenshots, Agent Card re-pin to the deploy (#52), pre-public checklist below by Tue night.
+
+## Waiting on Simon (via Farmer)
+
+- Concept reel v5 `/workspace/pitch-videos/concordium/same-hands-concept-v5.mp4` (sha1 `e1c95bd8b1c3a9b5c883dbe676a2f655340dc3e9`): Yuvraj approved it; lead critic PASS r4 26/27; pitch-videos branch `lead/concordium-v5` not merged into pitch-videos `master`.
+- App page re-gate (#55): Simon PASS 26/27 on the old broker app (`app/web`); its leftovers (slip scale, mobile headline, critic wording in `app/web/README.md` and `dev/standin.mjs`) only matter if `app/web` stays in the submission.
 
 ## Testnet facts that still hold
 
@@ -47,6 +52,7 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 
 - Fact first: "21 or older. Name withheld." Never "Under 21" or "Too young". Refusal: "Can't prove 21 or older. The shop didn't sign."
 - Never "instant", "first", "only", "no one else", "unlinkable" (say "private"), "compliant", "KYC'd", "at once" (say "with one revoke"), "take back" (say "Stop lending '21 or older' to this shop."), "nothing else" about what a shop learns.
+- README still shows the Dec 4 #1741 slips: write "the registry shows Revoked", never "the card shows Revoked"; keep #1741's card name and hash out of public assets; never "Swiss-regulated" or FINMA claims.
 - Never name rivals in public copy. Never imply Concordium partnered, endorsed, runs or built this, or that anything is the Agent ID Service. Quote Concordium's roadmap as theirs, dated.
 - Revoke timing: only the exact approved sentence "about 10 seconds from the owner's revoke to a refused payment (median 10.2 s, 3 testnet runs)", and only where it still applies; never on slips. No other timing figures without Yuvraj.
 - "Demo …" shops and fictional identities said on screen. The owner's proof from a server-held test key is labelled "Demo: a test key proves for a fictional owner" unless it comes from a real wallet.
@@ -56,7 +62,9 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 
 - Commits authored and committed as `Yuvraj Lakhotia <11yuviji@gmail.com>`, no AI attribution. Pushes work again (since ~5:50 PM PT Dec 6).
 - Every critic run loads `critique/CRITIC.md` and `critique/anti-slop.md` first. Reels: critic, then Simon, then Yuvraj via Farmer. Milestone reel when owner app + shop checkout work end to end (shows the new UI direction).
-- CI: `.github/workflows/ci.yml`; gate merges to `main` on green.
+- CI: `.github/workflows/ci.yml`; gate merges to `main` on green. Docs-only PRs get no `test` check by design. `main` has no branch protection.
+- `DISCLOSURE.md` was dropped (`bda748a`) per Farmer on #52: no AI-tool disclosure unless the rules require it. CLAUDE.md still points to it (Yuvraj's file); don't recreate it.
+- CLAUDE.md and `critique/CRITIC.md` still name the product Same Hands (Yuvraj's and Simon's files; flagged to Farmer). Withheld wins.
 - Never: sign up, accept terms, contact organizers, post publicly, submit, flip visibility, spend real money, touch KYC/payouts. Mainnet, the LLM planner key, and the real-wallet filming tap are Yuvraj's calls (the testnet-mnemonic restore into Concordium Wallet for Web is approved; ask Farmer to drive the browser extension).
 
 ## Before making this repo public (checklist for Tue night; Farmer flips Wed)
@@ -72,7 +80,6 @@ Last updated: Sun Dec 6, 2026, ~6:45 PM PT by the Claude Code lead (session 6).
 
 ## Open questions (humans)
 
-1. Yuvraj: Vercel Git link (above).
 2. Farmer: a Vercel Blob store for refusals and pending proof requests (request comes with the product core).
 3. Yuvraj: agent planner rule-based (recommended) or an LLM key with a cost cap.
 4. Yuvraj: mainnet (recommend a read-only mainnet registry check, no spend).
