@@ -43,6 +43,7 @@ for (const id of ids.map(Number)) {
   console.log(`agent ${id}: owner ${record.owner_account}, wallet ${record.agent_wallet}`);
   console.log(`  was   ${record.agent_uri ?? 'none'} ${record.metadata_hash_hex ?? ''}`);
   console.log(`  pin   ${card.url} sha256 ${card.sha256} (${card.bytes.length} bytes); deploy would serve exactly these bytes`);
+  if (record.agent_uri === card.url && record.metadata_hash_hex === card.sha256) { console.log('  already pinned: nothing to send'); continue; }
   if (!submit) continue;
   const owner = loadAccount(role);
   if (owner.address !== record.owner_account) throw new Error(`role ${role} is ${owner.address}, not the owner of ${id}`);
