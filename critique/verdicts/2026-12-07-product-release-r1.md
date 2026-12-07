@@ -8,3 +8,6 @@ Release gate r1 (critic, PR #62 @ 8ebbfff): FAIL on C1, 23/27; contest PLACE. Li
 7. N3: run impeccable + deslop on the live pages and log in app/judge/DESIGN-NOTES.md (new section for the product pages).
 8. Polish: owner header cramped, unformatted balance "19866.192788 CCD" (format to 2 dp with grouping); signed-out /agent needs one sentence on what the console does; ask card eyebrow "On your owner screen" inside the console; /judge has no link back to the product.
 9. Grok naming: Yuvraj approved the Grok planner (Farmer, Dec 6, 8:06 PM CST) — keep.
+
+## r2 (critic, PR #62 @ 088e5f8)
+REVISE (narrow): 27/27 on renders, no hard fails, CI green; contest PLACE (WIN in reach once live). Blocker: Vercel "Deployment rate limited — retry in 24 hours", so no preview of the fixes could be graded; r3 = 10-minute check on the deployed build (landing, a revoked receipt, /judge + one 1849 refusal, /api/state, /api/planner 401). Minor: "The first judge page" (banned word) → "The earlier judge page"; /judge "co-signs only"; a since-revoked agent's paid receipt reads as if a revoked agent paid → "Revoked since this payment"; revoked owner home still shows lending/limit/fund controls; activity "from the demo treasury or another account" hedges.
