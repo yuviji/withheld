@@ -112,7 +112,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .sign-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .sign-sub img { width: 20px; height: 20px; }
 .sign-line { margin-top: var(--space-3); font-size: var(--text-title); line-height: 34px; letter-spacing: var(--track-title); font-weight: var(--weight-strong); font-variation-settings: 'opsz' var(--opsz-display); }
-.sign-line.refusal { font-size: var(--text-body); line-height: var(--lh-body); letter-spacing: 0; font-weight: var(--weight-ui); font-variation-settings: normal; border-left: 2px solid var(--refused); padding-left: var(--space-3); }
+.sign-line.refusal { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); font-weight: var(--weight-strong); font-variation-settings: normal; }
+.receipt-refused .sign.empty .sign-rule { background: none; height: 0; border-top: 2px dashed var(--refused); }
 .receipt-tear { border: 0; border-top: 1px dashed var(--rule); margin: var(--space-5) calc(-1 * var(--space-5)) var(--space-4); }
 .receipt-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
 .receipt-foot .links { display: flex; gap: var(--space-4); }
@@ -183,7 +184,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: 0.875em; b
 .act-row .line { grid-area: line; font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
 .act-row .tx { grid-area: tx; font-size: var(--text-small); line-height: var(--lh-small); text-align: right; justify-self: end; }
 .act-row.refused .line { color: var(--ink); }
-.act-row.refused::after { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 2px 2px 0; background: var(--refused); }
+.act-row.refused .amount { color: var(--refused); font-weight: var(--weight-ui); }
 .act-row.by-owner .what { font-weight: var(--weight-text); }
 @media (max-width: 700px) {
   .act-row { grid-template-columns: 1fr auto; grid-template-areas: 'what amount' 'line line' 'time tx'; row-gap: 2px; }

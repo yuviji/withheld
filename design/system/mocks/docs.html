@@ -76,7 +76,6 @@
     <p>Put it in front of the route that takes payment. Ask for one fact: <code>{ minimumAge: 21 }</code>, <code>{ residence: 'EU/EEA' }</code> (from a demo country list) or <code>{ customerOf: clientFile }</code>.</p>
     <div class="code"><button class="copy" type="button">Copy</button><pre>import express from 'express';
 import { withheld } from 'withheld';
-
 const app = express();
 
 app.post('/checkout', withheld({
@@ -97,7 +96,7 @@ app.post('/checkout', withheld({
       <li><span>Agent Registry: Active</span><span>The agent hasn’t been revoked.</span></li>
       <li><span>Paid from the agent’s registered wallet</span><span>The payer is the wallet registered for the agent in the Agent Registry.</span></li>
       <li><span>Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
-      <li><span>Owner still lends this fact to this shop</span><span>Read from the Agent Registry: one owner-only key per fact per shop.</span></li>
+      <li><span>Owner still lends this fact to this shop</span><span>Read from the Agent Registry: one key per fact per shop that the owner alone can write.</span></li>
       <li><span>Within the owner’s limits</span><span>Per payment and per day, as the owner set them.</span></li>
     </ul>
     <p class="after">A check that fails, or can’t run, leaves your key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
@@ -105,7 +104,7 @@ app.post('/checkout', withheld({
     <h2 id="limits">Limits</h2>
     <ul class="limits">
       <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so your shop can tell when the same owner pays again.</li>
-      <li><strong>It gates sponsored payments.</strong> An agent’s wallet can still send you a plain transfer that never passes these checks. Take orders only through <code>withheld()</code>.</li>
+      <li><strong>It gates sponsored payments.</strong> An agent’s wallet can still send you a plain transfer that never passes these checks. Route every order through <code>withheld()</code>.</li>
       <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner; a real owner proves in their Concordium wallet.</li>
       <li><strong>Testnet only.</strong> The owners are test identities: we set their attributes, and no document was checked.</li>
     </ul>

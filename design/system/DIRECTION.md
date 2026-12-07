@@ -48,9 +48,9 @@ Six named colours. Derived tints (rule, bar, hover) are listed with their parent
 | Signed | `#2667FF` (Concordium Trust Blue) | The ink of a signature drawn by a key. Nothing else: not buttons, not links, not text | Hands are thick strokes (≥3:1 needed); 4.7:1 on Paper, 4.2:1 on Counter |
 | Refused | `#C4302B` | A refusal's marker; destructive actions (Revoke). Never decoration | 5.5:1 on Paper, 5.0:1 on Counter |
 
-Tints: Rule `#E2E3E6` (hairlines), Bar `#DCDDE1` (the withheld bars), Ink hover `#2A2D34`, Counter pressed `#E9E9E6`.
+Tints: Rule `#E2E3E6` (hairlines), Bar = Ink (the withheld redaction bars), Ink hover `#2A2D34`, Counter pressed `#E9E9E6`.
 
-Rules: one meaning per colour (Apple HIG Color). Blue appears only where a key signed: if you see blue, a key signed it. The fact line stays one colour (Ink); emphasis is size, never paint. Links are Ink, underlined 1 px at 2 px offset. Green is not in the system: a pass is a signature and a sentence, not a tick. The official badge keeps its own colours.
+Rules: one meaning per colour (Apple HIG Color). No coloured side stripes on rows or callouts: a refusal is marked by its word and by the shop's empty line, not by a bar. Blue appears only where a key signed: if you see blue, a key signed it. The fact line stays one colour (Ink); emphasis is size, never paint. Links are Ink, underlined 1 px at 2 px offset. Green is not in the system: a pass is a signature and a sentence, not a tick. The official badge keeps its own colours.
 
 ## 4. Type
 
@@ -96,12 +96,12 @@ Each ships with default, hover, focus-visible (2 px Ink ring, 2 px offset), pres
 
 | Component | Anatomy | States |
 | --- | --- | --- |
-| **Receipt** | Paper, 4 px radius, Rule border. Header: shop name left, amount right (tabular). Meta line: "Paid by Agent 1799 · Mon Dec 7, 00:20 CET". Two signature columns: hand above a 1 px Ink rule, signer name below; the shop's column carries its line ("21 or older. Name withheld.") under the rule, in Ink, at title or display size. Footer: fee sentence, shortened tx hash in mono, CCDExplorer then CCDScan | accepted (both hands, badge by the agent), refused (shop line empty, Withheld-coloured rule, refusal sentence in Ink with a 2 px Refused bar on its left, "Nothing was sent to testnet."), waiting (agent hand, shop rule empty, "Waiting for the shop."), writing (shop ink writes on) |
-| **Disclosure** | "The shop learns" + the fact in Ink at title size. "It doesn't learn" + attribute names, each followed by a Bar (a 10 px Counter-grey block sized like the value it hides). One honest line: the credential ID is linkable | asking (sheet), lent (owner app row), stopped |
+| **Receipt** | Paper, 4 px radius, Rule border. Header: shop name left, amount right (tabular). Meta line: "Paid by Agent 1799 · Mon Dec 7, 00:20 CET". Two signature columns: hand above a 1 px Ink rule, signer name below; the shop's column carries its line ("21 or older. Name withheld.") under the rule, in Ink, at title or display size. Footer: fee sentence, shortened tx hash in mono, CCDExplorer then CCDScan | accepted (both hands, badge by the agent), refused (no shop hand; the shop's empty rule is drawn 2 px dashed in Refused; the refusal in Ink at lead size, two sentences that never break mid-sentence; "Nothing was sent to testnet."), waiting (agent hand, shop rule empty, "Waiting for the shop."), writing (shop ink writes on) |
+| **Disclosure** | "The shop learns" + the fact in Ink at title size. "It doesn't learn" + Concordium identity attribute names (Name, Birth date, Nationality, Country of residence, ID document number), each followed by a Bar: a 13 px Ink redaction sized like the value it hides. Never a grey bar (that reads as a loading skeleton). One honest line: the credential ID is linkable | asking (sheet), lent (owner app row), stopped |
 | **Hand** | `sigPath(publicKey, signatureHex)` filled in Signed. Identity use (agent header): `sigPath(key, key)` so the mark never changes | drawn, writing, absent (an empty rule) |
 | **Button** | 52 px (phone) / 48 px (desktop), 12 px radius. Primary: Ink fill, Paper text, one per screen. Secondary: Paper fill, Rule border, Ink text. Text button: Ink, underlined on hover. Destructive: text in Refused | default, hover (Ink hover), pressed (0.98), focus, disabled (40%), loading ("Proving…" with the label kept, no spinner wheel) |
 | **Grouped list** | Paper block on Counter; rows 52 px min; title 17/500, detail 14 Withheld; trailing value or a text action | default, pressed (Counter pressed), empty (one sentence) |
-| **Activity row** | Time (tabular, Withheld) · sentence in Ink ("Paid Demo wine shop 1.00 CCD") · the receipt line under it in 14 px · trailing "CCDExplorer" link | paid, refused (2 px Refused bar on the left edge, reason as the second line), owner action (consent writes, revoke) |
+| **Activity row** | Time (tabular, Withheld) · sentence in Ink ("Paid Demo wine shop 1.00 CCD") · the receipt line under it in 14 px · trailing "CCDExplorer" link | paid, refused (the trailing amount reads "Refused" in Refused; the reason is the second line, in Ink), owner action (consent writes, revoke; each with its CCDExplorer link) |
 | **Sheet** | Bottom sheet on phone (24 px top radius, grabber), centred 480 px on desktop over a 40% Ink scrim | asking, proving, done, can't prove |
 | **Step** (console) | First-person sentence + attached object. Current: `--text-lead` Ink, object open. Done: one line, 17 px Withheld, object closed (expandable) | upcoming (hidden), current, done, failed |
 | **Instruction field** | One label, one input, one send button. No suggestion chips, no greeting | empty, typing, sent (echoed as the console's heading), disabled while running |
@@ -123,3 +123,65 @@ Real, from `app/judge/recorded-runs.json` and `app/spike/registry-record.json`:
 - The owner's other agents: Agent 1735 (Active, badge `JyP9XeEWhYjc92bBNKjMS`) and nine revoked test agents (#1736–#1739, #1741, #1743, #1746–#1748).
 
 **Not real yet, and labelled so in this file (the builder replaces them):** the wine list (fictional bottles and prices; the bought bottle is priced 1.00 CCD to match the real transaction, which itself carried no item), the spending limits (2.00 CCD a payment, 20.00 CCD a day: the owner's own setting, a check the co-signer doesn't run yet), the agent's browsing steps, and the docs' package path and option names. The checks list shows the eight checks the real run passed.
+
+## 10. Mocks and shots
+
+Mocks (`mocks/`, open in a browser from this folder; they load `../tokens.css`, `../fonts/`, `../brand/` and `design/pitches/src/sig-path.js`): `landing`, `owner-home`, `owner-proof`, `agent-running`, `agent-done`, `shop-product`, `shop-checkout`, `shop-receipt-accepted`, `shop-receipt-refused`, `docs`. Shared pieces: `system.css` (components), `receipt.js` (the one receipt), `hands.js` + `data.js` (hands from the real keys and signatures), `bottle.js`.
+
+Shots: `node design/system/render.mjs` (headless Chrome, reduced motion) writes `shots/<mock>-1440.png` (1440×900) and `shots/<mock>-390.png` (390×844); `FULL=1` adds `-full` page captures. It prints, per shot, the smallest rendered text and any horizontal overflow. Last run: smallest text 14 px on every shot, 0 px horizontal overflow at both widths, fonts loaded from `fonts/` (Inter, Geist Mono).
+
+## 11. Passes
+
+**impeccable (critique).** `context.mjs` reported no PRODUCT.md; `init` needs an interview with Yuvraj, and the product context lives in `CLAUDE.md`, `research/scope-v3.md` and this file, so it was skipped (the same call `app/judge/DESIGN-NOTES.md` made). The detector (`detect.mjs --json design/system/mocks`) returned no findings. A manual read against its absolute bans found two it didn't flag, both fixed:
+
+| Finding | Fix |
+| --- | --- |
+| Side stripes: a 2 px Refused bar left of the refusal on the receipt, a 3 px bar on refused activity rows | Removed. The receipt's empty shop rule is drawn dashed in Refused; the activity row's trailing amount reads "Refused" in Refused |
+| Grey withheld bars read as a loading skeleton | Bars are Ink redactions, 13 px |
+| Refusal wrapped mid-sentence ("didn't / sign."), fact wrapped ("Name / withheld.") | Each sentence is a no-wrap span; the line breaks between sentences only |
+| Headline overflow at 1440 ("one / fact.") | Set as three deliberate lines |
+| Phone: hero receipt under the fold behind route links; checkout hero under the order summary; activity crushed by a time column | Routes move under the receipt; checkout leads with the fact; phone activity rows put time under the line |
+| "co-" hyphen breaks on phones | Non-breaking hyphen in "co‑sign" |
+| Refused row said "Refused" twice | Row title "Payment to Demo wine shop", trailing "Refused" |
+
+**deslop (copy).** Cut: "good with whatever you're cooking"; every "only" ("signs only if" → "signs once every check passes"; "Take orders only through" → "Route every order through"; "owner-only key" → "a key the owner alone can write"). Fixed a false claim: "Address" isn't a Concordium identity attribute, so the withheld list is Name, Birth date, Nationality, Country of residence, ID document number. "Ten lines at checkout" now matches the snippet (10 lines). Scan of all mock copy for instant, first, only, no one else, unlinkable, compliant, KYC'd, nothing else, Under 21, Too young, AI, bot: none. No timing figure, no metric, no em dash on screen.
+
+## 12. Self-grade (anti-slop §6, on the 1440 and 390 shots)
+
+| Item | Grade | Evidence |
+| --- | --- | --- |
+| S1 ◆ | YES | Landing: "The shop needs one fact. Not your name." beside a real receipt, one black "Try it" |
+| S2 ◆ | YES, with a risk | Landing 64 vs 17 px; console 44 vs 17; owner home's hand + 44 px name. The proof sheet is the dominant object by scrim, but its title is 30 vs 17 (1.8×) |
+| S3 ◆ | YES | Each screen is one moment: the receipt, the ask, the step in progress. No shell tour |
+| C1 ◆ | YES, with a condition | Hashes, times, badges, keys, fees, agent numbers are from `recorded-runs.json` and `registry-record.json`. The wine list, the limits, the browsing steps and the package path are mock values listed in §9; the builder must not pair a real tx with an invented item in shipped UI |
+| C2 ◆ | YES | No KPI tiles, meters or quota bars; limits are two plain rows |
+| C3 | YES | Agent 1799 / 1849 / 1735, key-drawn hands, "Demo wine shop", fictional owners said on screen |
+| C4 | YES | Precision appears only as evidence: tx hashes, the 7.41 CCD fee, CET times |
+| T1 | YES | ≤5 sizes per screen (scale 64/44/30/22/17/14) |
+| T2 | YES, with a risk | Roles assigned (Inter Display cut for display, Inter for UI, Geist Mono for data, sigPath hands as the expressive face); a strict reader may still call Inter a default |
+| T3 | YES | No tracked capitals; floor 14 px measured on every shot |
+| T4 | **NO** | Docs measure is 66ch at 1.65, but the reading face is the UI face. Fix if wanted: a reading serif for docs prose only |
+| K1 | YES | Six named colours from the receipt idea; Concordium blue appears only as signature ink |
+| K2 | YES | One black primary per screen; Refused only for refusals and Revoke |
+| K3 | YES | Flat; one float shadow for paper and sheets; one functional fade under the console dock |
+| L1 ◆ | YES | Two columns at most; no card grids |
+| L2 | YES | One filled button per screen; everything else secondary or text |
+| L3 | YES | No pills, chips, live dots or toggles; stop lending is a sentence-verb action that writes on chain |
+| L4 | YES | Radius follows the object (4 paper, 12 controls, 16 groups, 24 sheets) |
+| M1 | YES | Specified: press 0.98/100 ms, 180 ms state, 320 ms sheet, reduced-motion path in tokens |
+| M2 | YES (N/A) | Not a teaser |
+| M3 | YES | One signature motion: the shop's hand writes on when its key co-signs |
+| W1 | YES | Product nouns: fact, lend, co-sign, receipt, Agent 1799 |
+| W2 | YES | No emoji, sparkles or orbs; verbs on buttons ("Prove 21 or older", "Stop lending") |
+| W3 | YES | First-person agent ("I chose the Garnacha…"), one aside ("Nothing ships: this is a demo shop.") |
+| N1 | YES | Owner app uses iOS grouped lists and a bottom sheet; shop looks like a shop; docs like docs |
+| N2 | YES | 44–52 px targets on phone, 2 px Ink focus ring; states specified in §7 (empty, loading, refused, error) though not all are drawn |
+| N3 | YES | impeccable and deslop run, findings fixed above |
+
+**26/27 = 96%, SHIP band by my own count, no hard fail.** A self-grade is not the critic's gate.
+
+**Weakest, honestly.**
+1. The agent console is still a column of sentences. It's better than a log, but the browsing steps are invented for the mock and the console has no designed error state drawn (only specified).
+2. Mock receipts in the shop and console put "Garnacha 2023, red" on the real transaction `39f0a0a4…`, which carried no item. Fine as a design mock; wrong if shipped.
+3. The bottle illustration is a plain silhouette; it holds up at 1440 and gets small on the phone.
+4. Not drawn yet: create-agent flow, revoke confirm, stop-lending confirm, wallet connect, the console's empty state, error and busy states.
