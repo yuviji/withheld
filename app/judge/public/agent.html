@@ -24,7 +24,12 @@
 <main id="main" class="console">
 <h1 class="visually-hidden">Agent console</h1>
 <p id="error" role="alert" class="error-line"></p>
-<p id="no-session" class="reading" hidden>Start as an owner first: <a href="/owner">Owner app</a>.</p>
+<section id="no-session" class="signed-out" aria-labelledby="no-session-h" hidden>
+  <h2 id="no-session-h" class="t-display">Send your agent shopping.</h2>
+  <p class="reading lead-in">Here your own agent takes one instruction, buys from the Demo wine shop on Concordium testnet and comes back with a receipt the shop co-signed.</p>
+  <p id="no-session-next" class="reading muted">It needs an owner first: pick a fictional owner and create the agent.</p>
+  <a class="btn btn-primary" href="/owner" id="no-session-go">Start as a demo owner</a>
+</section>
 
 <section id="console" class="console-head" aria-labelledby="console-h" hidden>
   <p class="t-small" id="console-who">Your agent</p>
@@ -46,7 +51,7 @@
 </section>
 
 <section id="ask" class="ask-card" aria-labelledby="ask-h" hidden>
-  <p class="t-small where">On your owner screen, once for this shop</p>
+  <p class="t-small where">Asked of you, once for this shop</p>
   <h2 id="ask-h" class="t-lead t-strong" tabindex="-1">Your agent needs you</h2>
   <p id="ask-question" class="q t-ui"></p>
   <dl class="disclosure learns">

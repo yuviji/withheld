@@ -4,7 +4,7 @@
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
-import { checksTable, fee, receiptView } from '../receipt-view.mjs';
+import { checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
 const err = $('#error');
@@ -14,6 +14,7 @@ let pending = null; // the needs-owner request the run is waiting on: { id, toke
 let me = null;
 let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
 let lastBody = null;
+const SHOP_CHECKS = 9; // the wine shop's checks on a payment (design/system/DIRECTION.md §7)
 
 function logEvent(e) {
   if (e.event === 'signed') signed = e;
@@ -76,6 +77,8 @@ function finish(result) {
   const checks = result.checks ?? result.receipt?.checks ?? [];
   const r = result.receipt;
   const view = agentView();
+  // What this run's status check read; else the owner session's view, read when the page loaded.
+  const status = registryStatus(checks) ?? view?.status ?? null;
   $('#result-h').textContent = accepted
     ? `Bought. The shop ran its ${checks.length} checks, co-signed and paid the network fee.`
     : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
@@ -87,14 +90,14 @@ function finish(result) {
   if (accepted && r) {
     slot.append(receiptView({
       shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
-      line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: view?.badge, payer: r.payer, sponsor: r.tx?.sponsor,
+      line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
       agentKey: r.agentPublicKey ?? signed?.agentPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
       shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
     }));
   } else if (result.outcome === 'refused' && !planner) {
     slot.append(receiptView({
       refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
-      line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed),
+      line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
       agentKey: signed?.agentPublicKey, agentSig: signed?.paymentSigHex, payer: view?.wallet,
     }));
   }
@@ -103,7 +106,10 @@ function finish(result) {
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { log.replaceChildren(); run({ ...lastBody, ignoreLimit: true }); } }, 'Try anyway'),
       h('p', { class: 't-small muted' }, 'As a misbehaving agent would. Shows the shop’s own limit check.')));
   }
-  $('#result-summary').textContent = checks.length ? (accepted ? `All ${checks.length} checks passed.` : `The shop’s ${checks.length} checks:`) : '';
+  $('#result-summary').textContent = !checks.length ? ''
+    : accepted ? `All ${checks.length} checks passed.`
+      : result.stage === 'proof' && checks.length < SHOP_CHECKS ? `The shop stopped at the proof (${checks.length} of its ${SHOP_CHECKS} checks ran).`
+        : `The shop ran its ${checks.length} checks:`;
   $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
   show($('#result-checks'), checks.length > 0);
   $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
@@ -182,7 +188,8 @@ async function boot() {
   }
   const agents = (me.agents ?? []).filter(Boolean);
   if (!agents.length) {
-    $('#no-session').replaceChildren('Create an agent first: ', h('a', { href: '/owner' }, 'Owner app'), '.');
+    $('#no-session-next').textContent = 'You’re signed in as an owner with no agent yet. Create one in the owner app first.';
+    $('#no-session-go').textContent = 'Create an agent';
     show($('#no-session'), true);
     return;
   }

@@ -65,9 +65,21 @@ export function drawHands(root = document) {
 }
 export const drawWhenReady = (root) => (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => drawHands(root)));
 
-// Account addresses inside a reason: mono, shortened, full value in title.
-function reasonNodes(reason) {
-  const text = String(reason ?? '').replace(/^not checked: /, '');
+// The registry status a run's `status` check read ("Active", "Revoked", ...), or null when it wasn't read.
+export function registryStatus(checks = []) {
+  const c = checks.find((x) => x.id === 'status');
+  return c && c.ok !== null && /^[A-Z][a-z]+$/.test(c.reason ?? '') ? c.reason : null;
+}
+
+// "Dec 6, 9:58 PM PST": a record's UTC time in the viewer's zone, for timestamps inside a reason.
+const local = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+
+// A check's reason as a person reads it: "not checked: " dropped (the verdict says it), the verifier's raw refusal said
+// plainly, ISO times in the viewer's zone, account addresses in mono, shortened, with the full value in title.
+function reasonNodes(c, asks) {
+  let text = String(c.reason ?? '').replace(/^not checked: /, '');
+  if (c.id === 'proof' && c.ok === false && /^verifier 4\d\d\b/.test(text)) text = `Concordium’s verifier rejected the proof: it doesn’t show ‘${asks}’.`;
+  text = text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, local);
   const out = [];
   let last = 0;
   for (const m of text.matchAll(/\b[1-9A-HJ-NP-Za-km-z]{50}\b/g)) {
@@ -78,13 +90,14 @@ function reasonNodes(reason) {
   return out;
 }
 
-export function checksTable(checks = []) {
+// asks: the fact the shop asks for, named when the verifier rejects the proof.
+export function checksTable(checks = [], { asks = '21 or older' } = {}) {
   return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c) => {
     const word = c.ok === true ? 'passes' : c.ok === false ? 'fails' : 'not checked';
     return h('tr', { dataset: { id: c.id, ok: String(c.ok) } },
       h('td', {}, CHECK_LABELS[c.id] ?? c.label ?? c.id),
       h('td', { class: c.ok === false ? 'verdict-fails' : c.ok === null ? 'verdict-none' : '' }, word),
-      h('td', { class: 'reason' }, ...reasonNodes(c.reason ?? '')));
+      h('td', { class: 'reason' }, ...reasonNodes(c, asks)));
   })));
 }
 
@@ -92,7 +105,9 @@ const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', 
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 
 // r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
-//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl? }
+//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status? }
+// status: the agent's registry status as read for this payment or just now; the line under the agent's name says it,
+// and says nothing when it's unknown.
 export function receiptView(r) {
   const refused = Boolean(r.refused);
   const agentKey = r.agentKey ?? addressHex(r.payer);
@@ -100,7 +115,8 @@ export function receiptView(r) {
   const signedByAgent = r.agentSigned !== false;
   const badge = !refused && r.badge
     ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
-    : h('p', { class: 'sign-sub muted t-small' }, signedByAgent ? 'Active in the Agent Registry' : 'Never signed: the shop asks for the fact before any payment.');
+    : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
+      : r.status ? h('p', { class: 'sign-sub muted t-small' }, `${r.status} in the Agent Registry`) : null;
   const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
     h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);
@@ -128,3 +144,6 @@ export function receiptView(r) {
 
 // Two decimals at most, no trailing zeros ("7.336368" -> "7.34").
 export const fee = (ccd) => (ccd == null ? null : String(Math.round(Number(ccd) * 100) / 100));
+
+// A balance as people read money: grouped, two decimals at most ("19866.192788" -> "19,866.19 CCD").
+export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })} CCD`);
