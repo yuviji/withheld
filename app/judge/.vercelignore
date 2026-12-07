@@ -12,3 +12,4 @@ scripts/env-bundle.mjs
 product.test.mjs
 scripts/e2e-product.mjs
 E2E-RESULTS.md
+scripts/wallet-owner-check.mjs

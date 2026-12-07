@@ -59,6 +59,21 @@ Both accepted payments, read back from the wallet proxy: `finalized`, `success`,
 
 Times with a transaction are block times from the chain; the others are the store's records of what never reached the chain.
 
+## Wallet owner, server side (no extension), Agent 1871
+
+`scripts/wallet-owner-check.mjs 12`, Sun Dec 6, 2026, ~7:14 PM PT. The script plays the browser for the account `3c3MhG5f…4smTCZ` (our demo-owner test account, standing in for a judge's wallet account). It answers the sign-in challenge with a Concordium ID proof and signs exactly the `WalletTx` payloads the API returned, rebuilding each parameter from its `json` and ByteArray type `schema` with `serializeTypeValue`, as Concordium Wallet for Web does. **PASS.**
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| `POST /owners/wallet/challenge` → proof → `POST /owners/wallet/session` | session for that account (verifier 200, our challenge, the credential that created the account) | — |
+| `POST /agents` (wallet owner): the server deploys the agent's wallet `3RGs53BJ…Cm6` and returns the register payload | ok | [deploy](https://ccdexplorer.io/testnet/transaction/f60f1c04a9b5d00f1aea27bd7b527a00edd2dc00a7e76ec5bed92ed8ab8ebe61) |
+| The "browser" signs the register | Agent 1871, limit `20/40` | [register](https://ccdexplorer.io/testnet/transaction/2f6fce47a733c945df49c1d43f7f3cbf275845bc11caf21504daec3ce0328ba9) |
+| `POST /agents/attach`: the server checks the mint and the wallet index, returns wallet + card payloads, and funds the wallet from the demo treasury (40 CCD) | ok | [treasury fund](https://ccdexplorer.io/testnet/transaction/7d91486504b48b64017f7daacf3ff753e6b7c35f08e2a81a9f241bb687d45be8) |
+| The "browser" signs setAgentWallet and setAgentURI | wallet bound, card `6fb9198d…baa` pinned | [wallet](https://ccdexplorer.io/testnet/transaction/d9e31a00c79e871218a9be1824bd340281fceb2310d385b9fe187a1432185ea3), [card](https://ccdexplorer.io/testnet/transaction/3b92b72c18930f51dd0e814ecdade6a78b3e14bcb5ea59f9e94f0b571d9ff535) |
+| `POST /agents/1871/consent` `{lend:false}` returns a payload; the "browser" signs it | registry reads consent `false` | [consent](https://ccdexplorer.io/testnet/transaction/4de82bede5b79def36b50be6162e8c9e7bfb22f6002cc696d730196cf6f582d0) |
+
+What this does **not** prove: that Concordium Wallet for Web accepts these payloads through its own `sendTransaction` and `requestVerifiablePresentation` UI. That needs the extension (`public/withheld/wallet-owner.mjs` is the browser code for it).
+
 ## Earlier runs the same evening (kept for the record)
 
 - **Agent 1860** (demo owner `49vLkton…UzbMr8`, credential 9): the first agent creation through `createAgentDemo`, 17.8 s. Two probes before it found the registry's metadata limit. A 49-byte JSON limit value was rejected with `-7208 InvalidMetadata` (register [tx(03a75639…dceb)](https://ccdexplorer.io/testnet/transaction/03a756390ac12f0e84983b25ec21606d08c9a39ac2e74a6e80f4a09ec9b8dceb), setMetadata [tx(a266e28b…c56c)](https://ccdexplorer.io/testnet/transaction/a266e28b8b20a8db242f89c191a00e53f43fc89821b53fe6fee654e6d1a9c56c)). A one-byte initial value passed (register [tx(eff582dd…0976)](https://ccdexplorer.io/testnet/transaction/eff582dd6d50bbe73ff5da2c6436fe1e97af27d9ab54ce605b5554b7f9020976)), so the limit is now `25/60`. Agent 1859 is that probe's plain registration, with no wallet or card.
