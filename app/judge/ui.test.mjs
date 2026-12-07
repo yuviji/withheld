@@ -452,6 +452,6 @@ test('stepButton on a phone: the short form of each step, once (no parenthesis, 
 
 test('the judge page’s shop is named apart from the product shop, and the slip fallback says so too', () => {
   const judge = fs.readFileSync(path.join(PUBLIC, 'judge.js'), 'utf8');
-  assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Demo wine shop \(judge page\)'/);
+  assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Demo judge shop'/);
   assert.ok(!/\?\? 'Demo wine shop'/.test(judge));
 });
