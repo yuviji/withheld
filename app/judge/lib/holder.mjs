@@ -13,6 +13,10 @@ export const accountCreatedBy = (credId) => AccountAddress.toBase58(
   AccountAddress.fromBuffer(createHash('sha256').update(Buffer.from(credId, 'hex')).digest()),
 );
 
+// `last: 1` asks for the account's first transaction because CCDScan lists an account's transactions newest first.
+// That order is CCDScan's behaviour, not documented API (checked Dec 6, 2026 for 462js…: `first: 1` was that day's
+// newest transfer, `last: 1` its Dec 4 credential deployment). If it ever flips, `last: 1` is the newest transaction,
+// which holds no CredentialDeployed event for this credential, so chainHolderOf answers undefined and the shop refuses.
 const FIRST_TX = `query($a: String!) { accountByAddress(accountAddress: $a) { transactions(last: 1) { nodes { transaction {
   transactionHash result { __typename ... on Success { events { nodes { __typename
   ... on CredentialDeployed { regId accountAddress { asString } } } } } } } } } } }`;

@@ -78,7 +78,7 @@
         "sponsorFeeCcd": "7.40226",
         "senderFeeCcd": "0"
       },
-      "finalizedAt": "2026-12-06T23:42:11.050Z",
+      "finalizedAt": "2026-12-06T23:42:07.033Z",
       "ranFrom": "our development machine, through the dev server"
     },
     {
@@ -232,7 +232,7 @@
         "sponsorFeeCcd": "7.40226",
         "senderFeeCcd": "0"
       },
-      "finalizedAt": "2026-12-06T23:30:56.411Z",
+      "finalizedAt": "2026-12-06T23:30:53.033Z",
       "ranFrom": "our development machine"
     },
     {
@@ -386,7 +386,7 @@
         "sponsorFeeCcd": "7.40226",
         "senderFeeCcd": "0"
       },
-      "finalizedAt": "2026-12-06T23:29:34.661Z",
+      "finalizedAt": "2026-12-06T23:29:31.033Z",
       "ranFrom": "our development machine, through the dev server"
     },
     {
@@ -460,7 +460,19 @@
       "shopSigHex": null,
       "tx": null,
       "finalizedAt": null,
-      "ranFrom": "our development machine"
+      "ranFrom": "our development machine",
+      "consent": {
+        "withdrawnTx": {
+          "hash": "b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082",
+          "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082",
+          "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/b5aa72365b2726fbb60d52282120d0d7871db24e0c82cbc7038210b0df11f082"
+        },
+        "restoredTx": {
+          "hash": "98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228",
+          "ccdscan": "https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228",
+          "ccdexplorer": "https://ccdexplorer.io/testnet/transaction/98c2e69257446b14989d6314ebc5036447ee9cfa0f567fefa0fdbdb91e670228"
+        }
+      }
     },
     {
       "id": "run-20261206232027-4760e3",
@@ -539,7 +551,7 @@
         "sponsorFeeCcd": "7.410884",
         "senderFeeCcd": "0"
       },
-      "finalizedAt": "2026-12-06T23:20:38.552Z",
+      "finalizedAt": "2026-12-06T23:20:35.033Z",
       "ranFrom": "our development machine"
     },
     {
