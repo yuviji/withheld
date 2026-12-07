@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 500px); grid-template-areas: 'text receipt' 'routes receipt'; grid-template-rows: auto auto; align-content: center; justify-content: space-between; align-items: center; column-gap: var(--space-8); padding-top: var(--space-5); padding-bottom: var(--space-7); }
+  .lede { margin-top: var(--space-5); max-width: 27em; }
+  h1.t-hero { text-wrap: initial; }
+  .act { margin-top: var(--space-6); display: flex; align-items: center; gap: var(--space-5); }
+  .act .t-small { max-width: 21em; }
+  main > section { grid-area: text; align-self: end; }
+  main > figure { grid-area: receipt; }
+  main > .routes { grid-area: routes; align-self: start; }
+  .routes { margin-top: var(--space-7); align-self: start; display: flex; gap: var(--space-5); }
+  .routes a { text-decoration: none; display: grid; gap: 2px; }
+  .routes a span:first-child { font-weight: var(--weight-ui); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / .35); }
+  figcaption { margin-top: var(--space-4); }
+  body > footer { padding-bottom: var(--space-5); display: flex; justify-content: space-between; gap: var(--space-5); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .navlinks { display: none; }
+    main { display: flex; flex-direction: column; padding-top: var(--space-3); }
+    main > .routes { order: 3; }
+    h1.t-hero { font-size: var(--text-display); line-height: var(--lh-display); letter-spacing: var(--track-display); }
+    .lede { margin-top: var(--space-4); font-size: var(--text-body); line-height: var(--lh-body); }
+    .act { flex-direction: column; align-items: stretch; gap: var(--space-3); margin-top: var(--space-5); }
+    .act .btn { height: var(--button-phone); }
+    .act .t-small { max-width: none; }
+    figure { margin-top: var(--space-6); }
+    .routes { flex-direction: column; gap: var(--space-4); margin-top: var(--space-6); }
+    body > footer { flex-direction: column; padding-top: var(--space-6); }
+  }
+</style>
+</head>
+<body class="on-counter">
+<div class="frame topbar">
+  <a class="wordmark" href="#">Withheld</a>
+  <nav class="navlinks" aria-label="Product">
+    <a href="agent-done.html">Agent console</a>
+    <a href="owner-home.html">Owner app</a>
+    <a href="shop-product.html">Demo wine shop</a>
+    <a href="docs.html">Docs</a>
+  </nav>
+</div>
+
+<main class="frame">
+  <section>
+    <h1 class="t-hero">The shop needs<br> one fact.<br> Not your name.</h1>
+    <p class="t-lead lede muted">Withheld lets an agent pay for you. A shop asks for the one fact it needs, like 21 or older, and you prove it with a Concordium ID proof. Then the shop's own key co&#8209;signs the payment.</p>
+    <div class="act">
+      <a class="btn btn-primary" href="agent-running.html">Try it</a>
+      <p class="t-small muted">Give Agent 1799 an instruction and watch it buy from the Demo wine shop.</p>
+    </div>
+  </section>
+  <nav class="routes" aria-label="More">
+      <a href="owner-home.html"><span>Owner app</span><span class="t-small muted">What each shop may learn</span></a>
+      <a href="shop-product.html"><span>Demo wine shop</span><span class="t-small muted">Where the agent buys</span></a>
+      <a href="docs.html"><span>Docs for shops</span><span class="t-small muted">Ten lines at checkout</span></a>
+  </nav>
+
+  <figure>
+    <div data-receipt="accepted" data-floating></div>
+    <figcaption class="t-small muted">A real payment on Concordium testnet. Blue is ink: each hand is drawn from the signer's own key.</figcaption>
+  </figure>
+</main>
+
+<footer class="frame t-small muted">
+  <span>Concordium testnet. Demo shop, fictional owners, test identities.</span>
+  <span>Concordium ID proofs · Agent Registry · x402, fee sponsored by the shop</span>
+</footer>
+
+<script src="../../pitches/src/sig-path.js"></script>
+<script src="data.js"></script>
+<script src="receipt.js"></script>
+<script src="hands.js"></script>
+</body>
+</html>

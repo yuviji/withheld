@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs for shops · Withheld</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .doc { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: var(--space-8); justify-content: center; padding-top: var(--space-7); padding-bottom: var(--space-9); }
+  .toc { position: sticky; top: var(--space-6); align-self: start; }
+  .toc p { color: var(--withheld); font-size: var(--text-small); font-weight: var(--weight-ui); margin-bottom: var(--space-2); }
+  .toc a { display: block; text-decoration: none; padding: 6px 0; font-size: var(--text-small); color: var(--withheld); }
+  .toc a[aria-current] { color: var(--ink); font-weight: var(--weight-ui); }
+  article { line-height: var(--lh-reading); }
+  article > p, article li { max-width: var(--measure); }
+  .lede { margin-top: var(--space-4); color: var(--withheld); }
+  article h2 { font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: var(--weight-strong); letter-spacing: var(--track-lead); margin-top: var(--space-8); }
+  article h2 + * { margin-top: var(--space-3); }
+  article * + .code { margin-top: var(--space-4); }
+  .code + p { margin-top: var(--space-4); }
+  .checklist { margin-top: var(--space-4); border-top: 1px solid var(--rule); }
+  .checklist li { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); font-size: var(--text-small); line-height: var(--lh-small); }
+  .checklist li span:first-child { font-weight: var(--weight-ui); }
+  .checklist li span:last-child { color: var(--withheld); }
+  .after { margin-top: var(--space-4); }
+  .limits { margin-top: var(--space-4); }
+  .limits li { padding-left: var(--space-5); position: relative; }
+  .limits li + li { margin-top: var(--space-3); }
+  .limits li::before { content: ''; position: absolute; left: 4px; top: 12px; width: 6px; height: 6px; background: var(--ink); }
+  .limits strong { font-weight: var(--weight-strong); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 56px; }
+    .wordmark .where { display: none; }
+    .navlinks { gap: var(--space-4); }
+    .navlinks a:not([aria-current]) { display: none; }
+    .doc { display: block; padding-top: var(--space-5); }
+    .toc { display: none; }
+    .lede.t-lead { font-size: var(--text-body); line-height: var(--lh-reading); font-weight: var(--weight-text); letter-spacing: 0; }
+    article h1.t-display { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    article h2 { margin-top: var(--space-7); }
+    .code { padding: var(--space-4); margin-left: calc(-1 * var(--gutter-phone)); margin-right: calc(-1 * var(--gutter-phone)); border-radius: 0; }
+    .checklist li { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame topbar">
+  <a class="wordmark" href="landing.html">Withheld <span class="where">Docs for shops</span></a>
+  <nav class="navlinks" aria-label="Product">
+    <a href="agent-done.html">Agent console</a>
+    <a href="owner-home.html">Owner app</a>
+    <a href="shop-product.html">Demo wine shop</a>
+    <a href="#" aria-current="page">Docs</a>
+  </nav>
+</div>
+
+<main class="frame doc">
+  <nav class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <a href="#install" aria-current="true">Install</a>
+    <a href="#check">Add the check</a>
+    <a href="#what">What it checks</a>
+    <a href="#limits">Limits</a>
+  </nav>
+
+  <article>
+    <h1 class="t-display">Ask for one fact at checkout.</h1>
+    <p class="lede t-lead">Withheld is middleware for a shop that sells to agents. It answers 402 until the agent’s owner proves the one fact your shop needs and every check passes. Then your sponsor key co&#8209;signs the agent’s x402 payment and pays its network fee.</p>
+
+    <h2 id="install">Install</h2>
+    <p>It isn’t on npm. From a clone of this repository:</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>npm install ./app/withheld</pre></div>
+
+    <h2 id="check">Add the check</h2>
+    <p>Put it in front of the route that takes payment. Ask for one fact: <code>{ minimumAge: 21 }</code>, <code>{ residence: 'EU/EEA' }</code> (from a demo country list) or <code>{ customerOf: clientFile }</code>.</p>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>import express from 'express';
+import { withheld } from 'withheld';
+
+const app = express();
+
+app.post('/checkout', withheld({
+  shop: 'demo-wine-shop',
+  needs: { minimumAge: 21 },   <span class="c">// or { residence: 'EU/EEA' }</span>
+  sponsorKey: process.env.SHOP_SPONSOR_KEY,
+  network: 'testnet',
+}), (req, res) =&gt; res.json(req.withheld.receipt));</pre></div>
+    <p>Until the proof and every check pass, <code>withheld()</code> answers <code>402 Payment Required</code> with a one-time challenge and the statement your shop asks for. When they pass, it co&#8209;signs with your sponsor key, submits the payment and hands your route the receipt: the transaction hash and the fact you learned.</p>
+
+    <h2 id="what">What it checks</h2>
+    <p>In this order, on every payment, before your key signs:</p>
+    <ul class="checklist">
+      <li><span>x402 payment signed for this order</span><span>The memo the agent signed names this agent and this challenge.</span></li>
+      <li><span>One-time challenge from this shop</span><span>Issued by you, for this agent, used once, under 10 minutes old.</span></li>
+      <li><span>Proof checked at Concordium’s verifier</span><span>A valid Concordium ID proof of your statement.</span></li>
+      <li><span>Proof made for this payment</span><span>It answers your challenge, not another shop’s or another payment’s.</span></li>
+      <li><span>Agent Registry: Active</span><span>The agent hasn’t been revoked.</span></li>
+      <li><span>Paid from the agent’s registered wallet</span><span>The payer is the wallet registered for the agent in the Agent Registry.</span></li>
+      <li><span>Proof from the agent’s registered owner</span><span>The proving credential belongs to the registry owner’s account.</span></li>
+      <li><span>Owner still lends this fact to this shop</span><span>Read from the Agent Registry: one owner-only key per fact per shop.</span></li>
+      <li><span>Within the owner’s limits</span><span>Per payment and per day, as the owner set them.</span></li>
+    </ul>
+    <p class="after">A check that fails, or can’t run, leaves your key unsigned, and the agent gets one plain reason: “Can’t prove 21 or older. The shop didn’t sign.”</p>
+
+    <h2 id="limits">Limits</h2>
+    <ul class="limits">
+      <li><strong>Private, not anonymous.</strong> Each proof carries a credential ID, so your shop can tell when the same owner pays again.</li>
+      <li><strong>It gates sponsored payments.</strong> An agent’s wallet can still send you a plain transfer that never passes these checks. Take orders only through <code>withheld()</code>.</li>
+      <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner; a real owner proves in their Concordium wallet.</li>
+      <li><strong>Testnet only.</strong> The owners are test identities: we set their attributes, and no document was checked.</li>
+    </ul>
+  </article>
+</main>
+</body>
+</html>

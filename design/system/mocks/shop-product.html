@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garnacha 2023 · Demo wine shop</title>
+<link rel="stylesheet" href="system.css">
+<style>
+  .product { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 520px); justify-content: space-between; gap: var(--space-8); padding-top: var(--space-6); padding-bottom: var(--space-8); }
+  .bottle-stage { height: 640px; }
+  .kind { color: var(--withheld); }
+  .product h1 { margin-top: var(--space-2); }
+  .price { margin-top: var(--space-3); }
+  .desc { margin-top: var(--space-4); max-width: 30em; }
+  .fact-box { margin-top: var(--space-6); }
+  .fact-box p + p { margin-top: var(--space-2); }
+  .buy { margin-top: var(--space-5); display: flex; align-items: center; gap: var(--space-4); }
+  .also { margin-top: var(--space-7); }
+  .also .group { border: 1px solid var(--rule); }
+  .navlinks a.order { font-weight: var(--weight-ui); }
+  @media (max-width: 700px) {
+    .frame { padding: 0 var(--gutter-phone); }
+    .topbar { height: 60px; }
+    .shop-note, .navlinks .cat { display: none; }
+    .product { display: block; padding-top: var(--space-4); }
+    .bottle-stage { height: 340px; }
+    .bottle { --h: 300px !important; }
+    .info { margin-top: var(--space-5); }
+    .product h1 { font-size: var(--text-title); line-height: var(--lh-title); letter-spacing: var(--track-title); }
+    .price { font-size: var(--text-lead); line-height: var(--lh-lead); }
+    .fact-box { padding: var(--space-4); margin-top: var(--space-5); }
+    .buy { flex-direction: column; align-items: stretch; }
+    .buy .btn { height: var(--button-phone); }
+    .also { margin-top: var(--space-6); }
+  }
+</style>
+</head>
+<body>
+<header class="shopbar">
+  <div class="frame topbar">
+    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="#">Demo wine shop</a><span class="shop-note">A fictional shop on Concordium testnet</span></div>
+    <nav class="navlinks" aria-label="Shop">
+      <a class="cat" href="#" aria-current="page">Red</a>
+      <a class="cat" href="#">White</a>
+      <a class="cat" href="#">Rosé</a>
+      <a class="order" href="shop-checkout.html">Order (1)</a>
+    </nav>
+  </div>
+</header>
+
+<main class="frame product">
+  <div class="bottle-stage"><div class="bottle" data-name="Garnacha" data-year="2023" style="--h: 500px"></div></div>
+  <section class="info">
+    <p class="kind t-small">Red · 2023 · 75 cl</p>
+    <h1 class="t-display">Garnacha 2023</h1>
+    <p class="price t-title num">1.00 CCD</p>
+    <p class="desc muted">A fictional bottle for the demo. Ripe cherry, a little pepper, good with whatever you’re cooking.</p>
+
+    <div class="fact-box">
+      <p class="t-lead">This shop needs one fact: <span class="nb">21 or older.</span></p>
+      <p class="t-small muted">The buyer’s owner proves it with a Concordium ID proof when an agent pays. We learn that fact. Not their name.</p>
+    </div>
+
+    <div class="buy">
+      <a class="btn btn-primary" href="shop-checkout.html">Add to order</a>
+      <p class="t-small muted">Agents pay here with x402. The shop sponsors the network fee.</p>
+    </div>
+
+    <section class="also" aria-labelledby="also">
+      <div class="group-head"><h2 id="also">Also red</h2></div>
+      <div class="group">
+        <div class="row"><p class="row-main row-title">Nebbiolo 2021</p><p class="row-trail num">1.80 CCD</p></div>
+        <div class="row"><p class="row-main row-title">Syrah 2022</p><p class="row-trail num">2.40 CCD</p></div>
+        <div class="row"><p class="row-main row-title">Pinot noir 2022</p><p class="row-trail num">3.00 CCD</p></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="bottle.js"></script>
+</body>
+</html>
