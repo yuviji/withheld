@@ -53,7 +53,7 @@ Dev server, file store: **14 of 14** (13 plus the receipt's keys and signatures)
 
 ## Round 2 (latest): stateless tokens, own sponsor, Dec 6, 2026, 8:18 to 8:22 PM PT
 
-`node app/judge/scripts/e2e-product.mjs http://127.0.0.1:4431` against the dev server on branch `lead/product` (fresh file store, `WITHHELD_LOG_STORE=1`). Everything goes through the HTTP API, and the agent reaches the shop over HTTP. Sessions, the proof request, the owner's answer and the shop's grant are sealed tokens; the agent carries its grant on every later run. The wine shop pays fees from its own sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (demo-agents credential 3). **12 of 12 checks pass**, 126 s. Owner proofs come from a deploy-only fictional test identity on our server ("Demo: a test key proves for a fictional owner").
+`node app/judge/scripts/e2e-product.mjs http://127.0.0.1:4431` against a local dev server (fresh file store, `WITHHELD_LOG_STORE=1`). Everything goes through the HTTP API, and the agent reaches the shop over HTTP. Sessions, the proof request, the owner's answer and the shop's grant are sealed tokens; the agent carries its grant on every later run. The wine shop pays fees from its own sponsor `2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1` (demo-agents credential 3). **12 of 12 checks pass**, 126 s. Owner proofs come from a deploy-only fictional test identity on our server ("Demo: a test key proves for a fictional owner").
 
 | Step | Result | Transactions |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Deploying the judge path to Vercel
 
-For the person deploying from the private GitHub repo `yuviji/trusted-agents` (branch `main` once `lead/judge` is merged) to Yuvraj's Vercel account. Free Hobby plan, `*.vercel.app` only, no custom domain. The repo stays private.
+For the person deploying from the GitHub repo `yuviji/withheld` (branch `main`) to Yuvraj's Vercel account. Free Hobby plan, `*.vercel.app` only, no custom domain.
 
 ## Project settings
 

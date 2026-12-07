@@ -8,9 +8,9 @@ Each crop shows one region of a full-page capture, sized so the key text stays r
 
 | # | File | Crop of | Size (px) | Shown at | Where |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `01-receipt.png` | `landing-1440@2x.png`: the receipt card and its caption | 1048×1040 | `width="524"` | Under the pitch, the README hero |
-| 2 | `02-bought.png` | `agent-adult-result-390@2x.png`: the agent's narration from the Grok line, "Bought.", the receipt and "All 9 checks passed." | 780×2620 | `width="390"` | After the routes, left of 4 |
-| 3 | `04-refused.png` | `agent-born2008-result-390@2x.png`: "Not bought.", the refused receipt and the failing check | 780×1350 | `width="390"` | Right of 2 |
+| 1 | `01-receipt.png` | `landing-1070@2x.png`: the receipt card (its page caption is README text under it) | 922×990 | `width="461"` | Under the pitch, the README hero |
+| 2 | `02-bought.png` | `agent-adult-result-390@2x.png`: "Bought.", the receipt and "All 9 checks passed." (the Grok line is quoted in the README text) | 780×1500 | `width="390"` | After the routes, left of 4 |
+| 3 | `04-refused.png` | `agent-born2008-result-390@2x.png`: "Not bought.", the refused receipt and the checks through "Agent Registry: Active, passes" (the two that ran) | 780×1625 | `width="390"` | Right of 2 |
 | 4 | `03-owner-agent.png` | `owner-adult-home-390@2x.png`: the agent card, badge, wallet, limit and lending | 780×1190 | `width="390"` | After "Owner controls", left of 5 |
 | 5 | `03-owner-lending.png` | `owner-adult-home-390@2x.png`: the lending card | 780×1030 | `width="390"` | Right of 4 |
 | 6 | `05-bought.gif` | `withheld-product-v2.mp4` (the product reel, kept outside the repo), 62.6 to 72.2 s, top 1080×1350 | 432×540, 12 fps, 9.6 s, 0.56 MB, loops | `width="360"` | Top of "How a purchase works" |
@@ -20,26 +20,26 @@ The GIF is a silent cut of real testnet screen recordings of Agent 1915 (transac
 
 Pairs (2 and 3, 4 and 5) are inline images in one centered paragraph: side by side on a desktop column, stacked on a phone.
 
-Legibility: the phone crops are 390 CSS px wide, shown at 0.92 to 1.0 in a 358 to 390 px phone column, so their smallest text is about 12 px and the key lines (the receipt fact, "All 9 checks passed.", the refusal, the lending card) are 15 to 30 px. `01-receipt.png` scales to about 0.68 on a 358 px phone column (GitHub mobile): "21 or older. Name withheld." stays about 22 px, the amount about 12 px and the payer and date lines about 10 px. It is the one crop that trades phone size for the side-by-side signatures.
+Legibility: the phone crops are 390 CSS px wide, shown at 0.92 to 1.0 in a 358 to 390 px phone column, so their smallest text is about 13 px and the key lines (the receipt fact, "All 9 checks passed.", the refusal, the lending card) are 15 to 30 px. `01-receipt.png` is the landing's receipt at a 1070 px window, where the card is 455 CSS px: the narrowest it gets with both signatures side by side and every line inside its padding (narrower, "Name withheld." runs into the card's edge). In a 358 px phone column it scales to 0.78, so its 14 px lines (payer, date, fee and hash) show at about 10.9 px, 11 px from a 363 px column up, and "21 or older. Name withheld." at about 23 px.
 
 ## Alt text
 
 The README carries the full alt text on each `<img>`. Keep it in step with the image: quote what the image says, don't describe what it doesn't show.
 
-- **01-receipt.png.** A receipt from the Demo wine shop for 1.00 CCD, paid by Agent 1799 on Sun, Dec 6. Two blue signatures, Agent 1799 with the Concordium badge and badge string JyP9U26J…Ekefbm, and the Demo wine shop over "21 or older. Name withheld." Fee line, hash, explorer links, and the caption "A recorded payment…".
-- **02-bought.png.** The agent's narration, starting "Buying Ridge Line Red 2019 at 18 CCD. Grok planned it from your words, the shop’s list and my limit. It never saw who my owner is.", then "Bought." and the receipt for 18 CCD by Agent 1926 (Mon, Dec 7, 12:46 AM PST), both signatures, "Fee 7.30 CCD, paid by the shop." and "All 9 checks passed."
-- **04-refused.png.** "Not bought." Refused receipt for Agent 1930, nothing sent (Mon, Dec 7, 12:53 AM PST); "Can't prove 21 or older. The shop didn't sign."; "The shop stopped at the proof (2 of its 9 checks ran)."; the verifier check failing.
+- **01-receipt.png.** A receipt from the Demo wine shop for 18 CCD, paid by Agent 1926 (Mon, Dec 7, 12:46 AM PST), Ridge Line Red 2019, 1 bottle. Two blue signatures side by side, Agent 1926 with the Concordium badge and badge string JyP9WR6T…StYRCt, and the Demo wine shop over "21 or older. Name withheld." "Fee 7.30 CCD, paid by the shop.", hash 6725b25e…86d57d, explorer links.
+- **02-bought.png.** "Bought. The shop ran its 9 checks, co-signed and paid the network fee." and the receipt for 18 CCD by Agent 1926 (Mon, Dec 7, 12:46 AM PST), both signatures, "Fee 7.30 CCD, paid by the shop." and "All 9 checks passed."
+- **04-refused.png.** "Not bought." Refused receipt for Agent 1930, nothing sent (Mon, Dec 7, 12:53 AM PST); "Can't prove 21 or older. The shop didn't sign."; "The shop stopped at the proof (2 of its 9 checks ran)."; the verifier check failing, "Proof made for this shop" not checked, "Agent Registry: Active" passing.
 - **03-owner-agent.png.** Agent 1926's card: signature, official badge, "Active in the Agent Registry", badge string, Agent Card and CCDExplorer links, wallet, balance 60.00 CCD, limit 25/60 CCD, lending.
 - **05-bought.gif.** The three captions above over the console's "Buying Ridge Line Red 2019 at 18 CCD.", "Bought." and the checks, then the shop's signature, "21 or older. Name withheld." and "Fee 7.32 CCD, paid by the shop."
 - **03-owner-lending.png.** "What you lend through Agent 1926": "Demo wine shop. 21 or older.", the blacked-out attributes, "Stop lending '21 or older' to this shop."
 
 ## Conditions (product screens)
 
-- Real renders of the product pages in headless Chrome (device scale 2, time zone America/Los_Angeles), re-shot on Dec 7, 2026 from the local dev server on `lead/readme` (which includes `main` at `c36654b`) against live Concordium testnet. The agent's planner was the Grok function of a deployed preview, so 02's Grok line is Grok's real answer. Production still serves older code (the Vercel deploy quota), so these match `main`, not yet the live URL.
-- Agent 1926 belongs to a fresh 21+ demo owner (`4MpHQr8T…SfS7aC`); its purchase is transaction `6725b25e…86d57d`. Agent 1930 belongs to a fresh born-2008 demo owner (`4PaKNDR3…THEj9P`; registration `bf745374…06df7b`); nothing was sent for it. Both owners are fictional test identities. Agent 1799's payment on the landing is a recorded testnet payment (`39f0a0a4…1ff5`).
+- Real renders of the product pages in headless Chrome (device scale 2, time zone America/Los_Angeles), re-shot on Dec 7, 2026 from a local dev server on this PR's code against live Concordium testnet. They match `main` at `c36654b`, which production serves since Dec 7, plus the landing's receipt change in this PR. The agent's planner was the Grok function of a deployed preview, so the Grok line quoted in the README is Grok's real answer.
+- Agent 1926 belongs to a fresh 21+ demo owner (`4MpHQr8T…SfS7aC`); its purchase is transaction `6725b25e…86d57d`. Agent 1930 belongs to a fresh born-2008 demo owner (`4PaKNDR3…THEj9P`; registration `bf745374…06df7b`); nothing was sent for it. Both owners are fictional test identities. The landing's receipt (01) is the same Agent 1926 purchase, recorded in `app/judge/public/withheld/pages/landing.mjs`: amount, time, fee and keys from the shop's chain read-back of `6725b25e…86d57d`, both signatures from the transaction itself (gRPC `getBlockItems`), so its two hands are the ones in 02.
 - 03 shows Agent 1926 before its purchase (balance 60.00 CCD).
 - The crops leave off the pages' footers ("Concordium testnet. Demo shop…", "Demo owner · Fictional test identity"). The README says testnet, Demo shop and fictional test identities in "Try it", above the first pair. Keep that line if the crops stay.
-- Swap in shots of the production deploy once it serves `main`; keep this order and update the alt text to match.
+- Re-shoot from production after any UI change; keep this order and update the alt text to match.
 - Never show another team's badge string in any shot.
 
 ## Dec 4 images (history)
