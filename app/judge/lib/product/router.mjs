@@ -10,6 +10,7 @@ import {
   agentsOf, agentView, attachWalletAgent, cardFor, createAgentDemo, fundAgent, prepareWalletAgent, revokeAgent, setConsent, setLimit,
 } from './agents.mjs';
 import { balanceOf, waitFinal } from './chain.mjs';
+import { networksReader } from './networks.mjs';
 import { AuthError, createDemoOwner, ownerOf, ownerView, walletChallenge, walletSession } from './owners.mjs';
 import { approve, decline } from './requests.mjs';
 import { prepareRun, runAgent } from './runner.mjs';
@@ -163,6 +164,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
     if (!allow('read', clientIp(req)) || !allow('readAll')) throw new AuthError(429, 'That’s a lot of requests. Try again in a few minutes.');
   };
 
+  const networks = ctx.networks ?? networksReader();
   const routes = [
     ['GET', /^\/api\/v1$/, async (req, res) => send(res, 200, {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
@@ -175,6 +177,13 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const rec = ctx.budget ? await ctx.budget.state() : null;
       const redis = ctx.store.commands ? await ctx.store.commands() : undefined;
       return send(res, 200, rec ? { month: rec.month, day: rec.day, hour: rec.hour, counters: rec.counters ?? {}, caps: ctx.budget.caps, store: ctx.store.kind, redisCommands: redis } : { month: null });
+    }],
+    // The registry read on testnet and on mainnet, with the same reader; read-only, mainnet kept 5 minutes in memory.
+    ['GET', /^\/api\/v1\/networks$/, async (req, res) => {
+      readCap(req);
+      const out = await networks();
+      const slots = Object.values(out.networks);
+      return slots.every((n) => n.line) ? fail(res, 503, slots[0].line, 'registry') : send(res, 200, out);
     }],
     ['POST', /^\/api\/v1\/owners\/demo$/, async (req, res) => {
       ready();
