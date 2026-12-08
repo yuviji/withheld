@@ -81,7 +81,7 @@ The one signature motion, now actually wired. Surfaces: the agent console (live)
 
 ### Moment 2. The redacted card (what the shop asks, before you prove it)
 
-**Trigger.** Owner app: `loadRequests()` in `pages/owner.mjs` builds the `.ask-card`. Console: `finish()` with `outcome === 'waiting'` shows `#ask` in `agent.html`. Both use one new helper, `factCard({ asks, wallet })`, in `receipt-view.mjs`. It replaces the "The shop learns / It doesn't learn" `dl` in both places.
+**Trigger.** Owner app: `loadRequests()` in `pages/owner.mjs` builds the `.ask-card`. Console: `finish()` with `outcome === 'waiting'` shows `#ask` in `agent.html`. Both use one new helper, `factCard({ asks, wallet })`, in `fact-card.mjs`. It replaces the "The shop learns / It doesn't learn" `dl` in both places.
 
 **The object.** An identity card drawn in code, not a picture of one, and **not a wallet screen**. It's the page's own sheet, before anything is proved. In wallet mode the Concordium Wallet for Web then opens its own proof screen over it, unchanged. In demo mode the test key proves.
 - `width: min(100%, 400px)`, `aspect-ratio: 1.586` (ID-1). Paper, 1 px Rule, `--radius-paper` 4 px, padding 16 px. Flat: the ask card around it is the raised thing.
@@ -94,7 +94,7 @@ The one signature motion, now actually wired. Surfaces: the agent console (live)
 
 **Copy (verbatim, all shipped except the two new lines).** "Demo wine shop asks" / "Are you 21 or older?" / card / "The shop learns the line that isn't covered." / honest line / "Prove 21 or older" or "Prove it with your wallet" / "Not now" / "Demo: a test key proves for a fictional owner." (demo mode).
 
-**Files.** `receipt-view.mjs`, `pages/owner.mjs`, `pages/agent.mjs`, `agent.html` (`#ask`), `pages.css` / `base.css` (`.fact-card`).
+**Files.** `fact-card.mjs`, `pages/owner.mjs`, `pages/agent.mjs`, `agent.html` (`#ask`), `pages.css` / `base.css` (`.fact-card`).
 
 **Verify.** `owner-ask-card-{390,1440}.png` and `agent-ask-card-1440.png`, demo and wallet head variants. `render.mjs` must report ≤5 sizes, nothing under 14 px and 0 px overflow at 375 and 390. A VoiceOver read of the card says "Name, withheld … Birth date, 21 or older".
 
