@@ -468,3 +468,95 @@ test('receipt page states: co-signed and agent Active shows the badge; co-signed
   assert.deepEqual(receiptState({ ...r, sponsoredByShop: false }, view), { paid: false, status: 'Active', badge: null });
   assert.equal(receiptState({ ...r, sponsoredByShop: undefined }, view).paid, false);
 });
+
+// The wallet-owner module against a stand-in extension (window.concordium) and a faked API.
+async function withWallet(concordium, respond, fn) {
+  const realFetch = globalThis.fetch;
+  globalThis.window = { concordium };
+  globalThis.fetch = async (url, init) => respond(String(url), init);
+  const { session } = await import('./public/withheld/api.mjs');
+  session.set({ token: 't', owner: { kind: 'wallet', account: 'ACCOUNT' } });
+  try {
+    return await fn(await import('./public/withheld/wallet-owner.mjs'));
+  } finally {
+    session.clear();
+    globalThis.fetch = realFetch;
+    delete globalThis.window;
+  }
+}
+const updateTx = (label) => ({
+  type: 'update', label, sender: 'ACCOUNT', contract: { index: 12802, subindex: 0 }, receiveName: 'CIS-8004.register', maxEnergy: 5000, amountMicroCcd: '0',
+  parameter: { hex: '00', json: '00', schema: 'HgEAAAA=', schemaType: 'TypeSchema' },
+});
+
+test('wallet owner: a refused or stale wallet request is a WalletError whose line says what to do; the extension’s own words stay in its cause', async () => {
+  const stale = new Error('Proof generation was rejected');
+  const concordium = {
+    connect: async () => 'ACCOUNT',
+    requestVerifiablePresentation: async () => { throw stale; },
+    sendTransaction: async () => { throw new Error('Signing was rejected'); },
+  };
+  const respond = () => json({ challenge: 'ab', token: 'tok', credentialStatements: [] });
+  await withWallet(concordium, respond, async (w) => {
+    const signIn = await w.signIn('ACCOUNT').catch((x) => x);
+    assert.equal(signIn.name, 'WalletError');
+    assert.equal(signIn.line, 'The wallet didn’t approve the sign-in. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.');
+    assert.equal(signIn.cause, stale);
+    const prove = await w.prove({ challenge: 'ab', credentialStatements: [] }).catch((x) => x);
+    assert.equal(prove.line, w.WALLET_LINES.prove);
+    const send = await w.send('ACCOUNT', updateTx('Pin the Agent Card')).catch((x) => x);
+    assert.equal(send.line, 'The wallet didn’t sign. Close any open Concordium Wallet window or tab, then try again.');
+  });
+  // No account from connect and none selected before: the same retry line, never a raw "undefined".
+  await withWallet({ connect: async () => undefined, getMostRecentlySelectedAccount: async () => null }, respond, async (w) => {
+    const connect = await w.connect().catch((x) => x);
+    assert.equal(connect.line, 'The wallet didn’t connect. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.');
+  });
+  for (const line of Object.values((await import('./public/withheld/wallet-owner.mjs')).WALLET_LINES)) assert.doesNotMatch(line, /error|reject|undefined|extension/i);
+});
+
+test('wallet owner create: every step it reports is a stream step, so the button and the step list follow all three signatures to the end', async () => {
+  let n = 0;
+  const concordium = { sendTransaction: async () => String(++n).repeat(64) };
+  const ndjsonDone = (steps, result) => ndjson([...steps.map((s) => `${JSON.stringify({ event: 'step', ...s })}\n`), `${JSON.stringify({ event: 'done', result })}\n`]);
+  const respond = (url, init) => {
+    if (url.endsWith('/api/v1/agents')) return json({ reservation: 'r', wallet: 'W', walletTx: updateTx('Register your agent') });
+    if (url.endsWith('/api/v1/agents/attach')) {
+      return ndjsonDone([
+        { id: 'register', status: 'done', label: 'Registered as Agent 1967', tx: '1'.repeat(64) },
+        { id: 'wallet', status: 'done', label: 'The agent’s wallet W', tx: 'a'.repeat(64) },
+      ], { agentId: 1967, wallet: 'W', walletTxs: [updateTx('Bind the agent’s wallet'), updateTx('Pin the Agent Card')] });
+    }
+    if (url.endsWith('/api/v1/tx/confirm')) {
+      const { txHash } = JSON.parse(init.body);
+      return ndjsonDone([
+        { id: 'finalize', status: 'started', label: 'Waiting for Concordium testnet to finalize it', tx: txHash },
+        { id: 'finalize', status: 'done', label: 'Finalized', tx: txHash },
+      ], { tx: { hash: txHash }, outcome: 'success' });
+    }
+    return json({ line: 'unexpected' }, 500);
+  };
+  const seen = [];
+  const onStep = (e) => seen.push(e);
+  const out = await withWallet(concordium, respond, (w) => w.createAgent('ACCOUNT', { perPaymentCcd: '25', perDayCcd: '60' }, { onStep }));
+  assert.equal(out.agentId, 1967);
+  assert.equal(out.txHashes.length, 3);
+  assert.ok(seen.every((e) => e.event === 'step'), 'stepLog and stepButton drop anything that is not a step');
+  const started = seen.filter((e) => e.status === 'started').map((e) => e.label);
+  assert.deepEqual(started, [
+    'Register your agent: confirm in your wallet',
+    'Bind the agent’s wallet: confirm in your wallet',
+    'Bind the agent’s wallet: waiting for Concordium testnet to finalize it',
+    'Pin the Agent Card: confirm in your wallet',
+    'Pin the Agent Card: waiting for Concordium testnet to finalize it',
+  ]);
+  assert.deepEqual(seen.at(-1), { event: 'step', id: 'sign-1', status: 'done', label: 'Pin the Agent Card: finalized', tx: '3'.repeat(64) });
+});
+
+test('owner page create: the button carries the running step, and the new agent is read before focus moves to it', () => {
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/owner.mjs'), 'utf8');
+  assert.match(page, /const progress = stepButton\(\$\('#create-agent'\), steps, 'Creating your agent…'\);/);
+  assert.match(page, /onStep: progress\.onEvent/);
+  assert.match(page, /if \(agentId\) await selectAgent\(agentId\);/);
+  assert.match(page, /return refreshAgent\(\);\n\}/, 'selectAgent resolves once the agent is read');
+});

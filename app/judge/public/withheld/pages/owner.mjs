@@ -37,7 +37,8 @@ $('#demo-form').addEventListener('submit', async (e) => {
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  await busy([$('#demo-create'), $('#wallet-connect')], async () => {
+  $('#demo-create').disabled = true; // not busy: its spinner would say the demo owner is starting
+  await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
       say(status, 'Choose an account in Concordium Wallet for Web…');
@@ -48,8 +49,14 @@ $('#wallet-connect').addEventListener('click', async () => {
       await loadMe();
       focusNext($('#create-form [name=perPaymentCcd]'));
     } catch (x) {
-      say(status, '');
-      fail(err, x);
+      // The wallet's refusal belongs next to the button that asked it; the server's lines go to the page's alert.
+      if (x?.name === 'WalletError') say(status, x.line, 'error');
+      else {
+        say(status, '');
+        fail(err, x);
+      }
+    } finally {
+      $('#demo-create').disabled = false;
     }
   });
 });
@@ -69,8 +76,13 @@ async function loadMe() {
   const agentId = me.agents.some((a) => a.agentId === store.get().agentId) ? store.get().agentId : me.agents[0]?.agentId ?? null;
   store.set({ me, ...(status ? { shops: status.shops } : {}) });
   render();
-  if (agentId) selectAgent(agentId);
+  if (agentId) await selectAgent(agentId);
 }
+
+const CREATE_NOTE = {
+  demo: $('#create-note').textContent, // owner.html's own line: the server signs all five
+  wallet: 'Your wallet asks you to approve three testnet transactions: register it with your limit, bind its wallet, pin its Agent Card. The demo service sends two more: deploy its wallet, fund it. Each shows here with its CCDExplorer link.',
+};
 
 function render() {
   const { me } = store.get();
@@ -94,7 +106,12 @@ function render() {
   $('#owner-txs').replaceChildren(...opened);
   show($('#owner-txs'), opened.length > 0);
   show($('#owner-txs-dt'), opened.length > 0);
-  $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
+  // A wallet owner signs the three registry writes; the demo service deploys the agent's wallet and the demo treasury
+  // funds it (lib/product/agents.mjs attachWalletAgent), so there is no amount to choose.
+  const viaWallet = o.kind === 'wallet';
+  show($('#c-fund-head'), !viaWallet);
+  show($('#c-fund-set'), !viaWallet);
+  $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
   show($('#agents-empty'), me.agents.length === 0);
@@ -117,21 +134,30 @@ $('#create-form').addEventListener('submit', async (e) => {
   const limits = { perPaymentCcd: f.perPaymentCcd, perDayCcd: f.perDayCcd, fundCcd: f.fundCcd || undefined };
   const steps = $('#create-steps');
   steps.replaceChildren();
+  // The button carries the running step: the step list sits under it, often below the fold, and the last wait (the
+  // chain finalizing the card pin) is several seconds with nothing else moving on screen.
+  const progress = stepButton($('#create-agent'), steps, 'Creating your agent…');
   await busy($('#create-agent'), async () => {
     try {
       let agentId;
       if (isWallet()) {
         const w = await walletModule();
-        agentId = (await w.createAgent(session.owner().account, limits, { onStep: stepLog(steps) })).agentId;
+        agentId = (await w.createAgent(session.owner().account, limits, { onStep: progress.onEvent })).agentId;
       } else {
-        agentId = (await api.createAgent(limits, { onEvent: stepLog(steps) })).agent.agentId;
+        agentId = (await api.createAgent(limits, { onEvent: progress.onEvent })).agent.agentId;
       }
+      progress.restore();
       store.set({ agentId });
       session.setAgent(agentId);
-      await loadMe();
+      await loadMe(); // resolves once the new agent's home is read from the chain; until then it shows the previous agent
+      document.body.classList.remove('create-open');
+      scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
       focusNext($('#open-console'));
     } catch (x) {
+      progress.onEvent({ event: 'error' });
       fail(err, x);
+    } finally {
+      progress.restore();
     }
   });
 });
@@ -149,9 +175,9 @@ function selectAgent(agentId) {
   show($('#agent'), true);
   show($('#agent-who'), true);
   $('#activity-zone').textContent = `Your time (${zone()})`;
-  refreshAgent();
   loadRequests();
   poll(() => loadActivity(agentId, feed.signal), ACTIVITY_POLL_MS, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
+  return refreshAgent();
 }
 
 async function refreshAgent() {
@@ -246,14 +272,16 @@ async function write(action, where) {
   steps.replaceChildren();
   say(status, '');
   const controls = [...document.querySelectorAll('#agent button')];
+  const log = stepLog(steps);
   await busy(controls, async () => {
     try {
-      const out = await action({ onEvent: stepLog(steps) });
-      if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: stepLog(steps), id: 'write' });
+      const out = await action({ onEvent: log });
+      if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: log, id: 'write' });
       // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
-      else if (out?.tx && !steps.children.length) stepLog(steps)({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
+      else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
       await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
+      log({ event: 'error' });
       fail(err, x);
     }
   });

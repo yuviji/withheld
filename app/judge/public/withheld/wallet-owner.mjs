@@ -1,6 +1,6 @@
 // Browser side of a wallet owner (Concordium Wallet for Web, testnet). The server never holds this owner's keys: it
 // returns WalletTx payloads and proof requests, and this module asks the wallet to sign or prove them.
-// Not yet run against the extension (no browser with it on our machine). The parameter bytes are checked in
+// Run against Concordium Wallet for Web 2.12.2 on testnet (Dec 7, Agent 1967). The parameter bytes are checked in
 // product.test.mjs: the ByteArray type schema serializes to exactly the registry's parameter.
 //
 //   import * as owner from '/withheld/wallet-owner.mjs';
@@ -23,24 +23,53 @@ export async function wallet({ timeoutMs = 3000 } = {}) {
   return window.concordium;
 }
 
+// What a person reads when the wallet refuses or fails a request. The extension's own messages ("Proof generation was
+// rejected") don't say what to do; a stale window left open from an earlier request is the usual cause.
+export const WALLET_LINES = {
+  connect: 'The wallet didn’t connect. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
+  signIn: 'The wallet didn’t approve the sign-in. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
+  prove: 'The wallet didn’t make the proof. Close any open Concordium Wallet window or tab, then try again.',
+  send: 'The wallet didn’t sign. Close any open Concordium Wallet window or tab, then try again.',
+};
+
+export class WalletError extends Error {
+  constructor(line, cause) {
+    super(line, { cause });
+    this.name = 'WalletError';
+    this.line = line;
+  }
+}
+
+// Runs one request to the extension; a rejection or a missing answer becomes a WalletError with the person's line.
+async function ask(line, fn) {
+  let out;
+  try {
+    out = await fn();
+  } catch (err) {
+    throw new WalletError(line, err);
+  }
+  if (out === undefined || out === null) throw new WalletError(line);
+  return out;
+}
+
 export async function connect() {
   const w = await wallet();
-  const account = (await w.connect()) ?? (await w.getMostRecentlySelectedAccount());
-  if (!account) throw new Error('No account selected in the wallet.');
-  return account;
+  return ask(WALLET_LINES.connect, async () => (await w.connect()) ?? (await w.getMostRecentlySelectedAccount()));
 }
 
 // Sign-in: a Concordium ID proof that reveals nothing (a birth date in a range every birth date is in), from the
 // credential of this account. -> { token, owner }
 export async function signIn(account) {
   const { challenge, token, credentialStatements } = await api.walletChallenge(account);
-  const presentation = await (await wallet()).requestVerifiablePresentation(challenge, credentialStatements);
+  const w = await wallet();
+  const presentation = await ask(WALLET_LINES.signIn, () => w.requestVerifiablePresentation(challenge, credentialStatements));
   return api.walletSession({ account, token, presentation: presentation.toString() });
 }
 
 // A shop's proof request ("Demo wine shop asks: are you 21 or older?") answered by the wallet. -> presentation JSON
 export async function prove(request) {
-  const presentation = await (await wallet()).requestVerifiablePresentation(request.challenge, request.credentialStatements);
+  const w = await wallet();
+  const presentation = await ask(WALLET_LINES.prove, () => w.requestVerifiablePresentation(request.challenge, request.credentialStatements));
   return presentation.toString();
 }
 
@@ -48,12 +77,12 @@ export async function prove(request) {
 export async function send(account, tx) {
   const w = await wallet();
   if (tx.type === 'transfer') {
-    return w.sendTransaction(account, AccountTransactionType.Transfer, {
+    return ask(WALLET_LINES.send, () => w.sendTransaction(account, AccountTransactionType.Transfer, {
       amount: CcdAmount.fromMicroCcd(BigInt(tx.microCcd)), toAddress: AccountAddress.fromBase58(tx.to),
-    });
+    }));
   }
   if (tx.type !== 'update') throw new Error(`unknown transaction type ${tx.type}`);
-  return w.sendTransaction(
+  return ask(WALLET_LINES.send, () => w.sendTransaction(
     account,
     AccountTransactionType.Update,
     {
@@ -64,13 +93,14 @@ export async function send(account, tx) {
     },
     tx.parameter.json,
     { type: 'TypeSchema', value: tx.parameter.schema },
-  );
+  ));
 }
 
-// Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { id, status,
-// label, tx } steps like a demo owner's stream. -> { tx, outcome, rejected }
+// Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { event: 'step',
+// id, status, label, tx } steps like a demo owner's stream, so stepLog and stepButton take them as they are.
+// -> { tx, outcome, rejected }
 export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign' } = {}) {
-  onStep({ id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });
+  onStep({ event: 'step', id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });
   const hash = await send(account, walletTx);
   const out = await api.confirmTx(hash, { onEvent: (e) => e.event === 'step' && onStep({ ...e, id, label: `${walletTx.label}: ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}` }) });
   if (out.outcome !== 'success') throw new Error(`${walletTx.label}: ${out.rejected ?? 'the chain rejected it.'}`);
@@ -82,7 +112,7 @@ export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id 
 // and card pin; the wallet signs both, each confirmed. -> { agentId, wallet, card, deployTx, fundTx, txHashes }
 export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {} } = {}) {
   const prepared = await api.createAgent({ perPaymentCcd, perDayCcd });
-  onStep({ id: 'register', status: 'started', label: `${prepared.walletTx.label}: confirm in your wallet` });
+  onStep({ event: 'step', id: 'register', status: 'started', label: `${prepared.walletTx.label}: confirm in your wallet` });
   const registerHash = await send(account, prepared.walletTx);
   const forward = (e) => e.event === 'step' && onStep(e);
   const attached = await api.attachAgent({ reservation: prepared.reservation, txHash: registerHash }, { onEvent: forward });
