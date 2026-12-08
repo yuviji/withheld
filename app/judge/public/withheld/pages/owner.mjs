@@ -59,6 +59,8 @@ $('#wallet-connect').addEventListener('click', async () => {
       $('#demo-create').disabled = false;
     }
   });
+  // busy disabled the pressed button, so focus fell to the page; a refusal hands it back for the retry.
+  if (status.dataset.kind === 'error') focusNext($('#wallet-connect'));
 });
 
 $('#sign-out').addEventListener('click', async () => {
@@ -70,10 +72,11 @@ $('#sign-out').addEventListener('click', async () => {
 });
 
 // ---------- owner and agents ----------
-async function loadMe() {
+// want: the agent to show (a new one), else the one shown before, else the first.
+async function loadMe(want = store.get().agentId) {
   const [me, status] = await Promise.all([api.me(), store.get().shops.length ? null : api.status().catch(() => null)]);
   me.agents = (me.agents ?? []).filter(Boolean);
-  const agentId = me.agents.some((a) => a.agentId === store.get().agentId) ? store.get().agentId : me.agents[0]?.agentId ?? null;
+  const agentId = me.agents.some((a) => a.agentId === want) ? want : me.agents[0]?.agentId ?? null;
   store.set({ me, ...(status ? { shops: status.shops } : {}) });
   render();
   if (agentId) await selectAgent(agentId);
@@ -81,7 +84,7 @@ async function loadMe() {
 
 const CREATE_NOTE = {
   demo: $('#create-note').textContent, // owner.html's own line: the server signs all five
-  wallet: 'Your wallet asks you to approve three testnet transactions: register it with your limit, bind its wallet, pin its Agent Card. The demo service sends two more: deploy its wallet, fund it. Each shows here with its CCDExplorer link.',
+  wallet: 'Your wallet asks you to approve three testnet transactions: register the agent with your limit, bind the agent’s wallet, pin its Agent Card. The demo service deploys the agent’s wallet and, while the demo treasury has test CCD, sends it 50 CCD. Each shows here with its CCDExplorer link.',
 };
 
 function render() {
@@ -112,12 +115,23 @@ function render() {
   show($('#c-fund-head'), !viaWallet);
   show($('#c-fund-set'), !viaWallet);
   $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
+  renderFinish(viaWallet);
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
   show($('#agents-empty'), me.agents.length === 0);
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
   $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
+}
+
+// A wallet owner's registered agent whose bind or pin the wallet didn't sign: a Finish button under Create agent, kept
+// open across a reload (the session carries it).
+function renderFinish(viaWallet) {
+  const u = viaWallet ? session.unfinished() : null;
+  show($('#create-finish'), Boolean(u));
+  if (!u) return;
+  $('#create-finish').textContent = u.agentId ? `Finish Agent ${u.agentId}` : 'Finish your agent';
+  document.body.classList.add('create-open');
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
@@ -127,40 +141,61 @@ $('#create-toggle').addEventListener('click', (e) => {
   if (open) focusNext($('#create-form [name=perPaymentCcd]'));
 });
 
-$('#create-form').addEventListener('submit', async (e) => {
+$('#create-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  say(err, '');
   const f = Object.fromEntries(new FormData(e.target));
   const limits = { perPaymentCcd: f.perPaymentCcd, perDayCcd: f.perDayCcd, fundCcd: f.fundCcd || undefined };
+  create($('#create-agent'), 'Creating your agent…', async (onStep) => (isWallet()
+    ? (await (await walletModule()).createAgent(session.owner().account, limits, { onStep, keep: session.setUnfinished })).agentId
+    : (await api.createAgent(limits, { onEvent: onStep })).agent.agentId));
+});
+
+$('#create-finish').addEventListener('click', () => {
+  const u = session.unfinished();
+  if (!u) return;
+  create($('#create-finish'), u.agentId ? `Finishing Agent ${u.agentId}…` : 'Finishing your agent…', async (onStep) => (
+    await (await walletModule()).finishAgent(session.owner().account, u, { onStep, keep: session.setUnfinished })).agentId);
+});
+
+// One agent creation (or a wallet owner's finish). The pressed button carries the running step: the step list sits under
+// it, often below the fold, and the last wait (the chain finalizing the card pin) is several seconds with nothing else
+// moving on screen. Then the new agent's home is read before focus moves there.
+async function create(button, starting, run) {
+  say(err, '');
+  say($('#create-status'), '');
   const steps = $('#create-steps');
   steps.replaceChildren();
-  // The button carries the running step: the step list sits under it, often below the fold, and the last wait (the
-  // chain finalizing the card pin) is several seconds with nothing else moving on screen.
-  const progress = stepButton($('#create-agent'), steps, 'Creating your agent…');
-  await busy($('#create-agent'), async () => {
+  const progress = stepButton(button, steps, starting);
+  const other = button.id === 'create-agent' ? $('#create-finish') : $('#create-agent');
+  other.disabled = true; // not busy: only the pressed button says what is happening
+  let next = null;
+  await busy(button, async () => {
     try {
-      let agentId;
-      if (isWallet()) {
-        const w = await walletModule();
-        agentId = (await w.createAgent(session.owner().account, limits, { onStep: progress.onEvent })).agentId;
-      } else {
-        agentId = (await api.createAgent(limits, { onEvent: progress.onEvent })).agent.agentId;
-      }
-      progress.restore();
-      store.set({ agentId });
-      session.setAgent(agentId);
-      await loadMe(); // resolves once the new agent's home is read from the chain; until then it shows the previous agent
+      const agentId = await run(progress.onEvent);
+      progress.say(`Opening Agent ${agentId}…`);
+      await loadMe(agentId); // resolves once the agent's home is read from the chain
       document.body.classList.remove('create-open');
       scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
-      focusNext($('#open-console'));
+      next = store.get().view?.agentId === agentId ? $('#open-console') : $('#agent-h');
     } catch (x) {
       progress.onEvent({ event: 'error' });
-      fail(err, x);
+      // The wallet's refusal goes under the button; the server's lines go to the page's alert.
+      if (x?.name === 'WalletError') say($('#create-status'), x.line, 'error');
+      else fail(err, x);
+      // A registered agent the wallet didn't finish: show it, and the Finish button under Create agent.
+      const u = isWallet() ? session.unfinished() : null;
+      if (u) {
+        await loadMe(u.agentId ?? undefined).catch(() => {});
+        next = $('#create-finish');
+      } else next = button;
     } finally {
       progress.restore();
+      other.disabled = false;
+      if (isWallet()) renderFinish(true); // the restored label may predate the agent's number
     }
   });
-});
+  focusNext(next);
+}
 
 // ---------- one agent ----------
 function selectAgent(agentId) {
@@ -189,8 +224,23 @@ async function refreshAgent() {
       renderAgent(view);
     }
   } catch (x) {
+    // The page must not go on showing another agent's home (its name, "Active", its console link) for this one.
+    if (store.get().agentId === agentId && store.get().view?.agentId !== agentId) unreadAgent(agentId);
     fail(err, x);
   }
+}
+
+function unreadAgent(agentId) {
+  store.set({ view: null });
+  $('#agent-h').textContent = `Agent ${agentId}`;
+  $('#agent-hand').replaceChildren();
+  $('#agent-status').textContent = 'Not read yet';
+  $('#agent-badge').textContent = '';
+  show($('#agent-badge-img'), false);
+  show($('#open-console'), false);
+  $('#agent-card').replaceChildren();
+  for (const id of ['#agent-wallet', '#agent-balance', '#agent-limit', '#agent-lending']) $(id).textContent = '';
+  $('#lend-controls').replaceChildren();
 }
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -282,7 +332,8 @@ async function write(action, where) {
       await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       log({ event: 'error' });
-      fail(err, x);
+      if (x?.name === 'WalletError') say(status, x.line, 'error');
+      else fail(err, x);
     }
   });
   focusNext(steps.lastElementChild ?? $('#agent-h'));
@@ -326,12 +377,14 @@ function loadRequests() {
     h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
+    h('p', { role: 'status', class: 'ask-status t-small' }),
     h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.')));
 }
 
 async function answer(request, yes, button) {
   const li = button.closest('li');
   const label = button.textContent;
+  say(li.querySelector('.ask-status'), '');
   if (yes) button.textContent = 'Proving…';
   await busy([...li.querySelectorAll('button')], async () => {
     try {
@@ -347,7 +400,10 @@ async function answer(request, yes, button) {
       focusNext(next);
     } catch (x) {
       button.textContent = label;
-      fail(err, x);
+      // The wallet's refusal shows in this card, next to the button that asked for the proof.
+      if (x?.name === 'WalletError') {
+        say(li.querySelector('.ask-status'), x.line, 'error');
+      } else fail(err, x);
     }
   });
 }

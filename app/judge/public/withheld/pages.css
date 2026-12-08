@@ -96,8 +96,9 @@ body.has-agent #create { order: 5; }
 /* One raised object on the owner home: the lend card. Activity, limits, fund, the owner's write steps are hairline
    rows on Counter (base.css .group, .fieldset, .stream); "Create another agent" is a text link. */
 #write-steps { margin-top: var(--space-3); }
-#write-status:empty { display: none; }
-#write-status { margin-top: var(--space-2); }
+#write-status:empty, #create-status:empty, .ask-status:empty { display: none; }
+#write-status, #create-status, .ask-status { margin-top: var(--space-2); }
+#create-finish { margin-top: var(--space-3); }
 .amount-input input:disabled { color: var(--withheld); }
 body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
 .revoke p { margin-top: 2px; }

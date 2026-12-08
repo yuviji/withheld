@@ -195,18 +195,25 @@ export async function prepareWalletAgent(ctx, owner, { perPaymentCcd, perDayCcd 
 
 // Treasury funding for a wallet owner's agent: a fixed amount, once per wallet (the wallet's chain history must show no
 // earlier transfer from the treasury), only while the treasury is above its floor, and at most `perHour` fundings an
-// hour across the deploy (a store-backed counter). Submitted, not awaited. -> tx hash or null.
-export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send }) {
-  if (!treasury) return null;
+// hour across the deploy (a store-backed counter). Submitted, not awaited. -> tx hash or null; onSkip says why it's null:
+// 'funded' (the treasury funded this wallet before) or 'unfunded' (anything else: no treasury, the floor, the cap, a
+// failed read or send).
+export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send, onSkip = () => {} }) {
+  const skip = (why) => {
+    onSkip(why);
+    return null;
+  };
+  if (!treasury) return skip('unfunded');
   const amount = microCcdOf(TREASURY_FUND_CCD);
   const [left, earlier] = await Promise.all([balance(treasury.address).catch(() => null), receivedFrom(wallet, treasury.address).catch(() => null)]);
-  if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || earlier !== false) return null;
+  if (earlier === true) return skip('funded');
+  if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || earlier !== false) return skip('unfunded');
   try {
     await bump('treasury fundings', perHour);
   } catch {
-    return null;
+    return skip('unfunded');
   }
-  return send(treasury, wallet, amount).catch(() => null);
+  return send(treasury, wallet, amount).catch(() => skip('unfunded'));
 }
 
 // Has `wallet` ever received a transfer from `from`? From the wallet proxy's list of its transactions.
@@ -241,11 +248,13 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
     onStep({ id: 'wallet', status: 'done', label: `The agent’s wallet ${wallet.address}`, tx: deployTx });
   }
   const { setWallet, setUri, card } = await afterMint(ctx, { agentId, owner: owner.account, wallet });
+  let skipped = null;
   const fundTx = await treasuryFund(
     { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, perHour: ctx.caps.treasuryFundingsPerHour },
-    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer },
+    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, onSkip: (why) => { skipped = why; } },
   );
   if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the demo treasury, sent`, tx: fundTx });
+  else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The demo treasury couldn’t fund it just now. Send it test CCD under Fund.' });
   return {
     agentId, wallet: wallet.address, deployTx, card: { url: card.url, sha256: card.sha256 },
     fundTx, fundedBy: fundTx ? `Withheld demo treasury (testnet), ${TREASURY_FUND_CCD} CCD` : null,

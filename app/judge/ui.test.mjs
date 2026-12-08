@@ -484,8 +484,8 @@ async function withWallet(concordium, respond, fn) {
     delete globalThis.window;
   }
 }
-const updateTx = (label) => ({
-  type: 'update', label, sender: 'ACCOUNT', contract: { index: 12802, subindex: 0 }, receiveName: 'CIS-8004.register', maxEnergy: 5000, amountMicroCcd: '0',
+const updateTx = (label, receiveName = 'CIS-8004.register') => ({
+  type: 'update', label, sender: 'ACCOUNT', contract: { index: 12802, subindex: 0 }, receiveName, maxEnergy: 5000, amountMicroCcd: '0',
   parameter: { hex: '00', json: '00', schema: 'HgEAAAA=', schemaType: 'TypeSchema' },
 });
 
@@ -525,7 +525,7 @@ test('wallet owner create: every step it reports is a stream step, so the button
       return ndjsonDone([
         { id: 'register', status: 'done', label: 'Registered as Agent 1967', tx: '1'.repeat(64) },
         { id: 'wallet', status: 'done', label: 'The agent’s wallet W', tx: 'a'.repeat(64) },
-      ], { agentId: 1967, wallet: 'W', walletTxs: [updateTx('Bind the agent’s wallet'), updateTx('Pin the Agent Card')] });
+      ], { agentId: 1967, wallet: 'W', walletTxs: [updateTx('Bind the agent’s wallet', 'CIS-8004.setAgentWallet'), updateTx('Pin the Agent Card', 'CIS-8004.setAgentURI')] });
     }
     if (url.endsWith('/api/v1/tx/confirm')) {
       const { txHash } = JSON.parse(init.body);
@@ -540,7 +540,7 @@ test('wallet owner create: every step it reports is a stream step, so the button
   const onStep = (e) => seen.push(e);
   const out = await withWallet(concordium, respond, (w) => w.createAgent('ACCOUNT', { perPaymentCcd: '25', perDayCcd: '60' }, { onStep }));
   assert.equal(out.agentId, 1967);
-  assert.equal(out.txHashes.length, 3);
+  assert.equal(out.txHashes.length, 2, 'the bind and the pin');
   assert.ok(seen.every((e) => e.event === 'step'), 'stepLog and stepButton drop anything that is not a step');
   const started = seen.filter((e) => e.status === 'started').map((e) => e.label);
   assert.deepEqual(started, [
@@ -553,10 +553,75 @@ test('wallet owner create: every step it reports is a stream step, so the button
   assert.deepEqual(seen.at(-1), { event: 'step', id: 'sign-1', status: 'done', label: 'Pin the Agent Card: finalized', tx: '3'.repeat(64) });
 });
 
-test('owner page create: the button carries the running step, and the new agent is read before focus moves to it', () => {
-  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/owner.mjs'), 'utf8');
-  assert.match(page, /const progress = stepButton\(\$\('#create-agent'\), steps, 'Creating your agent…'\);/);
-  assert.match(page, /onStep: progress\.onEvent/);
-  assert.match(page, /if \(agentId\) await selectAgent\(agentId\);/);
-  assert.match(page, /return refreshAgent\(\);\n\}/, 'selectAgent resolves once the agent is read');
+test('wallet owner create: a refused pin names the agent and keeps it to finish; Finish re-attaches and signs only the pin', async () => {
+  const signed = [];
+  let refusePin = true;
+  const concordium = {
+    sendTransaction: async (account, type, payload) => {
+      const name = payload.receiveName.toString();
+      if (name === 'CIS-8004.setAgentURI' && refusePin) throw new Error('Signing was rejected');
+      signed.push(name);
+      return String(signed.length).repeat(64);
+    },
+  };
+  const attaches = [];
+  const respond = (url, init) => {
+    if (url.endsWith('/api/v1/agents')) return json({ reservation: 'r', wallet: 'W', walletTx: updateTx('Register your agent') });
+    if (url.endsWith('/api/v1/agents/attach')) {
+      attaches.push(JSON.parse(init.body));
+      return ndjson([`${JSON.stringify({ event: 'done', result: { agentId: 1968, wallet: 'W', walletTxs: [
+        updateTx('Bind the agent’s wallet', 'CIS-8004.setAgentWallet'), updateTx('Pin the Agent Card', 'CIS-8004.setAgentURI')] } })}\n`]);
+    }
+    if (url.endsWith('/api/v1/tx/confirm')) return ndjson([`${JSON.stringify({ event: 'done', result: { tx: { hash: JSON.parse(init.body).txHash }, outcome: 'success' } })}\n`]);
+    return json({ line: 'unexpected' }, 500);
+  };
+  let kept = 'unset';
+  const keep = (u) => { kept = u; };
+  await withWallet(concordium, respond, async (w) => {
+    const x = await w.createAgent('ACCOUNT', { perPaymentCcd: '25', perDayCcd: '60' }, { keep }).catch((e) => e);
+    assert.equal(x.name, 'WalletError');
+    assert.equal(x.line, 'Agent 1968 is registered and its wallet is bound, but its Agent Card isn’t pinned yet. Close any open Concordium Wallet window or tab, then press Finish Agent 1968.');
+    assert.deepEqual(kept, { reservation: 'r', txHash: '1'.repeat(64), agentId: 1968, done: ['CIS-8004.setAgentWallet'] });
+    assert.deepEqual(signed, ['CIS-8004.register', 'CIS-8004.setAgentWallet']);
+    refusePin = false;
+    const out = await w.finishAgent('ACCOUNT', kept, { keep });
+    assert.equal(out.agentId, 1968);
+    assert.deepEqual(signed, ['CIS-8004.register', 'CIS-8004.setAgentWallet', 'CIS-8004.setAgentURI'], 'the bind isn’t signed twice');
+    assert.deepEqual(attaches, [{ reservation: 'r', txHash: '1'.repeat(64) }, { reservation: 'r', txHash: '1'.repeat(64) }]);
+    assert.equal(kept, null, 'finished: nothing left to offer');
+  });
+  assert.equal((await import('./public/withheld/wallet-owner.mjs')).unfinishedLine(7, 'CIS-8004.setAgentWallet'),
+    'Agent 7 is registered, but its wallet isn’t bound yet. Close any open Concordium Wallet window or tab, then press Finish Agent 7.');
+});
+
+test('wallet owner: no Concordium Wallet in the browser is a WalletError with a line for the Connect button', async () => {
+  globalThis.window = {};
+  try {
+    const w = await import('./public/withheld/wallet-owner.mjs');
+    const x = await w.connect().catch((e) => e);
+    assert.equal(x.name, 'WalletError');
+    assert.equal(x.line, 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then press Connect Concordium Wallet again.');
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test('stepButton: no seconds while the wallet waits on the person; say() puts a line of its own on the button', async () => {
+  const { stepButton } = await import('./public/withheld/ui.mjs');
+  mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  try {
+    const button = { textContent: 'Create agent' };
+    const progress = stepButton(button, { scrollIntoView() {}, append() {} }, 'Creating your agent…');
+    progress.say('Pin the Agent Card: confirm in your wallet…');
+    mock.timers.tick(8000);
+    assert.equal(button.textContent, 'Pin the Agent Card: confirm in your wallet…');
+    progress.say('Opening Agent 1968…');
+    assert.equal(button.textContent, 'Opening Agent 1968…');
+    mock.timers.tick(6000);
+    assert.equal(button.textContent, 'Opening Agent 1968… 6 s');
+    progress.restore();
+    assert.equal(button.textContent, 'Create agent');
+  } finally {
+    mock.timers.reset();
+  }
 });

@@ -92,6 +92,7 @@ export async function readNdjson(stream, onEvent = () => {}) {
 const SESSION_KEY = 'withheld.session';
 const AGENT_KEY = 'withheld.agent';
 const CARRY_KEY = 'withheld.carry'; // per agent: the shop grant tokens and the open proof request the page carries
+const FINISH_KEY = 'withheld.finish'; // a wallet owner's registered agent whose bind or pin the wallet didn't sign yet
 
 function memoryStorage() {
   const m = new Map();
@@ -120,8 +121,11 @@ export function createSession(storage = globalThis.sessionStorage ?? memoryStora
     owner: () => read(SESSION_KEY)?.owner ?? null,
     set: ({ token, owner }) => storage.setItem(SESSION_KEY, JSON.stringify({ token, owner })),
     clear: () => {
-      for (const k of [SESSION_KEY, AGENT_KEY, CARRY_KEY]) storage.removeItem(k);
+      for (const k of [SESSION_KEY, AGENT_KEY, CARRY_KEY, FINISH_KEY]) storage.removeItem(k);
     },
+    // { reservation, txHash, agentId, done: [receiveName] } for the agent the owner can finish, or null.
+    unfinished: () => read(FINISH_KEY),
+    setUnfinished: (u) => (u ? storage.setItem(FINISH_KEY, JSON.stringify(u)) : storage.removeItem(FINISH_KEY)),
     agent: () => read(AGENT_KEY),
     setAgent: (id) => (id == null ? storage.removeItem(AGENT_KEY) : storage.setItem(AGENT_KEY, JSON.stringify(Number(id)))),
     // The shop's grant token for this agent (from an approved proof), sent with every run from then on.

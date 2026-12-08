@@ -13,19 +13,11 @@ import {
   AccountAddress, AccountTransactionType, CcdAmount, ContractAddress, Energy, ReceiveName,
 } from './vendor/concordium-web-sdk.mjs';
 
-// The wallet injects window.concordium; wait for it briefly.
-export async function wallet({ timeoutMs = 3000 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  while (!window.concordium) {
-    if (Date.now() > deadline) throw new Error('Concordium Wallet for Web isn’t installed or enabled in this browser.');
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  return window.concordium;
-}
-
 // What a person reads when the wallet refuses or fails a request. The extension's own messages ("Proof generation was
 // rejected") don't say what to do; a stale window left open from an earlier request is the usual cause.
 export const WALLET_LINES = {
+  missing: 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then try again.',
+  missingAtConnect: 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then press Connect Concordium Wallet again.',
   connect: 'The wallet didn’t connect. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
   signIn: 'The wallet didn’t approve the sign-in. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
   prove: 'The wallet didn’t make the proof. Close any open Concordium Wallet window or tab, then try again.',
@@ -38,6 +30,16 @@ export class WalletError extends Error {
     this.name = 'WalletError';
     this.line = line;
   }
+}
+
+// The wallet injects window.concordium; wait for it briefly.
+export async function wallet({ timeoutMs = 3000, line = WALLET_LINES.missing } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (!window.concordium) {
+    if (Date.now() > deadline) throw new WalletError(line);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return window.concordium;
 }
 
 // Runs one request to the extension; a rejection or a missing answer becomes a WalletError with the person's line.
@@ -53,7 +55,7 @@ async function ask(line, fn) {
 }
 
 export async function connect() {
-  const w = await wallet();
+  const w = await wallet({ line: WALLET_LINES.missingAtConnect });
   return ask(WALLET_LINES.connect, async () => (await w.connect()) ?? (await w.getMostRecentlySelectedAccount()));
 }
 
@@ -107,16 +109,45 @@ export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id 
   return out;
 }
 
-// The whole wallet-owner agent creation: the server builds the register; the wallet signs it; the server streams the
-// register's finalization, deploys the agent's wallet and sends the treasury's funding, and builds the wallet bind
-// and card pin; the wallet signs both, each confirmed. -> { agentId, wallet, card, deployTx, fundTx, txHashes }
-export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {} } = {}) {
+// What the owner reads when the wallet didn't sign the bind or the pin of an agent that is already registered.
+export function unfinishedLine(agentId, receiveName) {
+  const what = receiveName === 'CIS-8004.setAgentURI'
+    ? `Agent ${agentId} is registered and its wallet is bound, but its Agent Card isn’t pinned yet.`
+    : `Agent ${agentId} is registered, but its wallet isn’t bound yet.`;
+  return `${what} Close any open Concordium Wallet window or tab, then press Finish Agent ${agentId}.`;
+}
+
+// The whole wallet-owner agent creation: the server builds the register and the wallet signs it; finishAgent does the
+// rest. keep(unfinished) is called whenever there is a registered agent to finish ({ reservation, txHash, agentId,
+// done }), and keep(null) once it is finished, so the page can offer "Finish Agent N" after a refusal or a reload.
+// -> { agentId, wallet, card, deployTx, fundTx, txHashes }
+export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {}, keep = () => {} } = {}) {
   const prepared = await api.createAgent({ perPaymentCcd, perDayCcd });
   onStep({ event: 'step', id: 'register', status: 'started', label: `${prepared.walletTx.label}: confirm in your wallet` });
-  const registerHash = await send(account, prepared.walletTx);
-  const forward = (e) => e.event === 'step' && onStep(e);
-  const attached = await api.attachAgent({ reservation: prepared.reservation, txHash: registerHash }, { onEvent: forward });
-  const hashes = [registerHash];
-  for (const [i, tx] of attached.walletTxs.entries()) hashes.push((await sendAndConfirm(account, tx, { onStep, id: `sign-${i}` })).tx.hash);
-  return { ...attached, txHashes: hashes };
+  const txHash = await send(account, prepared.walletTx);
+  return finishAgent(account, { reservation: prepared.reservation, txHash, agentId: null, done: [] }, { onStep, keep });
+}
+
+// After the register: the server streams its finalization, deploys the agent's wallet and sends the treasury's funding
+// (once each, so a repeat is harmless) and builds the wallet bind and card pin; the wallet signs the ones not yet done,
+// each confirmed. A refusal there is a WalletError naming the agent.
+export async function finishAgent(account, unfinished, { onStep = () => {}, keep = () => {} } = {}) {
+  let u = { ...unfinished, done: [...(unfinished.done ?? [])] };
+  keep(u);
+  const attached = await api.attachAgent({ reservation: u.reservation, txHash: u.txHash }, { onEvent: (e) => e.event === 'step' && onStep(e) });
+  u = { ...u, agentId: attached.agentId };
+  keep(u);
+  const txHashes = [];
+  for (const [i, tx] of attached.walletTxs.entries()) {
+    if (u.done.includes(tx.receiveName)) continue;
+    try {
+      txHashes.push((await sendAndConfirm(account, tx, { onStep, id: `sign-${i}` })).tx.hash);
+    } catch (err) {
+      throw err?.name === 'WalletError' ? new WalletError(unfinishedLine(u.agentId, tx.receiveName), err) : err;
+    }
+    u = { ...u, done: [...u.done, tx.receiveName] };
+    keep(u);
+  }
+  keep(null);
+  return { ...attached, txHashes };
 }

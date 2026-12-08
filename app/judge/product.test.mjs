@@ -236,8 +236,13 @@ test('treasuryFund: once per wallet, above the floor, under the hourly cap', asy
   });
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps()), 'h'.repeat(64));
   assert.deepEqual(sent, [['W', 50_000_000n]]);
-  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true })), null);
-  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); } })), null);
+  const why = [];
+  const onSkip = (w) => why.push(w);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true, onSkip })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); }, onSkip })), null);
+  assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps({ onSkip })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ send: async () => { throw new Error('x'); }, onSkip })), null);
+  assert.deepEqual(why, ['funded', 'unfunded', 'unfunded', 'unfunded'], 'a finish run after a funding says nothing; every other skip tells the owner to send test CCD');
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ balanceOf: async () => 1_999_000_000n })), null);
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ bump: async () => { throw new Error('cap'); } })), null);
   assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps()), null);

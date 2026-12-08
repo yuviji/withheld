@@ -99,6 +99,8 @@
         <label class="f-row" for="c-fund"><span>Test CCD<span class="hint">From your testnet account</span></span><span class="amount-input"><input id="c-fund" name="fundCcd" type="number" min="0" step="any" value="60"><span class="muted">CCD</span></span></label>
       </div>
       <button class="btn btn-primary btn-block" type="submit" id="create-agent">Create agent</button>
+      <p id="create-status" role="status" class="t-small"></p>
+      <button class="btn btn-secondary btn-block" type="button" id="create-finish" hidden>Finish your agent</button>
       <p class="t-small muted" id="create-note">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
     </form>
     <ol id="create-steps" class="stream log" aria-live="polite" aria-label="Agent creation steps"></ol>
