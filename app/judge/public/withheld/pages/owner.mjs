@@ -1,5 +1,5 @@
-// Owner app: start (demo owner or Concordium Wallet for Web), create agents, and for the chosen agent: the proof
-// request its last run stopped at, lending per shop, limit, funding, revoke and the activity feed. A demo owner's
+// Owner app: start (server-side owner or Concordium Wallet for Web), create agents, and for the chosen agent: the proof
+// request its last run stopped at, lending per shop, limit, funding, revoke and the activity feed. A server-side owner's
 // writes stream steps; a wallet owner's come back as walletTx payloads that the wallet signs here, then the server
 // streams their finalization (POST /tx/confirm).
 import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
@@ -41,7 +41,7 @@ $('#demo-form').addEventListener('submit', async (e) => {
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  $('#demo-create').disabled = true; // not busy: a busy mark would say the demo owner is starting
+  $('#demo-create').disabled = true; // not busy: a busy mark would say the server-side owner is starting
   await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
@@ -113,7 +113,7 @@ function render() {
   $('#owner-txs').replaceChildren(...opened);
   show($('#owner-txs'), opened.length > 0);
   show($('#owner-txs-dt'), opened.length > 0);
-  // A wallet owner signs the three registry writes; the demo service deploys the agent's wallet and the demo treasury
+  // A wallet owner signs the three registry writes; the server deploys the agent's wallet and the treasury
   // funds it (lib/product/agents.mjs attachWalletAgent), so there is no amount to choose.
   const viaWallet = o.kind === 'wallet';
   show($('#c-fund-head'), !viaWallet);

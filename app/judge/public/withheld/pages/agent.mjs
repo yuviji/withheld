@@ -1,5 +1,5 @@
 // Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
-// for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
+// for a server-side owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
 // Query: ?agent=<id>&instruction=<text> prefills; ?resume=1 carries on the run this tab's owner app answered.
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';

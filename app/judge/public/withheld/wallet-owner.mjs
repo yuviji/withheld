@@ -69,7 +69,7 @@ export async function signIn(account) {
   return api.walletSession({ account, token, presentation: presentation.toString() });
 }
 
-// A shop's proof request ("Demo wine shop asks: are you 21 or older?") answered by the wallet. -> presentation JSON
+// A shop's proof request ("Wine shop asks: are you 21 or older?") answered by the wallet. -> presentation JSON
 export async function prove(request) {
   const w = await wallet();
   const presentation = await ask(WALLET_LINES.prove, () => w.requestVerifiablePresentation(request.challenge, request.credentialStatements));
@@ -100,7 +100,7 @@ export async function send(account, tx) {
 }
 
 // Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { event: 'step',
-// id, status, label, tx } steps like a demo owner's stream, so stepLog and stepButton take them as they are.
+// id, status, label, tx } steps like a server-side owner's stream, so stepLog and stepButton take them as they are.
 // onSent(hash) runs as soon as the wallet has sent it, before the wait. -> { tx, outcome, rejected }
 export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign', onSent = () => {} } = {}) {
   onStep({ event: 'step', id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });

@@ -1,5 +1,5 @@
 // Landing: the recorded receipt and whether this deploy can create accounts (GET /api/v1). The receipt is Agent 1926's
-// purchase at the product's Demo wine shop (sponsor 2yHPLU4B…), so the shop signs here in the same hand as on every
+// purchase at the product's Wine shop (sponsor 2yHPLU4B…), so the shop signs here in the same hand as on every
 // other page. Facts from the shop's chain read-back (/shops/wine/receipts/<tx>); both signatures from the transaction
 // itself (gRPC getBlockItems: sender and sponsor signature 0/0); the bottle from the pay response.
 import { api } from '../api.mjs';

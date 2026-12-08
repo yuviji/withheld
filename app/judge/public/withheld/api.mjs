@@ -213,7 +213,7 @@ export function createClient({ fetch: fetchFn = (...a) => globalThis.fetch(...a)
     },
     me: (opts) => call('/api/v1/owners/me', { ...opts, auth: true }),
 
-    // Agents. A demo owner's writes stream steps and resolve with the result ({ agent, txs } or { tx }); a wallet
+    // Agents. A server-side owner's writes stream steps and resolve with the result ({ agent, txs } or { tx }); a wallet
     // owner's resolve with { walletTx } (createAgent: { reservation, wallet, walletTx }) for the wallet to sign.
     createAgent: ({ perPaymentCcd, perDayCcd, fundCcd }, opts = {}) => call('/api/v1/agents', { ...opts, auth: true, body: { perPaymentCcd, perDayCcd, ...(fundCcd ? { fundCcd } : {}) } }),
     // Streams (register final, wallet deployed, treasury funding) -> { agentId, wallet, card, deployTx, fundTx, walletTxs }
