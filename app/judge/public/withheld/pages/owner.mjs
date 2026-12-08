@@ -6,6 +6,7 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
 import { justRevoked, lendChange } from '../lend-change.mjs';
 import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
@@ -427,14 +428,12 @@ function loadRequests() {
   const r = open?.request && !open.answer ? open.request : null;
   show($('#requests'), Boolean(r));
   if (!r) return $('#request-list').replaceChildren();
-  $('#request-list').replaceChildren(h('li', { class: 'ask-card', dataset: { request: r.id } },
+  const fresh = $('#request-list').firstElementChild?.dataset.request !== r.id;
+  $('#request-list').replaceChildren(h('li', { class: fresh ? 'ask-card arrive' : 'ask-card', dataset: { request: r.id } },
     h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
     h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
     h('p', { class: 'muted' }, `Asked ${time(r.createdAt)}.`),
-    h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, `${cap(r.asks ?? '')}.`),
-      h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...[['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]]
-        .map(([n, w]) => h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
-    h('p', { class: 'honest reading muted' }, 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.'),
+    factCard({ asks: r.asks, wallet: isWallet(), honest: 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.' }),
     h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),

@@ -273,3 +273,17 @@ body.agent-revoked .create-toggle { display: none !important; }
 #ask .demo-note { text-align: left; margin-top: var(--space-4); }
 .text-btn[disabled] { opacity: 0.4; cursor: default; text-decoration-color: currentColor; }
 @media (max-width: 380px) { .lend .btn { font-size: 15px; } }
+
+/* ---------- the redacted card (Moment 2) ---------- */
+.fact-card { width: min(100%, 400px); aspect-ratio: 1.586; box-sizing: border-box; padding: var(--space-4); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-paper); display: flex; flex-direction: column; }
+.fact-head { color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-ui); }
+.fact-card dl { flex: 1; display: grid; grid-template-columns: max-content 1fr; align-content: space-evenly; column-gap: var(--space-3); margin-top: var(--space-2); }
+.fact-row { display: contents; }
+.fact-row dt { min-height: 26px; display: flex; align-items: center; white-space: nowrap; color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); }
+.fact-row dd { margin: 0; min-width: 0; min-height: 26px; display: flex; align-items: center; }
+.fact-row .bar { height: 13px; }
+.fact-shown { font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: var(--weight-strong); color: var(--ink); }
+.fact-block .fact-line { margin-top: var(--space-3); color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); max-width: 34em; }
+.fact-block .fact-card + .fact-line { margin-top: var(--space-4); }
+.fact-block .fact-line + .fact-line, .fact-block .fact-line.honest { margin-top: var(--space-1); }
+#ask.ask-card:not([hidden]), .ask-card.arrive { animation: enter var(--dur-state) var(--ease-out) both; }

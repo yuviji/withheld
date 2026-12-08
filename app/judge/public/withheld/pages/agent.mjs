@@ -6,6 +6,7 @@ import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs'
 import { runLine } from '../orders.mjs';
 import { finishStep, dropOnStop } from '../receipt-state.mjs';
 import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
+import { factCard } from '../fact-card.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
 const err = $('#error');
@@ -103,7 +104,7 @@ function finish(result) {
     pending = { ...pending, ...result.request };
     session.setPending(agentId(), { request: pending });
     $('#ask-question').textContent = pending.question ?? result.line;
-    $('#ask-fact').textContent = pending.asks ? `${pending.asks[0].toUpperCase()}${pending.asks.slice(1)}.` : 'The one fact it asks for.';
+    $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet: me.owner.kind === 'wallet' }));
     $('#ask-how').textContent = me.owner.kind === 'wallet'
       ? 'Your Concordium wallet makes the proof. The shop learns the fact, not your name.'
       : 'Demo: a test key proves for a fictional owner.';
