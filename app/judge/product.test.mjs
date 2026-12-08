@@ -543,6 +543,11 @@ test('receipt read-back: the hands’ keys and signatures of a co-signed payment
   const other = orderLines(memoryStore(), 'wine').wrap({ ...base({ id: hash, ...hands }), receipt: async () => chain({ sponsorPublicKey: 'ee'.repeat(32) }) });
   await other.pay({});
   assert.equal((await other.receipt(hash)).sponsorSigHex, null, 'a different shop key gets none of them');
+  for (const missing of ['agentPublicKey', 'sponsorPublicKey']) {
+    const unread = orderLines(memoryStore(), 'wine').wrap({ ...base({ id: hash, lines: null, ...hands }), receipt: async () => chain({ [missing]: null }) });
+    await unread.pay({});
+    assert.equal((await unread.receipt(hash)).sponsorSigHex, null, `a chain read without ${missing} keeps no kept signatures`);
+  }
   const partial = orderLines(memoryStore(), 'wine').wrap(base({ id: hash, lines: null, agentPublicKey: hands.agentPublicKey, sponsorSigHex: hands.sponsorSigHex }));
   await partial.pay({});
   assert.equal((await partial.receipt(hash)).sponsorSigHex, null, 'all four values or none are kept');

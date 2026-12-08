@@ -46,9 +46,9 @@ export function orderLines(store, shopKey, { waitMs = SAVE_WAIT_MS } = {}) {
         if (!receipt || (receipt.lines?.length && receipt.signaturesRecovered)) return receipt;
         const kept = await Promise.resolve().then(() => store.get(keyOf(receipt.id))).catch(() => null);
         const hands = handsOf(kept?.hands);
-        // Kept hands count only when they name the same signers the chain read back.
-        const mine = hands && (!receipt.sponsorPublicKey || receipt.sponsorPublicKey === hands.sponsorPublicKey)
-          && (!receipt.agentPublicKey || receipt.agentPublicKey === hands.agentPublicKey);
+        // Kept hands count only when the chain read back both signers' keys and they match: an unread key proves nothing.
+        const mine = Boolean(hands && receipt.sponsorPublicKey && receipt.agentPublicKey
+          && receipt.sponsorPublicKey === hands.sponsorPublicKey && receipt.agentPublicKey === hands.agentPublicKey);
         return {
           ...receipt, lines: receipt.lines?.length ? receipt.lines : kept?.lines ?? KNOWN[receipt.id] ?? null,
           ...(mine && !receipt.signaturesRecovered ? { ...hands, signaturesRecovered: true } : {}),

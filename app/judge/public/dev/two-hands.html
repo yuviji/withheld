@@ -33,6 +33,7 @@ const el = mode === 'live'
   : receiptView(paid);
 document.getElementById('slot').append(el);
 window.cosign = (opts) => el.cosign(paid, opts);
+window.refuse = (opts) => el.refuse({ agentName: 'Agent 1799', at: '2026-12-06T23:42:07.033Z', status: 'Active', line: 'Owner stopped lending ‘21 or older’ to this shop.' }, opts);
 await document.fonts.ready;
 setTimeout(() => { document.body.dataset.ready = 'true'; }, 300);
 </script>

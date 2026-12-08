@@ -166,13 +166,25 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 /* ---------- motion: the one signature moment ---------- */
 /* The shop's hand is revealed by a mask whose stroke is its pen path (hand-ink.mjs); the dash runs from the full length to 0. */
 @keyframes write-on { to { stroke-dashoffset: 0; } }
-/* --ease-out finishes a stroke in the first quarter of its time; a pen decelerates, so the hand gets its own curve. */
-.hand .ink-pen { --ease-pen: cubic-bezier(0.4, 0.2, 0.4, 1); stroke-dasharray: 1; stroke-dashoffset: 1; animation: write-on var(--dur-ink) var(--ease-pen) forwards; }
+/* --ease-out finishes a stroke in the first quarter of its time; a pen decelerates, so the hand gets --ease-pen. */
+.hand .ink-pen { stroke-dasharray: 1; stroke-dashoffset: 1; animation: write-on var(--dur-ink) var(--ease-pen) forwards; }
+@keyframes arrive { from { opacity: 0; } }
+.receipt-foot.arrive { animation: arrive var(--dur-state) var(--ease-out) both; }
+.receipt-foot.hold { visibility: hidden; }
+.receipt-pending .receipt-amount { color: var(--withheld); }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+.receipt-pending { animation: enter var(--dur-state) var(--ease-out) both; }
 .sign-sub.hold { height: var(--badge-square); }
 .sign-rule { transition: background-color var(--dur-state) var(--ease-out); }
-.sign.pending .sign-rule { background: var(--withheld); }
-.sign-line { transition: color var(--dur-state) var(--ease-out); }
-.sign-line.pending { color: var(--withheld); }
+.sign.pending .sign-rule, .sign.declined .sign-rule { background: var(--withheld); }
+/* The shop states nothing before it has checked: its column waits with "Checking before it signs.", the box of the line it will hold. */
+.sign-line { transition: opacity var(--dur-state) var(--ease-out); }
+.receipt-amount, .receipt-foot { transition: opacity var(--dur-state) var(--ease-out); }
+.receipt .fade-out { opacity: 0; }
+.sign-line.checking { display: grid; }
+.sign-line.checking > * { grid-area: 1 / 1; }
+.sign-line .reserve { visibility: hidden; font-size: var(--text-title); line-height: 34px; letter-spacing: var(--track-title); font-weight: var(--weight-strong); font-variation-settings: 'opsz' var(--opsz-display); }
+.sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; font-weight: var(--weight-ui); font-variation-settings: normal; color: var(--withheld); }
 
 .receipt-item { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--text-small); line-height: var(--lh-small); }
 .sign-sub .mono, .nb { white-space: nowrap; }
@@ -185,6 +197,8 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
   .sign-mark svg { width: 72%; height: 58px; }
   .sign.empty .sign-mark { height: 40px; }
   .sign-line { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+  .sign-line .reserve { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+  .sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; }
   .receipt-tear { margin-left: calc(-1 * var(--space-4)); margin-right: calc(-1 * var(--space-4)); }
 }
 

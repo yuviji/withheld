@@ -725,3 +725,18 @@ test('hand-ink: a hand writes on only when the co-signature arrives live; its ma
   assert.ok(svg.includes(`<path d="${d}" mask="url(#ink-1)"/>`), 'the outline itself is untouched, only masked');
   assert.equal(writingMarkup('M0 0', 'x', { width: 1, height: 1 }), '<path d="M0 0"/>', 'no pen path: the plain outline');
 });
+
+test('agent console: a shop-stage refusal changes the waiting receipt in place, a paid run co-signs it, a stopped wait drops it', async () => {
+  const { finishStep, dropOnStop } = await import('./public/withheld/receipt-state.mjs');
+  assert.equal(finishStep({ outcome: 'accepted' }, true), 'cosign');
+  assert.equal(finishStep({ outcome: 'accepted' }, false), 'build', 'the submitted event was missed and nothing was on screen');
+  for (const stage of ['status', 'consent', 'limit', 'proof', undefined]) assert.equal(finishStep({ outcome: 'refused', stage }, true), 'refuse', `refused at ${stage} keeps the same receipt`);
+  assert.equal(finishStep({ outcome: 'refused', stage: 'status' }, false), 'build');
+  assert.equal(finishStep({ outcome: 'refused', stage: 'planner' }, false), 'clear', 'the planner refuses before anything is signed');
+  assert.equal(finishStep({ outcome: 'error' }, true), 'clear');
+  assert.equal(finishStep({ outcome: 'waiting' }, false), 'clear');
+  assert.equal(dropOnStop(null), false);
+  assert.equal(dropOnStop({ dataset: {} }), true, 'still waiting: dropped');
+  assert.equal(dropOnStop({ dataset: { cosigned: 'true' } }), false);
+  assert.equal(dropOnStop({ dataset: { refused: 'true' } }), false);
+});

@@ -2,7 +2,7 @@
 // payment's own keys. Frames at 0, 150, 300, 450, 600 ms (animations paused at that time) and 800 ms (played through),
 // plus the static receipt; checks the 800 ms frame equals the static one.
 //
-//   node app/judge/public/dev/two-hands-frames.mjs <outDir>
+//   PLAYWRIGHT_CORE=<playwright-core/index.mjs> node app/judge/public/dev/two-hands-frames.mjs <outDir>
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] ?? '/tmp/two-hands';
 fs.mkdirSync(out, { recursive: true });
-const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/Users/yuvraj/Projects/hackathon-hq/projects/trusted-agents-review/harness/node_modules/playwright-core/index.mjs');
+if (!process.env.PLAYWRIGHT_CORE) throw new Error('set PLAYWRIGHT_CORE to the path of playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE);
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   const file = path.join(PUBLIC, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -43,6 +44,22 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await shot(page, `t${String(t).padStart(3, '0')}`);
     await page.close();
   }
+  // The refusal in place: the same waiting receipt, refused at 0 and 180 ms (crossfade), settled.
+  for (const t of [0, 180]) {
+    const page = await open('live');
+    await page.evaluate((t) => {
+      window.refuse();
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; }
+    }, t);
+    await page.waitForTimeout(50);
+    await shot(page, `refused-${String(t).padStart(3, '0')}`);
+    await page.close();
+  }
+  const refused = await open('live');
+  await refused.evaluate(() => window.refuse());
+  await refused.waitForTimeout(1000);
+  await shot(refused, 'refused');
+  await refused.close();
   const live = await open('live');
   await live.evaluate(() => window.cosign());
   await live.waitForTimeout(1100);

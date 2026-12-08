@@ -4,6 +4,7 @@
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
+import { finishStep, dropOnStop } from '../receipt-state.mjs';
 import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
@@ -68,6 +69,8 @@ async function run(body) {
   body = { ...body, grant: session.grant(agentId(), 'wine') };
   if (!body.resume) signed = null;
   live = null;
+  checkout = null;
+  checked = null;
   show($('#run-section'), true);
   show($('#ask'), false);
   show($('#result'), false);
@@ -80,7 +83,14 @@ async function run(body) {
       finish(result);
     });
   } catch (x) {
-    if (isAbort(x)) say(err, 'Stopped watching. The agent may still finish on the server: check the owner app’s activity.');
+    if (isAbort(x)) {
+      say(err, 'Stopped watching. The agent may still finish on the server: check the owner app’s activity.');
+      if (dropOnStop(live)) {
+        live.remove();
+        live = null;
+        show($('#result'), false);
+      }
+    }
     else fail(err, x);
   } finally {
     show($('#stop'), false);
@@ -120,18 +130,19 @@ function finish(result) {
     : result.outcome === 'error' ? result.line ?? '' : '';
   if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
   const slot = $('#result-receipt-slot');
-  if (accepted && r && live) live.cosign(paidProps(r, view, status), { animate: false }); // co-signed on screen already, unless that event was missed
+  const step = finishStep(result, Boolean(live));
+  const refusal = {
+    refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
+    line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
+    agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
+  };
+  if (step === 'cosign' && r) live.cosign(paidProps(r, view, status), { animate: false }); // co-signed on screen already, unless that event was missed
+  else if (step === 'refuse') live.refuse(refusal);
   else {
     slot.replaceChildren();
     live = null;
-    if (accepted && r) slot.append(receiptView(paidProps(r, view, status)));
-    else if (result.outcome === 'refused' && !planner) {
-      slot.append(receiptView({
-        refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
-        line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
-        agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
-      }));
-    }
+    if (step === 'build' && accepted && r) slot.append(receiptView(paidProps(r, view, status)));
+    else if (step === 'build') slot.append(receiptView(refusal));
   }
   if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {
     slot.append(h('div', { class: 'try-anyway' },
