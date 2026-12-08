@@ -706,3 +706,21 @@ test('owner create flow: the new agent is read before focus moves; a failed read
   assert.equal(demo.focus, 'create');
   assert.equal(demo.error.message, 'boom');
 });
+
+test('hand-ink: a hand writes on only when the co-signature arrives live; its mask stroke is the real pen path of its sigPath outline', async () => {
+  const { centreline, writingMarkup, writesOn } = await import('./public/withheld/hand-ink.mjs');
+  assert.equal(writesOn({ live: true }), true);
+  assert.equal(writesOn({ live: false }), false, 'a receipt loaded after the fact shows both hands drawn');
+  assert.equal(writesOn({ live: true, reduced: true }), false, 'reduced motion: drawn at once');
+  assert.equal(writesOn({ live: true, refused: true }), false, 'a refusal has no shop hand to write');
+  const sigPath = new Function(`${fs.readFileSync(new URL('./public/slip/sig-path.js', import.meta.url), 'utf8')}; return sigPath;`)();
+  const d = sigPath('19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446', '34bae6e2b573033a46f9bfa8fef9f4e8d9061af186e306754e17767c089294c587e397ccc99e18403ae12bf1015fe4d5de290dd51c58a0959b11c016a8f5530b', { x: 2, ruleY: 100, width: 300, height: 80, nib: 1 });
+  const pen = centreline(d);
+  assert.equal(pen.length, d.split('Z').filter(Boolean).length + 1, 'one centre per pen step, plus the start');
+  assert.ok(pen.every(([x, y, r]) => Number.isFinite(x) && Number.isFinite(y) && r > 0));
+  assert.ok(pen.at(-1)[0] > pen[0][0], 'the pen travels left to right');
+  const svg = writingMarkup(d, 'ink-1', { width: 300, height: 120 });
+  assert.match(svg, /<mask id="ink-1"[^>]*>.*class="ink-pen" pathLength="1"/s);
+  assert.ok(svg.includes(`<path d="${d}" mask="url(#ink-1)"/>`), 'the outline itself is untouched, only masked');
+  assert.equal(writingMarkup('M0 0', 'x', { width: 1, height: 1 }), '<path d="M0 0"/>', 'no pen path: the plain outline');
+});

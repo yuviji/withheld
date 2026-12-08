@@ -13,10 +13,44 @@ let controller = null;
 let pending = null; // the needs-owner request the run is waiting on: { id, token, question, asks, challenge, ... }
 let me = null;
 let signed = null; // this run's `signed` event: the agent's public key and payment signature draw its hand
+let checkout = null; // this run's `checkout` event: what the agent is buying
+let checked = null; // this run's `checked` event: the shop's checks
+let live = null; // the receipt on screen while the shop co-signs: the agent's hand drawn, the shop's line empty
 let lastBody = null;
 
+// What receiptView draws for a paid receipt: the shop's pay answer, plus what this run's events and the owner's view add.
+function paidProps(r, view, status) {
+  return {
+    shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
+    line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
+    agentKey: r.agentPublicKey ?? signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
+    shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
+  };
+}
+
+// The agent has signed; the shop is checking. The receipt is on screen with the agent's hand drawn and the shop's line
+// empty, until the shop's key co-signs (the `submitted` event) and its hand writes on.
+function showWaiting(e) {
+  const view = agentView();
+  const slot = $('#result-receipt-slot');
+  slot.replaceChildren();
+  live = receiptView({
+    pending: true, shopName: e.shopName ?? 'Demo wine shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
+    lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
+  });
+  slot.append(live);
+  $('#result-h').textContent = 'The shop is running its checks.';
+  show($('#result'), true);
+}
+
 function logEvent(e) {
-  if (e.event === 'signed') signed = e;
+  if (e.event === 'checkout') checkout = e;
+  if (e.event === 'checked') checked = e;
+  if (e.event === 'signed') {
+    signed = e;
+    showWaiting(e);
+  }
+  if (e.event === 'submitted' && live && e.receipt) live.cosign(paidProps(e.receipt, agentView(), registryStatus(e.receipt.checks ?? checked?.checks ?? []) ?? agentView()?.status ?? null));
   const line = runLine(e);
   if (!line) return;
   // A resumed run plans and checks out again; say each of those once.
@@ -33,6 +67,7 @@ async function run(body) {
   lastBody = body;
   body = { ...body, grant: session.grant(agentId(), 'wine') };
   if (!body.resume) signed = null;
+  live = null;
   show($('#run-section'), true);
   show($('#ask'), false);
   show($('#result'), false);
@@ -85,20 +120,18 @@ function finish(result) {
     : result.outcome === 'error' ? result.line ?? '' : '';
   if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
   const slot = $('#result-receipt-slot');
-  slot.replaceChildren();
-  if (accepted && r) {
-    slot.append(receiptView({
-      shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
-      line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
-      agentKey: r.agentPublicKey ?? signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
-      shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
-    }));
-  } else if (result.outcome === 'refused' && !planner) {
-    slot.append(receiptView({
-      refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
-      line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
-      agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
-    }));
+  if (accepted && r && live) live.cosign(paidProps(r, view, status), { animate: false }); // co-signed on screen already, unless that event was missed
+  else {
+    slot.replaceChildren();
+    live = null;
+    if (accepted && r) slot.append(receiptView(paidProps(r, view, status)));
+    else if (result.outcome === 'refused' && !planner) {
+      slot.append(receiptView({
+        refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd,
+        line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
+        agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
+      }));
+    }
   }
   if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {
     slot.append(h('div', { class: 'try-anyway' },

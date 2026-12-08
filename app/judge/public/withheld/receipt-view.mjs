@@ -3,6 +3,7 @@
 // the payment's signature sets slant and pressure. A record without a public key gets no hand; a signature is never
 // borrowed from another payment.
 import { txOf } from './api.mjs';
+import { writingMarkup, writesOn } from './hand-ink.mjs';
 import { h, short } from './ui.mjs';
 
 export { short };
@@ -38,6 +39,7 @@ export function hand(key, sig, label, extra = '') {
   return svg;
 }
 
+let inkIds = 0;
 export function drawHands(root = document) {
   const sigPath = globalThis.sigPath;
   if (typeof sigPath !== 'function') return;
@@ -48,7 +50,7 @@ export function drawHands(root = document) {
     const nib = Math.max(0.5, w / 340);
     const d = sigPath(svg.dataset.key, svg.dataset.sig || svg.dataset.key, { x: 2, ruleY: ht * 0.86, width: w - 6, height: ht * 0.8, nib });
     svg.setAttribute('viewBox', `0 0 ${w} ${ht}`);
-    svg.innerHTML = `<path d="${d}"/>`;
+    svg.innerHTML = svg.classList.contains('writing') ? writingMarkup(d, `ink-${++inkIds}`, { width: w, height: ht }) : `<path d="${d}"/>`;
   }
 }
 export const drawWhenReady = (root) => (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => drawHands(root)));
@@ -113,27 +115,30 @@ const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', 
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 
 // r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
-//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine? }
+//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine?,
+//      pending? (the agent signed and the shop hasn't yet: its line is empty and its fact grey until el.cosign(next)) }
 // status: the agent's registry status as read for this payment or just now; the line under the agent's name says it,
 // and says nothing when it's unknown. statusLine replaces that line (a paid receipt whose agent was revoked since).
 export function receiptView(r) {
   const refused = Boolean(r.refused);
+  const pending = Boolean(r.pending) && !refused;
   const agentKey = r.agentKey;
   const shopKey = r.shopKey;
   const signedByAgent = r.agentSigned !== false;
-  const badge = !refused && r.badge
+  const badge = !refused && !pending && r.badge
     ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
+    : pending ? h('p', { class: 'sign-sub hold', 'aria-hidden': 'true' })
     : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
       : r.statusLine || r.status ? h('p', { class: 'sign-sub muted t-small' }, r.statusLine ?? `${r.status} in the Agent Registry`) : null;
   const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
     h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);
-  const shopLine = h('p', { class: `sign-line${refused ? ' refusal' : ''}` }, ...sentences(r.line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)])));
-  const shop = h('div', { class: refused ? 'sign empty' : 'sign' },
-    h('div', { class: 'sign-mark' }, refused ? null : hand(shopKey, r.shopSig, "The shop's signature")),
+  const shopLine = h('p', { class: `sign-line${refused ? ' refusal' : ''}${pending ? ' pending' : ''}` }, ...sentences(r.line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)])));
+  const shop = h('div', { class: refused ? 'sign empty' : pending ? 'sign pending' : 'sign' },
+    h('div', { class: 'sign-mark' }, refused || pending ? null : hand(shopKey, r.shopSig, "The shop's signature")),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.shopName), shopLine);
   const t = txOf(r.tx);
-  const foot = t
+  const foot = pending ? [h('span', {}, '\u00a0')] : t
     ? [h('span', {}, r.fee ? `Fee ${r.fee} CCD, paid by the shop. ` : 'The shop paid the network fee. ', h('span', { class: 'mono hash', title: t.hash, dataset: { tx: t.hash } }, short(t.hash))),
       h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
     : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
@@ -141,14 +146,50 @@ export function receiptView(r) {
   if (r.lines === null) items.push(h('p', { class: 'receipt-item' }, h('span', { class: 'muted' }, 'Item not on record')));
   const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}`, 'aria-label': 'Receipt' },
     h('header', { class: 'receipt-head' },
-      h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : `Paid by ${r.agentName}`, h('br'), when(r.at) || ' ')),
+      h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : pending ? r.agentName : `Paid by ${r.agentName}`, h('br'), when(r.at) || '\u00a0')),
       refused ? h('p', { class: 'receipt-amount refused-word' }, 'Refused') : h('p', { class: 'receipt-amount' }, `${r.amountCcd} CCD`)),
     ...items,
     h('div', { class: 'receipt-signs' }, agent, shop),
     h('hr', { class: 'receipt-tear' }),
     h('footer', { class: 'receipt-foot' }, ...foot));
-  drawWhenReady(el);
+  if (!r.detached) drawWhenReady(el);
+  el.cosign = (next, opts) => cosign(el, next, opts);
   return el;
+}
+
+// The moment the shop's key co-signs, on a receipt that was waiting for it (design/system/DIRECTION.md §6): the shop's
+// hand writes on along its pen path over --dur-ink, then the fact line goes from Withheld to Ink over --dur-state.
+// Everything else on the receipt just takes its final value. `animate: false` draws both at once.
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+function cosign(el, next, { animate = writesOn({ live: true, reduced: reducedMotion() }) } = {}) {
+  if (el.dataset.cosigned) return;
+  el.dataset.cosigned = 'true';
+  const fresh = receiptView({ ...next, pending: false, refused: false, detached: true });
+  for (const sel of ['.receipt-head', '.receipt-foot']) el.querySelector(sel).replaceWith(fresh.querySelector(sel));
+  const [agent, shop] = el.querySelectorAll('.receipt-signs > .sign');
+  agent.replaceWith(fresh.querySelector('.receipt-signs > .sign'));
+  const mark = shop.querySelector('.sign-mark');
+  const key = next.shopKey;
+  const svg = hand(key, next.shopSig, "The shop's signature", animate ? 'writing' : '');
+  if (svg) mark.append(svg);
+  const line = fresh.querySelector('.sign-line');
+  line.classList.add('pending');
+  shop.querySelector('.sign-line').replaceWith(line);
+  shop.classList.remove('pending');
+  drawHands(el);
+  let done = false;
+  const settle = () => {
+    if (done) return;
+    done = true;
+    svg?.querySelector('path[mask]')?.removeAttribute('mask');
+    svg?.querySelector('defs')?.remove();
+    svg?.classList.remove('writing');
+    line.classList.remove('pending');
+  };
+  const pen = svg?.querySelector('.ink-pen');
+  if (!animate || !pen) return settle();
+  pen.addEventListener('animationend', settle, { once: true });
+  setTimeout(settle, 900);
 }
 
 // Always two decimals ("7.305819" -> "7.31", "7.3" -> "7.30").
