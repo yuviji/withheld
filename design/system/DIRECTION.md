@@ -89,7 +89,7 @@ Every screen measures five sizes or fewer (`render.mjs` prints them). Weights: 4
 
 - **Radius follows the object.** Receipts are paper: 4 px. Buttons and inputs: 12 px. Groups: 16 px. Sheets: 24 px top corners. Nothing is a pill.
 - **Elevation.** Flat by default. One shadow, `--shadow-float`, for things that float above the page: sheets, and the receipt on the landing (a sheet of paper resting on Counter).
-- **Motion.** Motion answers an action, and lands after the truth, never before. Press: scale 0.98 over 100 ms. State change: 180 ms ease-out (opacity and transform only). Sheet: 320 ms on the iOS sheet curve `cubic-bezier(.32,.72,0,1)`. Nothing fades in on scroll; nothing types itself out; no count-ups; no layout shift on a state change (the earlier state reserves the final box). `prefers-reduced-motion`: the signature appears drawn, sheets fade.
+- **Motion.** Motion answers an action, and lands after the truth, never before. Press: scale 0.98 over 100 ms. State change: 180 ms ease-out (opacity and transform only). Sheet: 320 ms on the iOS sheet curve `cubic-bezier(.32,.72,0,1)`. Nothing fades in on scroll; nothing types itself out; no count-ups on amounts, fees or counts (a running step's true elapsed seconds is the one number that ticks); no layout shift on a state change (the earlier state reserves the final box). `prefers-reduced-motion`: the signature appears drawn, sheets fade.
 - **One signature motion: the shop's signature writes on (`--dur-ink` 600 ms) the moment its key co-signs** (the `submitted` event). The pen, not a wipe: `hand-ink.mjs` rebuilds the pen's centreline from sigPath's pen-step pieces and reveals the filled hand through an SVG mask whose stroke (`pathLength 1`) dash-animates along it. Until the ink finishes, the shop column reads "Checking before it signs."; the fact line ("21 or older. Name withheld.") arrives after, 180 ms. A refusal changes the same receipt in place (`refuse()`): no ink, the shop's rule stays empty, the refusal line takes the line's place.
 - **The pen's curve, `--ease-pen` `cubic-bezier(0.4, 0.2, 0.4, 1)`,** is the one easing added after round 4, used only by the shop's ink. `--ease-out` front-loads a dash reveal (about 80% in the first quarter) and reads as a stamp; this gives a hand's pace with a quick tail.
 - **Records are drawn, live events are written.** A receipt page, the owner activity and the shop always show a drawn hand. The single exception is the landing hero: its recorded Agent 1926 receipt writes on once per browser session (`sessionStorage`), under a caption that names it a recorded payment, so a cold visitor sees the moment in the first 3 seconds.
@@ -220,11 +220,32 @@ impeccable (round 2): detector `[]`. Manual pass against the absolute bans: no s
 | 15 | Fee said twice | Once, inside the receipt footer, with the amount |
 | 16 | Stock tagline | Owner-connect leads with "Be the owner." and what an owner does |
 
-impeccable (round 3): detector `[]`; manual pass against the bans: the creation stream uses plain ink dots and a spinner ring, no tick marks; no side stripes; one numbered list (the empty state's three real steps). deslop (round 3): `scan-copy.py` over all HTML text and script strings: 0 hits; narration lines that the code writes are left exactly as written.
+impeccable (round 3): detector `[]`; manual pass against the bans: the creation stream uses plain ink dots and a ring for the running step (spinning then; static since `1df54e3`, see Round 5), no tick marks; no side stripes; one numbered list (the empty state's three real steps). deslop (round 3): `scan-copy.py` over all HTML text and script strings: 0 hits; narration lines that the code writes are left exactly as written.
 
 ### Round 4 (critic r2 on `07fbc0f`: PASS 26/27, N2 NO)
 
 Sheets cap at the viewport and scroll, actions sticky on the phone, the sheet paragraph cut to two sentences and the Proving note to one (measured: sheet top ≥ 16 px and the primary button on screen at 1366×768, 375×667, 390×844, 1440×900; shots `shots/owner-proof-*x*.png`, `owner-proving-*x*.png`, `owner-revoke-*x*.png`). Refused receipt page: "…so the agent never paid." "Try anyway" with the explanation in the helper line. Mono strings in the creation stream never break. Check reasons set account addresses in mono, shortened, full value in `title`. The accepted summary is documented in §7. The revoked home has no Edit and one create action. The check table's columns are fixed width. Still open for product r2 (critic finding 9): re-sync the example data to the new-identity run when it merges.
+
+### Round 5: taste work (Tue Dec 8, 2026; critic r2 `critique/verdicts/2026-12-08-taste-r2.md`, N3 NO on B and C)
+
+Scope: every frame in `shots-live/two-hands/` and `shots-live/taste/` (waiting, t000–t800, refused-000/180/settled, landing, owner-ask-card-* incl. wallet and 375×667, agent-ask-card-*, stop-lending-*, lend-again-*, busy-*), and `git diff origin/main -- app/judge/public` as of `8e166b5`. Spinners are gone since `1df54e3`: the running step is a static ring with true elapsed seconds. No app code was edited in this pass.
+
+impeccable (audit + critique): detector over `index.html`, `owner.html`, `agent.html`, `dev/two-hands.html`: `[]`. CSS diff against the bans: no side stripes, gradient text, glass, glow, bounce or eyebrows; the new keyframes animate opacity, transform, colour, box-shadow and stroke-dashoffset only; `--ease-pen` is a token; forced-colours fallback for the strike is in. Contrast: Withheld `#666B74` is 5.3:1 on Paper and 4.8:1 on Counter, so the 14 px "Checking before it signs." and the card labels pass AA. Visual read: one moment per frame; the receipt waits without claiming anything; the ID-1 card makes "21 or older" the only thing on it that isn't black. No PRODUCT.md (the skill's init wasn't run; this doc and `design/taste-plan.md` are the context).
+
+deslop (copy, then code): `scan-copy.py` 0 hits. Every new string read by hand: no puffery, no "instant", no AI nouns, curly quotes and U+2026 throughout. Code: the only `console.log` lines are the dev harnesses' JSON output.
+
+| # | Pass | Finding | Outcome |
+| --- | --- | --- | --- |
+| 1 | impeccable | Refusal shows the paid placeholder footer ("The shop paid the network fee. 00000000…") fading out, and the receipt loses 24 + 42 px at 390 (`refused-000-*.png`) | For the builder: critic r2 B1, exactly as written there (fill the footer while hidden, reveal with `arrive`, hold the footer and sub-line boxes, re-shoot, assert equal heights and no "paid") |
+| 2 | impeccable | Two counters for one wait: busy button "Registering the agent… 7 s" and the row under it "· 7 s" (`busy-after-*.png`) | For the builder: critic r2 B-2. On ≥ 1000 px drop the seconds from the button (`ui.mjs` `stepButton`, l.126: append ` ${s} s` only when `phone()`); keep them on the phone, where the button is what the thumb sees |
+| 3 | impeccable | The owner ask card's time has no zone: "Asked Dec 8, 2026, 2:40 AM." (`owner-ask-card-*.png`), against §7 "Time" (viewer's local time with its zone label). Older than the taste work, but it's now on the Moment 2 frame | For the builder: `ui.mjs:232` `time()` options → `{ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }` (`dateStyle` can't be combined with `timeZoneName`; it throws) |
+| 4 | impeccable | The lend card and the ask card list the withheld attributes differently: the lend card has four (no "ID document number"), its own bar widths, and its own copy of the list (`owner.mjs:276` `WITHHELD` vs `fact-card.mjs` `ATTRIBUTES`) | For the builder: build `WITHHELD` from `ATTRIBUTES`' names (import from `fact-card.mjs`), so both list the same five; keep the lend card's shorter bars (scale each width by 0.65) |
+| 5 | impeccable | Lend card strike plays twice after a write (second `refreshAgent`) | For the builder: critic r2 C1 (a) and (b). (a) appears in progress in the working tree (`owner.mjs:340` compares before `replaceChildren`) |
+| 6 | impeccable | The waiting receipt shows the dashed rule over an empty reserved footer (`waiting-1440.png`) | Rejected: the dashed line is the receipt's perforation, there in every state; hiding it would change the paper between states, which is a shift of its own |
+| 7 | impeccable | Landing frames show "Not found." in the page footer | Rejected: the stub server's 404 to `api.status()`; production reads "This deploy is live." These frames stay internal (critic r2) |
+| 8 | deslop | While waiting, the console heading says "The shop is running its checks." and the receipt says "Checking before it signs." | Rejected: the heading is the run's status (and the live region); the receipt line holds the place of the shop's statement. Different jobs, both short |
+| 9 | deslop | Three-way ternaries in `receipt-view.mjs` (meta line) and `owner.mjs` (`.fact` strike) | Rejected: three named states, and the files already write state branches this way; an if/else ladder inside `h()` calls reads worse |
+| 10 | doc | Plan ban on "ticking numbers" vs the shipped seconds counter; plan put head and footer at +600, the build at `submitted` + 0; Moment 3 Verify named an unshot frame; round 3 log said "spinner ring" | Fixed in this commit (taste-plan §3 row and Verify, §6; DIRECTION §6, round 3 log, §12 M1 row) |
 
 ## 12. Self-grade (round 3, anti-slop §6, on the 1440 and 390 shots)
 
@@ -250,7 +271,7 @@ Sheets cap at the viewport and scroll, actions sticky on the phone, the sheet pa
 | L2 | YES | One filled action per screen (owner home: "Tell Agent 1865 what to buy"; the lend's stop button is secondary) |
 | L3 | YES | No pills, chips, live dots, toggles, tick stacks |
 | L4 | YES | Radius by object |
-| M1 / M2 / M3 | YES / N/A / YES | Specified in tokens; the shop's hand writes on; spinner off under reduced motion |
+| M1 / M2 / M3 | YES / N/A / YES | Specified in tokens; the shop's hand writes on; spinner off under reduced motion (spinners removed entirely in `1df54e3`) |
 | W1 | YES | Product nouns: lend, fact, co-sign, receipt, limit |
 | W2 | YES | Plain verbs; no emoji |
 | W3 | YES | First-person agent from the runner's own lines; one aside on the shop's receipt |

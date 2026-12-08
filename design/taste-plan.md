@@ -62,8 +62,8 @@ The one signature motion, now actually wired. Surfaces: the agent console (live)
 | t | What changes |
 | --- | --- |
 | `signed` + 0 | Waiting receipt enters: opacity 0→1 and translateY 8→0 px, `--dur-state` `--ease-out`. Agent's hand **drawn, not written** (static, Signed blue). Header: "Demo wine shop" and the amount in Withheld. Meta: "Signed by Agent 1967". Item row from `checkout.lines`, so nothing shifts later. Shop column: empty rule in Withheld, shop name, and in the line's place, in 14 px Withheld: "Checking before it signs." The line's box is reserved at the fact line's title-size height at each breakpoint, and the paid footer's height is reserved too, so nothing shifts later |
-| `submitted` + 0 | Shop's hand from `sponsorPublicKey`/`sponsorSigHex` writes on along its pen path (`hand-ink.mjs`: centreline mask, stroke dash 1 → 0 on `pathLength 1`), `--dur-ink` 600 ms, `--ease-pen` `cubic-bezier(0.4, 0.2, 0.4, 1)`. Its rule goes Withheld → Ink, 180 ms. The shop column still reads "Checking before it signs." |
-| + 600 | The ink has finished. Only now does "Checking before it signs." give way to `slipLine` ("21 or older. Name withheld.") in Ink at title size, 180 ms opacity. Amount Withheld → Ink. Meta becomes "Paid by Agent 1967". Footer (fee, hash, CCDExplorer, CCDScan) fades in, 180 ms |
+| `submitted` + 0 | Shop's hand from `sponsorPublicKey`/`sponsorSigHex` writes on along its pen path (`hand-ink.mjs`: centreline mask, stroke dash 1 → 0 on `pathLength 1`), `--dur-ink` 600 ms, `--ease-pen` `cubic-bezier(0.4, 0.2, 0.4, 1)`. Its rule goes Withheld → Ink, 180 ms. At the same moment the head changes: amount Withheld → Ink, meta "Paid by Agent 1967", and the footer (fee, hash, CCDExplorer, CCDScan) fades in, 180 ms (`arrive`). The shop column still reads "Checking before it signs." |
+| + 600 | The ink has finished. Only now does "Checking before it signs." give way to `slipLine` ("21 or older. Name withheld.") in Ink at title size, 180 ms opacity. This is the build as of `5668f4a` (`receipt-view.mjs` `cosign()`: head and footer at the start, the line in `settle()`). The critic's optional B-5 would move the head and footer into `settle()` too, so the ink is the only change for 600 ms; if the builder does that, move them back to this row |
 | refused (`checked.sign === false` or a refused `finish`) | `refuse()` changes the same receipt in place. No ink. The amount crossfades to "Refused" in Refused (180 ms); meta becomes "Agent 1967 · nothing sent"; the shop's rule stays empty. "Checking before it signs." becomes the refusal line, verbatim, in Ink at title size, e.g. "Owner stopped lending ‘21 or older’ to this shop." The item row stays. Footer: "18 CCD. Nothing was sent to testnet." |
 | Stop during the wait | If the owner stops the run before `submitted`, the waiting receipt is removed and the heading says so. A receipt that never got an answer doesn't stay on screen claiming it's checking |
 
@@ -115,7 +115,7 @@ The one signature motion, now actually wired. Surfaces: the agent console (live)
 
 **Files.** `pages/owner.mjs` (`renderAgent`), `pages.css` (`.lend[data-change]`, `.lend .fact .strike`).
 
-**Verify.** `stop-lending-{000,160,320}-390.png` (paused animations as in Moment 1), then the refused console receipt `stop-lending-refused-1440.png`. Live: one real stop-lending → refused run on production, recorded.
+**Verify.** `stop-lending-{000,160,320}-390.png` (paused animations as in Moment 1), then the refused receipt, which comes from the two-hands harness (`shots-live/two-hands/refused-{000,180}-{1440,390}.png`, `refused-{1440,390}.png`) because the console's refusal is the same `refuse()` path; a console shot after a stubbed stop isn't taken. Live: one real stop-lending → refused run on production, recorded.
 
 ## 4. Motion language
 
@@ -179,7 +179,7 @@ Rules: A-1 to A-4 are used only where all four exist, so the catalog never mixes
 - Replaying a record. **Records are drawn, live events are written.** The single exception is the landing hero: its recorded Agent 1926 receipt writes on once per browser session, under a caption that names it a recorded payment, because it's the only way a cold judge sees the moment in seconds 0–3. A receipt page, the owner activity and the shop never replay.
 - A line on a receipt that states the shop's fact before the shop has signed. Until the ink finishes, the shop column says "Checking before it signs."
 - Layout shift on a state change. Reserve the final box (line height, footer height) in the earlier state.
-- Count-up or ticking numbers. Amounts, fees and counts appear at their value.
+- Count-ups on amounts, fees or counts, and fake progress. Amounts, fees and counts appear at their value. The only number that ticks is a running step's true elapsed seconds of a real wait ("· 7 s", from 5 s, not counted while the wallet waits).
 - Toasts, snackbars, banners that slide in, badge counts.
 - Spinners, skeleton shimmer, pulsing dots, typing indicators, fake progress, per-check ticking the API doesn't send.
 - Scroll-triggered fades, parallax, hover lifts on cards, idle loops.
