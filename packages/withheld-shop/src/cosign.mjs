@@ -142,7 +142,7 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce
     add('challenge', { ok: false, reason: 'the shop’s record is incomplete', says: cantCheckAsk });
   } else if (!sameStatement(challenge.statement, settleNow(() => statementFor(shopKey, challenge.issuedAt)))) {
     add('challenge', { ok: false, reason: 'asks another statement than this shop’s rule', says: shop.cantProve(agent) });
-  } else add('challenge', { ok: true, reason: `issued by ${shop.id} for ${agent}, used once` });
+  } else add('challenge', { ok: true, reason: `issued by this shop for ${agent}, used once` });
   const issued = checks[0].ok === true;
 
   const [verified, state, record] = await Promise.all([
@@ -184,7 +184,7 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce
   } else {
     const decision = merchantDecision(answer, { challenge: challengeFor(shop.id, agentId, asked.nonce), statement: asked.statement });
     if (decision === 'accepted') {
-      add('binding', { ok: true, reason: grant ? `answers ${shop.id}’s one-time proof request for ${agent}, proved ${grant.issuedAt}` : `answers ${shop.id}’s challenge for ${agent} and this payment` });
+      add('binding', { ok: true, reason: grant ? `answers this shop’s one-time proof request for ${agent}, proved ${grant.issuedAt}` : `answers this shop’s challenge for ${agent} and this payment` });
     } else if (decision === 'refused: challenge is not ours') {
       add('binding', { ok: false, reason: 'challenge is not this payment’s: made for another shop, agent or payment', says: notForThisPayment });
     } else add('binding', { ok: false, reason: 'proves another statement than the one this shop asked for', says: shop.cantProve(agent) });

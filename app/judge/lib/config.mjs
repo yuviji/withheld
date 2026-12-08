@@ -3,7 +3,7 @@
 
 export const SHOP = {
   id: 'wine',
-  name: 'Demo judge shop',
+  name: 'Judge shop',
   asks: '21 or older',
   amount: '1.00',
   currency: 'CCD',
@@ -21,7 +21,7 @@ export const AGENTS = {
     badge: 'JyP9U26JEmrW2MmEkefbm',
     wallet: '4RdnPhrZqx65hwCjBK53qJZxMpCLzsf2EeFozY28tZoLjwdoBg', // hero-wallet-5
     owner: '462jsV8iKqiir4D4xs8FYjcErmu3bywVmJ3qZ3SfsVZcqcQ4AZ',
-    ownerLabel: 'Fictional test identity',
+    ownerLabel: '21 or older',
   },
   owner2: {
     key: 'owner2',
@@ -30,7 +30,7 @@ export const AGENTS = {
     badge: 'JyP9UxpNp4nuWbeM6VbBa',
     wallet: '3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM', // owner2-wallet
     owner: '3wL5zaFzHW3yMaWe33qqggktnJuaKuPYWPnfhynzUNU1tnY9Na',
-    ownerLabel: 'Fictional test identity, born 2008',
+    ownerLabel: 'born 2008',
   },
 };
 

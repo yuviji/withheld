@@ -58,7 +58,7 @@ const funded = { check: async () => ({ ok: true, reason: null }) };
 const ctxWith = (over = {}) => ({
   keys: liveKeys, lock: memoryLock(), funds: funded, read: recordedRead, recorded: () => [], run: async () => {}, ...over,
 });
-const LOW_SHOP = 'The demo shop’s test CCD is running low; showing recorded runs until it’s topped up.';
+const LOW_SHOP = 'The shop’s test CCD is running low; showing recorded runs until it’s topped up.';
 const lowFunds = { check: async () => ({ ok: false, reason: LOW_SHOP }) };
 const post = (owner = 'owner') => fakeReq('POST', { shop: 'wine', owner });
 
@@ -72,7 +72,7 @@ test('state: no keys means recorded runs only, with a plain reason', async () =>
   assert.match(body.liveReason, /recorded runs only/);
   assert.equal(body.busy, false);
   assert.deepEqual(body.recorded, runs);
-  assert.deepEqual(body.shop, { id: 'wine', name: 'Demo judge shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: SHOP.sponsor });
+  assert.deepEqual(body.shop, { id: 'wine', name: 'Judge shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: SHOP.sponsor });
 });
 
 test('state: agents carry the registry status read live (recorded answers)', async () => {

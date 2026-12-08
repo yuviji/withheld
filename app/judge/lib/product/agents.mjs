@@ -258,11 +258,11 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
     { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, perHour: ctx.caps.treasuryFundingsPerHour },
     { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, store: ctx.store, onSkip: (why) => { skipped = why; } },
   );
-  if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the demo treasury, sent`, tx: fundTx });
-  else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The demo treasury couldn’t fund it just now. Send it test CCD under Fund.' });
+  if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the treasury, sent`, tx: fundTx });
+  else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The treasury couldn’t fund it just now. Send it test CCD under Fund.' });
   return {
     agentId, wallet: wallet.address, deployTx, card: { url: card.url, sha256: card.sha256 },
-    fundTx, fundedBy: fundTx ? `Withheld demo treasury (testnet), ${TREASURY_FUND_CCD} CCD` : null,
+    fundTx, fundedBy: fundTx ? `Withheld treasury (testnet), ${TREASURY_FUND_CCD} CCD` : null,
     walletTxs: await walletTxsLeft(ctx, agentId, { wallet: wallet.address, card, setWallet, setUri }),
   };
 }

@@ -28,7 +28,7 @@ export async function checkGrant({ request, policy, presentation }, { verify, re
   if (!proven) add('binding', null, 'not checked: no valid proof');
   else {
     const decision = merchantDecision(answer, { challenge: challengeFor(policy.id, request.agentId, request.nonce), statement: request.statement });
-    if (decision === 'accepted') add('binding', true, `answers ${policy.id}’s proof request for ${agent}`);
+    if (decision === 'accepted') add('binding', true, `answers this shop’s proof request for ${agent}`);
     else if (decision === 'refused: challenge is not ours') add('binding', false, 'made for another shop, agent or request', 'The proof wasn’t made for this request.');
     else add('binding', false, 'proves another statement than the one asked for', policy.cantProve(agent));
   }

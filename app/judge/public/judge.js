@@ -40,7 +40,7 @@ function agentById(id) { return api.agents.find((a) => a.agentId === id) ?? null
 function baseRun(agent) {
   return {
     agentName: agent?.name ?? 'Agent', badgeShort: agent?.badge ?? '', verified: agent?.status === 'Active',
-    currency: api.shop?.currency ?? 'CCD', amount: api.shop?.amount ?? '1.00', shopName: api.shop?.name ?? 'Demo judge shop',
+    currency: api.shop?.currency ?? 'CCD', amount: api.shop?.amount ?? '1.00', shopName: api.shop?.name ?? 'Judge shop',
     asks: api.shop?.asks ?? '21 or older',
   };
 }
@@ -89,8 +89,8 @@ function paintRuns() {
     const agent = agentFor(key);
     const name = agent?.name ?? (key === 'owner' ? 'Agent 1799' : 'The second owner’s agent');
     document.querySelector(`[data-agent="${key}"]`).textContent = name;
-    const label = (agent?.ownerLabel ?? (key === 'owner' ? 'Fictional test identity' : 'Fictional test identity, born 2008')).replace(/^F/, 'f');
-    document.querySelector(`[data-owner="${key}"]`).textContent = `Owner: ${label}.${/born/.test(label) ? ' The shop never sees the birth date.' : ''}`;
+    const label = agent?.ownerLabel ?? (key === 'owner' ? '21 or older' : 'born 2008');
+    document.querySelector(`[data-owner="${key}"]`).textContent = `Owner: ${label}.${/born/i.test(label) ? ' The shop never sees the birth date.' : ''}`;
     const button = document.querySelector(`[data-run="${key}"]`);
     const recorded = recordedFor(key);
     button.textContent = !api.live ? `Show ${name}’s run`
@@ -107,7 +107,7 @@ function paintRuns() {
   const off = $('live-off');
   off.hidden = api.live;
   off.textContent = api.live ? '' : `Live runs are paused${pausedBecause(api.liveReason)}. These are real testnet runs we recorded.`;
-  if (api.live && api.busy && !running) say('Someone else is running the demo. Try again in a minute.');
+  if (api.live && api.busy && !running) say('Someone else is running this. Try again in a minute.');
   else if (!running && $('working').dataset.kind === 'busy') say('');
 }
 
@@ -210,8 +210,8 @@ function paintChecks(checks) {
 
 // One sentence beside the action for each step while testnet works.
 const STEP = {
-  start: (a) => `Asking the ${api.shop?.name?.replace(/^Demo /, 'demo ') ?? 'demo judge shop'} for payment terms for ${a}.`,
-  asked: () => 'The shop asked: 21 or older? The owner’s test key is making the proof.',
+  start: (a) => `Asking the ${api.shop?.name ?? 'Judge shop'} for payment terms for ${a}.`,
+  asked: () => 'The shop asked: 21 or older?',
   proved: (a, e) => (e.ok ? `Proof made. ${a} is signing the payment.` : 'No proof could be made for this owner.'),
   signed: () => 'Signed. The shop is checking the proof and the Agent Registry.',
   checked: (a, e) => (e.sign ? 'Every check passed. The shop is co-signing and sending it to testnet.' : 'A check failed. The shop won’t sign.'),
@@ -248,11 +248,11 @@ async function run(key) {
     const res = await fetch('/api/run', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shop: api.shop?.id ?? 'wine', owner: key }),
     });
-    if (res.status === 409) throw new Error('Someone else is running the demo. Try again in a minute.');
+    if (res.status === 409) throw new Error('Someone else is running this. Try again in a minute.');
     if (res.status === 429) throw new Error('Too many runs from here. Wait a few minutes, then try again.');
     if (res.status === 503) throw new Error('Live runs just went off on the server. Showing the recorded runs instead.');
-    if (res.status === 400 || res.status === 405) throw new Error('The demo server didn’t accept that run. Reload the page and try again.');
-    if (!res.ok || !res.body) throw new Error('The demo server didn’t answer. Try again in a minute.');
+    if (res.status === 400 || res.status === 405) throw new Error('The server didn’t accept that run. Reload the page and try again.');
+    if (!res.ok || !res.body) throw new Error('The server didn’t answer. Try again in a minute.');
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     for (;;) {
@@ -296,7 +296,7 @@ function step(e, current, name) {
       paintSlip('blank', current);
       break;
     case 'proved':
-      current = { ...current, note: e.ok ? 'Proof made with a demo test key.' : 'No proof could be made.' };
+      current = { ...current, note: e.ok ? 'Proof made.' : 'No proof could be made.' };
       paintSlip('blank', current);
       break;
     case 'signed':
@@ -350,7 +350,7 @@ try {
     paintRuns();
   } else showBlank('owner');
 } catch {
-  fail('Couldn’t reach the demo server. The slip below is blank; reload to try again.');
+  fail('Couldn’t reach the server. The slip below is blank; reload to try again.');
   paintSlip('blank', baseRun(null));
   for (const b of document.querySelectorAll('[data-run]')) b.disabled = true;
 }

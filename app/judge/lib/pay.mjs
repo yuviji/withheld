@@ -79,7 +79,7 @@ export async function shopPaywall({ shop, amountMicroCcd, nonce, gate, onSubmitt
   const http = new x402HTTPResourceServer(server, {
     [`POST ${ROUTE}`]: {
       accepts: { scheme: 'exact', network: NETWORK, payTo: shop.address, price: { amount: amountMicroCcd, asset: 'CCD', extra: { challengeNonce: nonce } } },
-      description: 'Demo judge shop: one order',
+      description: 'Judge shop: one order',
       mimeType: 'application/json',
     },
   });

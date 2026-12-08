@@ -22,7 +22,7 @@ const MONTH_S = 40 * 86400;
 const DAY_S = 2 * 86400;
 const HOUR_S = 2 * 3600;
 const STATE_TTL_MS = 60_000;
-const PAUSED = 'The live demo is paused for now. Watch the recorded run:';
+const PAUSED = 'Live runs are paused for now. Watch the recorded run:';
 
 export const budgetFor = (store, env = process.env) => {
   const d = store.count ? REDIS_BUDGET : DEFAULT_BUDGET;

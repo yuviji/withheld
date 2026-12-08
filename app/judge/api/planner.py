@@ -35,7 +35,7 @@ DEFAULTS = {"requests": 400, "tokens": 300_000, "max_tokens": 300, "timeout_s": 
 CACHE_S = 86_400
 DAY_KEY_S = 2 * 86_400
 
-SYSTEM_PROMPT = """You plan purchases for a shopping agent at a fictional demo wine shop on a test network.
+SYSTEM_PROMPT = """You plan purchases for a shopping agent at a wine shop.
 You get JSON: the owner's instruction, the shop's catalog and the agent's spending limit in CCD.
 Choose what to buy: 1 to 3 catalog lines, each with qty 1 to 3, at most 3 bottles in all, using only skus from the
 catalog. Follow the instruction literally: colour, price ceilings and floors, "cheapest", a named bottle, a quantity.

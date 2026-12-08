@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Withheld: the shop needs one fact, not your name</title>
-<meta name="description" content="An AI agent pays a demo wine shop on Concordium testnet. The shop's own key co-signs after the owner proves 21 or older. Press the button and watch the slip fill in.">
+<meta name="description" content="An AI agent pays on Concordium testnet. The shop's own key co-signs after the owner proves 21 or older.">
 <link rel="icon" href="data:,">
 <link rel="preload" href="/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/PlusJakartaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,25 +18,24 @@
     <header class="head">
       <p class="name"><a href="/">Withheld</a></p>
       <h1>The shop needs one fact<span class="stop">.</span> Not your name<span class="stop">.</span></h1>
-      <p class="lede">An AI agent pays a demo wine shop over x402. The shop’s own key co-signs when the owner proves 21 or older and the Agent Registry shows the agent Active.</p>
+      <p class="lede">An AI agent pays over x402. The shop’s own key co-signs when the owner proves 21 or older and the Agent Registry shows the agent Active.</p>
     </header>
 
     <section class="runs" aria-labelledby="runs-title">
-      <h2 id="runs-title" class="visually-hidden">Run the demo</h2>
+      <h2 id="runs-title" class="visually-hidden">Runs</h2>
       <p class="off" id="live-off" hidden></p>
       <div class="run" id="run-owner">
         <p class="who"><span class="agent-name" data-agent="owner">Agent 1799</span></p>
-        <p class="owner" data-owner="owner">Owner: fictional test identity</p>
+        <p class="owner" data-owner="owner">Owner: 21 or older</p>
         <button type="button" class="go" data-run="owner">Agent 1799 pays 1.00 CCD</button>
       </div>
       <div class="run" id="run-owner2">
         <p class="who"><span class="agent-name" data-agent="owner2">The second owner’s agent</span></p>
-        <p class="owner" data-owner="owner2">Owner: fictional test identity, born 2008</p>
+        <p class="owner" data-owner="owner2">Owner: born 2008. The shop never sees the birth date.</p>
         <p class="next" id="next" hidden>Now try the owner who can’t prove it.</p>
         <button type="button" class="go" data-run="owner2">Its agent pays 1.00 CCD</button>
       </div>
       <p class="also" id="also" hidden><button type="button" class="quiet" data-consent>Owner stopped lending ‘21 or older’ to this shop</button> <span class="tag">Recorded run</span></p>
-      <p class="disclose">Demo: a test key proves for a fictional owner.</p>
       <p class="working" id="working" role="status" aria-live="polite"></p>
       <p class="error" id="error" aria-live="assertive"></p>
     </section>
@@ -71,8 +70,6 @@
     </section>
 
     <footer class="footer">
-      <p>We set the fictional owners’ attributes ourselves. No document was checked.</p>
-      <p class="product">The product: start as a demo owner, create your own agent and send it to the Demo wine shop.</p>
       <p><a class="product-link" href="/">Open Withheld</a></p>
     </footer>
   </div>

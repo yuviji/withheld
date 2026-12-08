@@ -59,7 +59,7 @@ function send(res, status, body) {
 const fail = (res, status, line, code, extra = {}) => send(res, status, { line, ...(code ? { code } : {}), ...extra });
 
 // When the demo's storage or accounts run out, the page points at the recorded run instead of a dead end.
-const PAUSED = 'The live demo is paused for now. Watch the recorded run:';
+const PAUSED = 'Live runs are paused for now. Watch the recorded run:';
 const RECORDED = { recordedUrl: '/judge' };
 
 const plainError = (err) => {
@@ -141,7 +141,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
         out = await ctx.store.get(`logout/${id}`);
       } catch (err) {
         if (plainError(err).code === 'store') throw err; // over quota or no store: the paused line
-        throw new AuthError(503, 'The demo couldn’t check this session just now. Try again in a moment.');
+        throw new AuthError(503, 'Couldn’t check this session just now. Try again in a moment.');
       }
       if (out) {
         loggedOut.set(id, true);
@@ -189,7 +189,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       ready();
       const body = await readJson(req);
       if (!['adult', 'born2008'].includes(body.persona)) return fail(res, 400, 'persona must be "adult" or "born2008"');
-      if (!(await allowAll(['owner', clientIp(req)], ['ownerAll']))) return fail(res, 429, 'That’s a lot of demo owners. Try again in an hour.');
+      if (!(await allowAll(['owner', clientIp(req)], ['ownerAll']))) return fail(res, 429, 'That’s a lot of new owners. Try again in an hour.');
       return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step }));
     }],
     ['POST', /^\/api\/v1\/owners\/wallet\/challenge$/, async (req, res) => {

@@ -7,7 +7,7 @@ import { receiptView } from '../receipt-view.mjs';
 import { $, fail, say } from '../ui.mjs';
 
 const recorded = {
-  shopName: 'Demo wine shop', agentName: 'Agent 1926', amountCcd: '18', at: '2026-12-07T08:46:59.033Z',
+  shopName: 'Wine shop', agentName: 'Agent 1926', amountCcd: '18', at: '2026-12-07T08:46:59.033Z',
   lines: [{ name: 'Ridge Line Red 2019', qty: 1 }],
   line: '21 or older. Name withheld.', fee: '7.30', badge: 'JyP9WR6TY4CNQCwStYRCt',
   tx: '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d',

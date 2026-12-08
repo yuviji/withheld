@@ -11,7 +11,7 @@ export default async (req, res) => {
   try {
     ({ route } = await productInstance());
   } catch {
-    return json(res, 503, { line: 'The demo server is starting and couldn’t reach Concordium testnet. Try again in a moment.', code: 'starting' });
+    return json(res, 503, { line: 'The server is starting and couldn’t reach Concordium testnet. Try again in a moment.', code: 'starting' });
   }
   if (!(await route(req, res, productPath(req)))) json(res, 404, { line: 'No such route.', code: 'not-found' });
 };

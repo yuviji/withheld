@@ -88,7 +88,7 @@ async function loadMe(want = store.get().agentId) {
 
 const CREATE_NOTE = {
   demo: $('#create-note').textContent, // owner.html's own line: the server signs all five
-  wallet: 'Your wallet asks you to approve three testnet transactions: register the agent with your limit, bind the agent’s wallet, pin its Agent Card. The demo service deploys the agent’s wallet and, while the demo treasury has test CCD, sends it 50 CCD. Each shows here with its CCDExplorer link.',
+  wallet: 'Your wallet approves register, bind, and pin. The wallet is opened here and funded with 50 CCD. Each step links to CCDExplorer.',
 };
 
 function render() {
@@ -104,7 +104,7 @@ function render() {
     return;
   }
   const o = me.owner;
-  $('#owner-label').textContent = o.kind === 'wallet' ? 'Your Concordium Wallet' : 'Demo owner';
+  $('#owner-label').textContent = o.kind === 'wallet' ? 'Your Concordium Wallet' : 'Owner';
   $('#owner-persona').textContent = o.personaLabel ?? 'Your own Concordium identity';
   $('#owner-account').textContent = short(o.account);
   $('#owner-balance').textContent = ccd(me.balanceCcd) ?? 'unknown';
@@ -442,7 +442,7 @@ function loadRequests() {
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
     h('p', { role: 'status', class: 'ask-status t-small' }),
-    h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.')));
+    isWallet() ? h('p', { class: 'demo-note' }, 'Your Concordium wallet makes the proof.') : null));
 }
 
 async function answer(request, yes, button) {

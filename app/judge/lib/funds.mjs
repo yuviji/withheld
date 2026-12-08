@@ -6,7 +6,7 @@ import { AGENTS, FUNDS_FLOOR_CCD, SHOP } from './config.mjs';
 export const FUNDS_TTL_MS = 30_000;
 
 const WATCHED = [
-  { id: 'shop', address: SHOP.sponsor, low: 'The demo shop’s test CCD is running low; showing recorded runs until it’s topped up.' },
+  { id: 'shop', address: SHOP.sponsor, low: 'The shop’s test CCD is running low; showing recorded runs until it’s topped up.' },
   { id: 'agent', address: AGENTS.owner.wallet, low: `${AGENTS.owner.name}’s wallet is running low on test CCD; showing recorded runs until it’s topped up.` },
 ];
 
