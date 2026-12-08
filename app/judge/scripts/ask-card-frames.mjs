@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const out = process.argv[2] ?? '/tmp/ask-card';
 fs.mkdirSync(out, { recursive: true });
-const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? '/private/tmp/withheld-pw/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE);
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;

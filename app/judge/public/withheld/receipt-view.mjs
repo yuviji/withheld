@@ -234,13 +234,22 @@ function refuse(el, next, { animate = !reducedMotion() } = {}) {
   shop.classList.replace('pending', 'declined');
   const line = shop.querySelector('.sign-line');
   const refusal = pick(fresh, '.sign-line');
+  line.style.minHeight = `${line.offsetHeight}px`;
   swap(line, () => { line.className = refusal.className; line.replaceChildren(...refusal.childNodes); }, animate);
+  // The refused receipt keeps the waiting one's height: the agent's sub-line and the footer hold their waiting boxes.
+  const held = el.querySelector('.receipt-signs > .sign .sign-sub');
   const note = pick(fresh, '.receipt-signs > .sign .sign-sub');
-  if (note) el.querySelector('.receipt-signs > .sign .sign-sub').replaceWith(note);
+  if (note) {
+    note.style.minHeight = `${held.offsetHeight}px`;
+    held.replaceWith(note);
+  }
+  // The footer's placeholder is swapped while it is still hidden, then revealed: the paid footer's words never show.
   const foot = el.querySelector('.receipt-foot');
-  foot.className = 'receipt-foot';
+  foot.style.minHeight = `${foot.offsetHeight}px`;
+  foot.replaceChildren(...pick(fresh, '.receipt-foot').childNodes);
+  foot.classList.remove('hold');
   foot.removeAttribute('aria-hidden');
-  swap(foot, () => foot.replaceChildren(...pick(fresh, '.receipt-foot').childNodes), animate);
+  if (animate) foot.classList.add('arrive');
 }
 
 // Always two decimals ("7.305819" -> "7.31", "7.3" -> "7.30").

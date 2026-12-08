@@ -56,8 +56,32 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.close();
   }
   const refused = await open('live');
-  await refused.evaluate(() => window.refuse());
-  await refused.waitForTimeout(1000);
+  const height = () => refused.locator('.receipt').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const heights = [await height()];
+  // Real time: at no frame may the footer be visible while it still holds the paid placeholder, and the height must not move.
+  await refused.evaluate(() => {
+    window.__seen = [];
+    const t0 = performance.now();
+    const f = () => {
+      const el = document.querySelector('.receipt');
+      const foot = el.querySelector('.receipt-foot');
+      const cs = getComputedStyle(foot);
+      const visible = cs.visibility !== 'hidden' && Number(cs.opacity) > 0;
+      window.__seen.push({ paid: visible && /paid|0{6}/.test(foot.textContent), h: Math.round(el.getBoundingClientRect().height) });
+      if (performance.now() - t0 < 1000) requestAnimationFrame(f);
+    };
+    f();
+    window.refuse();
+  });
+  await refused.waitForTimeout(1100);
+  const seen = await refused.evaluate(() => window.__seen);
+  heights.push(await height());
+  const flashes = seen.filter((x) => x.paid).length;
+  // The refusal line may wrap to more lines than the waiting box held; nothing else changes the height, and no frame dips.
+  const all = [...heights, ...seen.map((x) => x.h)];
+  const stray = all.filter((x) => x !== heights[0] && x !== heights[1]);
+  if (flashes || stray.length || heights[1] < heights[0]) throw new Error(`refusal at ${w}: ${flashes} frames showed the paid footer; heights ${[...new Set(all)]}`);
+  report[`refusal-${w}`] = { paidFrames: flashes, waiting: heights[0], refused: heights[1], frames: seen.length };
   await shot(refused, 'refused');
   await refused.close();
   const live = await open('live');

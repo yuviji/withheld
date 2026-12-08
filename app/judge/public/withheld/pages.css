@@ -287,3 +287,9 @@ body.agent-revoked .create-toggle { display: none !important; }
 .fact-block .fact-card + .fact-line { margin-top: var(--space-4); }
 .fact-block .fact-line + .fact-line, .fact-block .fact-line.honest { margin-top: var(--space-1); }
 #ask.ask-card:not([hidden]), .ask-card.arrive { animation: enter var(--dur-state) var(--ease-out) both; }
+
+/* Forced colours drop background fills: the strike becomes the text's own line. */
+@media (forced-colors: active) {
+  .lend s.strike { text-decoration: line-through; }
+  .lend .strike::after { display: none; }
+}

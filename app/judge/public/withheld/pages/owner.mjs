@@ -330,11 +330,14 @@ function renderAgent(v) {
   show($('#agent-lending-dt'), !revoked); // a revoked agent lends nothing: no shop co-signs for it
   show($('#agent-lending'), !revoked);
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
-  $('#lend-controls').replaceChildren(...(revoked
+  const cards = (revoked
     ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'Nothing it signs will be co-signed.'),
       h('p', { class: 'how reading muted' }, 'Shops that check the Agent Registry refuse its payments. Its wallet still holds its CCD.'),
       h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, h('span', { class: 'label' }, 'Create another agent'), ' ', h('span', { 'aria-hidden': 'true' }, '→')))]
-    : Object.entries(v.consent ?? {}).map(([k, lent]) => lendCard(v, k, lent, name(k)))));
+    : Object.entries(v.consent ?? {}).map(([k, lent]) => lendCard(v, k, lent, name(k))));
+  // A card already in place stays put: re-inserting a node restarts its running strike.
+  const slot = $('#lend-controls');
+  if (cards.length !== slot.children.length || cards.some((c, n) => c !== slot.children[n])) slot.replaceChildren(...cards);
   if (revoked) lastLent.clear();
   const lf = $('#limit-form');
   if (v.limit && !lf.contains(document.activeElement)) {
@@ -391,7 +394,7 @@ async function write(action, where) {
       if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: log, id: 'write' });
       // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
       else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
-      await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
+      await Promise.all([loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       log({ event: 'error' });
       if (x?.name === 'WalletError') say(status, x.line, 'error');
