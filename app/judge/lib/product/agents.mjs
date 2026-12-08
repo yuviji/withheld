@@ -229,7 +229,7 @@ async function receivedFrom(wallet, from) {
 export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { onStep = () => {} } = {}) {
   const r = ctx.tokens.open('reservation', reservation);
   if (!r || r.owner !== owner.account) throw new AuthError(400, 'Unknown reservation.');
-  if (!(Date.now() - Date.parse(r.at) <= RESERVATION_TTL_MS)) throw new AuthError(400, 'This reservation expired. Start the agent again.');
+  if (!(Date.now() - Date.parse(r.at) <= RESERVATION_TTL_MS)) throw new AuthError(400, 'This reservation expired. Start the agent again.', 'expired');
   if (!/^[0-9a-f]{64}$/.test(txHash ?? '')) throw new AuthError(400, 'Send the register transaction hash.');
   onStep({ id: 'register', status: 'started', label: 'Waiting for your registration to finalize', tx: txHash });
   const final = await waitFinal(txHash, { timeoutMs: 60_000 }).catch((err) => {

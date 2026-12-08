@@ -15,7 +15,7 @@ import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet, fundingSender } from './lib/product/activity.mjs';
-import { agentView, agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
+import { agentView, agentWalletAccount, attachWalletAgent, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
@@ -514,4 +514,12 @@ test('activity: items from one block come newest first by send order (bound, pin
   assert.deepEqual(sorted, ['act-1', 'fund2', 'fund1', 'pin:0', 'bind:0', 'reg:0']);
   const again = sendOrder([...items].reverse(), { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
   assert.deepEqual(again, sorted, 'the input order never decides');
+});
+
+test('attach: a reservation over an hour old is refused with code expired, so the owner page can say the agent can no longer be finished', async () => {
+  const ctx = { tokens: { open: () => ({ owner: 'A', walletIndex: 1, at: new Date(Date.now() - 3601_000).toISOString() }) } };
+  const err = await attachWalletAgent(ctx, { account: 'A' }, { reservation: 'r', txHash: 'a'.repeat(64) }).catch((e) => e);
+  assert.equal(err.status, 400);
+  assert.equal(err.code, 'expired');
+  assert.equal(err.message, 'This reservation expired. Start the agent again.');
 });

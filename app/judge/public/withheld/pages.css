@@ -99,6 +99,8 @@ body.has-agent #create { order: 5; }
 #write-status:empty, #create-status:empty, .ask-status:empty { display: none; }
 #write-status, #create-status, .ask-status { margin-top: var(--space-2); }
 #create-finish { margin-top: var(--space-3); }
+/* An agent to finish: Finish is the one action; the create controls come back once it's finished or can't be. */
+body.create-unfinished #create .sub, body.create-unfinished #create-form > :not(#create-status):not(#create-finish) { display: none; }
 .amount-input input:disabled { color: var(--withheld); }
 body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
 .revoke p { margin-top: 2px; }

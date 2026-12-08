@@ -119,13 +119,13 @@ export function unfinishedLine(agentId, receiveName) {
 
 // The whole wallet-owner agent creation: the server builds the register and the wallet signs it; finishAgent does the
 // rest. keep(unfinished) is called whenever there is a registered agent to finish ({ reservation, txHash, agentId,
-// done }), and keep(null) once it is finished, so the page can offer "Finish Agent N" after a refusal or a reload.
+// done, startedAt }), and keep(null) once it is finished, so the page can offer "Finish Agent N" after a refusal or a reload.
 // -> { agentId, wallet, card, deployTx, fundTx, txHashes }
 export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {}, keep = () => {} } = {}) {
   const prepared = await api.createAgent({ perPaymentCcd, perDayCcd });
   onStep({ event: 'step', id: 'register', status: 'started', label: `${prepared.walletTx.label}: confirm in your wallet` });
   const txHash = await send(account, prepared.walletTx);
-  return finishAgent(account, { reservation: prepared.reservation, txHash, agentId: null, done: [] }, { onStep, keep });
+  return finishAgent(account, { reservation: prepared.reservation, txHash, agentId: null, done: [], startedAt: Date.now() }, { onStep, keep });
 }
 
 // After the register: the server streams its finalization, deploys the agent's wallet and sends the treasury's funding

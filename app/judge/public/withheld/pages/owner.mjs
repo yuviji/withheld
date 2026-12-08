@@ -115,23 +115,37 @@ function render() {
   show($('#c-fund-head'), !viaWallet);
   show($('#c-fund-set'), !viaWallet);
   $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
-  renderFinish(viaWallet);
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
   show($('#agents-empty'), me.agents.length === 0);
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
   $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
+  renderFinish(viaWallet);
 }
 
 // A wallet owner's registered agent whose bind or pin the wallet didn't sign: a Finish button under Create agent, kept
 // open across a reload (the session carries it).
+// The server keeps a started agent finishable for an hour (lib/product/agents.mjs RESERVATION_TTL_MS).
+const FINISH_TTL_MS = 3600_000;
 function renderFinish(viaWallet) {
-  const u = viaWallet ? session.unfinished() : null;
+  let u = viaWallet ? session.unfinished() : null;
+  if (u && !(Date.now() - (u.startedAt ?? 0) < FINISH_TTL_MS)) {
+    finishExpired(u);
+    u = null;
+  }
+  document.body.classList.toggle('create-unfinished', Boolean(u));
   show($('#create-finish'), Boolean(u));
   if (!u) return;
-  $('#create-finish').textContent = u.agentId ? `Finish Agent ${u.agentId}` : 'Finish your agent';
+  const name = u.agentId ? `Agent ${u.agentId}` : 'your agent';
+  $('#create-finish').textContent = `Finish ${name}`;
+  $('#create-h').textContent = `Finish ${name}`;
   document.body.classList.add('create-open');
+}
+
+function finishExpired(u) {
+  session.setUnfinished(null);
+  say($('#create-status'), `${u.agentId ? `Agent ${u.agentId}` : 'Your agent'} can’t be finished any more: that has to happen within an hour of creating it. Press Create agent to start a new one.`, 'error');
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
@@ -179,15 +193,16 @@ async function create(button, starting, run) {
       next = store.get().view?.agentId === agentId ? $('#open-console') : $('#agent-h');
     } catch (x) {
       progress.onEvent({ event: 'error' });
-      // The wallet's refusal goes under the button; the server's lines go to the page's alert.
-      if (x?.name === 'WalletError') say($('#create-status'), x.line, 'error');
+      // The wallet's refusal and an expired finish go under the button; the server's other lines go to the page's alert.
+      if (x?.code === 'expired' && session.unfinished()) finishExpired(session.unfinished());
+      else if (x?.name === 'WalletError') say($('#create-status'), x.line, 'error');
       else fail(err, x);
       // A registered agent the wallet didn't finish: show it, and the Finish button under Create agent.
       const u = isWallet() ? session.unfinished() : null;
       if (u) {
         await loadMe(u.agentId ?? undefined).catch(() => {});
         next = $('#create-finish');
-      } else next = button;
+      } else next = $('#create-agent');
     } finally {
       progress.restore();
       other.disabled = false;
