@@ -376,6 +376,7 @@ test('checks ran: the count says how many returned pass or fail, never the rows 
 test('stepButton: starts as the given label, keeps it until the first step (the timer never writes the idle text back), then counts seconds', async () => {
   const { stepButton } = await import('./public/withheld/ui.mjs');
   mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  globalThis.matchMedia = (q) => ({ matches: true });
   try {
     const button = { textContent: 'Start as demo owner' };
     const progress = stepButton(button, { scrollIntoView() {} }, 'Opening a testnet account…');
@@ -384,9 +385,13 @@ test('stepButton: starts as the given label, keeps it until the first step (the 
     assert.equal(button.textContent, 'Opening a testnet account…', 'after 3 s with no step');
     mock.timers.tick(3000);
     assert.equal(button.textContent, 'Opening a testnet account… 6 s');
+    globalThis.matchMedia = () => ({ matches: false });
+    mock.timers.tick(1000);
+    assert.equal(button.textContent, 'Opening a testnet account…', 'on a desktop the step row counts, the button does not');
     progress.restore();
     assert.equal(button.textContent, 'Start as demo owner');
   } finally {
+    delete globalThis.matchMedia;
     mock.timers.reset();
   }
 });
@@ -616,6 +621,7 @@ test('wallet owner: no Concordium Wallet in the browser is a WalletError with a 
 test('stepButton: no seconds while the wallet waits on the person; say() puts a line of its own on the button', async () => {
   const { stepButton } = await import('./public/withheld/ui.mjs');
   mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  globalThis.matchMedia = (q) => ({ matches: true });
   try {
     const button = { textContent: 'Create agent' };
     const progress = stepButton(button, { scrollIntoView() {}, append() {} }, 'Creating your agent…');
@@ -629,6 +635,7 @@ test('stepButton: no seconds while the wallet waits on the person; say() puts a 
     progress.restore();
     assert.equal(button.textContent, 'Create agent');
   } finally {
+    delete globalThis.matchMedia;
     mock.timers.reset();
   }
 });

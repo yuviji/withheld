@@ -6,7 +6,7 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
-import { factCard } from '../fact-card.mjs';
+import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
 import { justRevoked, lendChange } from '../lend-change.mjs';
 import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
@@ -273,7 +273,8 @@ function unreadAgent(agentId) {
 }
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
+// The same five attributes as the ask card's identity, with shorter bars.
+const WITHHELD = ATTRIBUTES.map(([name, width]) => [name, Math.round(width * 0.65)]);
 // The agent's identity hand, from its wallet's public key (AgentView.walletPublicKey, read from the chain). A revoked agent
 // has no registered wallet, so its key comes from its receipts (GET /agents/:id/receipts) and is kept per agent.
 const agentKeys = new Map();
@@ -367,7 +368,7 @@ function lendCard(v, shop, lent, { name, asks }) {
       ? 'The registry couldn’t be read just now.'
       : lent ? 'You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
         : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
-    h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` })))),
+    h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` }, h('span', { class: 'visually-hidden' }, 'withheld'))))),
     h('button', {
       class: 'btn btn-secondary', type: 'button', dataset: { shop, lend: String(!lent) }, disabled: lent === null,
       onclick: () => write((opts) => api.setConsent(v.agentId, { shop, lend: !lent }, opts), $('section.lends')),

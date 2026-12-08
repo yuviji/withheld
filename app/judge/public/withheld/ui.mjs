@@ -123,7 +123,7 @@ export function stepButton(button, steps, starting) {
     const s = Math.round((Date.now() - since) / 1000);
     const text = phone() ? `${shortStep(label.replace(/…$/, ''))}…` : label;
     // A wait on the person (the wallet asking them to confirm) isn't counted: it would read as a nag.
-    button.textContent = s >= 5 && !/confirm in your wallet…$/.test(label) ? `${text} ${s} s` : text;
+    button.textContent = phone() && s >= 5 && !/confirm in your wallet…$/.test(label) ? `${text} ${s} s` : text;
   };
   paint();
   // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
@@ -229,4 +229,4 @@ export function poll(fn, ms, { signal, onError = () => {} } = {}) {
 }
 
 export const query = () => new URLSearchParams(location.search);
-export const time = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+export const time = (iso) => (iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '');
