@@ -1,5 +1,5 @@
 // Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
-// for a demo owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
+// for a server-side owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
 // Query: ?agent=<id>&instruction=<text> prefills; ?resume=1 carries on the run this tab's owner app answered.
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
@@ -37,7 +37,7 @@ function showWaiting(e) {
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
   live = receiptView({
-    pending: true, shopName: e.shopName ?? 'Demo wine shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
+    pending: true, shopName: e.shopName ?? 'Wine shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
   });
   slot.append(live);
@@ -105,9 +105,7 @@ function finish(result) {
     session.setPending(agentId(), { request: pending });
     $('#ask-question').textContent = pending.question ?? result.line;
     $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet: me.owner.kind === 'wallet' }));
-    $('#ask-how').textContent = me.owner.kind === 'wallet'
-      ? 'Your Concordium wallet makes the proof.'
-      : 'Demo: a test key proves for a fictional owner.';
+    $('#ask-how').textContent = me.owner.kind === 'wallet' ? 'Your Concordium wallet makes the proof.' : '';
     $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`;
     say($('#ask-status'), '');
     show($('#ask'), true);
@@ -133,7 +131,7 @@ function finish(result) {
   const slot = $('#result-receipt-slot');
   const step = finishStep(result, Boolean(live));
   const refusal = {
-    refused: true, shopName: 'Demo wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
+    refused: true, shopName: 'Wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
     line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
     agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
   };
@@ -175,7 +173,7 @@ async function answer(yes) {
         const w = await import('../wallet-owner.mjs');
         out = await api.approve({ request: request.token, presentation: await w.prove(request) });
       } else out = await api.approve({ request: request.token });
-    }, { status: $('#ask-status'), text: yes ? (me.owner.kind === 'wallet' ? 'Your wallet is making a Concordium ID proof.' : 'The demo test key is making a Concordium ID proof.') : 'Declining…' });
+    }, { status: $('#ask-status'), text: yes ? (me.owner.kind === 'wallet' ? 'Your wallet is making a Concordium ID proof.' : 'Making a Concordium ID proof.') : 'Declining…' });
   } catch (x) {
     $('#approve').textContent = label;
     fail(err, x);
@@ -200,7 +198,7 @@ function heading() {
   if (!v) return;
   const limit = v.limit ? ` · up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : ' · no limit set';
   $('#console-who').textContent = `${v.name} · ${v.status ?? 'unknown'}${limit}`;
-  $('#run-form label[for=instruction]').textContent = `Tell ${v.name} what to buy at the Demo wine shop.`;
+  $('#run-form label[for=instruction]').textContent = `Tell ${v.name} what to buy.`;
 }
 
 $('#agent-pick').addEventListener('change', heading);
@@ -226,7 +224,7 @@ function signedOut(why, go) {
 async function boot() {
   if (!session.token()) {
     // Only a visitor sent here by the Owner app (its link carries ?agent=) has an owner open somewhere else.
-    signedOut(query().has('agent') ? 'Your demo owner is open in the tab you started it in. Switch back to that tab, or start a new owner here.' : null);
+    signedOut(query().has('agent') ? 'Your owner is open in the tab you started it in. Switch back to that tab, or start a new owner here.' : null);
     return;
   }
   try {

@@ -24,7 +24,7 @@ export function factCard({ asks, wallet, honest = HONEST }) {
   const rows = factRows(asks);
   if (!rows.some((r) => r.fact)) return legacy(asks, honest);
   const card = h('div', { class: 'fact-card', dataset: { wallet: wallet ? 'true' : 'false' } },
-    h('p', { class: 'fact-head' }, wallet ? 'Your Concordium identity' : 'Fictional test identity'),
+    h('p', { class: 'fact-head' }, wallet ? 'Your Concordium identity' : 'Concordium identity'),
     h('dl', {}, ...rows.map((r) => h('div', { class: 'fact-row' },
       h('dt', {}, r.name),
       r.fact

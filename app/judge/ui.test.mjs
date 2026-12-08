@@ -437,7 +437,7 @@ test('landing: the recorded receipt is a payment to the product wine shop, by th
   const agent = src.match(/agentName: '(Agent \d+)'/)[1];
   assert.match(html, new RegExp(`<figcaption[^>]*>A recorded payment: ${agent} `));
   assert.match(src, /tx: '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d'/);
-  // The /judge page's shop (a different sponsor key) would draw a second hand for the same "Demo wine shop".
+  // The /judge page's shop (a different sponsor key) would draw a second hand for the same "Wine shop".
   const judgeShopKey = '19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446';
   assert.ok(!src.includes(judgeShopKey));
   assert.match(src, /shopKey: 'f7e9c3166088becf79227bafa331f0b3b630616a08f13e3723e26e149815aa3c'/);
@@ -458,8 +458,8 @@ test('stepButton on a phone: the short form of each step, once (no parenthesis, 
 
 test('the judge page’s shop is named apart from the product shop, and the slip fallback says so too', () => {
   const judge = fs.readFileSync(path.join(PUBLIC, 'judge.js'), 'utf8');
-  assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Demo judge shop'/);
-  assert.ok(!/\?\? 'Demo wine shop'/.test(judge));
+  assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Judge shop'/);
+  assert.ok(!/\?\? 'Wine shop'/.test(judge));
 });
 
 test('receipt page states: co-signed and agent Active shows the badge; co-signed with the agent unread is Paid without it; not co-signed is neutral', async () => {

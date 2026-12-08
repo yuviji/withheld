@@ -284,7 +284,7 @@ function draw(run) {
     line(stub, at.paidBy.rule, stubEnd, at.paidBy.rule, 'write'),
     text(stub, at.paidTo.caption, 'caption', 'Paid to'),
     line(stub, at.paidTo.rule, stubEnd, at.paidTo.rule, 'write'),
-    accepted ? text(stub, at.paidBy.value, '', run.agentName) + text(stub, at.paidTo.value, '', 'Demo broker') : '',
+    accepted ? text(stub, at.paidBy.value, '', run.agentName) + text(stub, at.paidTo.value, '', 'Broker') : '',
     text(stub, at.caption, 'caption', 'Currency and amount'),
     box(stub, at.boxes, stubCurrencyWidth, stubBoxHeight, 'amount stub', onReceipt(run.currency)),
     digitBoxes(stub + stubCurrencyWidth + at.stubGap, at.boxes, at.stubDigit, stubBoxHeight, 'amount stub', onReceipt(run.amount)),
@@ -294,15 +294,15 @@ function draw(run) {
     location.hash === '#accepted' || ((state === 'blank' || state === 'held') && run.verified === true) ? `<image href="../../brand/badge/svg/Badge_Light_Square_Logomark.svg" x="${badgeX - 68}" y="${badgeY - 68}" width="136" height="136"/>` : '',
 
     text(left, at.footer, 'small', run.discloseDisplayName === false
-      ? 'Concordium testnet. Demo broker.'
-      : 'Concordium testnet. Demo broker. Display name, not the Agent Card name.'),
+      ? 'Concordium testnet. Broker.'
+      : 'Concordium testnet. Broker. Display name, not the Agent Card name.'),
   ].join('');
   fitSignatures(svg);
   writeOn(svg, run);
 }
 
 // ---- Wine-shop states (judge page only) ----
-// Agent N pays a demo wine shop over x402. The shop's own key co-signs only once the owner has proved the one fact the
+// Agent N pays the wine shop over x402. The shop's own key co-signs only once the owner has proved the one fact the
 // shop asks for, so the shop's line carries what it learned ("21 or older. Name withheld.") or stays empty.
 // Same grammar as the hero; two geometries, chosen by the frame's own width.
 function shopFrame() {
@@ -375,7 +375,7 @@ function drawShop() {
   const signed = state !== 'blank' && run.paymentSigHex;
   const accepted = state === 'accepted';
   const badge = (state === 'blank' || state === 'held' || accepted) && run.verified === true;
-  const name = curly(run.agentName), shopName = curly(run.shopName ?? 'Demo wine shop');
+  const name = curly(run.agentName), shopName = curly(run.shopName ?? 'Judge shop');
 
   // Refused before the agent signed (no ink): the headline must not say the AI signed.
   const head = state === 'refused' && !signed ? [`No one signed${stop}`, `The shop said no${stop}`] : [
@@ -440,7 +440,7 @@ function drawShop() {
       text(stub, g.label, 'strong', 'Badge'),
       `<circle cx="${badgeX}" cy="${badgeY}" r="${g.circle}" pathLength="90" class="place"/>`,
       badge ? badgeImage(badgeX, badgeY, 136) : '',
-      text(left, g.footer, 'small', `Concordium testnet. ${shopName}. Fictional test identities.`),
+      text(left, g.footer, 'small', `Concordium testnet. ${shopName}.`),
     );
   } else {
     const { left, right, column } = g;
@@ -478,7 +478,6 @@ function drawShop() {
       `<circle cx="${cx}" cy="${g.circleY}" r="${g.circle}" pathLength="90" class="place thin"/>`,
       badge ? badgeImage(cx, g.circleY, Math.round(g.circle * 1.2)) : '',
       text(left, g.footer[0], 'small', `Concordium testnet. ${shopName}.`),
-      text(left, g.footer[1], 'small', 'Fictional test identities.'),
     );
   }
   svg.innerHTML = parts.join('');

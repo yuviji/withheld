@@ -113,7 +113,7 @@ export async function receiptsOf(ctx, view) {
 
 // Who sent a transfer into an agent's wallet: named when known, else its full address (the page shortens it).
 export const fundingSender = (from, { owner, treasury } = {}) => (
-  from && from === owner ? 'its owner' : from && from === treasury ? 'the demo treasury' : from || 'an unknown account');
+  from && from === owner ? 'its owner' : from && from === treasury ? 'the treasury' : from || 'an unknown account');
 
 // owner: the caller's session, or null. Stored items only when it is the agent's registry owner. since: ISO time.
 // Same-block items share a timestamp, so newest first falls back to send order: the registry's history is listed oldest

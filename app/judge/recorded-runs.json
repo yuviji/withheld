@@ -24,7 +24,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+          "reason": "issued by this shop for Agent 1799, used once"
         },
         {
           "id": "proof",
@@ -36,7 +36,7 @@
           "id": "binding",
           "label": "Proof made for this payment",
           "ok": true,
-          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+          "reason": "answers this shop’s challenge for Agent 1799 and this payment"
         },
         {
           "id": "status",
@@ -104,7 +104,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+          "reason": "issued by this shop for Agent 1849, used once"
         },
         {
           "id": "proof",
@@ -178,7 +178,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+          "reason": "issued by this shop for Agent 1799, used once"
         },
         {
           "id": "proof",
@@ -190,7 +190,7 @@
           "id": "binding",
           "label": "Proof made for this payment",
           "ok": true,
-          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+          "reason": "answers this shop’s challenge for Agent 1799 and this payment"
         },
         {
           "id": "status",
@@ -258,7 +258,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+          "reason": "issued by this shop for Agent 1849, used once"
         },
         {
           "id": "proof",
@@ -332,7 +332,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+          "reason": "issued by this shop for Agent 1799, used once"
         },
         {
           "id": "proof",
@@ -344,7 +344,7 @@
           "id": "binding",
           "label": "Proof made for this payment",
           "ok": true,
-          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+          "reason": "answers this shop’s challenge for Agent 1799 and this payment"
         },
         {
           "id": "status",
@@ -412,7 +412,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+          "reason": "issued by this shop for Agent 1799, used once"
         },
         {
           "id": "proof",
@@ -424,7 +424,7 @@
           "id": "binding",
           "label": "Proof made for this payment",
           "ok": true,
-          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+          "reason": "answers this shop’s challenge for Agent 1799 and this payment"
         },
         {
           "id": "status",
@@ -497,7 +497,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1799, used once"
+          "reason": "issued by this shop for Agent 1799, used once"
         },
         {
           "id": "proof",
@@ -509,7 +509,7 @@
           "id": "binding",
           "label": "Proof made for this payment",
           "ok": true,
-          "reason": "answers demo-wine-shop’s challenge for Agent 1799 and this payment"
+          "reason": "answers this shop’s challenge for Agent 1799 and this payment"
         },
         {
           "id": "status",
@@ -577,7 +577,7 @@
           "id": "challenge",
           "label": "One-time challenge from this shop",
           "ok": true,
-          "reason": "issued by demo-wine-shop for Agent 1849, used once"
+          "reason": "issued by this shop for Agent 1849, used once"
         },
         {
           "id": "proof",

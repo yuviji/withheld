@@ -241,7 +241,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 }
 
 
-/* Demo wine shop */
+/* Wine shop */
 .shopbar { border-bottom: 1px solid var(--rule); background: var(--paper); }
 .shop-name { font-size: 22px; font-weight: var(--weight-strong); letter-spacing: -0.02em; font-variation-settings: 'opsz' var(--opsz-display); text-decoration: none; }
 .shop-note { color: var(--withheld); font-size: var(--text-small); }
@@ -323,7 +323,7 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .stream .d { font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
 @media (max-width: 700px) { .stream .txs a { min-height: var(--hit-min); } }
 
-/* shop header on the phone: name and nav on one line, the fictional note on its own line under them */
+/* shop header on the phone: name and nav on one line, the shop note on its own line under them */
 @media (max-width: 700px) {
   .shopbar .topbar { flex-wrap: wrap; row-gap: 0; }
   .shopbar .topbar > div { display: contents !important; }

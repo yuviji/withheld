@@ -17,7 +17,7 @@
   <nav class="navlinks" aria-label="Pages">
     <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
     <a href="/owner">Owner<span class="long">&nbsp;app</span></a>
-    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/shop/wine"><span class="long">Wine shop</span><span class="short">Shop</span></a>
     <a href="/docs" aria-current="page">Docs</a>
   </nav>
 </header>
@@ -29,7 +29,7 @@
     <a href="#flow">The agent’s flow</a>
     <a href="#what">What it checks</a>
     <a href="#limits">Limits</a>
-    <a href="#api">The demo’s API</a>
+    <a href="#api">API</a>
     <a href="#live-h">This deploy</a>
   </nav>
 
@@ -110,17 +110,17 @@ http.createServer(async (req, res) =&gt; {
       <li><strong>It gates sponsored payments.</strong> Refusing to co-sign stops the sponsored payment, not the wallet: an agent’s key could still send a plain transfer, and a shop can’t refuse an incoming transfer today.</li>
       <li><strong>The owner check reads the credential’s account</strong> over gRPC, falling back to the wallet proxy, which sees the credential that created an account (the case for wallet-created accounts).</li>
       <li><strong>A grant token is a bearer token</strong> scoped to that agent and shop; a payment still needs the agent’s wallet signature.</li>
-      <li><strong>The public demo proves on a server.</strong> A testnet test key proves for a fictional owner. An owner with Concordium Wallet for Web proves in the wallet.</li>
-      <li><strong>Concordium testnet.</strong> The owners are test identities: their attributes were set by us, and no document was checked.</li>
+      <li><strong>Concordium Wallet for Web</strong> proves in the wallet. A server-held account proves on the server.</li>
+      <li><strong>Concordium testnet.</strong></li>
     </ul>
 
-    <h2 id="api">The demo’s API</h2>
+    <h2 id="api">API</h2>
     <p class="reading">The owner app and the agent console on this deploy use <code>/api/v1</code>. Errors are <code>{ line, code? }</code>; a transaction is <code>{ hash, ccdexplorer, ccdscan }</code>. Calls that write to the chain stream NDJSON: <code>step</code> lines, then one <code>done</code> line with the result. Owner calls take <code>authorization: Bearer &lt;session token&gt;</code>, valid 24 hours or until <code>POST /owners/logout</code>. Proof requests, answers and grants are sealed tokens the page carries; nothing about them is stored.</p>
     <ul class="routes-list">
       <li><code>GET /</code><span>whether this deploy is ready, its shops and its store</span></li>
       <li><code>GET /budget</code><span>the store-backed write budget: counted writes this month and hour, and the caps</span></li>
       <li><code>GET /networks</code><span>a live, read-only registry read on testnet and on mainnet: contract, agent count, latest block</span></li>
-      <li><code>POST /owners/demo</code><span>a demo owner: a new testnet account, faucet-funded (stream)</span></li>
+      <li><code>POST /owners/new</code><span>a new testnet account, faucet-funded (stream)</span></li>
       <li><code>POST /owners/wallet/challenge</code><span>a sign-in challenge for Concordium Wallet for Web</span></li>
       <li><code>POST /owners/wallet/session</code><span>the wallet’s proof, checked at the verifier, opens a session</span></li>
       <li><code>POST /owners/logout</code><span>ends the session</span></li>

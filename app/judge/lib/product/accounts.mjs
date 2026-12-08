@@ -101,10 +101,10 @@ export async function fundNew(address, { treasury, sendTransfer, fallbackMicroCc
   } catch (err) {
     if (!treasury) throw err;
     const left = await balanceOf(treasury.address).catch(() => null);
-    if (left === null || left < floorMicroCcd) throw new AccountsExhausted('The testnet faucet didn’t answer and the demo treasury is low. Try again later.');
+    if (left === null || left < floorMicroCcd) throw new AccountsExhausted('The testnet faucet didn’t answer and the treasury is low. Try again later.');
     const hash = await sendTransfer(treasury, address, fallbackMicroCcd);
     await waitFinal(hash);
-    onStep({ id: 'fund', status: 'done', label: 'Test CCD from the demo treasury', tx: hash });
+    onStep({ id: 'fund', status: 'done', label: 'Test CCD from the treasury', tx: hash });
     return { hash, from: 'treasury' };
   }
 }

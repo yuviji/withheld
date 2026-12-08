@@ -76,7 +76,7 @@ export async function wineRun(ownerKey, { keys, emit = () => {}, deps = {} }) {
     let proof = null;
     try {
       proof = await proveFor(keys.proofs[ownerKey], challenge, (b) => shop.statement(b, challenge.issuedAt));
-      emit({ event: 'proved', ok: true, reason: 'Made on our server with a test key for a fictional owner.' });
+      emit({ event: 'proved', ok: true, reason: 'Proof made.' });
     } catch {
       emit({ event: 'proved', ok: false, reason: 'The owner’s proof couldn’t be made.' });
     }

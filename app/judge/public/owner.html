@@ -17,7 +17,7 @@
   <nav class="navlinks" aria-label="Pages">
     <a href="/owner" aria-current="page">Owner<span class="long">&nbsp;app</span></a>
     <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
-    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/shop/wine"><span class="long">Wine shop</span><span class="short">Shop</span></a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
@@ -27,16 +27,15 @@
 
 <section id="start" class="narrow" aria-labelledby="start-h" hidden>
   <h2 id="start-h" class="t-display">Be the owner.</h2>
-  <p class="sub reading muted">An owner creates agents, sets what each may spend, and decides which shop learns which fact. Start with a fictional owner on Concordium testnet.</p>
+  <p class="sub reading muted">An owner creates agents, sets what each may spend, and decides which shop learns which fact.</p>
   <form id="demo-form">
-    <div class="group-head"><h3 id="persona-h">Demo owner</h3></div>
+    <div class="group-head"><h3 id="persona-h">Identity</h3></div>
     <div class="group" role="radiogroup" aria-labelledby="persona-h">
-      <label class="choice-row"><input type="radio" name="persona" value="adult" checked><span><span class="t">Fictional test identity, 21 or older</span><span class="d">Its proof shows 21 or older. The wine shop signs.</span></span></label>
-      <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Fictional test identity, born 2008</span><span class="d">Its proof can’t show 21 or older. The wine shop refuses.</span></span></label>
+      <label class="choice-row"><input type="radio" name="persona" value="adult" checked><span><span class="t">21 or older</span><span class="d">The wine shop signs.</span></span></label>
+      <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Born 2008</span><span class="d">The wine shop refuses.</span></span></label>
     </div>
-    <button class="btn btn-primary btn-block" type="submit" id="demo-create">Start as demo owner</button>
-    <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Demo owner steps"></ol>
-    <p class="note t-small muted">We open a new testnet account for this owner and fund it. A test key on our server proves and signs for them.</p>
+    <button class="btn btn-primary btn-block" type="submit" id="demo-create">Start</button>
+    <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Account steps"></ol>
   </form>
   <div class="or">
     <p class="t-ui">Have Concordium Wallet for Web?</p>
@@ -60,7 +59,7 @@
 
   <section id="agents" class="agents-pick" aria-labelledby="agents-h" hidden>
     <h2 id="agents-h" class="visually-hidden">Your agents</h2>
-    <p id="agents-empty" class="reading muted">No agents yet. Create one, then send it to the Demo wine shop. When the shop asks for a fact, the question shows up here.</p>
+    <p id="agents-empty" class="reading muted">No agents yet. Create one, then send it to the Wine shop.</p>
     <label id="agent-pick-label" class="t-small muted" hidden>Agent <select id="agent-pick"></select></label>
   </section>
 

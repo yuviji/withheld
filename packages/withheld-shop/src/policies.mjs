@@ -1,4 +1,4 @@
-// The three demo shops (all fictional). Each asks for one fact about the agent's owner, as a Concordium ID statement,
+// Each shop asks for one fact about the agent's owner, as a Concordium ID statement,
 // and carries the line its slip prints when it signs, the line it prints when that fact can't be proven and the line
 // it prints when the owner stopped lending it.
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ export function ageCutoff(years, at) {
 export const SHOPS = {
   wine: {
     id: 'demo-wine-shop',
-    name: 'Demo wine shop',
+    name: 'Wine shop',
     noun: 'shop',
     fact: '21 or older',
     statement: (b, at) => b.addRange('dob', MIN_DATE, ageCutoff(21, at)),
@@ -36,7 +36,7 @@ export const SHOPS = {
   },
   rail: {
     id: 'demo-rail-pass',
-    name: 'Demo rail pass',
+    name: 'Rail pass',
     noun: 'shop',
     fact: 'lives in the EU/EEA',
     statement: (b) => b.addMembership('countryOfResidence', EEA),
@@ -46,7 +46,7 @@ export const SHOPS = {
   },
   broker: {
     id: 'demo-broker',
-    name: 'Demo broker',
+    name: 'Broker',
     noun: 'broker',
     fact: 'already a customer',
     // After onboarding the broker needs no new fact, only a fresh proof from the same credential. A presentation needs

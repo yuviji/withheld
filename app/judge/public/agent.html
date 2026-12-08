@@ -17,7 +17,7 @@
   <nav class="navlinks" aria-label="Pages">
     <a href="/owner">Owner<span class="long">&nbsp;app</span></a>
     <a href="/agent" aria-current="page">Agent<span class="long">&nbsp;console</span></a>
-    <a href="/shop/wine"><span class="long">Demo wine shop</span><span class="short">Shop</span></a>
+    <a href="/shop/wine"><span class="long">Wine shop</span><span class="short">Shop</span></a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
@@ -26,17 +26,17 @@
 <p id="error" role="alert" class="error-line"></p>
 <section id="no-session" class="signed-out" aria-labelledby="no-session-h" hidden>
   <h2 id="no-session-h" class="t-display">Send your agent shopping.</h2>
-  <p class="reading lead-in">Here your own agent takes one instruction, buys from the Demo wine shop on Concordium testnet and comes back with a receipt the shop co-signed.</p>
+  <p class="reading lead-in">One instruction. The Wine shop co-signs the receipt.</p>
   <p id="no-session-why" class="reading" role="status" hidden></p>
-  <p id="no-session-next" class="reading muted">It needs an owner: pick a fictional owner, then create the agent.</p>
-  <a class="btn btn-primary" href="/owner" id="no-session-go">Start as a demo owner</a>
+  <p id="no-session-next" class="reading muted">Create an owner, then an agent.</p>
+  <a class="btn btn-primary" href="/owner" id="no-session-go">Be the owner</a>
 </section>
 
 <section id="console" class="console-head" aria-labelledby="console-h" hidden>
   <p class="t-small" id="console-who">Your agent</p>
   <h2 id="console-h" class="t-display">What should it buy?</h2>
   <form id="run-form">
-    <label for="instruction">Tell your agent what to buy at the Demo wine shop.</label>
+    <label for="instruction">Tell your agent what to buy.</label>
     <div class="field"><input id="instruction" name="instruction" type="text" maxlength="280" autocomplete="off" placeholder="buy a red under 20 CCD" required><button class="btn btn-primary" type="submit" id="run">Send</button></div>
     <div class="agent-line">
       <label>Agent <select id="agent-pick" name="agent" required></select></label>
@@ -74,7 +74,7 @@
   <p><a id="result-receipt" class="btn btn-secondary" href="#" hidden>Open the shop’s receipt page</a></p>
 </section>
 
-<div class="dock"><p class="t-small muted">Concordium testnet. Demo shop; demo owners are fictional test identities.</p></div>
+<div class="dock"><p class="t-small muted">Concordium testnet.</p></div>
 </main>
 </body>
 </html>

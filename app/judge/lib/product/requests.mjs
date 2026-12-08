@@ -44,7 +44,7 @@ export async function approve(ctx, owner, { request: token, presentation } = {})
   await recordActivity(ctx, request.agentId, result.ok ? null : { kind: 'refused', shop: request.shop, line: result.line, instruction: request.instruction }, { resolves: request.id });
   return {
     status, line: result.line, checks: result.checks, grant: result.grant ?? null,
-    provedBy: owner.kind === 'demo' ? 'Demo: a test key proves for a fictional owner' : 'Your Concordium wallet',
+    provedBy: owner.kind === 'demo' ? 'Concordium ID proof' : 'Your Concordium wallet',
     answer: ctx.tokens.seal('answer', { requestId: request.id, status, line: result.line, checks: result.checks, at: new Date().toISOString() }),
   };
 }

@@ -24,10 +24,10 @@ const SHOP_SIG = 'f12e983d26c926fa036570154d0b97e3646a824774a21e60cd4cc1ebd22789
 const TX = '9d4c7e21b0a35f68c1e2d9a47b3f0c56e8a1d2b39c4f5e6a7b8c9d0e1f2a3b4c'; // fixture, not on chain
 
 const agents = [
-  { key: 'owner', agentId: 1799, name: 'Agent 1799', badge: 'JyP9U26JEmrW2MmEkefbm', wallet: '4RdnFixtureWallet', ownerLabel: 'Fictional test identity', status: 'Active', statusReadAt: new Date().toISOString() },
-  { key: 'owner2', agentId: 1849, name: 'Agent 1849', badge: 'JyP9UxpNp4nuWbeM6VbBa', wallet: '3NQq1rF1…eckyM', ownerLabel: 'Fictional test identity, born 2008', status: 'Active', statusReadAt: new Date().toISOString() },
+  { key: 'owner', agentId: 1799, name: 'Agent 1799', badge: 'JyP9U26JEmrW2MmEkefbm', wallet: '4RdnFixtureWallet', ownerLabel: '21 or older', status: 'Active', statusReadAt: new Date().toISOString() },
+  { key: 'owner2', agentId: 1849, name: 'Agent 1849', badge: 'JyP9UxpNp4nuWbeM6VbBa', wallet: '3NQq1rF1…eckyM', ownerLabel: 'born 2008', status: 'Active', statusReadAt: new Date().toISOString() },
 ];
-const shop = { id: 'wine', name: 'Demo wine shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: '3ShopFixtureSponsor' };
+const shop = { id: 'wine', name: 'Judge shop', asks: '21 or older', amount: '1.00', currency: 'CCD', sponsor: '3ShopFixtureSponsor' };
 
 // The checks as the API sends them (lib/run.mjs labels; plain reasons, the verifier's raw words only in `detail`).
 const checks = (owner) => {
@@ -35,10 +35,10 @@ const checks = (owner) => {
   const ok = owner === 'owner';
   return [
     { id: 'payment', label: 'x402 payment signed for this order', ok: true, reason: 'valid x402 payment, memo names this agent and this challenge' },
-    { id: 'challenge', label: 'One-time challenge from this shop', ok: true, reason: `issued by demo-wine-shop for ${a}, used once` },
+    { id: 'challenge', label: 'One-time challenge from this shop', ok: true, reason: `issued by this shop for ${a}, used once` },
     ok ? { id: 'proof', label: 'Proof checked at Concordium’s verifier', ok: true, reason: 'valid at Concordium’s hosted verifier' }
       : { id: 'proof', label: 'Proof checked at Concordium’s verifier', ok: false, reason: 'Concordium’s verifier rejected the proof: it doesn’t show ‘21 or older’.', detail: 'verifier 400: "Invalid cryptographic proofs: The credential was not valid.."' },
-    { id: 'binding', label: 'Proof made for this payment', ok: ok ? true : null, reason: ok ? `answers demo-wine-shop’s challenge for ${a} and this payment` : 'not checked: no valid proof' },
+    { id: 'binding', label: 'Proof made for this payment', ok: ok ? true : null, reason: ok ? `answers this shop’s challenge for ${a} and this payment` : 'not checked: no valid proof' },
     { id: 'status', label: 'Agent Registry: Active', ok: true, reason: 'Active' },
     { id: 'payer', label: `Paid from ${a}’s registered wallet`, ok: true, reason: `the registered wallet ${agents.find((x) => x.key === owner).wallet}` },
     { id: 'owner', label: `Proof from ${a}’s registered owner`, ok: ok ? true : null, reason: ok ? 'credential held by the registry owner; read from the chain record of the credential' : 'not checked: no valid proof' },
@@ -73,7 +73,7 @@ for (const r of recorded) {
 
 function state() {
   return {
-    live: !['recorded', 'down'].includes(mode), liveReason: mode === 'recorded' ? 'The demo shop’s test CCD is running low; showing recorded runs until it’s topped up.' : null, // lib/funds.mjs
+    live: !['recorded', 'down'].includes(mode), liveReason: mode === 'recorded' ? 'The shop’s test CCD is running low; showing recorded runs until it’s topped up.' : null, // lib/funds.mjs
     busy: mode === 'busy', agents, shop, recorded,
   };
 }

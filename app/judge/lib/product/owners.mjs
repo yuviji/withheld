@@ -10,11 +10,11 @@ import { credentialOf, hostedVerify, proxyHolderOf, web3Statements } from '../..
 import { fundNew, newAccount } from './accounts.mjs';
 import { accountFromKey, globalOf, sendTransfer } from './chain.mjs';
 
-export const DEMO_LABEL = 'Demo: a test key proves for a fictional owner';
+export const DEMO_LABEL = 'Owner';
 export const WALLET_LABEL = 'Your Concordium wallet (testnet)';
 export const PERSONAS = {
-  adult: { identity: 'owner', label: 'Fictional test identity, 21 or older' },
-  born2008: { identity: 'owner2', label: 'Fictional test identity, born 2008' },
+  adult: { identity: 'owner', label: '21 or older' },
+  born2008: { identity: 'owner2', label: 'Born 2008' },
 };
 export const SESSION_TTL_MS = 24 * 3600_000;
 const SIGN_IN_TTL_MS = 10 * 60_000;

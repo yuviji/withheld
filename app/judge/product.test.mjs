@@ -150,7 +150,7 @@ test('router: plain { line } refusals, and no store operation on any unauthentic
   const ctx = { store, shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], tokens: tokenSigner('t'.repeat(64)), caps: {}, read: async () => { throw new Error('no network in tests'); } };
   const route = productRouter(ctx);
   const cases = [
-    ['POST', '/api/v1/owners/demo', { persona: 'adult' }, 503],
+    ['POST', '/api/v1/owners/new', { persona: 'adult' }, 503],
     ['POST', '/api/v1/owners/wallet/challenge', { account: 'x' }, 503],
     ['POST', '/api/v1/agents', {}, 401],
     ['POST', '/api/v1/agents/1865/run', { instruction: 'buy a red' }, 401],
@@ -181,7 +181,7 @@ test('router: plain { line } refusals, and no store operation on any unauthentic
   const info = await call(route, 'GET', '/api/v1');
   assert.equal(JSON.parse(info.body).ready, false);
   assert.equal(await route({ method: 'GET', url: '/index.html', headers: {} }, {}, '/index.html'), false);
-  assert.equal(DEMO_LABEL, 'Demo: a test key proves for a fictional owner');
+  assert.equal(DEMO_LABEL, 'Owner');
 });
 
 test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () => {
@@ -219,10 +219,10 @@ test('claimIndex: next free index past the chain and the claims, skip list, hour
   await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
 });
 
-test('fundingSender names the owner and the demo treasury, else gives the full address', () => {
+test('fundingSender names the owner and the treasury, else gives the full address', () => {
   const owner = '3'.repeat(50), treasury = '4'.repeat(50), other = '5'.repeat(50);
   assert.equal(fundingSender(owner, { owner, treasury }), 'its owner');
-  assert.equal(fundingSender(treasury, { owner, treasury }), 'the demo treasury');
+  assert.equal(fundingSender(treasury, { owner, treasury }), 'the treasury');
   assert.equal(fundingSender(other, { owner, treasury }), other);
   assert.equal(fundingSender(other, { owner }), other);
   assert.equal(fundingSender(undefined, { owner: undefined, treasury: undefined }), 'an unknown account');
@@ -291,7 +291,7 @@ test('write budget: leases count against the month and the hour, and a spent bud
 test('write budget: the day cap holds on both backends; Redis counters are atomic and cost one request per lease', async () => {
   const day = writeBudget(memoryStore(), { monthCap: 1000, dayCap: 12, hourCap: 1000, lease: 5 });
   for (let i = 0; i < 10; i += 1) await day.spend();
-  await assert.rejects(day.spend(), /The live demo is paused for now/);
+  await assert.rejects(day.spend(), /Live runs are paused for now/);
   const fake = fakeUpstash();
   const redis = upstashStore({ url: fake.url, token: fake.token, fetchImpl: fake.fetchImpl });
   assert.deepEqual(budgetFor(redis, {}), { monthCap: 60000, dayCap: 3000, hourCap: 600, lease: 5 });
@@ -314,7 +314,7 @@ test('router: a spent budget or a store over quota answers 503 with the paused l
   const ctx = { store: { ...base, put: async () => { throw new BudgetExhausted('x'); } }, shops: {}, ready: true, missing: [], tokens, caps: {}, read: async () => { throw new Error('no network'); } };
   const out = await call(productRouter(ctx), 'POST', '/api/v1/owners/logout', { headers: auth });
   assert.equal(out.status, 503);
-  assert.deepEqual(JSON.parse(out.body), { line: 'The live demo is paused for now. Watch the recorded run:', code: 'budget', recordedUrl: '/judge' });
+  assert.deepEqual(JSON.parse(out.body), { line: 'Live runs are paused for now. Watch the recorded run:', code: 'budget', recordedUrl: '/judge' });
   const fake = fakeUpstash({ failWith: 'ERR max requests limit exceeded' });
   const quota = { ...ctx, store: upstashStore({ url: fake.url, token: fake.token, fetchImpl: fake.fetchImpl }) };
   const out2 = await call(productRouter(quota), 'POST', '/api/v1/owners/logout', { headers: auth });
@@ -379,7 +379,7 @@ test('logout: honoured by a second instance on its next write, and an unreadable
   const c = productRouter(ctx(broken));
   const out = await call(c, 'POST', '/api/v1/requests/decline', { body: { request: 'forged' }, headers: auth });
   assert.equal(out.status, 503);
-  assert.match(JSON.parse(out.body).line, /couldn’t check this session/);
+  assert.match(JSON.parse(out.body).line, /Couldn’t check this session/);
 });
 
 test('request tokens: a 280-character instruction fits; a longer one is refused before any token is made', () => {

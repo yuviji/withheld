@@ -17,7 +17,8 @@ try {
   // Paid: the shop co-signed. Badge: also the agent's wallet paid it and the registry says Active, read now (receipt-state.mjs).
   const { paid, status, badge } = receiptState(r, view);
   $('#receipt-h').textContent = paid ? 'Paid.' : 'A transfer to the shop.';
-  $('#receipt-sub').textContent = paid ? 'Nothing ships: this is a demo shop.' : 'The shop didn’t co-sign it.';
+  $('#receipt-sub').textContent = paid ? '' : 'The shop didn’t co-sign it.';
+  show($('#receipt-sub'), !paid);
   $('#receipt-line').textContent = paid ? r.slipLine ?? '' : '';
   $('#receipt-slot').replaceChildren(...(paid ? [receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
