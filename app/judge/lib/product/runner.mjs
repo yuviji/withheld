@@ -148,12 +148,12 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     const signed = await signPayment({
       wallet, agentId, shopKey, payTo: info.sponsor, required: { headers: checkout.headers, body: order }, maxMicroCcd: microCcdOf(order.amountCcd),
     });
-    emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd });
+    emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd, shopName: info.name, slipLine: ctx.shops?.[shopKey]?.policy?.slipLine ?? null });
     const paid = await shop.pay(order.order, signed.header, grant);
     const body = paid.body ?? {};
     if (body.checks?.length) emit({ event: 'checked', checks: body.checks, sign: paid.status === 200 });
     if (paid.status === 200) {
-      emit({ event: 'submitted', tx: body.tx, agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, sponsorPublicKey: body.sponsorPublicKey ?? null, sponsorSigHex: body.sponsorSigHex ?? null });
+      emit({ event: 'submitted', tx: body.tx, agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, sponsorPublicKey: body.sponsorPublicKey ?? null, sponsorSigHex: body.sponsorSigHex ?? null, receipt: body });
       return finish({ outcome: 'accepted', line: body.slipLine, tx: body.tx, receipt: body, amountCcd: body.amountCcd });
     }
     const line = body.line ?? `The shop answered ${paid.status}. Nothing was paid.`;
