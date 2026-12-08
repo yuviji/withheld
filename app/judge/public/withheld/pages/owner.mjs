@@ -6,6 +6,8 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { createFlow } from '../create-flow.mjs';
+import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -121,31 +123,32 @@ function render() {
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
   $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
-  renderFinish(viaWallet);
+  renderFinish();
 }
 
-// A wallet owner's registered agent whose bind or pin the wallet didn't sign: a Finish button under Create agent, kept
-// open across a reload (the session carries it).
-// The server keeps a started agent finishable for an hour (lib/product/agents.mjs RESERVATION_TTL_MS).
-const FINISH_TTL_MS = 3600_000;
-function renderFinish(viaWallet) {
-  let u = viaWallet ? session.unfinished() : null;
-  if (u && !(Date.now() - (u.startedAt ?? 0) < FINISH_TTL_MS)) {
-    finishExpired(u);
-    u = null;
+// A wallet owner's registered agent whose bind or pin the wallet didn't sign (unfinished.mjs), kept across a reload: the
+// create section becomes "Finish Agent N" (the one filled button, near the top on a phone), with a way out.
+const unfinished = () => {
+  const u = isWallet() ? session.unfinished() : null;
+  if (u && isExpired(u)) {
+    session.setUnfinished(null);
+    say($('#create-status'), cantFinishLine(u, 'expired'), 'error');
+    return null;
   }
+  return u;
+};
+
+function renderFinish() {
+  const u = unfinished();
   document.body.classList.toggle('create-unfinished', Boolean(u));
   show($('#create-finish'), Boolean(u));
+  show($('#create-abandon'), Boolean(u));
   if (!u) return;
   const name = u.agentId ? `Agent ${u.agentId}` : 'your agent';
   $('#create-finish').textContent = `Finish ${name}`;
   $('#create-h').textContent = `Finish ${name}`;
+  if (!$('#create-status').textContent) say($('#create-status'), unfinishedLine(u, { refused: false }), 'notice');
   document.body.classList.add('create-open');
-}
-
-function finishExpired(u) {
-  session.setUnfinished(null);
-  say($('#create-status'), `${u.agentId ? `Agent ${u.agentId}` : 'Your agent'} can’t be finished any more: that has to happen within an hour of creating it. Press Create agent to start a new one.`, 'error');
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
@@ -165,51 +168,59 @@ $('#create-form').addEventListener('submit', (e) => {
 });
 
 $('#create-finish').addEventListener('click', () => {
-  const u = session.unfinished();
-  if (!u) return;
+  const u = unfinished();
+  if (!u) return render();
   create($('#create-finish'), u.agentId ? `Finishing Agent ${u.agentId}…` : 'Finishing your agent…', async (onStep) => (
     await (await walletModule()).finishAgent(session.owner().account, u, { onStep, keep: session.setUnfinished })).agentId);
 });
 
-// One agent creation (or a wallet owner's finish). The pressed button carries the running step: the step list sits under
-// it, often below the fold, and the last wait (the chain finalizing the card pin) is several seconds with nothing else
-// moving on screen. Then the new agent's home is read before focus moves there.
+// The way out: the half-made agent stays in the registry as it is; the page offers Create agent again.
+$('#create-abandon').addEventListener('click', () => {
+  session.setUnfinished(null);
+  say($('#create-status'), '');
+  $('#create-steps').replaceChildren();
+  render();
+  const { view } = store.get();
+  if (view) renderAgent(view);
+  focusNext($('#create-form [name=perPaymentCcd]'));
+});
+
+// One agent creation (or a wallet owner's Finish), through createFlow. The pressed button carries the running step: the
+// step list sits under it, often below the fold, and the last wait (the chain finalizing the card pin) is several
+// seconds with nothing else moving on screen.
 async function create(button, starting, run) {
   say(err, '');
   say($('#create-status'), '');
   const steps = $('#create-steps');
   steps.replaceChildren();
   const progress = stepButton(button, steps, starting);
-  const other = button.id === 'create-agent' ? $('#create-finish') : $('#create-agent');
-  other.disabled = true; // not busy: only the pressed button says what is happening
-  let next = null;
+  const others = [$('#create-agent'), $('#create-finish'), $('#create-abandon')].filter((b) => b !== button);
+  for (const b of others) b.disabled = true; // not busy: only the pressed button says what is happening
+  let out;
   await busy(button, async () => {
     try {
-      const agentId = await run(progress.onEvent);
-      progress.say(`Opening Agent ${agentId}…`);
-      await loadMe(agentId); // resolves once the agent's home is read from the chain
-      document.body.classList.remove('create-open');
-      scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
-      next = store.get().view?.agentId === agentId ? $('#open-console') : $('#agent-h');
-    } catch (x) {
-      progress.onEvent({ event: 'error' });
-      // The wallet's refusal and an expired finish go under the button; the server's other lines go to the page's alert.
-      if (x?.code === 'expired' && session.unfinished()) finishExpired(session.unfinished());
-      else if (x?.name === 'WalletError') say($('#create-status'), x.line, 'error');
-      else fail(err, x);
-      // A registered agent the wallet didn't finish: show it, and the Finish button under Create agent.
-      const u = isWallet() ? session.unfinished() : null;
-      if (u) {
-        await loadMe(u.agentId ?? undefined).catch(() => {});
-        next = $('#create-finish');
-      } else next = $('#create-agent');
+      out = await createFlow({
+        run,
+        onStep: progress.onEvent,
+        opening: (agentId) => progress.say(`Opening Agent ${agentId}…`),
+        loadMe,
+        shownAgentId: () => store.get().view?.agentId ?? null,
+        unfinished,
+        clearUnfinished: () => session.setUnfinished(null),
+      });
     } finally {
       progress.restore();
-      other.disabled = false;
-      if (isWallet()) renderFinish(true); // the restored label may predate the agent's number
+      for (const b of others) b.disabled = false;
+      renderFinish(); // the restored label may predate the agent's number
     }
   });
-  focusNext(next);
+  if (out.agentId) {
+    document.body.classList.remove('create-open');
+    scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
+  } else progress.onEvent({ event: 'error' });
+  if (out.line) say($('#create-status'), out.line, 'error');
+  if (out.error) fail(err, out.error);
+  focusNext({ console: $('#open-console'), heading: $('#agent-h'), finish: $('#create-finish'), create: $('#create-agent') }[out.focus]);
 }
 
 // ---------- one agent ----------
@@ -247,9 +258,10 @@ async function refreshAgent() {
 
 function unreadAgent(agentId) {
   store.set({ view: null });
+  document.body.classList.remove('agent-revoked');
   $('#agent-h').textContent = `Agent ${agentId}`;
   $('#agent-hand').replaceChildren();
-  $('#agent-status').textContent = 'Not read yet';
+  $('#agent-status-line').textContent = 'Couldn’t be read from the Agent Registry just now.';
   $('#agent-badge').textContent = '';
   show($('#agent-badge-img'), false);
   show($('#open-console'), false);
@@ -283,10 +295,15 @@ function renderAgent(v) {
   else if (!keyOf(v)) loadAgentKey(v.agentId);
   $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
   drawWhenReady($('#agent-hand'));
-  $('#agent-status').replaceChildren(revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'));
-  show($('#agent-badge-img'), v.status === 'Active');
+  // A half-made agent (its wallet not bound, or its card not pinned) can't buy yet: no badge, no console, the reason.
+  // An agent left unfinished (no wallet in the registry) is said the same way, after the page dropped its record.
+  const u = unfinished();
+  const half = u?.agentId === v.agentId || (!revoked && !v.wallet);
+  $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${u?.agentId === v.agentId ? missing(u) : 'its wallet isn’t bound'}.`]
+    : [revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
+  show($('#agent-badge-img'), v.status === 'Active' && !half);
   $('#open-console').textContent = `Tell ${v.name} what to buy`;
-  show($('#open-console'), !revoked);
+  show($('#open-console'), !revoked && !half);
   $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';

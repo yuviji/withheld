@@ -195,10 +195,11 @@ export async function prepareWalletAgent(ctx, owner, { perPaymentCcd, perDayCcd 
 
 // Treasury funding for a wallet owner's agent: a fixed amount, once per wallet (the wallet's chain history must show no
 // earlier transfer from the treasury), only while the treasury is above its floor, and at most `perHour` fundings an
-// hour across the deploy (a store-backed counter). Submitted, not awaited. -> tx hash or null; onSkip says why it's null:
-// 'funded' (the treasury funded this wallet before) or 'unfunded' (anything else: no treasury, the floor, the cap, a
-// failed read or send).
-export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send, onSkip = () => {} }) {
+// hour across the deploy (a store-backed counter). Once per wallet is also claimed in the store (a write-once key)
+// before the send: the chain history only shows a transfer once it is final, and a fast repeat attach comes sooner.
+// Submitted, not awaited. -> tx hash or null; onSkip says why it's null: 'funded' (the treasury funded or is funding
+// this wallet) or 'unfunded' (anything else: no treasury, the floor, the cap, a failed read, claim or send).
+export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send, store, onSkip = () => {} }) {
   const skip = (why) => {
     onSkip(why);
     return null;
@@ -209,6 +210,7 @@ export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: b
   if (earlier === true) return skip('funded');
   if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || earlier !== false) return skip('unfunded');
   try {
+    if (!(await store.put(`treasury/funded/${wallet}`, { at: new Date().toISOString() }, { ttlSeconds: 7 * 86400 }))) return skip('funded');
     await bump('treasury fundings', perHour);
   } catch {
     return skip('unfunded');
@@ -228,16 +230,19 @@ async function receivedFrom(wallet, from) {
 // Repeating it for the same register is harmless: the deploy and the funding happen once. A reservation lasts 1 hour.
 export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { onStep = () => {} } = {}) {
   const r = ctx.tokens.open('reservation', reservation);
-  if (!r || r.owner !== owner.account) throw new AuthError(400, 'Unknown reservation.');
+  // Codes the owner page acts on: each means this register can't be finished, so it offers Create agent again.
+  if (!r || r.owner !== owner.account) throw new AuthError(400, 'Unknown reservation.', 'mismatch');
   if (!(Date.now() - Date.parse(r.at) <= RESERVATION_TTL_MS)) throw new AuthError(400, 'This reservation expired. Start the agent again.', 'expired');
-  if (!/^[0-9a-f]{64}$/.test(txHash ?? '')) throw new AuthError(400, 'Send the register transaction hash.');
+  if (!/^[0-9a-f]{64}$/.test(txHash ?? '')) throw new AuthError(400, 'Send the register transaction hash.', 'mismatch');
   onStep({ id: 'register', status: 'started', label: 'Waiting for your registration to finalize', tx: txHash });
   const final = await waitFinal(txHash, { timeoutMs: 60_000 }).catch((err) => {
-    throw new AuthError(400, err.final ? 'The chain rejected the register transaction.' : 'The register transaction didn’t finalize in time. Try attach again in a minute.');
+    throw err.final
+      ? new AuthError(400, 'The chain rejected the register transaction.', 'rejected')
+      : new AuthError(400, 'The register transaction didn’t finalize in time.', 'unfinalized');
   });
-  if (final.sender !== owner.account || final.trace?.[0]?.receiveName !== 'CIS-8004.register') throw new AuthError(403, 'That isn’t your register transaction.');
+  if (final.sender !== owner.account || final.trace?.[0]?.receiveName !== 'CIS-8004.register') throw new AuthError(403, 'That isn’t your register transaction.', 'mismatch');
   const agentId = mintedTokenId(final);
-  if ((await metadataText(ctx.read, agentId, WALLET_INDEX_KEY)) !== String(r.walletIndex)) throw new AuthError(403, 'The registered agent doesn’t carry this reservation’s wallet.');
+  if ((await metadataText(ctx.read, agentId, WALLET_INDEX_KEY)) !== String(r.walletIndex)) throw new AuthError(403, 'The registered agent doesn’t carry this reservation’s wallet.', 'mismatch');
   onStep({ id: 'register', status: 'done', label: `Registered as Agent ${agentId}`, tx: txHash, agentId });
   const wallet = agentWalletOf(ctx, r.walletIndex, await globalOf());
   let deployTx = null;
@@ -251,15 +256,25 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
   let skipped = null;
   const fundTx = await treasuryFund(
     { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, perHour: ctx.caps.treasuryFundingsPerHour },
-    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, onSkip: (why) => { skipped = why; } },
+    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, store: ctx.store, onSkip: (why) => { skipped = why; } },
   );
   if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the demo treasury, sent`, tx: fundTx });
   else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The demo treasury couldn’t fund it just now. Send it test CCD under Fund.' });
   return {
     agentId, wallet: wallet.address, deployTx, card: { url: card.url, sha256: card.sha256 },
     fundTx, fundedBy: fundTx ? `Withheld demo treasury (testnet), ${TREASURY_FUND_CCD} CCD` : null,
-    walletTxs: [walletTx(setWallet, 'Bind the agent’s wallet'), walletTx(setUri, 'Pin the Agent Card')],
+    walletTxs: await walletTxsLeft(ctx, agentId, { wallet: wallet.address, card, setWallet, setUri }),
   };
+}
+
+// The bind and the pin the registry doesn't show yet: a repeat attach (the owner's Finish) never asks for one twice.
+export async function walletTxsLeft(ctx, agentId, { wallet, card, setWallet, setUri }) {
+  const record = await ctx.read('agent_of', { token_id: agentId }).catch(() => null);
+  const pinned = record?.agent_uri === card.url && (record.metadata_hash_hex ?? record.metadata_hash) === card.sha256;
+  return [
+    record?.agent_wallet === wallet ? null : walletTx(setWallet, 'Bind the agent’s wallet'),
+    pinned ? null : walletTx(setUri, 'Pin the Agent Card'),
+  ].filter(Boolean);
 }
 
 // One owner-signed registry write: demo -> signed and finalized here; wallet -> the payload.

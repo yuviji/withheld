@@ -550,7 +550,7 @@ test('wallet owner create: every step it reports is a stream step, so the button
     'Pin the Agent Card: confirm in your wallet',
     'Pin the Agent Card: waiting for Concordium testnet to finalize it',
   ]);
-  assert.deepEqual(seen.at(-1), { event: 'step', id: 'sign-1', status: 'done', label: 'Pin the Agent Card: finalized', tx: '3'.repeat(64) });
+  assert.deepEqual(seen.at(-1), { event: 'step', id: 'CIS-8004.setAgentURI', status: 'done', label: 'Pin the Agent Card: finalized', tx: '3'.repeat(64) });
 });
 
 test('wallet owner create: a refused pin names the agent and keeps it to finish; Finish re-attaches and signs only the pin', async () => {
@@ -583,7 +583,7 @@ test('wallet owner create: a refused pin names the agent and keeps it to finish;
     assert.equal(x.line, 'Agent 1968 is registered and its wallet is bound, but its Agent Card isn’t pinned yet. Close any open Concordium Wallet window or tab, then press Finish Agent 1968.');
     const { startedAt, ...rest } = kept;
     assert.ok(Math.abs(Date.now() - startedAt) < 5000, 'the page counts the hour a finish is allowed from here');
-    assert.deepEqual(rest, { reservation: 'r', txHash: '1'.repeat(64), agentId: 1968, done: ['CIS-8004.setAgentWallet'] });
+    assert.deepEqual(rest, { reservation: 'r', txHash: '1'.repeat(64), agentId: 1968, done: ['CIS-8004.setAgentWallet'], sent: {} });
     assert.deepEqual(signed, ['CIS-8004.register', 'CIS-8004.setAgentWallet']);
     refusePin = false;
     const out = await w.finishAgent('ACCOUNT', kept, { keep });
@@ -592,8 +592,12 @@ test('wallet owner create: a refused pin names the agent and keeps it to finish;
     assert.deepEqual(attaches, [{ reservation: 'r', txHash: '1'.repeat(64) }, { reservation: 'r', txHash: '1'.repeat(64) }]);
     assert.equal(kept, null, 'finished: nothing left to offer');
   });
-  assert.equal((await import('./public/withheld/wallet-owner.mjs')).unfinishedLine(7, 'CIS-8004.setAgentWallet'),
+  const { unfinishedLine } = await import('./public/withheld/unfinished.mjs');
+  assert.equal(unfinishedLine({ agentId: 7, done: [] }),
     'Agent 7 is registered, but its wallet isn’t bound yet. Close any open Concordium Wallet window or tab, then press Finish Agent 7.');
+  assert.equal(unfinishedLine({ agentId: 7, done: ['CIS-8004.setAgentWallet'] }, { refused: false }),
+    'Agent 7 is registered and its wallet is bound, but its Agent Card isn’t pinned yet. Press Finish Agent 7.');
+  assert.equal(unfinishedLine({ agentId: null, done: [] }, { refused: false }), 'Your agent is registered, but its wallet isn’t bound yet. Press Finish your agent.');
 });
 
 test('wallet owner: no Concordium Wallet in the browser is a WalletError with a line for the Connect button', async () => {
@@ -626,4 +630,79 @@ test('stepButton: no seconds while the wallet waits on the person; say() puts a 
   } finally {
     mock.timers.reset();
   }
+});
+
+test('wallet owner Finish: a bind the wallet sent but whose confirmation was lost is confirmed, never signed again', async () => {
+  const signed = [];
+  const concordium = { sendTransaction: async (a, t, payload) => { signed.push(payload.receiveName.toString()); return String(signed.length).repeat(64); } };
+  let dropConfirm = true;
+  const respond = (url, init) => {
+    if (url.endsWith('/api/v1/agents')) return json({ reservation: 'r', wallet: 'W', walletTx: updateTx('Register your agent') });
+    if (url.endsWith('/api/v1/agents/attach')) {
+      return ndjson([`${JSON.stringify({ event: 'done', result: { agentId: 1969, wallet: 'W', walletTxs: [
+        updateTx('Bind the agent’s wallet', 'CIS-8004.setAgentWallet'), updateTx('Pin the Agent Card', 'CIS-8004.setAgentURI')] } })}\n`]);
+    }
+    if (url.endsWith('/api/v1/tx/confirm')) {
+      if (dropConfirm) return new Response('<html>timeout</html>', { status: 504 });
+      return ndjson([`${JSON.stringify({ event: 'done', result: { tx: { hash: JSON.parse(init.body).txHash }, outcome: 'success' } })}\n`]);
+    }
+    return json({ line: 'unexpected' }, 500);
+  };
+  let kept = null;
+  const keep = (u) => { kept = u; };
+  await withWallet(concordium, respond, async (w) => {
+    const x = await w.createAgent('ACCOUNT', { perPaymentCcd: '25', perDayCcd: '60' }, { keep }).catch((e) => e);
+    assert.equal(x.name, 'ApiError', 'the confirmation broke, not the wallet');
+    assert.deepEqual(kept.sent, { 'CIS-8004.setAgentWallet': '2'.repeat(64) }, 'the hash is kept the moment the wallet sent it');
+    assert.deepEqual(kept.done, []);
+    dropConfirm = false;
+    // The server would leave the bind out once the registry shows it; the page skips it either way.
+    await w.finishAgent('ACCOUNT', kept, { keep });
+    assert.deepEqual(signed, ['CIS-8004.register', 'CIS-8004.setAgentWallet', 'CIS-8004.setAgentURI'], 'one bind, one pin');
+    assert.equal(kept, null);
+  });
+});
+
+// The owner page's create, with the DOM left out: what it reads, in what order, and where focus goes.
+test('owner create flow: the new agent is read before focus moves; a failed read focuses its heading; a refusal after register offers Finish', async () => {
+  const { createFlow } = await import('./public/withheld/create-flow.mjs');
+  const { WalletError } = await import('./public/withheld/wallet-owner.mjs');
+  const order = [];
+  let shown = 1966;
+  let release;
+  const read = new Promise((ok) => { release = ok; });
+  const flow = createFlow({
+    run: async () => { order.push('run'); return 1967; },
+    opening: (id) => order.push(`opening ${id}`),
+    loadMe: async (id) => { order.push(`loadMe ${id}`); await read; shown = id; order.push('read'); },
+    shownAgentId: () => shown,
+  });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(order, ['run', 'opening 1967', 'loadMe 1967'], 'waiting on the read; nothing focused yet');
+  release();
+  assert.deepEqual(await flow, { agentId: 1967, focus: 'console' });
+
+  const unread = await createFlow({ run: async () => 1967, loadMe: async () => {}, shownAgentId: () => 1966 });
+  assert.deepEqual(unread, { agentId: 1967, focus: 'heading' }, 'another agent still on screen: never its console link');
+
+  const u = { reservation: 'r', txHash: 'a'.repeat(64), agentId: 1968, done: [], sent: {}, startedAt: Date.now() };
+  const loads = [];
+  const refused = await createFlow({
+    run: async () => { throw new WalletError('Agent 1968 is registered, but its wallet isn’t bound yet. …'); },
+    loadMe: async (id) => loads.push(id), shownAgentId: () => 1968, unfinished: () => u,
+  });
+  assert.deepEqual(refused, { focus: 'finish', line: 'Agent 1968 is registered, but its wallet isn’t bound yet. …', error: null });
+  assert.deepEqual(loads, [1968], 'the half-made agent is shown');
+
+  let cleared = false;
+  const gone = await createFlow({
+    run: async () => { throw Object.assign(new Error('The chain rejected the register transaction.'), { code: 'rejected' }); },
+    loadMe: async () => {}, shownAgentId: () => null, unfinished: () => u, clearUnfinished: () => { cleared = true; },
+  });
+  assert.ok(cleared);
+  assert.deepEqual(gone, { focus: 'create', line: 'Agent 1968 can’t be finished: the chain refused its registration. Press Create agent to start a new one.' });
+
+  const demo = await createFlow({ run: async () => { throw new Error('boom'); }, loadMe: async () => {}, shownAgentId: () => null });
+  assert.equal(demo.focus, 'create');
+  assert.equal(demo.error.message, 'boom');
 });

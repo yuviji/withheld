@@ -9,6 +9,7 @@
 //   const { tx } = await owner.sendAndConfirm(account, walletTx); // a walletTx from the API, signed, then finalized
 //   const presentation = await owner.prove(request);              // the request from a run's needs-owner event
 import { api } from './api.mjs';
+import { LABELS, unfinishedLine } from './unfinished.mjs';
 import {
   AccountAddress, AccountTransactionType, CcdAmount, ContractAddress, Energy, ReceiveName,
 } from './vendor/concordium-web-sdk.mjs';
@@ -101,25 +102,24 @@ export async function send(account, tx) {
 // Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { event: 'step',
 // id, status, label, tx } steps like a demo owner's stream, so stepLog and stepButton take them as they are.
 // -> { tx, outcome, rejected }
-export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign' } = {}) {
+// onSent(hash) runs as soon as the wallet has sent it, before the wait.
+export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign', onSent = () => {} } = {}) {
   onStep({ event: 'step', id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });
   const hash = await send(account, walletTx);
-  const out = await api.confirmTx(hash, { onEvent: (e) => e.event === 'step' && onStep({ ...e, id, label: `${walletTx.label}: ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}` }) });
-  if (out.outcome !== 'success') throw new Error(`${walletTx.label}: ${out.rejected ?? 'the chain rejected it.'}`);
+  onSent(hash);
+  return confirm(hash, walletTx.label, { onStep, id });
+}
+
+// The server's confirmation of a sent transaction, streamed as steps under `label`. -> { tx, outcome, rejected }
+async function confirm(hash, label, { onStep, id }) {
+  const out = await api.confirmTx(hash, { onEvent: (e) => e.event === 'step' && onStep({ ...e, id, label: `${label}: ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}` }) });
+  if (out.outcome !== 'success') throw new Error(`${label}: ${out.rejected ?? 'the chain rejected it.'}`);
   return out;
 }
 
-// What the owner reads when the wallet didn't sign the bind or the pin of an agent that is already registered.
-export function unfinishedLine(agentId, receiveName) {
-  const what = receiveName === 'CIS-8004.setAgentURI'
-    ? `Agent ${agentId} is registered and its wallet is bound, but its Agent Card isn’t pinned yet.`
-    : `Agent ${agentId} is registered, but its wallet isn’t bound yet.`;
-  return `${what} Close any open Concordium Wallet window or tab, then press Finish Agent ${agentId}.`;
-}
-
 // The whole wallet-owner agent creation: the server builds the register and the wallet signs it; finishAgent does the
-// rest. keep(unfinished) is called whenever there is a registered agent to finish ({ reservation, txHash, agentId,
-// done, startedAt }), and keep(null) once it is finished, so the page can offer "Finish Agent N" after a refusal or a reload.
+// rest. keep(record) is called whenever there is a registered agent to finish (the record in unfinished.mjs), and
+// keep(null) once it is finished, so the page can offer "Finish Agent N" after a refusal or a reload.
 // -> { agentId, wallet, card, deployTx, fundTx, txHashes }
 export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onStep = () => {}, keep = () => {} } = {}) {
   const prepared = await api.createAgent({ perPaymentCcd, perDayCcd });
@@ -129,24 +129,39 @@ export async function createAgent(account, { perPaymentCcd, perDayCcd }, { onSte
 }
 
 // After the register: the server streams its finalization, deploys the agent's wallet and sends the treasury's funding
-// (once each, so a repeat is harmless) and builds the wallet bind and card pin; the wallet signs the ones not yet done,
-// each confirmed. A refusal there is a WalletError naming the agent.
+// (once each, so a repeat is harmless) and builds the bind and the pin the registry doesn't show yet; the wallet signs
+// the ones not yet done, each confirmed. A transaction the wallet already sent (u.sent, kept the moment it is sent) is
+// confirmed first and never signed again. A refusal is a WalletError naming the agent.
 export async function finishAgent(account, unfinished, { onStep = () => {}, keep = () => {} } = {}) {
-  let u = { ...unfinished, done: [...(unfinished.done ?? [])] };
+  let u = { ...unfinished, done: [...(unfinished.done ?? [])], sent: { ...(unfinished.sent ?? {}) } };
+  const save = (patch) => {
+    u = { ...u, ...patch };
+    keep(u);
+  };
+  const settle = (name, ok) => {
+    const { [name]: _, ...sent } = u.sent;
+    save({ sent, done: ok ? [...u.done, name] : u.done });
+  };
   keep(u);
+  for (const [name, hash] of Object.entries(u.sent)) {
+    const ok = await confirm(hash, LABELS[name] ?? name, { onStep, id: name }).then(() => true, (err) => {
+      if (err?.name === 'ApiError') throw err; // not answered: keep the hash and ask again next time
+      return false; // the chain rejected it: sign it again
+    });
+    settle(name, ok);
+  }
   const attached = await api.attachAgent({ reservation: u.reservation, txHash: u.txHash }, { onEvent: (e) => e.event === 'step' && onStep(e) });
-  u = { ...u, agentId: attached.agentId };
-  keep(u);
+  save({ agentId: attached.agentId });
   const txHashes = [];
-  for (const [i, tx] of attached.walletTxs.entries()) {
+  for (const tx of attached.walletTxs) {
     if (u.done.includes(tx.receiveName)) continue;
     try {
-      txHashes.push((await sendAndConfirm(account, tx, { onStep, id: `sign-${i}` })).tx.hash);
+      txHashes.push((await sendAndConfirm(account, tx, { onStep, id: tx.receiveName, onSent: (hash) => save({ sent: { ...u.sent, [tx.receiveName]: hash } }) })).tx.hash);
     } catch (err) {
-      throw err?.name === 'WalletError' ? new WalletError(unfinishedLine(u.agentId, tx.receiveName), err) : err;
+      if (err?.name === 'WalletError') throw new WalletError(unfinishedLine(u), err);
+      throw err;
     }
-    u = { ...u, done: [...u.done, tx.receiveName] };
-    keep(u);
+    settle(tx.receiveName, true);
   }
   keep(null);
   return { ...attached, txHashes };

@@ -66,7 +66,8 @@ export function stepLog(list) {
         li.className = 'step stopped';
         li.setAttribute('aria-busy', 'false');
         const label = li.querySelector('.label');
-        if (label?.lastChild?.nodeType === 3) label.lastChild.textContent = label.lastChild.textContent.replace(/…$/, ''); // it stopped: no longer running
+        // It stopped: no longer running, and a wallet prompt that was refused says so.
+        if (label?.lastChild?.nodeType === 3) label.lastChild.textContent = label.lastChild.textContent.replace(/: confirm in your wallet…$/, ': not signed').replace(/…$/, '');
       }
       return;
     }
