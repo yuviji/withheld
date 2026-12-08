@@ -89,7 +89,10 @@ Every screen measures five sizes or fewer (`render.mjs` prints them). Weights: 4
 
 - **Radius follows the object.** Receipts are paper: 4 px. Buttons and inputs: 12 px. Groups: 16 px. Sheets: 24 px top corners. Nothing is a pill.
 - **Elevation.** Flat by default. One shadow, `--shadow-float`, for things that float above the page: sheets, and the receipt on the landing (a sheet of paper resting on Counter).
-- **Motion.** Motion answers an action. Press: scale 0.98 over 100 ms. State change: 180 ms ease-out (opacity and transform only). Sheet: 320 ms on the iOS sheet curve `cubic-bezier(.32,.72,0,1)`. **One signature motion: the shop's signature writes on (600 ms) the moment its key co-signs.** Nothing fades in on scroll; nothing types itself out. `prefers-reduced-motion`: the signature appears drawn, sheets fade.
+- **Motion.** Motion answers an action, and lands after the truth, never before. Press: scale 0.98 over 100 ms. State change: 180 ms ease-out (opacity and transform only). Sheet: 320 ms on the iOS sheet curve `cubic-bezier(.32,.72,0,1)`. Nothing fades in on scroll; nothing types itself out; no count-ups; no layout shift on a state change (the earlier state reserves the final box). `prefers-reduced-motion`: the signature appears drawn, sheets fade.
+- **One signature motion: the shop's signature writes on (`--dur-ink` 600 ms) the moment its key co-signs** (the `submitted` event). The pen, not a wipe: `hand-ink.mjs` rebuilds the pen's centreline from sigPath's pen-step pieces and reveals the filled hand through an SVG mask whose stroke (`pathLength 1`) dash-animates along it. Until the ink finishes, the shop column reads "Checking before it signs."; the fact line ("21 or older. Name withheld.") arrives after, 180 ms. A refusal changes the same receipt in place (`refuse()`): no ink, the shop's rule stays empty, the refusal line takes the line's place.
+- **The pen's curve, `--ease-pen` `cubic-bezier(0.4, 0.2, 0.4, 1)`,** is the one easing added after round 4, used only by the shop's ink. `--ease-out` front-loads a dash reveal (about 80% in the first quarter) and reads as a stamp; this gives a hand's pace with a quick tail.
+- **Records are drawn, live events are written.** A receipt page, the owner activity and the shop always show a drawn hand. The single exception is the landing hero: its recorded Agent 1926 receipt writes on once per browser session (`sessionStorage`), under a caption that names it a recorded payment, so a cold visitor sees the moment in the first 3 seconds.
 
 ## 7. Components
 
@@ -257,7 +260,7 @@ Sheets cap at the viewport and scroll, actions sticky on the phone, the sheet pa
 | N3 | YES | Round 3 passes logged above |
 
 **Weakest, honestly.**
-1. Agent 1865's hand is a stand-in until the builder draws it from the `signed` event.
+1. The agent's hand on a live receipt now comes from the `signed` event's own key and payment signature. Stored receipts keep both signatures (agent and shop) under their tx hash, and return them only when the keys match the signers the chain reads back. Older records, paid before this deploy kept signatures, fall back to key-derived hands: the right hand for the key, but the slant and pressure aren't that payment's.
 2. The serif at 17 px reads slightly small beside Inter at 17 px.
 3. The surfaces between receipts (connect, create, empty) still lean on the neutral app look; the owned pieces (hands, receipts, redaction bars) carry the identity.
 4. The bottle is a plain silhouette.

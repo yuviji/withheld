@@ -1,6 +1,6 @@
 # Withheld: generated asset specs (Grok Imagine)
 
-For Farmer to run with `tools/imagine/gen.py` (this Mac has no key). Only the assets `design/taste-plan.md` §5 adopts: A-1 to A-4 (bottles, one per `colour` in `SHOP_CONFIGS.wine`) and A-5 (owner empty state). A-6 (favicon) and A-7 (OG card) are drawn in code and aren't generated.
+For Farmer to run with `tools/imagine/gen.py` (this Mac has no key). Only the assets `design/taste-plan.md` §5 adopts: A-1 to A-4 (bottles, one per `colour` in `SHOP_CONFIGS.wine`) and A-5 (owner empty state). A-6 (favicon) and A-7 (OG card) are drawn in code and aren't generated; the OG card is a PNG rendered ahead of time and committed, because crawlers don't run JS.
 
 Drop outputs in `design/assets/generated/` (PNG plus `manifest.json`). They're needed by **Tue Dec 8, 2 PM PT**. After that the plan cuts them and the app keeps its shipped silhouettes.
 
@@ -136,7 +136,12 @@ Reject an image and re-run that asset (`--only <name> --force`, at most one retr
 - The four bottles don't look like one engraver's set (line weight, light direction, viewpoint). Check them side by side on the contact sheet.
 - Lines thinner than 1 px at display size (600×1200 shown at 480 px tall is a 0.4 scale, so hairlines must be ≥ 2.5 px in the file).
 - Anything from the style file's negative list.
+- The usual AI-art tells. Lopsided glass: flip the bottle horizontally and lay it over the original; the shoulders and body must match. Garbled micro-marks on the label, capsule or foil (pseudo-letters count as letters). A melted or tangled wire cage on the sparkling bottle (four clean legs and a cap). Over-rendered specular highlights: an engraving shows light only by hatching density, never as a white glare streak.
 
 If any of the four bottles fails twice, none of them ship (the plan uses the set or nothing) and the shop keeps its silhouette. A-5 stands alone.
 
 After picking, record per bottle the label box as percentages of the 600×1200 canvas (`top`, `left`, `right`, `height`) for `bottle.mjs`. Never edit the art beyond the pipeline's trim and resize.
+
+## 5. Before the repo goes public
+
+This file and `design/assets/generated/manifest.json` name the image tool, its vendor and the process. They're internal: see `design/taste-plan.md` §9 and STATE.md's pre-public items 2 and 6.
