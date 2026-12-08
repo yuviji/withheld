@@ -96,8 +96,12 @@ body.has-agent #create { order: 5; }
 /* One raised object on the owner home: the lend card. Activity, limits, fund, the owner's write steps are hairline
    rows on Counter (base.css .group, .fieldset, .stream); "Create another agent" is a text link. */
 #write-steps { margin-top: var(--space-3); }
-#write-status:empty { display: none; }
-#write-status { margin-top: var(--space-2); }
+#write-status:empty, #create-status:empty, .ask-status:empty { display: none; }
+#write-status, #create-status, .ask-status { margin-top: var(--space-2); }
+#create-finish { margin-top: var(--space-3); }
+/* An agent to finish: Finish is the one action; the create controls come back once it's finished or can't be. */
+body.create-unfinished #create .sub, body.create-unfinished #create-form > :not(#create-status):not(#create-finish):not(#create-abandon) { display: none; }
+#create-abandon { display: block; margin: var(--space-3) auto 0; }
 .amount-input input:disabled { color: var(--withheld); }
 body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
 .revoke p { margin-top: 2px; }
@@ -181,12 +185,13 @@ dialog p.t-small { margin-top: var(--space-3); }
   .owner-grid { align-items: stretch; }
   .owner-me { order: 1; } .agents-pick { order: 2; } .who { order: 3; } .ask-sheet { order: 4; } .lends { order: 5; } .activity { order: 6; } .settings { order: 7; } #create { order: 8; }
   body.has-agent #create { order: 8; } /* the text link closes the page, after the settings */
+  body.create-unfinished #create { order: 2; } /* Finish Agent N: right under the owner, above the agent */
 }
 @media (max-width: 700px) {
   /* phone: the lend cards come right after the button, the facts list after them */
   .who:not([hidden]) { display: contents; }
   .who-head { order: 3; }
-  .ask-sheet { order: 4; } .lends { order: 5; } .who .facts { order: 6; margin-top: 0; } .activity { order: 7; } .settings { order: 8; } #create, body.has-agent #create { order: 9; }
+  .ask-sheet { order: 4; } .lends { order: 5; } .who .facts { order: 6; margin-top: 0; } .activity { order: 7; } .settings { order: 8; } #create, body.has-agent #create { order: 9; } body.create-unfinished #create { order: 2; }
   .who #agent-hand svg { width: 200px; height: 64px; }
   .who .go { width: 100%; height: var(--button-phone); }
   .lend { padding: var(--space-5) var(--space-4); }

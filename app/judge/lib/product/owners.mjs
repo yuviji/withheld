@@ -22,9 +22,10 @@ const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence'];
 
 
 export class AuthError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = null) {
     super(message);
     this.status = status;
+    this.code = code; // a short id the page acts on: expired, rejected, unfinalized, mismatch
   }
 }
 

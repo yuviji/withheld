@@ -15,7 +15,7 @@ import { networksReader } from './lib/product/networks.mjs';
 import { createRequest } from './lib/product/requests.mjs';
 import { MAX_INSTRUCTION } from './lib/product/runner.mjs';
 import { decodeMetadataSet, fundingSender } from './lib/product/activity.mjs';
-import { agentView, agentWalletAccount, consentKeysFor, treasuryFund, walletsSetIn, walletTx } from './lib/product/agents.mjs';
+import { agentView, agentWalletAccount, attachWalletAgent, consentKeysFor, treasuryFund, walletsSetIn, walletTx, walletTxsLeft } from './lib/product/agents.mjs';
 import { cardBytes } from './lib/product/card.mjs';
 import { productPath } from './lib/product/instance.mjs';
 import { DEMO_LABEL, ownerOf, walletChallenge, walletSession } from './lib/product/owners.mjs';
@@ -232,16 +232,48 @@ test('treasuryFund: once per wallet, above the floor, under the hourly cap', asy
   const treasury = { address: 'T' };
   const sent = [];
   const deps = (over = {}) => ({
-    balanceOf: async () => 10_000_000_000n, receivedFrom: async () => false, bump: async () => {}, send: async (t, w, a) => { sent.push([w, a]); return 'h'.repeat(64); }, ...over,
+    balanceOf: async () => 10_000_000_000n, receivedFrom: async () => false, bump: async () => {}, send: async (t, w, a) => { sent.push([w, a]); return 'h'.repeat(64); }, store: memoryStore(), ...over,
   });
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps()), 'h'.repeat(64));
   assert.deepEqual(sent, [['W', 50_000_000n]]);
-  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true })), null);
-  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); } })), null);
+  const why = [];
+  const onSkip = (w) => why.push(w);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => true, onSkip })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ receivedFrom: async () => { throw new Error('x'); }, onSkip })), null);
+  assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps({ onSkip })), null);
+  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ send: async () => { throw new Error('x'); }, onSkip })), null);
+  assert.deepEqual(why, ['funded', 'unfunded', 'unfunded', 'unfunded'], 'a finish run after a funding says nothing; every other skip tells the owner to send test CCD');
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ balanceOf: async () => 1_999_000_000n })), null);
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ bump: async () => { throw new Error('cap'); } })), null);
   assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps()), null);
   assert.equal(sent.length, 1);
+  // Two attach calls back to back, before the first transfer is final (the chain history still shows none): one send.
+  const store = memoryStore();
+  const twice = [];
+  const first = await treasuryFund({ treasury, wallet: 'W2', perHour: 10 }, deps({ store }));
+  const second = await treasuryFund({ treasury, wallet: 'W2', perHour: 10 }, deps({ store, onSkip: (w) => twice.push(w) }));
+  assert.equal(first, 'h'.repeat(64));
+  assert.equal(second, null);
+  assert.deepEqual(twice, ['funded']);
+  assert.equal(sent.filter(([w]) => w === 'W2').length, 1);
+});
+
+test('attach: the bind and the pin the registry already shows aren’t asked for again', async () => {
+  const card = { url: 'https://x/cards/7.json', sha256: 'ab'.repeat(32) };
+  const built = { parameter_hex: '00', sender: 'O', contract_address: { index: 1, subindex: 0 }, receive_name: 'CIS-8004.x', suggested_energy: 1 };
+  const left = (record) => walletTxsLeft({ read: async () => record }, 7, { wallet: 'W', card, setWallet: built, setUri: built }).then((l) => l.map((t) => t.label));
+  assert.deepEqual(await left({ agent_wallet: null, agent_uri: null }), ['Bind the agent’s wallet', 'Pin the Agent Card']);
+  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: null }), ['Pin the Agent Card']);
+  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: card.url, metadata_hash_hex: card.sha256 }), []);
+  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: card.url, metadata_hash_hex: 'cd'.repeat(32) }), ['Pin the Agent Card'], 'another card under the same URL is pinned again');
+});
+
+test('attach: a register that can never be finished answers a code, so the owner page offers Create agent again', async () => {
+  const at = new Date().toISOString();
+  const codeOf = (opened, body) => attachWalletAgent({ tokens: { open: () => opened } }, { account: 'A' }, body).catch((e) => e.code);
+  assert.equal(await codeOf(null, { reservation: 'r', txHash: 'a'.repeat(64) }), 'mismatch');
+  assert.equal(await codeOf({ owner: 'B', at }, { reservation: 'r', txHash: 'a'.repeat(64) }), 'mismatch');
+  assert.equal(await codeOf({ owner: 'A', at }, { reservation: 'r', txHash: 'nope' }), 'mismatch');
 });
 
 test('write budget: leases count against the month and the hour, and a spent budget refuses plainly', async () => {
@@ -509,4 +541,12 @@ test('activity: items from one block come newest first by send order (bound, pin
   assert.deepEqual(sorted, ['act-1', 'fund2', 'fund1', 'pin:0', 'bind:0', 'reg:0']);
   const again = sendOrder([...items].reverse(), { history, transfers, stored }).sort(newestFirst).map((i) => i.id);
   assert.deepEqual(again, sorted, 'the input order never decides');
+});
+
+test('attach: a reservation over an hour old is refused with code expired, so the owner page can say the agent can no longer be finished', async () => {
+  const ctx = { tokens: { open: () => ({ owner: 'A', walletIndex: 1, at: new Date(Date.now() - 3601_000).toISOString() }) } };
+  const err = await attachWalletAgent(ctx, { account: 'A' }, { reservation: 'r', txHash: 'a'.repeat(64) }).catch((e) => e);
+  assert.equal(err.status, 400);
+  assert.equal(err.code, 'expired');
+  assert.equal(err.message, 'This reservation expired. Start the agent again.');
 });

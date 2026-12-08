@@ -63,7 +63,7 @@ const PAUSED = 'The live demo is paused for now. Watch the recorded run:';
 const RECORDED = { recordedUrl: '/judge' };
 
 const plainError = (err) => {
-  if (err instanceof AuthError) return { status: err.status, line: err.message };
+  if (err instanceof AuthError) return { status: err.status, line: err.message, ...(err.code ? { code: err.code } : {}) };
   if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts', extra: RECORDED };
   if (err instanceof BudgetExhausted) return { status: 503, line: err.message.startsWith('That’s the most') ? err.message : PAUSED, code: 'budget', extra: RECORDED };
   // No shared store, Redis over its command quota or down; Vercel Blob suspended (over its quota), rate-limited or down.

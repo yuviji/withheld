@@ -65,6 +65,9 @@ export function stepLog(list) {
         if (li.getAttribute('aria-busy') !== 'true') continue;
         li.className = 'step stopped';
         li.setAttribute('aria-busy', 'false');
+        const label = li.querySelector('.label');
+        // It stopped: no longer running, and a wallet prompt that was refused says so.
+        if (label?.lastChild?.nodeType === 3) label.lastChild.textContent = label.lastChild.textContent.replace(/: confirm in your wallet…$/, ': not signed').replace(/…$/, '');
       }
       return;
     }
@@ -87,7 +90,7 @@ export function stepLog(list) {
 
 // A button that says what is happening: it starts as `starting` ("Opening a testnet account…"), then follows the streamed
 // step ("New testnet account (credential 13)…", and on a retry the step's own line), and the step list is kept in view.
-// -> onEvent for api calls; call restore() when the call ends.
+// -> { onEvent (for api calls), say(text), restore() (call it when the call ends) }.
 // On a phone the step list right under the button already says the whole line, so the button gets the short form, once.
 export const shortStep = (text) => String(text)
   .replace(/^Credential \d+ wasn’t accepted.*$/, 'Trying the next credential')
@@ -103,7 +106,8 @@ export function stepButton(button, steps, starting) {
   const paint = () => {
     const s = Math.round((Date.now() - since) / 1000);
     const text = phone() ? `${shortStep(label.replace(/…$/, ''))}…` : label;
-    button.textContent = s >= 5 ? `${text} ${s} s` : text;
+    // A wait on the person (the wallet asking them to confirm) isn't counted: it would read as a nag.
+    button.textContent = s >= 5 && !/confirm in your wallet…$/.test(label) ? `${text} ${s} s` : text;
   };
   paint();
   // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
@@ -116,6 +120,12 @@ export function stepButton(button, steps, starting) {
       since = Date.now();
       paint();
       steps.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    },
+    // A line of the button's own, not a step in the list ("Opening Agent 1967…").
+    say(text) {
+      label = text;
+      since = Date.now();
+      paint();
     },
     restore() {
       clearInterval(tick);

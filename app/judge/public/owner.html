@@ -41,7 +41,7 @@
   <div class="or">
     <p class="t-ui">Have Concordium Wallet for Web?</p>
     <p class="reading muted">Sign in with a Concordium ID proof made for this sign-in. You sign every registry write in the wallet.</p>
-    <button class="btn btn-secondary btn-block" type="button" id="wallet-connect">Connect Concordium Wallet</button>
+    <button class="btn btn-secondary btn-block" type="button" id="wallet-connect" aria-describedby="wallet-status">Connect Concordium Wallet</button>
     <p id="wallet-status" role="status" class="t-small muted"></p>
   </div>
 </section>
@@ -70,11 +70,11 @@
       <h2 id="agent-h" class="t-title" tabindex="-1">Agent</h2>
       <div class="status">
         <img id="agent-badge-img" src="/withheld/brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium" hidden>
-        <p><span id="agent-status"></span> in the Agent Registry</p>
+        <p id="agent-status-line"></p>
         <p class="badge-string"><code id="agent-badge" class="mono" title="Its badge string"></code></p>
       </div>
       <p class="depth"><span id="agent-card"></span><span id="agent-register"></span></p>
-      <a class="btn btn-primary go" id="open-console" href="/agent">Tell your agent what to buy</a>
+      <a class="btn btn-primary go" id="open-console" href="/agent" hidden>Tell your agent what to buy</a>
     </div>
     <dl class="facts">
       <dt>Wallet</dt><dd><code id="agent-wallet" class="mono"></code></dd>
@@ -94,12 +94,15 @@
         <div class="f-row"><label for="c-pp">Each payment<span class="hint">Most it may pay in one payment</span></label><span class="amount-input"><input id="c-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" value="25" required><span class="muted">CCD</span></span></div>
         <div class="f-row"><label for="c-pd">Each day<span class="hint">Counted from its wallet’s payments, UTC day</span></label><span class="amount-input"><input id="c-pd" name="perDayCcd" type="number" min="0.000001" step="any" value="60" required><span class="muted">CCD</span></span></div>
       </div>
-      <div class="group-head"><h3>Start its wallet with</h3></div>
-      <div class="fieldset">
+      <div class="group-head" id="c-fund-head"><h3>Start its wallet with</h3></div>
+      <div class="fieldset" id="c-fund-set">
         <label class="f-row" for="c-fund"><span>Test CCD<span class="hint">From your testnet account</span></span><span class="amount-input"><input id="c-fund" name="fundCcd" type="number" min="0" step="any" value="60"><span class="muted">CCD</span></span></label>
       </div>
       <button class="btn btn-primary btn-block" type="submit" id="create-agent">Create agent</button>
-      <p class="t-small muted">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
+      <p id="create-status" role="status" class="t-small"></p>
+      <button class="btn btn-primary btn-block" type="button" id="create-finish" aria-describedby="create-status" hidden>Finish your agent</button>
+      <button class="text-btn" type="button" id="create-abandon" hidden>Start a new agent instead</button>
+      <p class="t-small muted" id="create-note">This sends five testnet transactions: deploy its wallet, register it with your limit, bind the wallet, pin its Agent Card, fund it. Each shows here with its CCDExplorer link.</p>
     </form>
     <ol id="create-steps" class="stream log" aria-live="polite" aria-label="Agent creation steps"></ol>
   </section>

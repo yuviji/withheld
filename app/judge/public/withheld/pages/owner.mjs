@@ -6,6 +6,8 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { createFlow } from '../create-flow.mjs';
+import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
@@ -37,7 +39,8 @@ $('#demo-form').addEventListener('submit', async (e) => {
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  await busy([$('#demo-create'), $('#wallet-connect')], async () => {
+  $('#demo-create').disabled = true; // not busy: its spinner would say the demo owner is starting
+  await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
       say(status, 'Choose an account in Concordium Wallet for Web…');
@@ -48,10 +51,18 @@ $('#wallet-connect').addEventListener('click', async () => {
       await loadMe();
       focusNext($('#create-form [name=perPaymentCcd]'));
     } catch (x) {
-      say(status, '');
-      fail(err, x);
+      // The wallet's refusal belongs next to the button that asked it; the server's lines go to the page's alert.
+      if (x?.name === 'WalletError') say(status, x.line, 'error');
+      else {
+        say(status, '');
+        fail(err, x);
+      }
+    } finally {
+      $('#demo-create').disabled = false;
     }
   });
+  // busy disabled the pressed button, so focus fell to the page; a refusal hands it back for the retry.
+  if (status.dataset.kind === 'error') focusNext($('#wallet-connect'));
 });
 
 $('#sign-out').addEventListener('click', async () => {
@@ -63,14 +74,20 @@ $('#sign-out').addEventListener('click', async () => {
 });
 
 // ---------- owner and agents ----------
-async function loadMe() {
+// want: the agent to show (a new one), else the one shown before, else the first.
+async function loadMe(want = store.get().agentId) {
   const [me, status] = await Promise.all([api.me(), store.get().shops.length ? null : api.status().catch(() => null)]);
   me.agents = (me.agents ?? []).filter(Boolean);
-  const agentId = me.agents.some((a) => a.agentId === store.get().agentId) ? store.get().agentId : me.agents[0]?.agentId ?? null;
+  const agentId = me.agents.some((a) => a.agentId === want) ? want : me.agents[0]?.agentId ?? null;
   store.set({ me, ...(status ? { shops: status.shops } : {}) });
   render();
-  if (agentId) selectAgent(agentId);
+  if (agentId) await selectAgent(agentId);
 }
+
+const CREATE_NOTE = {
+  demo: $('#create-note').textContent, // owner.html's own line: the server signs all five
+  wallet: 'Your wallet asks you to approve three testnet transactions: register the agent with your limit, bind the agent’s wallet, pin its Agent Card. The demo service deploys the agent’s wallet and, while the demo treasury has test CCD, sends it 50 CCD. Each shows here with its CCDExplorer link.',
+};
 
 function render() {
   const { me } = store.get();
@@ -94,13 +111,44 @@ function render() {
   $('#owner-txs').replaceChildren(...opened);
   show($('#owner-txs'), opened.length > 0);
   show($('#owner-txs-dt'), opened.length > 0);
-  $('#create-form [name=fundCcd]').closest('label').hidden = o.kind === 'wallet'; // the demo treasury funds a wallet owner's agent
+  // A wallet owner signs the three registry writes; the demo service deploys the agent's wallet and the demo treasury
+  // funds it (lib/product/agents.mjs attachWalletAgent), so there is no amount to choose.
+  const viaWallet = o.kind === 'wallet';
+  show($('#c-fund-head'), !viaWallet);
+  show($('#c-fund-set'), !viaWallet);
+  $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
   show($('#agents-empty'), me.agents.length === 0);
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
   $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
+  renderFinish();
+}
+
+// A wallet owner's registered agent whose bind or pin the wallet didn't sign (unfinished.mjs), kept across a reload: the
+// create section becomes "Finish Agent N" (the one filled button, near the top on a phone), with a way out.
+const unfinished = () => {
+  const u = isWallet() ? session.unfinished() : null;
+  if (u && isExpired(u)) {
+    session.setUnfinished(null);
+    say($('#create-status'), cantFinishLine(u, 'expired'), 'error');
+    return null;
+  }
+  return u;
+};
+
+function renderFinish() {
+  const u = unfinished();
+  document.body.classList.toggle('create-unfinished', Boolean(u));
+  show($('#create-finish'), Boolean(u));
+  show($('#create-abandon'), Boolean(u));
+  if (!u) return;
+  const name = u.agentId ? `Agent ${u.agentId}` : 'your agent';
+  $('#create-finish').textContent = `Finish ${name}`;
+  $('#create-h').textContent = `Finish ${name}`;
+  if (!$('#create-status').textContent) say($('#create-status'), unfinishedLine(u, { refused: false }), 'notice');
+  document.body.classList.add('create-open');
 }
 
 $('#agent-pick').addEventListener('change', (e) => selectAgent(Number(e.target.value)));
@@ -110,31 +158,70 @@ $('#create-toggle').addEventListener('click', (e) => {
   if (open) focusNext($('#create-form [name=perPaymentCcd]'));
 });
 
-$('#create-form').addEventListener('submit', async (e) => {
+$('#create-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  say(err, '');
   const f = Object.fromEntries(new FormData(e.target));
   const limits = { perPaymentCcd: f.perPaymentCcd, perDayCcd: f.perDayCcd, fundCcd: f.fundCcd || undefined };
+  create($('#create-agent'), 'Creating your agent…', async (onStep) => (isWallet()
+    ? (await (await walletModule()).createAgent(session.owner().account, limits, { onStep, keep: session.setUnfinished })).agentId
+    : (await api.createAgent(limits, { onEvent: onStep })).agent.agentId));
+});
+
+$('#create-finish').addEventListener('click', () => {
+  const u = unfinished();
+  if (!u) return render();
+  create($('#create-finish'), u.agentId ? `Finishing Agent ${u.agentId}…` : 'Finishing your agent…', async (onStep) => (
+    await (await walletModule()).finishAgent(session.owner().account, u, { onStep, keep: session.setUnfinished })).agentId);
+});
+
+// The way out: the half-made agent stays in the registry as it is; the page offers Create agent again.
+$('#create-abandon').addEventListener('click', () => {
+  session.setUnfinished(null);
+  say($('#create-status'), '');
+  $('#create-steps').replaceChildren();
+  render();
+  const { view } = store.get();
+  if (view) renderAgent(view);
+  focusNext($('#create-form [name=perPaymentCcd]'));
+});
+
+// One agent creation (or a wallet owner's Finish), through createFlow. The pressed button carries the running step: the
+// step list sits under it, often below the fold, and the last wait (the chain finalizing the card pin) is several
+// seconds with nothing else moving on screen.
+async function create(button, starting, run) {
+  say(err, '');
+  say($('#create-status'), '');
   const steps = $('#create-steps');
   steps.replaceChildren();
-  await busy($('#create-agent'), async () => {
+  const progress = stepButton(button, steps, starting);
+  const others = [$('#create-agent'), $('#create-finish'), $('#create-abandon')].filter((b) => b !== button);
+  for (const b of others) b.disabled = true; // not busy: only the pressed button says what is happening
+  let out;
+  await busy(button, async () => {
     try {
-      let agentId;
-      if (isWallet()) {
-        const w = await walletModule();
-        agentId = (await w.createAgent(session.owner().account, limits, { onStep: stepLog(steps) })).agentId;
-      } else {
-        agentId = (await api.createAgent(limits, { onEvent: stepLog(steps) })).agent.agentId;
-      }
-      store.set({ agentId });
-      session.setAgent(agentId);
-      await loadMe();
-      focusNext($('#open-console'));
-    } catch (x) {
-      fail(err, x);
+      out = await createFlow({
+        run,
+        onStep: progress.onEvent,
+        opening: (agentId) => progress.say(`Opening Agent ${agentId}…`),
+        loadMe,
+        shownAgentId: () => store.get().view?.agentId ?? null,
+        unfinished,
+        clearUnfinished: () => session.setUnfinished(null),
+      });
+    } finally {
+      progress.restore();
+      for (const b of others) b.disabled = false;
+      renderFinish(); // the restored label may predate the agent's number
     }
   });
-});
+  if (out.agentId) {
+    document.body.classList.remove('create-open');
+    scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
+  } else progress.onEvent({ event: 'error' });
+  if (out.line) say($('#create-status'), out.line, 'error');
+  if (out.error) fail(err, out.error);
+  focusNext({ console: $('#open-console'), heading: $('#agent-h'), finish: $('#create-finish'), create: $('#create-agent') }[out.focus]);
+}
 
 // ---------- one agent ----------
 function selectAgent(agentId) {
@@ -149,9 +236,9 @@ function selectAgent(agentId) {
   show($('#agent'), true);
   show($('#agent-who'), true);
   $('#activity-zone').textContent = `Your time (${zone()})`;
-  refreshAgent();
   loadRequests();
   poll(() => loadActivity(agentId, feed.signal), ACTIVITY_POLL_MS, { signal: feed.signal, onError: (x) => isAbort(x) || say($('#activity-read'), x.line ?? x.message, 'error') });
+  return refreshAgent();
 }
 
 async function refreshAgent() {
@@ -163,8 +250,24 @@ async function refreshAgent() {
       renderAgent(view);
     }
   } catch (x) {
+    // The page must not go on showing another agent's home (its name, "Active", its console link) for this one.
+    if (store.get().agentId === agentId && store.get().view?.agentId !== agentId) unreadAgent(agentId);
     fail(err, x);
   }
+}
+
+function unreadAgent(agentId) {
+  store.set({ view: null });
+  document.body.classList.remove('agent-revoked');
+  $('#agent-h').textContent = `Agent ${agentId}`;
+  $('#agent-hand').replaceChildren();
+  $('#agent-status-line').textContent = 'Couldn’t be read from the Agent Registry just now.';
+  $('#agent-badge').textContent = '';
+  show($('#agent-badge-img'), false);
+  show($('#open-console'), false);
+  $('#agent-card').replaceChildren();
+  for (const id of ['#agent-wallet', '#agent-balance', '#agent-limit', '#agent-lending']) $(id).textContent = '';
+  $('#lend-controls').replaceChildren();
 }
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -192,10 +295,18 @@ function renderAgent(v) {
   else if (!keyOf(v)) loadAgentKey(v.agentId);
   $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
   drawWhenReady($('#agent-hand'));
-  $('#agent-status').replaceChildren(revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'));
-  show($('#agent-badge-img'), v.status === 'Active');
+  // A half-made agent (its wallet not bound, or its card not pinned) can't buy yet: no badge, no console, the reason.
+  // An agent left unfinished (no wallet in the registry) is said the same way, after the page dropped its record.
+  const u = unfinished();
+  let notFinished = null;
+  if (u?.agentId === v.agentId) notFinished = missing(u);
+  else if (!revoked && !v.wallet && v.owner != null) notFinished = 'its wallet isn’t bound';
+  const half = notFinished !== null;
+  $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
+    : [revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
+  show($('#agent-badge-img'), v.status === 'Active' && !half);
   $('#open-console').textContent = `Tell ${v.name} what to buy`;
-  show($('#open-console'), !revoked);
+  show($('#open-console'), !revoked && !half);
   $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
@@ -246,15 +357,18 @@ async function write(action, where) {
   steps.replaceChildren();
   say(status, '');
   const controls = [...document.querySelectorAll('#agent button')];
+  const log = stepLog(steps);
   await busy(controls, async () => {
     try {
-      const out = await action({ onEvent: stepLog(steps) });
-      if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: stepLog(steps), id: 'write' });
+      const out = await action({ onEvent: log });
+      if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: log, id: 'write' });
       // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
-      else if (out?.tx && !steps.children.length) stepLog(steps)({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
+      else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
       await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
-      fail(err, x);
+      log({ event: 'error' });
+      if (x?.name === 'WalletError') say(status, x.line, 'error');
+      else fail(err, x);
     }
   });
   focusNext(steps.lastElementChild ?? $('#agent-h'));
@@ -298,12 +412,14 @@ function loadRequests() {
     h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
+    h('p', { role: 'status', class: 'ask-status t-small' }),
     h('p', { class: 'demo-note' }, isWallet() ? 'Your Concordium wallet makes the proof.' : 'Demo: a test key proves for a fictional owner.')));
 }
 
 async function answer(request, yes, button) {
   const li = button.closest('li');
   const label = button.textContent;
+  say(li.querySelector('.ask-status'), '');
   if (yes) button.textContent = 'Proving…';
   await busy([...li.querySelectorAll('button')], async () => {
     try {
@@ -319,7 +435,9 @@ async function answer(request, yes, button) {
       focusNext(next);
     } catch (x) {
       button.textContent = label;
-      fail(err, x);
+      // The wallet's refusal shows in this card, next to the button that asked for the proof.
+      if (x?.name === 'WalletError') say(li.querySelector('.ask-status'), x.line, 'error');
+      else fail(err, x);
     }
   });
 }
