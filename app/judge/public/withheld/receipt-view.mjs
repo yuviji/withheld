@@ -3,6 +3,7 @@
 // the payment's signature sets slant and pressure. A record without a public key gets no hand; a signature is never
 // borrowed from another payment.
 import { txOf } from './api.mjs';
+import { writingMarkup, writesOn } from './hand-ink.mjs';
 import { h, short } from './ui.mjs';
 
 export { short };
@@ -38,6 +39,7 @@ export function hand(key, sig, label, extra = '') {
   return svg;
 }
 
+let inkIds = 0;
 export function drawHands(root = document) {
   const sigPath = globalThis.sigPath;
   if (typeof sigPath !== 'function') return;
@@ -48,7 +50,7 @@ export function drawHands(root = document) {
     const nib = Math.max(0.5, w / 340);
     const d = sigPath(svg.dataset.key, svg.dataset.sig || svg.dataset.key, { x: 2, ruleY: ht * 0.86, width: w - 6, height: ht * 0.8, nib });
     svg.setAttribute('viewBox', `0 0 ${w} ${ht}`);
-    svg.innerHTML = `<path d="${d}"/>`;
+    svg.innerHTML = svg.classList.contains('writing') ? writingMarkup(d, `ink-${++inkIds}`, { width: w, height: ht }) : `<path d="${d}"/>`;
   }
 }
 export const drawWhenReady = (root) => (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => drawHands(root)));
@@ -109,46 +111,152 @@ export function checksTable(checks = [], { asks = '21 or older' } = {}) {
   })));
 }
 
+export const CHECKING = 'Checking before it signs.';
 const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', { class: 'sentence' }, t));
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
+const slipNodes = (line) => sentences(line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)]));
 
 // r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
-//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine? }
+//      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine?,
+//      pending? (the agent signed and the shop hasn't yet: its column says "Checking before it signs." with `line`'s box held, hidden,
+//      until el.cosign(next); el.refuse({ line, agentName, at?, status? }) refuses it in place) }
 // status: the agent's registry status as read for this payment or just now; the line under the agent's name says it,
 // and says nothing when it's unknown. statusLine replaces that line (a paid receipt whose agent was revoked since).
 export function receiptView(r) {
   const refused = Boolean(r.refused);
+  const pending = Boolean(r.pending) && !refused;
   const agentKey = r.agentKey;
   const shopKey = r.shopKey;
   const signedByAgent = r.agentSigned !== false;
-  const badge = !refused && r.badge
+  const badge = !refused && !pending && r.badge
     ? h('p', { class: 'sign-sub' }, h('img', { src: '/withheld/brand/Badge_Light_Square_Logomark.svg', alt: 'Verified by Concordium' }), h('span', { class: 'mono muted', title: r.badge }, short(r.badge)))
+    : pending ? h('p', { class: 'sign-sub hold', 'aria-hidden': 'true' })
     : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
       : r.statusLine || r.status ? h('p', { class: 'sign-sub muted t-small' }, r.statusLine ?? `${r.status} in the Agent Registry`) : null;
   const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
     h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);
-  const shopLine = h('p', { class: `sign-line${refused ? ' refusal' : ''}` }, ...sentences(r.line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)])));
-  const shop = h('div', { class: refused ? 'sign empty' : 'sign' },
-    h('div', { class: 'sign-mark' }, refused ? null : hand(shopKey, r.shopSig, "The shop's signature")),
+  const shopLine = pending ? h('p', { class: 'sign-line checking' }, h('span', {}, CHECKING), h('span', { class: 'reserve', 'aria-hidden': 'true' }, ...slipNodes(r.line)))
+    : h('p', { class: `sign-line${refused ? ' refusal' : ''}` }, ...slipNodes(r.line));
+  const shop = h('div', { class: refused ? 'sign empty' : pending ? 'sign pending' : 'sign' },
+    h('div', { class: 'sign-mark' }, refused || pending ? null : hand(shopKey, r.shopSig, "The shop's signature")),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.shopName), shopLine);
   const t = txOf(r.tx);
-  const foot = t
+  // A waiting receipt holds the paid footer's box (hidden), so the receipt doesn't grow when the shop co-signs.
+  const foot = pending ? [h('span', {}, 'The shop paid the network fee. ', h('span', { class: 'mono hash' }, short('0'.repeat(64)))), h('span', { class: 'links' }, h('a', {}, 'CCDExplorer'), h('a', {}, 'CCDScan'))] : t
     ? [h('span', {}, r.fee ? `Fee ${r.fee} CCD, paid by the shop. ` : 'The shop paid the network fee. ', h('span', { class: 'mono hash', title: t.hash, dataset: { tx: t.hash } }, short(t.hash))),
       h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
     : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
   const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `${l.qty} ${l.qty === 1 ? 'bottle' : 'bottles'}`)));
   if (r.lines === null) items.push(h('p', { class: 'receipt-item' }, h('span', { class: 'muted' }, 'Item not on record')));
-  const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}`, 'aria-label': 'Receipt' },
+  const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}${pending ? ' receipt-pending' : ''}`, 'aria-label': 'Receipt' },
     h('header', { class: 'receipt-head' },
-      h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : `Paid by ${r.agentName}`, h('br'), when(r.at) || ' ')),
+      h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : pending ? r.agentName : `Paid by ${r.agentName}`, h('br'), when(r.at) || '\u00a0')),
       refused ? h('p', { class: 'receipt-amount refused-word' }, 'Refused') : h('p', { class: 'receipt-amount' }, `${r.amountCcd} CCD`)),
     ...items,
     h('div', { class: 'receipt-signs' }, agent, shop),
     h('hr', { class: 'receipt-tear' }),
-    h('footer', { class: 'receipt-foot' }, ...foot));
-  drawWhenReady(el);
+    h('footer', pending ? { class: 'receipt-foot hold', 'aria-hidden': 'true' } : { class: 'receipt-foot' }, ...foot));
+  if (!r.detached) drawWhenReady(el);
+  el.cosign = (next, opts) => cosign(el, next, opts);
+  el.refuse = (next, opts) => refuse(el, next, opts);
   return el;
+}
+
+// The moment the shop's key co-signs, on a receipt that was waiting for it (design/system/DIRECTION.md §6): the shop's
+// hand writes on along its pen path over --dur-ink, then the shop's line takes the place of "Checking before it
+// signs." with a --dur-state crossfade. The shop states nothing before it has checked. Everything else on the receipt
+// just takes its final value. `animate: false` draws both at once. A refused receipt can't be co-signed.
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const STATE_MS = () => (reducedMotion() ? 0 : 180);
+
+// Crossfade one node's content: out over --dur-state, `change()`, in over --dur-state. At once when not animating.
+function swap(node, change, animate) {
+  if (!animate) return change();
+  node.classList.add('fade-out');
+  setTimeout(() => {
+    change();
+    node.classList.remove('fade-out');
+  }, STATE_MS());
+}
+
+function cosign(el, next, { animate = writesOn({ live: true, reduced: reducedMotion() }) } = {}) {
+  if (el.dataset.cosigned || el.dataset.refused) return;
+  el.dataset.cosigned = 'true';
+  const fresh = receiptView({ ...next, pending: false, refused: false, detached: true });
+  el.classList.remove('receipt-pending');
+  el.querySelector('.receipt-head').replaceWith(fresh.querySelector('.receipt-head'));
+  const foot = fresh.querySelector('.receipt-foot');
+  if (animate) foot.classList.add('arrive');
+  el.querySelector('.receipt-foot').replaceWith(foot);
+  const [agent, shop] = el.querySelectorAll('.receipt-signs > .sign');
+  agent.replaceWith(fresh.querySelector('.receipt-signs > .sign'));
+  const mark = shop.querySelector('.sign-mark');
+  const svg = hand(next.shopKey, next.shopSig, "The shop's signature", animate ? 'writing' : '');
+  if (svg) mark.append(svg);
+  shop.classList.remove('pending');
+  const line = shop.querySelector('.sign-line');
+  const slip = fresh.querySelector('.sign-line');
+  const sign = () => {
+    line.className = slip.className;
+    line.replaceChildren(...slip.childNodes);
+  };
+  drawHands(el);
+  let done = false;
+  const settle = () => {
+    if (done) return;
+    done = true;
+    svg?.querySelector('path[mask]')?.removeAttribute('mask');
+    svg?.querySelector('defs')?.remove();
+    svg?.classList.remove('writing');
+    swap(line, sign, animate);
+  };
+  const pen = svg?.querySelector('.ink-pen');
+  if (!animate || !pen) return settle();
+  pen.addEventListener('animationend', settle, { once: true });
+  setTimeout(settle, 900);
+}
+
+// The shop's check refused the payment, on a receipt that was waiting for it: in place, no ink. The amount becomes
+// "Refused" in the Refused colour, the shop's rule stays empty, "Checking before it signs." becomes the refusal line,
+// the footer says nothing was sent. `next`: { line, agentName, at?, status? }.
+function refuse(el, next, { animate = !reducedMotion() } = {}) {
+  if (el.dataset.cosigned || el.dataset.refused) return;
+  el.dataset.refused = 'true';
+  const fresh = receiptView({ ...next, shopName: el.querySelector('.receipt-shop').textContent, refused: true, detached: true });
+  el.classList.add('receipt-refused');
+  const pick = (root, sel) => root.querySelector(sel);
+  const amount = pick(el, '.receipt-amount');
+  swap(amount, () => { el.classList.remove('receipt-pending'); amount.className = 'receipt-amount refused-word'; amount.textContent = 'Refused'; }, animate);
+  pick(el, '.receipt-meta').replaceWith(pick(fresh, '.receipt-meta'));
+  const shop = el.querySelectorAll('.receipt-signs > .sign')[1];
+  shop.classList.replace('pending', 'declined');
+  const line = shop.querySelector('.sign-line');
+  const refusal = pick(fresh, '.sign-line');
+  const lineH = line.offsetHeight;
+  const foot = el.querySelector('.receipt-foot');
+  const footH = foot.offsetHeight;
+  line.style.minHeight = `${lineH}px`;
+  // A refusal sentence that wraps grows the line; the held footer gives that height back, so the receipt keeps its height.
+  swap(line, () => {
+    line.className = refusal.className;
+    line.replaceChildren(...refusal.childNodes);
+    const grew = line.getBoundingClientRect().height - lineH;
+    if (grew > 0) foot.style.minHeight = `${Math.max(0, footH - grew)}px`;
+  }, animate);
+  // The refused receipt keeps the waiting one's height: the agent's sub-line and the footer hold their waiting boxes.
+  const held = el.querySelector('.receipt-signs > .sign .sign-sub');
+  const note = pick(fresh, '.receipt-signs > .sign .sign-sub');
+  if (note) {
+    note.style.minHeight = `${held.offsetHeight}px`;
+    held.replaceWith(note);
+  }
+  // The footer's placeholder is swapped while it is still hidden, then revealed: the paid footer's words never show.
+  foot.style.minHeight = `${footH}px`;
+  foot.replaceChildren(...pick(fresh, '.receipt-foot').childNodes);
+  foot.classList.remove('hold');
+  foot.removeAttribute('aria-hidden');
+  if (animate) foot.classList.add('arrive');
 }
 
 // Always two decimals ("7.305819" -> "7.31", "7.3" -> "7.30").

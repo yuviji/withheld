@@ -128,6 +128,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .withheld-list li { display: flex; align-items: center; gap: var(--space-3); min-height: 32px; }
 .withheld-list .attr { width: 120px; flex: none; }
 .bar { display: inline-block; height: 13px; border-radius: 1px; background: var(--bar); }
+@media (forced-colors: active) { .bar { forced-color-adjust: none; background: CanvasText; } }
 
 /* ---------- sheet ---------- */
 .scrim { position: fixed; inset: 0; background: var(--scrim); }
@@ -164,8 +165,27 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .demo-note { font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
 
 /* ---------- motion: the one signature moment ---------- */
-@keyframes write-on { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.hand.writing { animation: write-on var(--dur-ink) var(--ease-out) both; }
+/* The shop's hand is revealed by a mask whose stroke is its pen path (hand-ink.mjs); the dash runs from the full length to 0. */
+@keyframes write-on { to { stroke-dashoffset: 0; } }
+/* --ease-out finishes a stroke in the first quarter of its time; a pen decelerates, so the hand gets --ease-pen. */
+.hand .ink-pen { stroke-dasharray: 1; stroke-dashoffset: 1; animation: write-on var(--dur-ink) var(--ease-pen) forwards; }
+@keyframes arrive { from { opacity: 0; } }
+.receipt-foot.arrive { animation: arrive var(--dur-state) var(--ease-out) both; }
+.receipt-foot.hold { visibility: hidden; }
+.receipt-pending .receipt-amount { color: var(--withheld); }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+.receipt-pending { animation: enter var(--dur-state) var(--ease-out) both; }
+.sign-sub.hold { height: var(--badge-square); }
+.sign-rule { transition: background-color var(--dur-state) var(--ease-out); }
+.sign.pending .sign-rule, .sign.declined .sign-rule { background: var(--withheld); }
+/* The shop states nothing before it has checked: its column waits with "Checking before it signs.", the box of the line it will hold. */
+.sign-line { transition: opacity var(--dur-state) var(--ease-out); }
+.receipt-amount, .receipt-foot { transition: opacity var(--dur-state) var(--ease-out); }
+.receipt .fade-out { opacity: 0; }
+.sign-line.checking { display: grid; }
+.sign-line.checking > * { grid-area: 1 / 1; }
+.sign-line .reserve { visibility: hidden; font-size: var(--text-title); line-height: 34px; letter-spacing: var(--track-title); font-weight: var(--weight-strong); font-variation-settings: 'opsz' var(--opsz-display); }
+.sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; font-weight: var(--weight-ui); font-variation-settings: normal; color: var(--withheld); }
 
 .receipt-item { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--text-small); line-height: var(--lh-small); }
 .sign-sub .mono, .nb { white-space: nowrap; }
@@ -178,6 +198,8 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
   .sign-mark svg { width: 72%; height: 58px; }
   .sign.empty .sign-mark { height: 40px; }
   .sign-line { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+  .sign-line .reserve { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+  .sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; }
   .receipt-tear { margin-left: calc(-1 * var(--space-4)); margin-right: calc(-1 * var(--space-4)); }
 }
 
@@ -292,14 +314,13 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .stream li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--rule); }
 .stream .mark { width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--rule); }
 .stream .done .mark { border: 0; width: 10px; height: 10px; margin: 8px 5px 0; background: var(--ink); }
-.stream .now .mark { border-color: var(--ink); border-top-color: transparent; animation: spin 900ms linear infinite; }
+.stream .now .mark { border-color: var(--ink); }
+.stream .sec { font-size: var(--text-small); font-variant-numeric: tabular-nums; color: var(--withheld); font-weight: var(--weight-text); }
 .stream .now .t { font-weight: var(--weight-ui); }
 .stream .later { color: var(--withheld); }
 .stream .txs { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin-top: 2px; font-size: var(--text-small); line-height: var(--lh-small); }
 .stream .txs a { min-height: 32px; display: inline-flex; align-items: center; }
 .stream .d { font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .stream .now .mark { animation: none; border-top-color: var(--ink); border-style: dashed; } }
 @media (max-width: 700px) { .stream .txs a { min-height: var(--hit-min); } }
 
 /* shop header on the phone: name and nav on one line, the fictional note on its own line under them */

@@ -6,7 +6,9 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
+import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
+import { justRevoked, lendChange } from '../lend-change.mjs';
 import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
@@ -39,7 +41,7 @@ $('#demo-form').addEventListener('submit', async (e) => {
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  $('#demo-create').disabled = true; // not busy: its spinner would say the demo owner is starting
+  $('#demo-create').disabled = true; // not busy: a busy mark would say the demo owner is starting
   await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
@@ -271,7 +273,8 @@ function unreadAgent(agentId) {
 }
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const WITHHELD = [['Name', 72], ['Birth date', 48], ['Nationality', 40], ['Country of residence', 56]];
+// The same five attributes as the ask card's identity, with shorter bars.
+const WITHHELD = ATTRIBUTES.map(([name, width]) => [name, Math.round(width * 0.65)]);
 // The agent's identity hand, from its wallet's public key (AgentView.walletPublicKey, read from the chain). A revoked agent
 // has no registered wallet, so its key comes from its receipts (GET /agents/:id/receipts) and is kept per agent.
 const agentKeys = new Map();
@@ -287,13 +290,21 @@ async function loadAgentKey(agentId) {
   if (view?.agentId === agentId) renderAgent(view);
 }
 
+// What this page session last read, per `agentId:shop` (lent) and per agent (revoked): a change against it animates.
+// A card that just animated is kept for a second, so the poll's re-read doesn't rebuild it mid-stroke.
+const lastLent = new Map();
+const lastRevoked = new Map();
+const animating = new Map();
+
 function renderAgent(v) {
   const revoked = v.status === 'Revoked';
+  const turnedRevoked = justRevoked(lastRevoked.get(v.agentId), revoked);
+  lastRevoked.set(v.agentId, revoked);
   $('#agent-h').textContent = v.name;
   document.body.classList.toggle('agent-revoked', revoked);
   if (v.walletPublicKey) agentKeys.set(v.agentId, v.walletPublicKey);
   else if (!keyOf(v)) loadAgentKey(v.agentId);
-  $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}`) ?? '');
+  $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}${turnedRevoked ? ' turning' : ''}`) ?? '');
   drawWhenReady($('#agent-hand'));
   // A half-made agent (its wallet not bound, or its card not pinned) can't buy yet: no badge, no console, the reason.
   // An agent left unfinished (no wallet in the registry) is said the same way, after the page dropped its record.
@@ -303,7 +314,7 @@ function renderAgent(v) {
   else if (!revoked && !v.wallet && v.owner != null) notFinished = 'its wallet isn’t bound';
   const half = notFinished !== null;
   $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
-    : [revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
+    : [revoked ? h('span', { class: `refused-word${turnedRevoked ? ' turning' : ''}` }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
   show($('#agent-badge-img'), v.status === 'Active' && !half);
   $('#open-console').textContent = `Tell ${v.name} what to buy`;
   show($('#open-console'), !revoked && !half);
@@ -320,22 +331,15 @@ function renderAgent(v) {
   show($('#agent-lending-dt'), !revoked); // a revoked agent lends nothing: no shop co-signs for it
   show($('#agent-lending'), !revoked);
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
-  $('#lend-controls').replaceChildren(...(revoked
+  const cards = (revoked
     ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'Nothing it signs will be co-signed.'),
       h('p', { class: 'how reading muted' }, 'Shops that check the Agent Registry refuse its payments. Its wallet still holds its CCD.'),
       h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, h('span', { class: 'label' }, 'Create another agent'), ' ', h('span', { 'aria-hidden': 'true' }, '→')))]
-    : Object.entries(v.consent ?? {}).map(([k, lent]) => h('div', { class: 'lend', dataset: { shop: k } },
-      h('p', { class: 'shop' }, name(k).name),
-      h('p', { class: 'fact t-display' }, lent === false ? h('s', {}, `${cap(name(k).asks)}.`) : `${cap(name(k).asks)}.`),
-      h('p', { class: 'how reading muted' }, lent === null
-        ? 'The registry couldn’t be read just now.'
-        : lent ? 'You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
-          : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
-      h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` })))),
-      h('button', {
-        class: 'btn btn-secondary', type: 'button', dataset: { shop: k, lend: String(!lent) }, disabled: lent === null,
-        onclick: () => write((opts) => api.setConsent(v.agentId, { shop: k, lend: !lent }, opts), $('section.lends')),
-      }, lent ? `Stop lending ‘${name(k).asks}’ to this shop.` : `Lend ‘${name(k).asks}’ to this shop again.`)))));
+    : Object.entries(v.consent ?? {}).map(([k, lent]) => lendCard(v, k, lent, name(k))));
+  // A card already in place stays put: re-inserting a node restarts its running strike.
+  const slot = $('#lend-controls');
+  if (cards.length !== slot.children.length || cards.some((c, n) => c !== slot.children[n])) slot.replaceChildren(...cards);
+  if (revoked) lastLent.clear();
   const lf = $('#limit-form');
   if (v.limit && !lf.contains(document.activeElement)) {
     lf.perPaymentCcd.value = v.limit.perPaymentCcd;
@@ -344,6 +348,33 @@ function renderAgent(v) {
   for (const el of document.querySelectorAll('#limit-form button, #fund-form button, #revoke')) el.disabled = revoked;
   for (const el of document.querySelectorAll('#limit-form input')) el.disabled = revoked;
   $('#revoke-name').textContent = v.name;
+}
+
+// One shop's lend card. `change` ('stopped' | 'lent') is set only when this session saw the value flip, after the
+// registry write was read back: pages.css then runs the strike and the lift. Otherwise the card is its end state.
+function lendCard(v, shop, lent, { name, asks }) {
+  const key = `${v.agentId}:${shop}`;
+  const change = lendChange(lastLent.get(key), lent);
+  if (lent !== null) lastLent.set(key, lent);
+  const kept = animating.get(key);
+  if (kept && kept.lent === lent && Date.now() < kept.until) return kept.card;
+  const text = `${cap(asks)}.`;
+  const card = h('div', { class: 'lend', dataset: { shop, lent: String(lent), ...(change ? { change } : {}) } },
+    h('p', { class: 'shop' }, name),
+    // The strike is a line drawn over the text; the struck text stays an <s>. While a lent-again card retracts the line,
+    // the text is no longer struck, so it is a plain span.
+    h('p', { class: 'fact t-display' }, lent === false ? h('s', { class: 'strike' }, text) : change === 'lent' ? h('span', { class: 'strike' }, text) : text),
+    h('p', { class: 'how reading muted' }, lent === null
+      ? 'The registry couldn’t be read just now.'
+      : lent ? 'You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
+        : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
+    h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` }, h('span', { class: 'visually-hidden' }, 'withheld'))))),
+    h('button', {
+      class: 'btn btn-secondary', type: 'button', dataset: { shop, lend: String(!lent) }, disabled: lent === null,
+      onclick: () => write((opts) => api.setConsent(v.agentId, { shop, lend: !lent }, opts), $('section.lends')),
+    }, lent ? `Stop lending ‘${asks}’ to this shop.` : `Lend ‘${asks}’ to this shop again.`));
+  if (change) animating.set(key, { lent, card, until: Date.now() + 1000 });
+  return card;
 }
 
 // One owner write. Demo: the stream's steps, then a fresh read. Wallet: the wallet signs the walletTx, the server
@@ -364,7 +395,7 @@ async function write(action, where) {
       if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: log, id: 'write' });
       // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
       else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
-      await Promise.all([refreshAgent(), loadMe(), loadActivity(store.get().agentId)]);
+      await Promise.all([loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       log({ event: 'error' });
       if (x?.name === 'WalletError') say(status, x.line, 'error');
@@ -401,14 +432,12 @@ function loadRequests() {
   const r = open?.request && !open.answer ? open.request : null;
   show($('#requests'), Boolean(r));
   if (!r) return $('#request-list').replaceChildren();
-  $('#request-list').replaceChildren(h('li', { class: 'ask-card', dataset: { request: r.id } },
+  const fresh = $('#request-list').firstElementChild?.dataset.request !== r.id;
+  $('#request-list').replaceChildren(h('li', { class: fresh ? 'ask-card arrive' : 'ask-card', dataset: { request: r.id } },
     h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
     h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
     h('p', { class: 'muted' }, `Asked ${time(r.createdAt)}.`),
-    h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, `${cap(r.asks ?? '')}.`),
-      h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...[['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]]
-        .map(([n, w]) => h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
-    h('p', { class: 'honest reading muted' }, 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.'),
+    factCard({ asks: r.asks, wallet: isWallet(), honest: 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.' }),
     h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
@@ -491,6 +520,10 @@ async function loadActivity(agentId, signal) {
     const row = activityRow(i);
     const old = rows.get(i.id);
     if (!old) {
+      if (rows.size) { // not the first page of history: the new row fades in, then is a plain row again
+        row.classList.add('enter');
+        row.addEventListener('animationend', () => row.classList.remove('enter'), { once: true });
+      }
       list.prepend(row);
       added += 1;
     } else if (old.dataset.resolved !== row.dataset.resolved) old.replaceWith(row);

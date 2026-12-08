@@ -56,8 +56,22 @@ export function monoAddresses(text) {
 
 // A list that shows a chain write's streamed steps: one item per step id, "started" then "done" with its transactions.
 // -> onEvent for api calls; pass the <ol> (it should carry aria-live="polite").
+// A running step's row carries its true elapsed time ("· 7 s", from 5 s); a wait on the wallet isn't counted.
 export function stepLog(list) {
   const items = new Map();
+  const since = new Map();
+  let tick = null;
+  const paint = () => {
+    let running = false;
+    for (const [id, li] of items) {
+      if (li.getAttribute('aria-busy') !== 'true') continue;
+      running = true;
+      const s = Math.round((Date.now() - since.get(id)) / 1000);
+      const sec = li.querySelector('.sec');
+      if (sec) sec.textContent = s >= 5 && !/confirm in your wallet…$/.test(li.querySelector('.label')?.textContent ?? '') ? ` · ${s} s` : '';
+    }
+    if (!running) { clearInterval(tick); tick = null; }
+  };
   return (e) => {
     if (e.event === 'error') {
       // The page's alert says the server's line once; here the step that was running stops.
@@ -82,9 +96,11 @@ export function stepLog(list) {
     const running = e.status !== 'done'; // started, or retry (a rejected credential's next index)
     li.className = `step ${running ? 'now' : 'done'}`;
     li.setAttribute('aria-busy', String(running));
+    if (e.status === 'started' || !since.has(e.id)) since.set(e.id, Date.now());
     const txs = e.tx ? [explorerLink(e.tx)] : Object.entries(e.txs ?? {}).map(([k, v]) => explorerLink(v, TX_NAMES[k] ?? k));
     li.replaceChildren(h('span', { class: 'mark', 'aria-hidden': 'true' }),
-      h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(running ? `${e.label}…` : e.label)), txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
+      h('span', {}, h('span', { class: 'label t' }, ...monoAddresses(running ? `${e.label}…` : e.label)), running ? h('span', { class: 'sec' }) : '', txs.length ? h('span', { class: 'txs' }, ...txs) : ''));
+    if (running && !tick) tick = setInterval(paint, 1000);
   };
 }
 
@@ -107,7 +123,7 @@ export function stepButton(button, steps, starting) {
     const s = Math.round((Date.now() - since) / 1000);
     const text = phone() ? `${shortStep(label.replace(/…$/, ''))}…` : label;
     // A wait on the person (the wallet asking them to confirm) isn't counted: it would read as a nag.
-    button.textContent = s >= 5 && !/confirm in your wallet…$/.test(label) ? `${text} ${s} s` : text;
+    button.textContent = phone() && s >= 5 && !/confirm in your wallet…$/.test(label) ? `${text} ${s} s` : text;
   };
   paint();
   // The wait is the chain finalizing a transaction; after a few seconds the button counts them so the page never looks stuck.
@@ -213,4 +229,4 @@ export function poll(fn, ms, { signal, onError = () => {} } = {}) {
 }
 
 export const query = () => new URLSearchParams(location.search);
-export const time = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+export const time = (iso) => (iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '');

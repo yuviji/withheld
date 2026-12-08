@@ -15,13 +15,11 @@ main { padding-bottom: var(--space-8); }
 .btn-destructive { background: var(--refused); color: var(--paper); }
 .btn-destructive:hover { background: #A9281F; }
 .btn-primary[aria-busy='true'] { opacity: 1; background: var(--ink-hover); }
-/* a busy button reads as working, not idle: a small ring before its label, and the progress cursor */
+/* a busy button keeps its label (the step) and shows the progress cursor; no spinner */
 .btn[aria-busy='true'][disabled] { pointer-events: auto; cursor: progress; }
-.btn-primary[aria-busy='true']::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: var(--space-2); vertical-align: -2px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin 900ms linear infinite; flex: none; margin-right: 0; }
 /* a busy button's label is the step's own line: it wraps inside the button instead of spilling out of it */
 .btn[aria-busy='true'] { height: auto; min-height: var(--button-desktop); padding-top: var(--space-2); padding-bottom: var(--space-2); white-space: normal; text-align: center; line-height: 1.3; }
 @media (max-width: 700px) { .btn[aria-busy='true'] { min-height: var(--button-phone); } }
-@media (prefers-reduced-motion: reduce) { .btn-primary[aria-busy='true']::before { animation: none; border-style: dashed; } }
 select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--paper); color: var(--ink); }
 
 /* ---------- owner: start ---------- */
@@ -41,6 +39,7 @@ select { font: inherit; min-height: var(--hit-min); padding: 0 var(--space-3); b
 .stream li.step { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: var(--space-4) 0; position: relative; }
 .stream .stopped .mark { border-color: var(--refused); }
 .stream .label.t { display: block; }
+.stream .label.t:has(+ .sec) { display: inline; }
 
 /* ---------- owner: the agent ---------- */
 .owner-grid { display: grid; grid-template-columns: 380px minmax(0, 680px); justify-content: space-between; column-gap: var(--space-8); align-items: start; padding-top: var(--space-5); }
@@ -79,7 +78,35 @@ body.has-agent #create { order: 5; }
 .lend { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-group); box-shadow: var(--shadow-float); padding: var(--space-6); }
 .lend .shop { font-weight: var(--weight-ui); }
 .lend .fact { margin-top: var(--space-1); }
-.lend .fact s { color: var(--withheld); text-decoration-thickness: 3px; }
+.lend[data-lent=false] { box-shadow: none; } /* a stopped card isn't lent, so it isn't raised */
+/* The strike is a 3 px Withheld line over the fact (the struck text stays an <s>). Left to right when stopped. */
+.lend .strike { position: relative; display: inline-block; max-width: 100%; text-decoration: none; color: var(--withheld); }
+.lend .strike::after { content: ''; position: absolute; left: 0; right: 0; top: 52%; height: 3px; margin-top: -1.5px; background: var(--withheld); transform-origin: left; transform: scaleX(1); }
+.lend span.strike::after { transform: scaleX(0); }
+/* Moment 3: only a flip read back in this page session sets data-change (renderAgent). Lent again runs it backwards. */
+.lend[data-change=stopped] { animation: lift-off var(--dur-state) var(--ease-out) both; }
+.lend[data-change=stopped] .strike { animation: fact-withheld var(--dur-state) var(--ease-out) both; }
+.lend[data-change=stopped] .strike::after { animation: strike-on var(--dur-sheet) var(--ease-out) both; }
+.lend[data-change=lent] { animation: lift-on var(--dur-state) var(--ease-out) both; }
+.lend[data-change=lent] .strike { animation: fact-ink var(--dur-state) var(--ease-out) both; }
+.lend[data-change=lent] .strike::after { animation: strike-off var(--dur-sheet) var(--ease-out) both; }
+@keyframes lift-off { from { box-shadow: var(--shadow-float); } to { box-shadow: none; } }
+@keyframes lift-on { from { box-shadow: none; } to { box-shadow: var(--shadow-float); } }
+@keyframes fact-withheld { from { color: var(--ink); } to { color: var(--withheld); } }
+@keyframes fact-ink { from { color: var(--withheld); } to { color: var(--ink); } }
+@keyframes strike-on { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes strike-off { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Owner state changes, 180 ms: a creation step done (the dot grows from half size, its links fade in), the identity hand
+   turning Withheld when the agent is revoked, and a polled activity row arriving. */
+.stream .done .mark { animation: dot-in var(--dur-state) var(--ease-out) both; }
+.stream .done .txs { animation: fade-in var(--dur-state) var(--ease-out) both; }
+.id-hand.turning { animation: hand-withheld var(--dur-state) var(--ease-out) both; }
+.refused-word.turning { animation: fade-in var(--dur-state) var(--ease-out) both; }
+.act-row.enter { animation: fade-in var(--dur-state) var(--ease-out) both; }
+@keyframes dot-in { from { transform: scale(0.5); } to { transform: scale(1); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hand-withheld { from { color: var(--signed); } to { color: var(--withheld); } }
 .lend .how { margin-top: var(--space-3); max-width: 34em; }
 .lend .hidden { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--withheld); font-size: var(--text-small); }
 .lend .hidden span { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -246,3 +273,24 @@ body.agent-revoked .create-toggle { display: none !important; }
 #ask .demo-note { text-align: left; margin-top: var(--space-4); }
 .text-btn[disabled] { opacity: 0.4; cursor: default; text-decoration-color: currentColor; }
 @media (max-width: 380px) { .lend .btn { font-size: 15px; } }
+
+/* ---------- the redacted card (Moment 2) ---------- */
+.fact-card { width: min(100%, 400px); aspect-ratio: 1.586; box-sizing: border-box; padding: var(--space-4); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-paper); display: flex; flex-direction: column; }
+.fact-head { color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-ui); }
+.fact-card dl { flex: 1; display: grid; grid-template-columns: max-content 1fr; align-content: space-evenly; column-gap: var(--space-3); margin-top: var(--space-2); }
+.fact-row { display: contents; }
+.fact-row dt { min-height: 26px; display: flex; align-items: center; white-space: nowrap; color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); }
+.fact-row dd { margin: 0; min-width: 0; min-height: 26px; display: flex; align-items: center; }
+.fact-row .bar { height: 13px; }
+.fact-shown { font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: var(--weight-strong); color: var(--ink); }
+.fact-block { margin-top: var(--space-4); }
+.fact-block .fact-line { margin-top: var(--space-3); color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); max-width: 34em; }
+.fact-block .fact-card + .fact-line { margin-top: var(--space-4); }
+.fact-block .fact-line + .fact-line, .fact-block .fact-line.honest { margin-top: var(--space-1); }
+#ask.ask-card:not([hidden]), .ask-card.arrive { animation: enter var(--dur-state) var(--ease-out) both; }
+
+/* Forced colours drop background fills: the strike becomes the text's own line. */
+@media (forced-colors: active) {
+  .lend s.strike { text-decoration: line-through; }
+  .lend .strike::after { display: none; }
+}

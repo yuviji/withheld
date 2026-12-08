@@ -8,3 +8,15 @@ export function receiptState(r, view) {
   const status = view?.status ?? null;
   return { paid, status, badge: paid && fromAgent && status === 'Active' ? view.badge ?? null : null };
 }
+
+// What the agent console does with a run's result, given the receipt it put on screen when the agent signed (`live`).
+// 'cosign': that receipt is the paid one (no-op if its `submitted` event already co-signed it). 'refuse': the shop's
+// check refused it, in place. 'build': nothing on screen to change, so build the final receipt. 'clear': no receipt.
+export function finishStep({ outcome, stage } = {}, live = false) {
+  if (outcome === 'accepted') return live ? 'cosign' : 'build';
+  if (outcome === 'refused' && stage !== 'planner') return live ? 'refuse' : 'build';
+  return 'clear';
+}
+
+// A stopped run's waiting receipt is dropped unless the shop already answered it.
+export const dropOnStop = (live) => Boolean(live) && !live.dataset?.cosigned && !live.dataset?.refused;

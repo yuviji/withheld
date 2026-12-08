@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two hands harness · Withheld (dev only)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/withheld/base.css">
+<link rel="stylesheet" href="/withheld/pages.css">
+<script src="/slip/sig-path.js"></script>
+</head>
+<body class="on-counter console-page">
+<main class="console"><div id="slot"></div></main>
+<script type="module">
+// DEV ONLY (public/dev is never deployed). Drives the real receiptView with Agent 1799's recorded payment's own keys and
+// signatures (app/judge/recorded-runs.json). ?mode=live: the agent signed, the shop hasn't (window.cosign() writes it on);
+// ?mode=static: the same receipt loaded after the fact.
+import { receiptView } from '/withheld/receipt-view.mjs';
+const mode = new URLSearchParams(location.search).get('mode') ?? 'live';
+const hash = 'b4e7bb96f57bc98650f1d3f8cd76a27f33121affc4d164d07d7870b41d63bccd';
+const paid = {
+  shopName: 'Demo wine shop', agentName: 'Agent 1799', amountCcd: '18', at: '2026-12-06T23:42:07.033Z',
+  lines: [{ name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }], line: '21 or older. Name withheld.',
+  tx: { hash, ccdscan: `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`, ccdexplorer: `https://ccdexplorer.io/testnet/transaction/${hash}`, sponsor: '2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw' },
+  fee: '7.40', badge: 'JyP9U26JEmrW2MmEkefbm', status: 'Active',
+  agentKey: '20e828d2577cd273fc7d5c4fbae689121722f1cd3c5e65ca1bade933e65b148c',
+  agentSig: 'f9b1eb19885123b97168b77a0e2342582878d41e51042cf0f1067339315f1ec19b018751c0466031332c2e71ded96d7f92394ac93255d338d1380b79304c4401',
+  shopKey: '19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446',
+  shopSig: '34bae6e2b573033a46f9bfa8fef9f4e8d9061af186e306754e17767c089294c587e397ccc99e18403ae12bf1015fe4d5de290dd51c58a0959b11c016a8f5530b',
+};
+const el = mode === 'live'
+  ? receiptView({ ...paid, pending: true, tx: undefined, fee: undefined, at: undefined, badge: null, status: null })
+  : receiptView(paid);
+document.getElementById('slot').append(el);
+window.cosign = (opts) => el.cosign(paid, opts);
+window.refuse = (opts) => el.refuse({ agentName: 'Agent 1799', at: '2026-12-06T23:42:07.033Z', status: 'Active', line: 'Owner stopped lending ‘21 or older’ to this shop.' }, opts);
+await document.fonts.ready;
+setTimeout(() => { document.body.dataset.ready = 'true'; }, 300);
+</script>
+</body>
+</html>

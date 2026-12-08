@@ -376,6 +376,7 @@ test('checks ran: the count says how many returned pass or fail, never the rows 
 test('stepButton: starts as the given label, keeps it until the first step (the timer never writes the idle text back), then counts seconds', async () => {
   const { stepButton } = await import('./public/withheld/ui.mjs');
   mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  globalThis.matchMedia = (q) => ({ matches: true });
   try {
     const button = { textContent: 'Start as demo owner' };
     const progress = stepButton(button, { scrollIntoView() {} }, 'Opening a testnet account…');
@@ -384,9 +385,13 @@ test('stepButton: starts as the given label, keeps it until the first step (the 
     assert.equal(button.textContent, 'Opening a testnet account…', 'after 3 s with no step');
     mock.timers.tick(3000);
     assert.equal(button.textContent, 'Opening a testnet account… 6 s');
+    globalThis.matchMedia = () => ({ matches: false });
+    mock.timers.tick(1000);
+    assert.equal(button.textContent, 'Opening a testnet account…', 'on a desktop the step row counts, the button does not');
     progress.restore();
     assert.equal(button.textContent, 'Start as demo owner');
   } finally {
+    delete globalThis.matchMedia;
     mock.timers.reset();
   }
 });
@@ -416,9 +421,10 @@ test('fee: always two decimals', async () => {
   assert.equal(fee(null), null);
 });
 
-test('busy button: the spinner keeps its size and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
+test('busy button: no spinner (the label is the state), and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
   const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
-  assert.match(css, /\.btn-primary\[aria-busy='true'\]::before \{[^}]*flex: none; margin-right: 0;/);
+  const all = [css, fs.readFileSync(path.join(PUBLIC, 'withheld/base.css'), 'utf8')].join('\n');
+  assert.doesNotMatch(all, /@keyframes spin|animation: spin|\[aria-busy='true'\]::before/);
   const rule = /\.btn\[aria-busy='true'\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /height: auto/);
   assert.match(rule, /white-space: normal/);
@@ -615,6 +621,7 @@ test('wallet owner: no Concordium Wallet in the browser is a WalletError with a 
 test('stepButton: no seconds while the wallet waits on the person; say() puts a line of its own on the button', async () => {
   const { stepButton } = await import('./public/withheld/ui.mjs');
   mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  globalThis.matchMedia = (q) => ({ matches: true });
   try {
     const button = { textContent: 'Create agent' };
     const progress = stepButton(button, { scrollIntoView() {}, append() {} }, 'Creating your agent…');
@@ -628,6 +635,7 @@ test('stepButton: no seconds while the wallet waits on the person; say() puts a 
     progress.restore();
     assert.equal(button.textContent, 'Create agent');
   } finally {
+    delete globalThis.matchMedia;
     mock.timers.reset();
   }
 });
@@ -705,4 +713,37 @@ test('owner create flow: the new agent is read before focus moves; a failed read
   const demo = await createFlow({ run: async () => { throw new Error('boom'); }, loadMe: async () => {}, shownAgentId: () => null });
   assert.equal(demo.focus, 'create');
   assert.equal(demo.error.message, 'boom');
+});
+
+test('hand-ink: a hand writes on only when the co-signature arrives live; its mask stroke is the real pen path of its sigPath outline', async () => {
+  const { centreline, writingMarkup, writesOn } = await import('./public/withheld/hand-ink.mjs');
+  assert.equal(writesOn({ live: true }), true);
+  assert.equal(writesOn({ live: false }), false, 'a receipt loaded after the fact shows both hands drawn');
+  assert.equal(writesOn({ live: true, reduced: true }), false, 'reduced motion: drawn at once');
+  assert.equal(writesOn({ live: true, refused: true }), false, 'a refusal has no shop hand to write');
+  const sigPath = new Function(`${fs.readFileSync(new URL('./public/slip/sig-path.js', import.meta.url), 'utf8')}; return sigPath;`)();
+  const d = sigPath('19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446', '34bae6e2b573033a46f9bfa8fef9f4e8d9061af186e306754e17767c089294c587e397ccc99e18403ae12bf1015fe4d5de290dd51c58a0959b11c016a8f5530b', { x: 2, ruleY: 100, width: 300, height: 80, nib: 1 });
+  const pen = centreline(d);
+  assert.equal(pen.length, d.split('Z').filter(Boolean).length + 1, 'one centre per pen step, plus the start');
+  assert.ok(pen.every(([x, y, r]) => Number.isFinite(x) && Number.isFinite(y) && r > 0));
+  assert.ok(pen.at(-1)[0] > pen[0][0], 'the pen travels left to right');
+  const svg = writingMarkup(d, 'ink-1', { width: 300, height: 120 });
+  assert.match(svg, /<mask id="ink-1"[^>]*>.*class="ink-pen" pathLength="1"/s);
+  assert.ok(svg.includes(`<path d="${d}" mask="url(#ink-1)"/>`), 'the outline itself is untouched, only masked');
+  assert.equal(writingMarkup('M0 0', 'x', { width: 1, height: 1 }), '<path d="M0 0"/>', 'no pen path: the plain outline');
+});
+
+test('agent console: a shop-stage refusal changes the waiting receipt in place, a paid run co-signs it, a stopped wait drops it', async () => {
+  const { finishStep, dropOnStop } = await import('./public/withheld/receipt-state.mjs');
+  assert.equal(finishStep({ outcome: 'accepted' }, true), 'cosign');
+  assert.equal(finishStep({ outcome: 'accepted' }, false), 'build', 'the submitted event was missed and nothing was on screen');
+  for (const stage of ['status', 'consent', 'limit', 'proof', undefined]) assert.equal(finishStep({ outcome: 'refused', stage }, true), 'refuse', `refused at ${stage} keeps the same receipt`);
+  assert.equal(finishStep({ outcome: 'refused', stage: 'status' }, false), 'build');
+  assert.equal(finishStep({ outcome: 'refused', stage: 'planner' }, false), 'clear', 'the planner refuses before anything is signed');
+  assert.equal(finishStep({ outcome: 'error' }, true), 'clear');
+  assert.equal(finishStep({ outcome: 'waiting' }, false), 'clear');
+  assert.equal(dropOnStop(null), false);
+  assert.equal(dropOnStop({ dataset: {} }), true, 'still waiting: dropped');
+  assert.equal(dropOnStop({ dataset: { cosigned: 'true' } }), false);
+  assert.equal(dropOnStop({ dataset: { refused: 'true' } }), false);
 });

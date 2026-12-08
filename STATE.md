@@ -2,7 +2,7 @@
 
 Living handoff. Every session reads this first and rewrites stale sections before exiting. Current truth only; older text is in git history (the long pre-rewrite file: `git show d6ce720:STATE.md`).
 
-Last updated: Mon Dec 7, 2026, ~11:55 PM PT by the lead (Dec 7 night session 1, on Yuvraj's MacBook).
+Last updated: Tue Dec 8, 2026, ~3 AM PT by the lead (Dec 8 session 2: the taste pass, PR #77).
 
 ## What we are building
 
@@ -29,7 +29,18 @@ Last updated: Mon Dec 7, 2026, ~11:55 PM PT by the lead (Dec 7 night session 1, 
 - **Product reel v3** passed Simon (no must-fixes) and went to Yuvraj (Dec 7 ~7:15 AM CT). No reply yet. v4 polish list (Farmer, Dec 7 7:17 AM CT) not started.
 - **Submission video (≤3:00, 16:9), silent captioned cut:** `~/Projects/hackathon-hq/pitch-videos/concordium/submission/withheld-submission-silent.mp4` (2:55.1, sha1 `38a4c1c7482f6550cd39538dfc8f1fa6bba7145a`), `vo-script.md`, `NOTES.md`; engine `lead/withheld-submission` `55a6b23` (pitch-videos-engine, no remote). Success path is Agent 1967 with the real Concordium Wallet for Web end to end (sign-in, register signature, Agent Card, Concordium badge check `badge_valid: true`, x402 ask, 21+ proof in the wallet, 9/9 checks, receipt, CCDExplorer `d2d975ae…` = the form's link); refusals by demo owners 1962/1963 behind one plate; shop package, mainnet read, path to production. Critic r1 REVISE 25/27 → **r2 PASS 27/27** (`…/concordium/critique/withheld-submission-verdict-r{1,2}.md`), optional polish applied. Sent to Farmer for Simon and Yuvraj (#49, Dec 7 ~11:55 PM PT).
 
+## Done Dec 8 session 2: the taste pass (PR #77, `lead/taste`)
+
+Farmer's Dec 8 bar (taste over features; the lead owns `design/taste-plan.md`; Jony's `design-kb/withheld.md` is input).
+- **Plan:** `design/taste-plan.md` (one feeling, 3 moments, motion language, assets with fallbacks, anti-slop list, ship order and cut line) and `design/assets/prompts.md` (Grok Imagine specs: four engraved bottles + the owner empty-state pen). Critic r1 REVISE → **r2 PASS**. DIRECTION.md §6 and §11 round 5 (impeccable + deslop log) updated.
+- **Two hands** (`hand-ink.mjs`, `receipt-view.mjs` `cosign()`/`refuse()`, `pages/agent.mjs`, `pages/landing.mjs`): on /agent the receipt appears at `signed` with the agent's hand from the event's own key/signature, the shop column says "Checking before it signs.", and on `submitted` the shop's hand writes on along its pen centreline (SVG mask, 600 ms, `--ease-pen`, the one new curve); the fact line arrives after the ink. Refusals change the same receipt in place, same height. Records are drawn; the landing's recorded receipt replays once per browser session (the one exception). Paid receipts now store both keys/signatures, used only when they match the chain's signers (`order-lines.mjs`).
+- **The redacted card** (`fact-card.mjs`, owner ask card, console `#ask-card`): an ID-1 card drawn in code, five rows blacked out except "Birth date: 21 or older"; "The shop learns the line that isn't covered." + the credential-ID line.
+- **Stop lending** (`lend-change.mjs`, `owner.mjs` `renderAgent`, `pages.css`): after the registry write is read back, the fact is struck left to right and the lend card goes flat; "Lend again" reverses it. Spinners removed (step label + true elapsed seconds).
+- Critic r1 → r2 → **r3 PASS, 27/27 each** (`critique/verdicts/2026-12-08-taste-plan-r1.md`, `-taste-r2.md`, `-taste-r3.md`); r3 optional fixes applied (`a0270bc`). Frames (internal, harness-driven, never public): `design/system/shots-live/two-hands/`, `design/system/shots-live/taste/`. Harnesses: `app/judge/scripts/{stop-lending,ask-card,console-refused}-frames.mjs`, `app/judge/public/dev/two-hands*` (need `PLAYWRIGHT_CORE`).
+
 ## Next (in order)
+
+0. **After PR #77 merges:** production e2e (accepted run with the live write-on, stop lending → refused in place, revoke) and record one accepted and one stop-lending refusal clip at 1440 (`demo-video`) for the submission video/README. Assets: Farmer generates from `design/assets/prompts.md` into `design/assets/generated/`; per the plan's cut line, bottles ship only if they arrive by Tue 2 PM PT and pass the eye check, else the shipped silhouettes stay.
 
 1. **Submission video:** waiting on Simon's gate and Yuvraj's voiceover (needed by Tue Dec 8 evening PT) and his Grok call (swap ready in NOTES.md). When the voice lands: mix it onto the beats (steps in NOTES.md), loudnorm, re-check sync, critic frame check, then the video link in the README (upload is Yuvraj's/Farmer's).
 2. **Pre-public checklist** below, Tue Dec 8 night PT. Inventory (Dec 7 night): process words in `app/agent-card/HOSTING-PLAN.md`, `app/judge/DESIGN-NOTES.md`, `app/spike/RESULTS-gate0c-owner2.md`, `app/web/**` (README, DESIGN-NOTES, dev/, app.mjs, slip.mjs, index.html); local paths in `MATERIAL.md`, `app/SECRET-SCAN-2026-12-05.md`, `app/judge/lib/keys.mjs`, `app/judge/public/dev/shots.mjs`, `app/judge/scripts/ui-smoke.mjs`, `app/spike/{RESULTS*,lib.mjs}`, `design/system/render.mjs`, plus `archive/`, `design/anti-slop-references/`. Decision #71 (history/PR threads) is open for Yuvraj.
@@ -74,10 +85,10 @@ Last updated: Mon Dec 7, 2026, ~11:55 PM PT by the lead (Dec 7 night session 1, 
 ## Before making this repo public (checklist for Tue night; Yuvraj flips Wed)
 
 1. No secrets: `app/SECRET-SCAN-2026-12-05.md`, plus a fresh full-history scan.
-2. Internal process out of the public tree: STATE.md, `critique/`, agent/bot/critic/Simon/Jony/Farmer mentions in README, docs/, app copy (`git grep -n -i 'claude\|simon\|jony\|farmer\|bot\b\|critic'`).
+2. Internal process out of the public tree: STATE.md, `critique/`, `design/taste-plan.md`, `design/assets/prompts.md`, `design/system/shots-live/` (harness frames), agent/bot/critic/Simon/Jony/Farmer mentions in README, docs/, app copy (`git grep -n -i 'claude\|simon\|jony\|farmer\|bot\b\|critic'`).
 3. Rival names: `critique/scope-v3-verdict.md`, `research/scope-v3.md` §2/§8/§9, `research/scope-v3-sources/` (raw rival READMEs), `critique/verdicts/*scope*`.
 4. Third-party pages and screenshots under `design/anti-slop-references/` and `research/references/img/`.
-5. Local paths: `git grep -l -e '/workspace/' -e '/home/'`.
+5. Local paths: `git grep -l -e '/workspace/' -e '/home/' -e '/Users/' -e '/private/tmp'`.
 6. Employer name and old work email: `git grep -I -n -i 'xai\|x\.ai'`; history questions on #52 are Yuvraj's (old CLAUDE.md content `566a2af`..`607c8e6`; GitHub `refs/pull/*` for #21/#27).
 7. Stale branches on origin (`worktree-gate1-wallet`, `worktree-gate2-card`, `worktree-spike-identity`: old STATE-only commits) and issues.
 8. README: done (PR #66, critic r3 PASS); add the submission video link and re-check the live landing receipt before the flip.

@@ -528,6 +528,31 @@ test('receipt read-back: a co-signed payment’s lines are saved under its trans
   assert.ok(Date.now() - t0 < 1000, 'a store that never answers is waited on only briefly');
 });
 
+test('receipt read-back: the hands’ keys and signatures of a co-signed payment are kept under its hash and come back only when they name the chain’s signers', async () => {
+  const hash = 'a'.repeat(64);
+  const hands = { agentPublicKey: 'a1'.repeat(32), paymentSigHex: 'b2'.repeat(64), sponsorPublicKey: 'c3'.repeat(32), sponsorSigHex: 'd4'.repeat(64) };
+  const chain = (over = {}) => ({ id: hash, lines: null, signaturesRecovered: false, agentPublicKey: hands.agentPublicKey, sponsorPublicKey: hands.sponsorPublicKey, paymentSigHex: null, sponsorSigHex: null, ...over });
+  const base = (body) => ({ key: 'wine', pay: async () => ({ status: 200, body }), receipt: async () => chain() });
+  const shop = orderLines(memoryStore(), 'wine').wrap(base({ id: hash, lines: null, ...hands }));
+  assert.equal((await shop.receipt(hash)).sponsorSigHex, null, 'nothing kept yet');
+  await shop.pay({});
+  const back = await shop.receipt(hash);
+  assert.equal(back.paymentSigHex, hands.paymentSigHex);
+  assert.equal(back.sponsorSigHex, hands.sponsorSigHex);
+  assert.equal(back.signaturesRecovered, true);
+  const other = orderLines(memoryStore(), 'wine').wrap({ ...base({ id: hash, ...hands }), receipt: async () => chain({ sponsorPublicKey: 'ee'.repeat(32) }) });
+  await other.pay({});
+  assert.equal((await other.receipt(hash)).sponsorSigHex, null, 'a different shop key gets none of them');
+  for (const missing of ['agentPublicKey', 'sponsorPublicKey']) {
+    const unread = orderLines(memoryStore(), 'wine').wrap({ ...base({ id: hash, lines: null, ...hands }), receipt: async () => chain({ [missing]: null }) });
+    await unread.pay({});
+    assert.equal((await unread.receipt(hash)).sponsorSigHex, null, `a chain read without ${missing} keeps no kept signatures`);
+  }
+  const partial = orderLines(memoryStore(), 'wine').wrap(base({ id: hash, lines: null, agentPublicKey: hands.agentPublicKey, sponsorSigHex: hands.sponsorSigHex }));
+  await partial.pay({});
+  assert.equal((await partial.receipt(hash)).sponsorSigHex, null, 'all four values or none are kept');
+});
+
 test('activity: items from one block come newest first by send order (bound, pinned, funded -> funded, pinned, bound)', () => {
   const at = '2026-12-07T09:06:45.033Z';
   const history = [{ tx_hash: 'reg', event_index: 0 }, { tx_hash: 'bind', event_index: 0 }, { tx_hash: 'pin', event_index: 0 }];
