@@ -300,7 +300,7 @@ function renderAgent(v) {
   const u = unfinished();
   let notFinished = null;
   if (u?.agentId === v.agentId) notFinished = missing(u);
-  else if (!revoked && !v.wallet) notFinished = 'its wallet isn’t bound';
+  else if (!revoked && !v.wallet && v.owner != null) notFinished = 'its wallet isn’t bound';
   const half = notFinished !== null;
   $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
     : [revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
