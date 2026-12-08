@@ -106,7 +106,7 @@ function finish(result) {
     $('#ask-question').textContent = pending.question ?? result.line;
     $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet: me.owner.kind === 'wallet' }));
     $('#ask-how').textContent = me.owner.kind === 'wallet'
-      ? 'Your Concordium wallet makes the proof. The shop learns the fact, not your name.'
+      ? 'Your Concordium wallet makes the proof.'
       : 'Demo: a test key proves for a fictional owner.';
     $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`;
     say($('#ask-status'), '');

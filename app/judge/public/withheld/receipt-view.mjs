@@ -224,18 +224,26 @@ function refuse(el, next, { animate = !reducedMotion() } = {}) {
   if (el.dataset.cosigned || el.dataset.refused) return;
   el.dataset.refused = 'true';
   const fresh = receiptView({ ...next, shopName: el.querySelector('.receipt-shop').textContent, refused: true, detached: true });
-  el.classList.remove('receipt-pending');
   el.classList.add('receipt-refused');
   const pick = (root, sel) => root.querySelector(sel);
   const amount = pick(el, '.receipt-amount');
-  swap(amount, () => { amount.className = 'receipt-amount refused-word'; amount.textContent = 'Refused'; }, animate);
+  swap(amount, () => { el.classList.remove('receipt-pending'); amount.className = 'receipt-amount refused-word'; amount.textContent = 'Refused'; }, animate);
   pick(el, '.receipt-meta').replaceWith(pick(fresh, '.receipt-meta'));
   const shop = el.querySelectorAll('.receipt-signs > .sign')[1];
   shop.classList.replace('pending', 'declined');
   const line = shop.querySelector('.sign-line');
   const refusal = pick(fresh, '.sign-line');
-  line.style.minHeight = `${line.offsetHeight}px`;
-  swap(line, () => { line.className = refusal.className; line.replaceChildren(...refusal.childNodes); }, animate);
+  const lineH = line.offsetHeight;
+  const foot = el.querySelector('.receipt-foot');
+  const footH = foot.offsetHeight;
+  line.style.minHeight = `${lineH}px`;
+  // A refusal sentence that wraps grows the line; the held footer gives that height back, so the receipt keeps its height.
+  swap(line, () => {
+    line.className = refusal.className;
+    line.replaceChildren(...refusal.childNodes);
+    const grew = line.getBoundingClientRect().height - lineH;
+    if (grew > 0) foot.style.minHeight = `${Math.max(0, footH - grew)}px`;
+  }, animate);
   // The refused receipt keeps the waiting one's height: the agent's sub-line and the footer hold their waiting boxes.
   const held = el.querySelector('.receipt-signs > .sign .sign-sub');
   const note = pick(fresh, '.receipt-signs > .sign .sign-sub');
@@ -244,8 +252,7 @@ function refuse(el, next, { animate = !reducedMotion() } = {}) {
     held.replaceWith(note);
   }
   // The footer's placeholder is swapped while it is still hidden, then revealed: the paid footer's words never show.
-  const foot = el.querySelector('.receipt-foot');
-  foot.style.minHeight = `${foot.offsetHeight}px`;
+  foot.style.minHeight = `${footH}px`;
   foot.replaceChildren(...pick(fresh, '.receipt-foot').childNodes);
   foot.classList.remove('hold');
   foot.removeAttribute('aria-hidden');

@@ -77,10 +77,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const seen = await refused.evaluate(() => window.__seen);
   heights.push(await height());
   const flashes = seen.filter((x) => x.paid).length;
-  // The refusal line may wrap to more lines than the waiting box held; nothing else changes the height, and no frame dips.
+  // The refusal line may wrap past its waiting box; the held footer absorbs it, so the receipt keeps its height throughout.
   const all = [...heights, ...seen.map((x) => x.h)];
-  const stray = all.filter((x) => x !== heights[0] && x !== heights[1]);
-  if (flashes || stray.length || heights[1] < heights[0]) throw new Error(`refusal at ${w}: ${flashes} frames showed the paid footer; heights ${[...new Set(all)]}`);
+  const stray = all.filter((x) => x !== heights[0]);
+  if (flashes || stray.length || heights[1] !== heights[0]) throw new Error(`refusal at ${w}: ${flashes} frames showed the paid footer; heights ${[...new Set(all)]}`);
   report[`refusal-${w}`] = { paidFrames: flashes, waiting: heights[0], refused: heights[1], frames: seen.length };
   await shot(refused, 'refused');
   await refused.close();

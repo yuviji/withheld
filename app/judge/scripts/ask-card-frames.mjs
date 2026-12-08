@@ -34,7 +34,7 @@ async function open(kind, wallet, w, h) {
   }, [wallet, request, kind]);
   await page.route(/\/api\/v1/, (route) => {
     const p = new URL(route.request().url()).pathname;
-    const agent = { agentId: 1926, name: 'Agent 1926', status: 'Active', badge: 'JyP9XeEWhYjc92bBNKjMS', wallet: '3wallet0000000000000000000000', walletBalanceCcd: 50, walletPublicKey: 'ab'.repeat(32), limit: { perPaymentCcd: 20, perDayCcd: 100 }, consent: { wine: false } };
+    const agent = { agentId: 1926, name: 'Agent 1926', status: 'Active', badge: 'JyP9WR6TY4CNQCwStYRCt', wallet: '3wallet0000000000000000000000', walletBalanceCcd: 50, walletPublicKey: 'ab'.repeat(32), limit: { perPaymentCcd: 20, perDayCcd: 100 }, consent: { wine: false } };
     if (p === '/api/v1') return route.fulfill(json({ shops: [{ key: 'wine', name: 'Demo wine shop', asks: request.asks }] }));
     if (p === '/api/v1/owners/me') return route.fulfill(json({ owner: { kind: wallet ? 'wallet' : 'demo', account: '3abcdefghijklmnopqrstuvwxyz', personaLabel: 'Born 1990' }, balanceCcd: 100, agents: [agent] }));
     if (p === '/api/v1/agents/1926') return route.fulfill(json(agent));

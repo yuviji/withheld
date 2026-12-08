@@ -44,7 +44,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if (p === '/api/v1/agents/1926') {
       // After a write, every read after the first answers late: a second render must not restart the strike.
       if (written) { reads += 1; if (reads > 1) await new Promise((r) => setTimeout(r, LATE_MS)); }
-      return route.fulfill(json({ agentId: 1926, name: 'Agent 1926', status: 'Active', badge: 'JyP9XeEWhYjc92bBNKjMS', wallet: '3wallet0000000000000000000000', walletBalanceCcd: 50, walletPublicKey: 'ab'.repeat(32), limit: { perPaymentCcd: 20, perDayCcd: 100 }, consent: { wine: lent } }));
+      return route.fulfill(json({ agentId: 1926, name: 'Agent 1926', status: 'Active', badge: 'JyP9WR6TY4CNQCwStYRCt', wallet: '3wallet0000000000000000000000', walletBalanceCcd: 50, walletPublicKey: 'ab'.repeat(32), limit: { perPaymentCcd: 20, perDayCcd: 100 }, consent: { wine: lent } }));
     }
     if (p === '/api/v1/agents/1926/consent') { lent = JSON.parse(route.request().postData()).lend; written = true; return route.fulfill(ndjson({ event: 'step', id: 'write', status: 'done', label: 'Written to the Agent Registry', tx: 'a'.repeat(64) }, { event: 'done', result: { tx: 'a'.repeat(64) } })); }
     if (p === '/api/v1/agents/1926/activity') return route.fulfill(json({ items: [], readAt: new Date().toISOString() }));
@@ -88,11 +88,16 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     f();
   });
   await page.click('.lend .btn');
+  await page.waitForSelector('.lend[data-change=stopped]');
+  // A second render mid-strike (the agent picker re-reads the agent, late): the kept node must stay and never restart.
+  await page.waitForTimeout(40);
+  await page.evaluate(() => { window.__lend = document.querySelector('.lend'); document.querySelector('#agent-pick').dispatchEvent(new Event('change')); });
   await page.waitForTimeout(2300);
+  report[`second-render-${w}`] = { sameNode: await page.evaluate(() => document.querySelector('.lend') === window.__lend) };
   const xs = await page.evaluate(() => window.__x);
   const drops = xs.filter((x, n) => n && x < xs[n - 1] - 1e-6).length;
   report[`strike-${w}`] = { samples: xs.length, final: xs.at(-1), drops };
-  if (!xs.length || drops || xs.at(-1) !== 1) { console.log(JSON.stringify(report, null, 1)); throw new Error(`strike restarted or did not finish (${LATE_MS} ms late read)`); }
+  if (!xs.length || drops || !report[`second-render-${w}`].sameNode || xs.at(-1) !== 1) { console.log(JSON.stringify(report, null, 1)); throw new Error(`strike restarted or did not finish (${LATE_MS} ms late read)`); }
   await context.close();
 }
 console.log(JSON.stringify(report, null, 1));

@@ -40,6 +40,6 @@ function legacy(asks, honest) {
   return h('div', { class: 'fact-block' },
     h('dl', { class: 'disclosure' }, h('dt', {}, 'The shop learns'), h('dd', { class: 'fact t-lead' }, asks ? `${cap(asks)}.` : 'The one fact it asks for.'),
       h('dt', {}, 'It doesn’t learn'), h('dd', {}, h('ul', { class: 'withheld-list' }, ...ATTRIBUTES.map(([n, w]) =>
-        h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` })))))),
+        h('li', {}, h('span', { class: 'attr' }, n), h('span', { class: 'bar', style: `width:${w}px` }, h('span', { class: 'visually-hidden' }, 'withheld'))))))),
     h('p', { class: 'fact-line honest' }, honest));
 }
