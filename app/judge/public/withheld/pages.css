@@ -78,7 +78,35 @@ body.has-agent #create { order: 5; }
 .lend { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-group); box-shadow: var(--shadow-float); padding: var(--space-6); }
 .lend .shop { font-weight: var(--weight-ui); }
 .lend .fact { margin-top: var(--space-1); }
-.lend .fact s { color: var(--withheld); text-decoration-thickness: 3px; }
+.lend[data-lent=false] { box-shadow: none; } /* a stopped card isn't lent, so it isn't raised */
+/* The strike is a 3 px Withheld line over the fact (the struck text stays an <s>). Left to right when stopped. */
+.lend .strike { position: relative; display: inline-block; max-width: 100%; text-decoration: none; color: var(--withheld); }
+.lend .strike::after { content: ''; position: absolute; left: 0; right: 0; top: 52%; height: 3px; margin-top: -1.5px; background: var(--withheld); transform-origin: left; transform: scaleX(1); }
+.lend span.strike::after { transform: scaleX(0); }
+/* Moment 3: only a flip read back in this page session sets data-change (renderAgent). Lent again runs it backwards. */
+.lend[data-change=stopped] { animation: lift-off var(--dur-state) var(--ease-out) both; }
+.lend[data-change=stopped] .strike { animation: fact-withheld var(--dur-state) var(--ease-out) both; }
+.lend[data-change=stopped] .strike::after { animation: strike-on var(--dur-sheet) var(--ease-out) both; }
+.lend[data-change=lent] { animation: lift-on var(--dur-state) var(--ease-out) both; }
+.lend[data-change=lent] .strike { animation: fact-ink var(--dur-state) var(--ease-out) both; }
+.lend[data-change=lent] .strike::after { animation: strike-off var(--dur-sheet) var(--ease-out) both; }
+@keyframes lift-off { from { box-shadow: var(--shadow-float); } to { box-shadow: none; } }
+@keyframes lift-on { from { box-shadow: none; } to { box-shadow: var(--shadow-float); } }
+@keyframes fact-withheld { from { color: var(--ink); } to { color: var(--withheld); } }
+@keyframes fact-ink { from { color: var(--withheld); } to { color: var(--ink); } }
+@keyframes strike-on { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes strike-off { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Owner state changes, 180 ms: a creation step done (the dot grows from half size, its links fade in), the identity hand
+   turning Withheld when the agent is revoked, and a polled activity row arriving. */
+.stream .done .mark { animation: dot-in var(--dur-state) var(--ease-out) both; }
+.stream .done .txs { animation: fade-in var(--dur-state) var(--ease-out) both; }
+.id-hand.turning { animation: hand-withheld var(--dur-state) var(--ease-out) both; }
+.refused-word.turning { animation: fade-in var(--dur-state) var(--ease-out) both; }
+.act-row.enter { animation: fade-in var(--dur-state) var(--ease-out) both; }
+@keyframes dot-in { from { transform: scale(0.5); } to { transform: scale(1); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hand-withheld { from { color: var(--signed); } to { color: var(--withheld); } }
 .lend .how { margin-top: var(--space-3); max-width: 34em; }
 .lend .hidden { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--withheld); font-size: var(--text-small); }
 .lend .hidden span { display: inline-flex; align-items: center; gap: var(--space-2); }
