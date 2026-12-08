@@ -1,7 +1,7 @@
 // A wallet owner's registered agent that the wallet hasn't finished (its bind, its pin): the record the owner page keeps
 // in the session ({ reservation, txHash, agentId, done, sent, startedAt }) and the lines it shows. No DOM, no wallet.
 export const BIND = 'CIS-8004.setAgentWallet';
-export const PIN = 'CIS-8004.setAgentURI';
+const PIN = 'CIS-8004.setAgentURI';
 export const LABELS = { [BIND]: 'Bind the agent’s wallet', [PIN]: 'Pin the Agent Card' };
 // The server keeps a started agent finishable for an hour (lib/product/agents.mjs RESERVATION_TTL_MS).
 export const FINISH_TTL_MS = 3600_000;
@@ -15,9 +15,7 @@ export const missing = (u) => (u.done?.includes(BIND) ? 'its Agent Card isn’t 
 // The line under Finish: after the wallet didn't sign (with what to close first), or after a reload.
 export function unfinishedLine(u, { refused = true } = {}) {
   const button = u.agentId ? `Finish Agent ${u.agentId}` : 'Finish your agent';
-  const state = u.done?.includes(BIND)
-    ? `${nameOf(u)} is registered and its wallet is bound, but its Agent Card isn’t pinned yet.`
-    : `${nameOf(u)} is registered, but its wallet isn’t bound yet.`;
+  const state = `${nameOf(u)} is registered${u.done?.includes(BIND) ? ' and its wallet is bound' : ''}, but ${missing(u)}.`;
   return refused ? `${state} Close any open Concordium Wallet window or tab, then press ${button}.` : `${state} Press ${button}.`;
 }
 

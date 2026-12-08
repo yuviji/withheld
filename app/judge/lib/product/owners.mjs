@@ -25,7 +25,7 @@ export class AuthError extends Error {
   constructor(status, message, code = null) {
     super(message);
     this.status = status;
-    this.code = code; // a short id the page can act on ('expired')
+    this.code = code; // a short id the page acts on: expired, rejected, unfinalized, mismatch
   }
 }
 

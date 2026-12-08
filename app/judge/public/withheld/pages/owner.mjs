@@ -298,8 +298,11 @@ function renderAgent(v) {
   // A half-made agent (its wallet not bound, or its card not pinned) can't buy yet: no badge, no console, the reason.
   // An agent left unfinished (no wallet in the registry) is said the same way, after the page dropped its record.
   const u = unfinished();
-  const half = u?.agentId === v.agentId || (!revoked && !v.wallet);
-  $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${u?.agentId === v.agentId ? missing(u) : 'its wallet isn’t bound'}.`]
+  let notFinished = null;
+  if (u?.agentId === v.agentId) notFinished = missing(u);
+  else if (!revoked && !v.wallet) notFinished = 'its wallet isn’t bound';
+  const half = notFinished !== null;
+  $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
     : [revoked ? h('span', { class: 'refused-word' }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
   show($('#agent-badge-img'), v.status === 'Active' && !half);
   $('#open-console').textContent = `Tell ${v.name} what to buy`;
@@ -433,9 +436,8 @@ async function answer(request, yes, button) {
     } catch (x) {
       button.textContent = label;
       // The wallet's refusal shows in this card, next to the button that asked for the proof.
-      if (x?.name === 'WalletError') {
-        say(li.querySelector('.ask-status'), x.line, 'error');
-      } else fail(err, x);
+      if (x?.name === 'WalletError') say(li.querySelector('.ask-status'), x.line, 'error');
+      else fail(err, x);
     }
   });
 }

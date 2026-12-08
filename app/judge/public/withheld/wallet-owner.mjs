@@ -101,8 +101,7 @@ export async function send(account, tx) {
 
 // Send one walletTx and stream the server's confirmation until Concordium finalizes it. onStep gets { event: 'step',
 // id, status, label, tx } steps like a demo owner's stream, so stepLog and stepButton take them as they are.
-// -> { tx, outcome, rejected }
-// onSent(hash) runs as soon as the wallet has sent it, before the wait.
+// onSent(hash) runs as soon as the wallet has sent it, before the wait. -> { tx, outcome, rejected }
 export async function sendAndConfirm(account, walletTx, { onStep = () => {}, id = 'sign', onSent = () => {} } = {}) {
   onStep({ event: 'step', id, status: 'started', label: `${walletTx.label}: confirm in your wallet` });
   const hash = await send(account, walletTx);
