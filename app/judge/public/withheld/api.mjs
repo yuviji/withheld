@@ -200,7 +200,7 @@ export function createClient({ fetch: fetchFn = (...a) => globalThis.fetch(...a)
     status: (opts) => call('/api/v1', opts),
 
     // Owners. Both sign-ins resolve with { token, owner } and keep it in this tab's sessionStorage.
-    demoOwner: async (persona, opts = {}) => signedIn(await call('/api/v1/owners/demo', { ...opts, body: { persona } })),
+    demoOwner: async (persona, opts = {}) => signedIn(await call('/api/v1/owners/new', { ...opts, body: { persona } })),
     walletChallenge: (account, opts) => call('/api/v1/owners/wallet/challenge', { ...opts, body: { account } }), // { challenge, token, credentialStatements }
     walletSession: async ({ account, token, presentation }, opts = {}) => signedIn(await call('/api/v1/owners/wallet/session', { ...opts, body: { account, token, presentation } })),
     // Ends the session on the server too; the tab forgets it whatever the server says.

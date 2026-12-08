@@ -185,7 +185,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const slots = Object.values(out.networks);
       return slots.every((n) => n.line) ? fail(res, 503, slots[0].line, 'registry') : send(res, 200, out);
     }],
-    ['POST', /^\/api\/v1\/owners\/demo$/, async (req, res) => {
+    ['POST', /^\/api\/v1\/owners\/new$/, async (req, res) => {
       ready();
       const body = await readJson(req);
       if (!['adult', 'born2008'].includes(body.persona)) return fail(res, 400, 'persona must be "adult" or "born2008"');

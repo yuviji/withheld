@@ -150,7 +150,7 @@ test('router: plain { line } refusals, and no store operation on any unauthentic
   const ctx = { store, shops: {}, ready: false, missing: ['SH_ID_DEMO_ADULT'], tokens: tokenSigner('t'.repeat(64)), caps: {}, read: async () => { throw new Error('no network in tests'); } };
   const route = productRouter(ctx);
   const cases = [
-    ['POST', '/api/v1/owners/demo', { persona: 'adult' }, 503],
+    ['POST', '/api/v1/owners/new', { persona: 'adult' }, 503],
     ['POST', '/api/v1/owners/wallet/challenge', { account: 'x' }, 503],
     ['POST', '/api/v1/agents', {}, 401],
     ['POST', '/api/v1/agents/1865/run', { instruction: 'buy a red' }, 401],

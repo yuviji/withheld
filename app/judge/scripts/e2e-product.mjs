@@ -49,7 +49,7 @@ function expect(ok, what) {
 }
 
 async function newOwner(persona) {
-  const r = await call('POST', '/api/v1/owners/demo', { body: { persona } });
+  const r = await call('POST', '/api/v1/owners/new', { body: { persona } });
   const done = showStream(`owner(${persona})`, r);
   if (!done?.ok) throw new Error(`demo owner: ${JSON.stringify(done)}`);
   say('demo owner', { ...done.owner, txs: done.txs });
