@@ -299,14 +299,13 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
 .stream li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--rule); }
 .stream .mark { width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--rule); }
 .stream .done .mark { border: 0; width: 10px; height: 10px; margin: 8px 5px 0; background: var(--ink); }
-.stream .now .mark { border-color: var(--ink); border-top-color: transparent; animation: spin 900ms linear infinite; }
+.stream .now .mark { border-color: var(--ink); }
+.stream .sec { font-size: var(--text-small); font-variant-numeric: tabular-nums; color: var(--withheld); font-weight: var(--weight-text); }
 .stream .now .t { font-weight: var(--weight-ui); }
 .stream .later { color: var(--withheld); }
 .stream .txs { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin-top: 2px; font-size: var(--text-small); line-height: var(--lh-small); }
 .stream .txs a { min-height: 32px; display: inline-flex; align-items: center; }
 .stream .d { font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .stream .now .mark { animation: none; border-top-color: var(--ink); border-style: dashed; } }
 @media (max-width: 700px) { .stream .txs a { min-height: var(--hit-min); } }
 
 /* shop header on the phone: name and nav on one line, the fictional note on its own line under them */

@@ -416,9 +416,10 @@ test('fee: always two decimals', async () => {
   assert.equal(fee(null), null);
 });
 
-test('busy button: the spinner keeps its size and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
+test('busy button: no spinner (the label is the state), and the label wraps inside the button (no nowrap, no fixed height) so every step line fits at 375 px', () => {
   const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
-  assert.match(css, /\.btn-primary\[aria-busy='true'\]::before \{[^}]*flex: none; margin-right: 0;/);
+  const all = [css, fs.readFileSync(path.join(PUBLIC, 'withheld/base.css'), 'utf8')].join('\n');
+  assert.doesNotMatch(all, /@keyframes spin|animation: spin|\[aria-busy='true'\]::before/);
   const rule = /\.btn\[aria-busy='true'\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /height: auto/);
   assert.match(rule, /white-space: normal/);

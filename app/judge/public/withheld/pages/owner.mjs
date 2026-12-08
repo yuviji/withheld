@@ -39,7 +39,7 @@ $('#demo-form').addEventListener('submit', async (e) => {
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  $('#demo-create').disabled = true; // not busy: its spinner would say the demo owner is starting
+  $('#demo-create').disabled = true; // not busy: a busy mark would say the demo owner is starting
   await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
