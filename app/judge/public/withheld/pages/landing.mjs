@@ -8,7 +8,7 @@ import { $ } from '../ui.mjs';
 const recorded = {
   shopName: 'Wine shop', agentName: 'Agent 1926', amountCcd: '18', at: '2026-12-07T08:46:59.033Z',
   lines: [{ name: 'Ridge Line Red 2019', qty: 1 }],
-  line: '21 or older. Name withheld.', fee: '7.30', badge: 'JyP9WR6TY4CNQCwStYRCt',
+  line: '21 or older. Nothing else shared.', fee: '7.30', badge: 'JyP9WR6TY4CNQCwStYRCt',
   tx: '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d',
   agentKey: 'bf72f24e1181e6e02b3db7c097b5e41b77c7550e748a9613e342335940cb72dd',
   agentSig: '6d84193df669fbe98267917f842381da617d2a9cc219e1342cf56b901c7fbd462233be3fd8b7ea9f229f7eba4788215b6368ff2546a153f59030a72e17727505',

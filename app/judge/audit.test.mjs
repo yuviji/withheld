@@ -37,7 +37,7 @@ function world({ kind = 'demo', prove, present, presentation } = {}) {
       wine: {
         grant: async (args) => {
           calls.grant.push(args);
-          return { ok: true, line: '21 or older. Name withheld.', checks: [], grant: { token: 'g' } };
+          return { ok: true, line: '21 or older. Nothing else shared.', checks: [], grant: { token: 'g' } };
         },
       },
     },

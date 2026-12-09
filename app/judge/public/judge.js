@@ -311,7 +311,7 @@ function step(e, current, name) {
       break;
     case 'submitted':
       current = { ...current, note: undefined, shopKeyHex: e.shopPublicKey, shopSigHex: e.shopSigHex, txHash: e.tx?.hash, tx: e.tx,
-        slipLine: `${curly(api.shop?.asks ?? '21 or older').replace(/^./, (c) => c.toUpperCase())}. Name withheld.` };
+        slipLine: `${curly(api.shop?.asks ?? '21 or older').replace(/^./, (c) => c.toUpperCase())}. Nothing else shared.` };
       paintSlip('accepted', current);
       break;
     case 'error': // the done line that follows draws the stopped slip and says why, once

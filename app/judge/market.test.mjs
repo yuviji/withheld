@@ -47,8 +47,8 @@ test('market: each shop has a policy of one fact from the table, a catalog and a
 test('market: wine and the rail pass keep their policy ids; the others bind challenges to their own shop', () => {
   assert.equal(SHOPS.wine.id, 'demo-wine-shop');
   assert.equal(SHOPS.rail.id, 'demo-rail-pass');
-  assert.equal(SHOPS.wine.slipLine, '21 or older. Name withheld.');
-  assert.equal(SHOPS.rail.slipLine, 'Lives in the EU/EEA. Country withheld.');
+  assert.equal(SHOPS.wine.slipLine, '21 or older. Nothing else shared.');
+  assert.equal(SHOPS.rail.slipLine, 'Lives in the EU/EEA. Nothing else shared.');
   const ids = configs.map((c) => SHOPS[c.key].id);
   assert.equal(new Set(ids).size, 41);
   assert.equal(SHOPS['car-hire'].id, 'shop-car-hire');
@@ -104,14 +104,14 @@ test('market: every fact builds a statement on its attribute, dated by the chall
 test('market: a fact the shop can’t get proven says so, and a slip says what it learned', () => {
   for (const c of configs) {
     const p = SHOPS[c.key];
-    assert.match(p.slipLine, /\. (Name|Country) withheld\.$/);
+    assert.match(p.slipLine, /\. Nothing else shared\.$/);
     assert.match(p.cantProve('Agent 7'), /^Can’t prove .+\. The shop didn’t sign\.$/);
     assert.match(p.stoppedLine(), /^Owner stopped lending ‘.+’ to this shop\.$/);
     assert.match(p.question, /\?$/);
   }
-  assert.equal(SHOPS.distillery.slipLine, '21 or older. Name withheld.');
-  assert.equal(SHOPS.railcard.slipLine, 'Lives in the UK. Name withheld.');
-  assert.equal(SHOPS['passport-photos'].slipLine, 'EU citizen. Country withheld.');
+  assert.equal(SHOPS.distillery.slipLine, '21 or older. Nothing else shared.');
+  assert.equal(SHOPS.railcard.slipLine, 'Lives in the UK. Nothing else shared.');
+  assert.equal(SHOPS['passport-photos'].slipLine, 'EU citizen. Nothing else shared.');
 });
 
 test('market: agent wallets never land on a sponsor, even with the judges’ reserve released', async () => {
@@ -195,7 +195,7 @@ test('market: account activity lines drop agent wording, and a paid line stays',
     'Received 20 CCD from its owner.',
   ];
   for (const line of lines) assert.doesNotMatch(shopperLine(line), /\b[Aa]gent\b|Agent Registry|Agent Card|\blending\b|\bLending\b/, line);
-  assert.equal(shopperLine('Paid 18 CCD to the Demo wine shop. 21 or older. Name withheld.'), 'Paid 18 CCD to the Demo wine shop. 21 or older. Name withheld.');
+  assert.equal(shopperLine('Paid 18 CCD to the Demo wine shop. 21 or older. Nothing else shared.'), 'Paid 18 CCD to the Demo wine shop. 21 or older. Nothing else shared.');
   assert.equal(shopperLine('Registered in the Agent Registry.'), 'Account opened.');
   assert.equal(shopperLine('That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay.'), 'That’s 32 CCD, over your limit of 25 CCD a payment. Nothing was paid.');
 });

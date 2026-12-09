@@ -45,7 +45,7 @@ test('a kept proof grant answers a later payment: every check passes, limit incl
   assert.deepEqual(Object.fromEntries(r.checks.map((c) => [c.id, c.ok])),
     { challenge: true, proof: true, binding: true, status: true, payer: true, owner: true, consent: true, limit: true });
   assert.equal(r.sign, true);
-  assert.equal(r.slipLine, '21 or older. Name withheld.');
+  assert.equal(r.slipLine, '21 or older. Nothing else shared.');
   assert.match(byId(r).binding.reason, /one-time proof request/);
 });
 
@@ -108,7 +108,7 @@ test('checkGrant: the owner’s proof is kept only if valid, bound, Active and f
   const d = { verify: async (p) => recorded.cases[p].answer, read: async (tool) => recorded.registry[tool], holderOf: async (c) => recorded.holders[c] };
   const ok = await checkGrant({ request, policy: SHOPS.wine, presentation: 'wine-owner' }, d);
   assert.equal(ok.ok, true);
-  assert.equal(ok.line, '21 or older. Name withheld.');
+  assert.equal(ok.line, '21 or older. Nothing else shared.');
   const young = await checkGrant({ request, policy: SHOPS.wine, presentation: 'wine-owner2' }, d);
   assert.equal(young.ok, false);
   assert.equal(young.line, 'Can’t prove 21 or older. The shop didn’t sign.');

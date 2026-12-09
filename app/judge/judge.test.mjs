@@ -455,7 +455,7 @@ test('recorded runs: real, public values only, in the contract\'s shape', () => 
       assert.equal(run.tx.ccdexplorer, ccdexplorerTx(run.tx.hash));
       assert.equal(run.tx.sponsor, SHOP.sponsor);
       assert.equal(run.tx.senderFeeCcd, '0');
-      assert.equal(run.slipLine, '21 or older. Name withheld.');
+      assert.equal(run.slipLine, '21 or older. Nothing else shared.');
       const block = Date.parse(run.finalizedAt);
       assert.ok(run.finalizedAt === null || (block > Date.parse(run.at) && block - Date.parse(run.at) < 300_000), `${run.id}: finalizedAt is null or a block time after the run began`);
     } else {

@@ -27,7 +27,7 @@ const server = http.createServer(async (req, res) => {
     const send = (e) => res.write(`${JSON.stringify(e)}\n`);
     const lines = [{ name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
     send({ event: 'checkout', amountCcd: '18', lines, proofNeeded: false, asks: '21 or older' });
-    send({ event: 'signed', agentPublicKey: agentKey, paymentSigHex, amountCcd: '18', shopName: 'Demo wine shop', slipLine: '21 or older. Name withheld.' });
+    send({ event: 'signed', agentPublicKey: agentKey, paymentSigHex, amountCcd: '18', shopName: 'Demo wine shop', slipLine: '21 or older. Nothing else shared.' });
     await new Promise((r) => setTimeout(r, 1500));
     send({ event: 'done', result: { outcome: 'refused', line: LINE, checks: [], amountCcd: '18', stage: 'shop', agentName: 'Agent 1799' } });
     return res.end();

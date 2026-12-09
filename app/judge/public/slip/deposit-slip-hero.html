@@ -303,7 +303,7 @@ function draw(run) {
 
 // ---- Wine-shop states (judge page only) ----
 // Agent N pays the wine shop over x402. The shop's own key co-signs only once the owner has proved the one fact the
-// shop asks for, so the shop's line carries what it learned ("21 or older. Name withheld.") or stays empty.
+// shop asks for, so the shop's line carries what it learned ("21 or older. Nothing else shared.") or stays empty.
 // Same grammar as the hero; two geometries, chosen by the frame's own width.
 function shopFrame() {
   if (innerWidth >= 1000) {
@@ -337,7 +337,7 @@ function measure(s) {
   ctx.font = `600 ${type.text}px Inter`;
   return ctx.measureText(s).width;
 }
-// "21 or older. Name withheld." -> one sentence per line when each fits. A one-sentence line that fits gets the
+// "21 or older. Nothing else shared." -> one sentence per line when each fits. A one-sentence line that fits gets the
 // shop's tail ("Owner revoked this agent." / "The shop didn't sign."); a longer one wraps by measurement instead.
 function twoLines(line, tail) {
   const width = at.column - 8;
@@ -386,7 +386,7 @@ function drawShop() {
   const rule = ['Signs when the agent’s owner', `proves ${curly(run.asks ?? '21 or older')}.`];
   const under = state === 'blank' || state === 'held' ? rule
     : state === 'stopped' ? twoLines(run.reason ?? 'Something broke on our side.', '')
-    : accepted ? twoLines(run.slipLine ?? '21 or older. Name withheld.', '')
+    : accepted ? twoLines(run.slipLine ?? '21 or older. Nothing else shared.', '')
     : twoLines(run.slipLine ?? 'Can’t prove 21 or older. The shop didn’t sign.', 'The shop didn’t sign.');
   const small = run.note ?? {
     held: run.signedAtLocal ? `Signed at ${run.signedAtLocal}. Waiting for the shop.` : 'Waiting for the shop.',

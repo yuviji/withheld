@@ -52,7 +52,7 @@ const result = (owner, recorded, at = new Date()) => {
   return {
     id: `fixture-${owner}-${at.getTime()}`, recorded, at: at.toISOString(), shop: 'wine', owner, agentId: a.agentId, agentName: a.name, badge: a.badge,
     outcome: accepted ? 'accepted' : 'refused',
-    slipLine: accepted ? '21 or older. Name withheld.' : 'Can’t prove 21 or older. The shop didn’t sign.',
+    slipLine: accepted ? '21 or older. Nothing else shared.' : 'Can’t prove 21 or older. The shop didn’t sign.',
     reason: accepted ? null : 'Can’t prove 21 or older. The shop didn’t sign.', checks: checks(owner), stubs: [], amount: '1.00', currency: 'CCD',
     agentPublicKey: owner === 'owner' ? AGENT_KEY : OWNER2_KEY, paymentSigHex: SIG[owner],
     shopPublicKey: accepted ? SHOP_KEY : null, shopSigHex: accepted ? SHOP_SIG : null,

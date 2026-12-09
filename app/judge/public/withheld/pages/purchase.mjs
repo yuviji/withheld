@@ -54,14 +54,13 @@ function dismissAsk() {
 function askReceiptProps() {
   const view = agentView();
   const asks = pending?.asks ? String(pending.asks) : '';
-  const who = /lives in|resident|country/i.test(asks) ? 'Country withheld.' : 'Name withheld.';
   return {
     shopName: pending?.shopName ?? shopName ?? 'Shop',
     agentName: view?.name ?? `Agent ${agentId()}`,
     amountCcd: checkout?.amountCcd,
     currency: checkout?.currency,
     lines: checkout?.lines,
-    line: asks ? `${asks}. ${who}` : (checkout?.slipLine ?? ''),
+    line: asks ? `${asks}. Nothing else shared.` : (checkout?.slipLine ?? ''),
     agentKey: view?.walletPublicKey,
     agentSig: view?.walletPublicKey,
   };

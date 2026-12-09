@@ -47,8 +47,8 @@ const oks = (result) => Object.fromEntries(result.checks.map((c) => [c.id, c.ok]
 const allPass = { challenge: true, proof: true, binding: true, status: true, payer: true, owner: true, consent: true };
 
 test('the three policies carry their slip lines and statements', () => {
-  assert.equal(SHOPS.wine.slipLine, '21 or older. Name withheld.');
-  assert.equal(SHOPS.rail.slipLine, 'Lives in the EU/EEA. Country withheld.');
+  assert.equal(SHOPS.wine.slipLine, '21 or older. Nothing else shared.');
+  assert.equal(SHOPS.rail.slipLine, 'Lives in the EU/EEA. Nothing else shared.');
   assert.equal(SHOPS.broker.slipLine, 'Already a customer.');
   assert.doesNotMatch(SHOPS.broker.slipLine, /name withheld/i);
   const [wine] = issueChallenge('wine', AGENT).statement;
@@ -75,7 +75,7 @@ test('wine shop, #1799\'s owner proves 21 or older: every check passes and the s
   const result = await checkPayment(pay('wine-owner'), deps());
   assert.deepEqual(oks(result), allPass);
   assert.equal(result.sign, true);
-  assert.equal(result.slipLine, '21 or older. Name withheld.');
+  assert.equal(result.slipLine, '21 or older. Nothing else shared.');
   assert.equal(result.reason, null);
   assert.deepEqual(result.stubs, []);
 });
@@ -83,7 +83,7 @@ test('wine shop, #1799\'s owner proves 21 or older: every check passes and the s
 test('rail pass and broker sign for #1799\'s owner, each with its own line', async () => {
   const rail = await checkPayment(pay('rail-owner'), deps());
   assert.equal(rail.sign, true);
-  assert.equal(rail.slipLine, 'Lives in the EU/EEA. Country withheld.');
+  assert.equal(rail.slipLine, 'Lives in the EU/EEA. Nothing else shared.');
   const broker = await checkPayment(pay('broker-owner'), deps());
   assert.deepEqual(broker.checks.map((c) => c.id), ['challenge', 'proof', 'binding', 'customer', 'status', 'payer', 'owner', 'consent']);
   assert.equal(broker.sign, true);

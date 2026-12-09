@@ -362,7 +362,7 @@ test('signed-out shop page: no empty field to fail on; one Continue to the setup
 test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
   const banned = /\b(instant|instantly|unlinkable|compliant|KYC'd|at once|take back|nothing else|no one else)\b|signs only|\bonly if\b/i;
   for (const file of ['index.html', 'owner.html', 'shop.html', 'shops.html', 'observe.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
-    const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/nothing else shared/gi, '');
     assert.doesNotMatch(text, banned, file);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'slip/deposit-slip-hero.html'), 'utf8'), /Signs only if|Co-signs only while/, 'the slip’s rule line');

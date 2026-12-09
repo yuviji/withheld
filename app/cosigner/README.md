@@ -8,8 +8,8 @@ Before a shop's own sponsor key co-signs an agent's payment, `checkPayment` deci
 
 | Shop | Rule (statement) | Slip line when it signs | Line when the fact can't be proven |
 | --- | --- | --- | --- |
-| `wine`, Demo wine shop | 21 or older (birth date before a cutoff) | 21 or older. Name withheld. | Can’t prove 21 or older. The shop didn’t sign. |
-| `rail`, Demo rail pass | Lives in the EU/EEA (`countryOfResidence` in a demo list: the EU 27 plus IS, LI, NO) | Lives in the EU/EEA. Country withheld. | Can’t prove EU/EEA residence. The shop didn’t sign. |
+| `wine`, Demo wine shop | 21 or older (birth date before a cutoff) | 21 or older. Nothing else shared. | Can’t prove 21 or older. The shop didn’t sign. |
+| `rail`, Demo rail pass | Lives in the EU/EEA (`countryOfResidence` in a demo list: the EU 27 plus IS, LI, NO) | Lives in the EU/EEA. Nothing else shared. | Can’t prove EU/EEA residence. The shop didn’t sign. |
 | `broker`, Demo broker | Already a customer: the proving credential is in its client file | Already a customer. | Can’t prove Agent N’s owner is a customer. The broker didn’t sign. |
 
 The broker's statement for each payment is `dob` in [1800-01-01, 9999-12-31), true of every birth date, so it reveals no attribute value after onboarding. The broker still sees the credential ID; that is how it matches its client file. A presentation needs one statement, and Concordium's hosted verifier accepted this one on Dec 6, 2026.

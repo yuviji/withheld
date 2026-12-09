@@ -4,7 +4,7 @@ The deployed judge page (`app/judge/public/`) talks to the API (`app/judge/api/`
 
 ## What a judge can do
 
-1. **Wine shop, Agent 1799.** Press one button. Demo wine shop (fictional) asks "21 or older?". Agent 1799's owner (a fictional Concordium testnet test identity) proves it with a zero-knowledge proof made on our server from proof material only: the credential ID, the attribute values and their commitment randomness, for a fictional test identity (no seed, no account key; "Demo: a test key proves for a fictional owner"). The shop checks the proof at Concordium's hosted verifier, the agent in the Agent Registry (Active, paying from its registered wallet, proof from its registered owner) and the owner's consent. Only then does the shop's own sponsor key co-sign the agent's x402 payment, which lands on Concordium testnet. Slip: "21 or older. Name withheld."
+1. **Wine shop, Agent 1799.** Press one button. Demo wine shop (fictional) asks "21 or older?". Agent 1799's owner (a fictional Concordium testnet test identity) proves it with a zero-knowledge proof made on our server from proof material only: the credential ID, the attribute values and their commitment randomness, for a fictional test identity (no seed, no account key; "Demo: a test key proves for a fictional owner"). The shop checks the proof at Concordium's hosted verifier, the agent in the Agent Registry (Active, paying from its registered wallet, proof from its registered owner) and the owner's consent. Only then does the shop's own sponsor key co-sign the agent's x402 payment, which lands on Concordium testnet. Slip: "21 or older. Nothing else shared."
 2. **Wine shop, the second owner's agent.** Same button for the second fictional owner (test identity born 2008). The proof fails at Concordium's verifier. The shop's line stays empty: "Can't prove 21 or older. The shop didn't sign." Nothing is submitted.
 3. **Every real transaction** links to both CCDScan (testnet.ccdscan.io) and CCDExplorer (ccdexplorer.io, testnet).
 
@@ -55,7 +55,7 @@ Response is **NDJSON, streamed** (`Content-Type: application/x-ndjson`), one eve
   "id": "run id", "recorded": false, "at": "ISO", "shop": "wine", "owner": "owner",
   "agentId": 1799, "agentName": "Agent 1799", "badge": "…",
   "outcome": "accepted" | "refused" | "error",
-  "slipLine": "21 or older. Name withheld." | "Can’t prove 21 or older. The shop didn’t sign." | another refusal line (= reason) | null (error),
+  "slipLine": "21 or older. Nothing else shared." | "Can’t prove 21 or older. The shop didn’t sign." | another refusal line (= reason) | null (error),
   "reason": null | "plain sentence",
   "checks": [ { "id": "payment|challenge|proof|binding|status|payer|owner|consent", "label": "plain words", "ok": true, "reason": "…", "detail": "…" (optional) } ],
   "stubs": [],
