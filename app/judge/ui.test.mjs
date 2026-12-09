@@ -831,18 +831,18 @@ test('spending limit gauge: a meter of what was used, and no used amount when th
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.limit-dial \.gauge-fill \{ animation: none; \} \}/);
   assert.match(css, /\.limit-dial \{[^}]*width: 56px/);
   assert.match(css, /\.limit-dial svg \{[^}]*height: 33\.6px/);
-  assert.match(css, /\.limit-dial\.section \{ width: 112px; \}/);
-  assert.match(css, /\.limit-dial\.section svg \{ height: 67\.2px; \}/);
+  assert.doesNotMatch(css, /\.limit-dial\.section|\#limit-gauge/);
   assert.doesNotMatch(css, /gauge-read|gauge-cap/);
   const onboard = fs.readFileSync(path.join(PUBLIC, 'withheld/onboard.css'), 'utf8');
   assert.match(onboard, /\.ob-dot svg\.gauge-icon \{ width: 34px;[^}]*stroke: var\(--ink\)/);
   assert.match(onboard, /\.ob-rail li\[data-state=done\] \.ob-dot svg\.gauge-icon \{ stroke: var\(--paper\); \}/);
   assert.doesNotMatch(onboard, /rgb\(255 255 255 \/ 0\.35\)/);
   assert.doesNotMatch(onboard, /\.gauge-ink \{ fill: currentColor/);
+  assert.doesNotMatch(html, /id="limit-gauge"/);
   const ownerJs = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/owner.mjs'), 'utf8');
-  assert.match(ownerJs, /\$\{symbol\} a payment, \$\{limit\.perDayCcd\} \$\{symbol\} a day/);
+  assert.doesNotMatch(ownerJs, /a payment, \$\{limit\.perDayCcd\}|limit-words|limit-gauge/);
   const buy = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8');
-  assert.match(buy, /Up to \$\{v\.limit\.perPaymentCcd\} \$\{symbol\} a payment/);
+  assert.doesNotMatch(buy, /Up to \$\{v\.limit\.perPaymentCcd\}|a payment, \$\{v\.limit\.perDayCcd\}/);
 
   class El {
     constructor(tag) { this.tag = tag; this.attrs = {}; this.children = []; this.className = ''; }

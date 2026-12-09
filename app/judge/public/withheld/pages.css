@@ -67,18 +67,13 @@ body:not(.has-agent) .owner-grid { grid-template-columns: minmax(0, 560px); just
 .facts dt { color: var(--withheld); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .limit-dial { display: inline-grid; justify-items: center; width: 56px; color: var(--ink); }
-.limit-dial.section { width: 112px; }
 .limit-dial.check { width: 48px; }
 .limit-dial svg { width: 100%; height: 33.6px; display: block; overflow: visible; }
-.limit-dial.section svg { height: 67.2px; }
 .limit-dial.check svg { height: 28.8px; }
 .limit-dial .gauge-track { fill: none; stroke: rgb(21 23 28 / 0.38); stroke-linecap: round; }
 .limit-dial .gauge-fill { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-dasharray: var(--arc); stroke-dashoffset: var(--rest); animation: gauge-in 600ms var(--ease-pen) both; }
 .limit-dial .gauge-needle { fill: none; stroke: var(--ink); stroke-linecap: round; }
 .limit-dial .limit-num { margin-top: 2px; font-size: var(--text-small); line-height: var(--lh-small); font-variant-numeric: tabular-nums; color: var(--ink); }
-.limit-dial.section .limit-num { font-size: var(--text-lead); line-height: var(--lh-lead); }
-#limit-gauge { margin: var(--space-3) 0 var(--space-5); }
-#limit-gauge:empty { display: none; }
 #agent-limit, #console-who { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .checks .limit-dial { margin-top: var(--space-2); }
 @keyframes gauge-in { from { stroke-dashoffset: var(--arc); } to { stroke-dashoffset: var(--rest); } }

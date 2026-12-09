@@ -134,7 +134,7 @@ function dialSvg(model) {
   return svg('svg', { viewBox: '2 7 20 12', 'aria-hidden': 'true' }, ...parts);
 }
 
-// size: row (the Limit line), section (the spending-limits block), check (a receipt row).
+// size: row (the Limit line), check (a receipt row).
 export function limitGauge({ used = null, limit, symbol = 'CCD', size = 'row' } = {}) {
   const model = gaugeModel({ used, limit, symbol });
   if (!model) return null;

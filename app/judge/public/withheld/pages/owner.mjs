@@ -395,7 +395,6 @@ function unreadAgent(agentId) {
   show($('#agent-badge-img'), false);
   $('#agent-card').replaceChildren();
   for (const id of ['#agent-wallet', '#agent-balance', '#agent-limit', '#agent-lending']) $(id).textContent = '';
-  $('#limit-gauge')?.replaceChildren();
   $('#lend-controls').replaceChildren();
 }
 
@@ -423,29 +422,22 @@ const lastLent = new Map();
 const lastRevoked = new Map();
 const animating = new Map();
 
-function paintHost(host, dial, words) {
+function paintHost(host, dial) {
   if (!host) return;
   const label = dial?.getAttribute('aria-label') ?? '';
-  const same = (host.querySelector('[role="meter"]')?.getAttribute('aria-label') ?? '') === label
-    && (host.querySelector('.limit-words')?.textContent ?? '') === words;
+  const same = (host.querySelector('[role="meter"]')?.getAttribute('aria-label') ?? '') === label;
   if (same && (dial || !host.querySelector('[role="meter"]'))) return;
   host.replaceChildren(...(dial ? [dial] : []));
-  if (words) host.append(h('span', { class: 'limit-words' }, words));
 }
 
 function paintLimitGauges(v) {
   const limit = v?.limit;
   if (!limit?.perDayCcd) {
     $('#agent-limit').textContent = 'none (shops refuse)';
-    $('#limit-gauge')?.replaceChildren();
     return;
   }
   const used = spend.known ? spend.micro : null;
-  const symbol = limit.currency || 'CCD';
-  const words = `${limit.perPaymentCcd} ${symbol} a payment, ${limit.perDayCcd} ${symbol} a day`;
-  const dial = (size) => limitGauge({ used, limit: limit.perDayCcd, symbol, size });
-  paintHost($('#agent-limit'), dial('row'), words);
-  paintHost($('#limit-gauge'), dial('section'), '');
+  paintHost($('#agent-limit'), limitGauge({ used, limit: limit.perDayCcd, symbol: limit.currency || 'CCD' }));
 }
 
 function renderAgent(v) {

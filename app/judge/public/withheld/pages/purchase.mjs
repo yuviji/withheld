@@ -408,7 +408,7 @@ function heading() {
     limit: v.limit.perDayCcd,
     symbol,
   });
-  who.replaceChildren(dial ?? '', `Up to ${v.limit.perPaymentCcd} ${symbol} a payment, ${v.limit.perDayCcd} ${symbol} a day`);
+  who.replaceChildren(dial ?? '');
 }
 
 $('#agent-pick').addEventListener('change', heading);
