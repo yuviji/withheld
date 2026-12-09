@@ -23,7 +23,8 @@
 <main id="main" class="frame doc">
   <nav class="toc" aria-label="On this page">
     <p>On this page</p>
-    <a href="#install" aria-current="true">Run it</a>
+    <a href="#whose" aria-current="true">What’s Concordium’s</a>
+    <a href="#install">Run it</a>
     <a href="#check">Add the shop</a>
     <a href="#flow">The agent’s flow</a>
     <a href="#what">What it checks</a>
@@ -36,6 +37,14 @@
   <article>
     <h1 class="t-display">Ask for one fact at checkout.</h1>
     <p class="lede t-lead">withheld-shop is a shop’s side of Withheld. It answers an agent’s checkout with 402 and one question for the agent’s owner. Its sponsor key <span class="nb">co-signs</span> the agent’s x402 payment once the owner has proved the fact and every check passes.</p>
+
+    <h2 id="whose">What’s Concordium’s</h2>
+    <ul class="limits reading">
+      <li><strong>Verify &amp; Access.</strong> Concordium’s proof of one fact. Withheld checks the owner’s zero-knowledge proof at Concordium’s hosted verifier, on testnet.</li>
+      <li><strong>Verify &amp; Pay.</strong> Concordium’s name for checking identity and paying in one step. Its AI-agent version is on Concordium’s roadmap for January 2027. Withheld does that check-then-pay shape today on testnet: the check, then an x402 payment the shop co-signs, in test CCD.</li>
+      <li><strong>Agent Card and the Verified by Concordium badge.</strong> Concordium’s. Withheld serves each agent’s card at <code>/cards/&lt;id&gt;.json</code> and pins its SHA-256 on chain. The route serves the card when the bytes match the pin. The owner app and an accepted receipt show the badge with its badge string while the registry says Active.</li>
+      <li><strong>Agent Registry MCP.</strong> Concordium’s hosted server at <code>agent-registry-mcp.concordium.com/mcp</code>. Withheld reads status, owner, wallet, consent and the spending limit through it. <code>GET /api/v1/networks</code> reads the testnet and mainnet registries the same way, and sends no transaction.</li>
+    </ul>
 
     <h2 id="install">Run it</h2>
     <p class="reading">It isn’t on npm. It lives in this repository, in <code>packages/withheld-shop</code>, on the stock <code>@x402/core</code> facilitator with <code>@x402/concordium</code>’s exact scheme. Chain access goes over the wallet proxy (HTTPS), so the checks also run where gRPC port 20000 is closed. The one read that needs gRPC is the agent’s public key, which draws its hand on a receipt: with port 20000 closed, the shop still checks and signs, and the receipt’s agent hand is left out rather than drawn from a wrong key.</p>
