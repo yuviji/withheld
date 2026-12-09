@@ -129,7 +129,6 @@ async function boot() {
   agent = await agentFor();
   if (!agent) {
     // No setup yet: no field to fail on, one action to the setup.
-    show($('#checkout-fields'), false);
     show($('#checkout-ask'), false);
     show($('#no-agent'), true);
   } else if (query().get('resume')) {

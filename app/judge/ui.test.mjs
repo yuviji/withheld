@@ -356,7 +356,8 @@ test('signed-out shop page: no empty field to fail on; one Continue to the setup
   const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
   assert.match(html, /<a class="btn btn-primary" href="\/owner" id="no-agent" hidden>Continue<\/a>/);
   assert.doesNotMatch(html, /Create an agent|checkout-agent/);
-  assert.match(page, /if \(!agent\) \{[^}]*show\(\$\('#checkout-fields'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
+  assert.match(page, /if \(!agent\) \{[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
+  assert.doesNotMatch(page, /if \(!agent\) \{[^}]*show\(\$\('#checkout-fields'\), false\)/s);
 });
 
 test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
