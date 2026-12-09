@@ -110,17 +110,23 @@ Without keys, the dev server serves every page and `/judge` shows recorded runs.
 
 ## Path to production
 
-**Who buys first.** Age-gated and regulated sellers: wine and spirits, tobacco and vapes, cannabis where legal, betting, age-restricted tickets. Once AI agents shop for people, these sellers can't accept an agent's order without proof that a real, accountable adult is behind it, and today that means collecting ID scans, a liability they'd rather not hold. Withheld gives them the one fact they need, signed and checkable, and nothing to store.
+**Who buys first.** Age-gated and regulated sellers: wine and spirits, tobacco and vapes, cannabis where legal, betting, age-restricted tickets. Once AI agents shop for people, these sellers can't accept an agent's order without proof that a real, accountable adult is behind it, and today that means collecting ID scans, a liability they'd rather not hold. Withheld adds a privacy-preserving check at the agent's checkout: the one fact the shop needs, signed and checkable. Where law also requires an ID check at delivery (US vapes under the PACT Act, alcohol delivery), the shop keeps that step, and Withheld cuts the ID data it collects online. The fact is set per shop: 18 or older for EU and UK shops, 21 or older for US alcohol and tobacco.
+
+**Why not a badge.** A registry badge says an agent exists. With Withheld the shop gets a zero-knowledge proof of a real fact about the agent's accountable owner, consented per shop and revocable on chain, and nine checks on every payment before the shop co-signs, covered by over 300 tests.
+
+**What it refuses.** An owner who can't prove the fact, an agent that isn't active in the Agent Registry, consent the owner took back, an order over the owner's limit, and a sponsor account below its floor. The refusals are live on /judge.
 
 **Getting traction.**
-1. **One vertical first.** Online wine and spirits shops. Withheld is one package today; Shopify and WooCommerce plugins come next, so a shop adds "21 or older, verified by Concordium" in an afternoon.
+1. **A first pilot.** EU online wine sellers, using Concordium's mainnet Agent Registry (`<10082,0>`). Next after the hackathon: mainnet sponsor accounts and token payments, then Shopify and WooCommerce plugins so a shop adds the check in an afternoon.
 2. **Meet agents where they are.** Shops are discoverable over MCP. List the server in MCP and agent directories and ship adapters for popular agent frameworks, so any agent can find a Withheld shop and hand its owner a one-tap approval.
 3. **Owners set up once.** Verify once in the Concordium ID app, set a limit, then approve in one tap or let the agent buy within it. Consent can be taken back anytime.
 4. **Two-sided network.** Every verified owner makes checkout instant at every shop, and every new shop gives owners another reason to verify. Concordium grants, co-marketing and identity-provider partnerships seed both sides.
 
 **Expanding the product.** More facts (residence, not sanctioned, accredited investor, company registered), several facts in one checkout, subscriptions and recurring limits, refunds and disputes, business agents that buy for a company and prove the company instead of a person, and stablecoin payments next to CCD. Each new fact opens a new industry without changing how a shop integrates.
 
-**As a company.** Shops pay a small fee per verified checkout through their cosigner, or a monthly plan for hosted verification, dashboards and compliance exports. That replaces ID-check vendors and the risk of holding ID data. EU and UK regulators already push for privacy-preserving age checks, which is what Withheld does.
+**As a company.** Shops pay per verified checkout through their cosigner, or a monthly plan for hosted verification, dashboards and compliance exports. Pricing gets set with the first pilot shops.
+
+**Regulation is moving this way.** The European Commission's [age-verification blueprint](https://digital-strategy.ec.europa.eu/en/news/commission-makes-available-age-verification-blueprint) (July 2025, second version October 2025) lets a person prove they are over 18 without revealing anything else, is piloting in Denmark, France, Greece, Italy and Spain, and the Commission says it can extend to uses like buying alcohol. Withheld does the same for an AI agent's purchase.
 
 **What we'd measure.** Live shops, verified owners, agent checkouts a month, and checkout completion against uploading an ID.
 
