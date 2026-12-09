@@ -80,6 +80,10 @@ test('S2: the approved card stays until the receipt replaces it, and the receipt
   assert.match(buy, /SHOPPER \? 'Bought\.'/);
   assert.match(buy, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(buy, /ask\.classList\.add\('leaving'\)/);
+  assert.match(buy, /reserveFinalReceipt\(null,/);
+  assert.match(buy, /pinReceiptHeight\(box,/);
+  assert.match(css, /\.purchase #ask-status \{ min-height: var\(--lh-small\); \}/);
+  assert.match(css, /\.purchase #purchase-status \{ position: absolute;/);
   assert.match(css, /\.purchase:not\(\.holding\):has\(#ask:not\(\[hidden\]\), #result:not\(\[hidden\]\)\) #purchase-status \{ display: none; \}/);
   assert.match(css, /\.purchase #result:not\(\[hidden\]\) p:has\(> #result-receipt\) \{ min-height: var\(--button-desktop\); \}/);
   assert.match(read('withheld/receipt-view.mjs'), /el\._resolveShopLift\?\.\(\)/);

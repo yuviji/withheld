@@ -50,27 +50,64 @@ function dismissAsk() {
   show(ask, false);
 }
 
-// The paid receipt's box, measured before the lines arrive, so the catalog does not move as they do.
+// What the paid receipt will say, from the checkout already on screen. The slip matches the shop's line so the wrap matches.
+function askReceiptProps() {
+  const view = agentView();
+  const asks = pending?.asks ? String(pending.asks) : '';
+  const who = /lives in|resident|country/i.test(asks) ? 'Country withheld.' : 'Name withheld.';
+  return {
+    shopName: pending?.shopName ?? shopName ?? 'Shop',
+    agentName: view?.name ?? `Agent ${agentId()}`,
+    amountCcd: checkout?.amountCcd,
+    currency: checkout?.currency,
+    lines: checkout?.lines,
+    line: asks ? `${asks}. ${who}` : (checkout?.slipLine ?? ''),
+    agentKey: view?.walletPublicKey,
+    agentSig: view?.walletPublicKey,
+  };
+}
+
+// The purchase box is held at the paid receipt's height, heading and controls included, from the ask card on.
+// The receipt element is pinned too, once it exists, so its own lines do not grow it.
 function reserveFinalReceipt(live, props) {
-  if (!SHOPPER || !live) return;
-  live.reserveFinal = true;
+  if (!SHOPPER) return;
+  if (live) live.reserveFinal = true;
   const view = agentView();
   const status = view?.status ?? null;
-  const probe = receiptView({
-    ...props,
-    pending: false,
-    agentWrites: false,
-    animateHands: false,
-    detached: true,
-    at: '2026-12-31T23:59:00.000Z',
-    fee: '00.00',
-    tx: { hash: 'f'.repeat(64), ccdexplorer: '#', ccdscan: '#' },
-    badge: status === 'Active' ? (view?.badge || 'JyP9U26JEmrW2MmEkefbm') : null,
-    status,
-    shopKey: props.agentKey,
-    shopSig: props.agentSig,
-  });
-  pinReceiptHeight(live, probe);
+  const paid = (anchor) => {
+    const probe = receiptView({
+      ...props,
+      pending: false,
+      agentWrites: false,
+      animateHands: false,
+      detached: true,
+      at: '2026-12-31T23:59:00.000Z',
+      fee: '00.00',
+      tx: { hash: 'f'.repeat(64), ccdexplorer: '#', ccdscan: '#' },
+      badge: status === 'Active' ? (view?.badge || 'JyP9U26JEmrW2MmEkefbm') : null,
+      status,
+      shopKey: props.shopKey || props.agentKey,
+      shopSig: props.shopSig || props.agentSig,
+    });
+    // A paid receipt may gain an audit line when the shop co-signs. The box holds that line from the start.
+    if (anchor) {
+      const shopCol = probe.querySelector('.receipt-signs > .sign:last-child');
+      if (shopCol && !shopCol.querySelector('.sign-anchor')) {
+        shopCol.append(h('p', { class: 'sign-anchor t-small muted', 'aria-hidden': 'true' }, 'ID check on chain ', h('span', { class: 'mono nb' }, `${'0'.repeat(8)}…${'0'.repeat(6)}`)));
+      }
+    }
+    return probe;
+  };
+  if (live?.offsetWidth) pinReceiptHeight(live, paid(false));
+  const box = $('#purchase');
+  const result = $('#result')?.cloneNode(true);
+  const again = $('#buy-again')?.cloneNode(true);
+  if (!box?.offsetWidth || !result || !again) return;
+  result.hidden = false;
+  // Out of flow, the probe would keep the top margin the real box collapses away.
+  result.style.marginTop = '0';
+  result.querySelector('#result-receipt-slot')?.replaceChildren(paid(true));
+  pinReceiptHeight(box, h('div', { class: 'purchase' }, result, again));
 }
 
 function showWaiting(e) {
@@ -173,6 +210,11 @@ function finish(result) {
     }
     say($('#ask-status'), '');
     show($('#ask'), true);
+    if (SHOPPER) {
+      const held = askReceiptProps();
+      reserveFinalReceipt(null, held);
+      document.fonts?.ready?.then(() => reserveFinalReceipt(null, held));
+    }
     focusNext($('#approve'));
     return;
   }

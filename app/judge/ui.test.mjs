@@ -818,6 +818,11 @@ test('spending limit gauge: a meter of what was used, and no used amount when th
   const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.gauge-fill \{ animation: none; \} \}/);
   assert.match(css, /animation: gauge-in 600ms var\(--ease-pen\) both/);
+  const onboard = fs.readFileSync(path.join(PUBLIC, 'withheld/onboard.css'), 'utf8');
+  assert.match(onboard, /\.ob-dot svg\.gauge-icon \.gauge-ink \{ fill: var\(--ink\); stroke: none; \}/);
+  assert.match(onboard, /\.ob-dot svg\.gauge-icon > rect:not\(\.gauge-ink\) \{ fill: var\(--paper\); stroke: var\(--ink\);/);
+  assert.doesNotMatch(onboard, /rgb\(255 255 255 \/ 0\.35\)/);
+  assert.doesNotMatch(onboard, /\.gauge-ink \{ fill: currentColor/);
 
   class El {
     constructor(tag) { this.tag = tag; this.attrs = {}; this.children = []; this.className = ''; }

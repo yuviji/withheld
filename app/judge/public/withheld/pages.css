@@ -348,7 +348,9 @@ body.agent-revoked .create-toggle { display: none !important; }
 .shop-main .art .shop-art svg { height: 84%; width: auto; }
 
 /* The purchase, in place on a shop page: the fact request and the receipt take the buy form's place. */
-.purchase { margin-top: var(--space-5); }
+.purchase { position: relative; margin-top: var(--space-5); }
+.purchase #purchase-status { position: absolute; left: 0; bottom: calc(100% + var(--space-1)); z-index: 1; }
+.purchase #ask-status { min-height: var(--lh-small); }
 .purchase:not(.holding):has(#ask:not([hidden]), #result:not([hidden])) #purchase-status { display: none; }
 .purchase:has(#ask:not([hidden])) #buy-again { display: none; }
 .purchase #result:not([hidden]) p:has(> #result-receipt) { min-height: var(--button-desktop); }
