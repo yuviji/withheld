@@ -72,7 +72,7 @@ http.createServer(async (req, res) =&gt; {
     <ul class="routes-list">
       <li><code>GET /</code><span>the shop’s policy, the fact it asks for, its sponsor account</span></li>
       <li><code>GET /catalog</code><span>the catalog, prices in CCD</span></li>
-      <li><code>POST /checkout</code><span>402 with x402’s <code>PAYMENT-REQUIRED</code>, a sealed order token (10 minutes) and, while the agent carries no grant, a proof request</span></li>
+      <li><code>POST /checkout</code><span>402 with x402’s <code>PAYMENT-REQUIRED</code>, a sealed order token (10 minutes) and, while the agent carries no grant, a proof request. Concordium’s Verify &amp; Pay framing: the fact and the payment, in test CCD</span></li>
       <li><code>POST /grants</code><span>the owner’s proof, checked at the verifier; answers a grant token the agent carries (30 days), or 403</span></li>
       <li><code>POST /pay</code><span>the x402 payment with the order and grant: runs the checks, then <span class="nb">co-signs</span> or refuses</span></li>
       <li><code>GET /receipts/:txHash</code><span>a receipt, read back from the chain</span></li>
@@ -89,7 +89,7 @@ http.createServer(async (req, res) =&gt; {
     </ol>
 
     <h2 id="what">What it checks</h2>
-    <p class="reading">Nine checks at the wine shop, on every payment, before the sponsor key signs. The broker adds a tenth, <code>customer</code>. The shop checks the owner’s proof at the verifier again each time.</p>
+    <p class="reading">Nine checks at the wine shop, on every payment, before the sponsor key signs. The broker adds a tenth, <code>customer</code>. The shop checks the owner’s proof at the verifier again each time. Registry reads go through Concordium’s hosted Agent Registry MCP at <code>agent-registry-mcp.concordium.com/mcp</code>.</p>
     <ul class="checklist">
       <li><span><code>payment</code> x402 payment signed for this order</span><span>Its memo names this agent and this order.</span></li>
       <li><span><code>challenge</code> One-time challenge from this shop</span><span>The order was issued by this shop for this agent.</span></li>
@@ -118,7 +118,7 @@ http.createServer(async (req, res) =&gt; {
     <ul class="routes-list">
       <li><code>GET /</code><span>whether this deploy is ready, its shops and its store</span></li>
       <li><code>GET /budget</code><span>the store-backed write budget: counted writes this month and hour, and the caps</span></li>
-      <li><code>GET /networks</code><span>a live, read-only registry read on testnet and on mainnet: contract, agent count, latest block</span></li>
+      <li><code>GET /networks</code><span>a live, read-only registry read on testnet and on mainnet, through the hosted Agent Registry MCP at <code>agent-registry-mcp.concordium.com/mcp</code>: contract, agent count, latest block</span></li>
       <li><code>POST /owners/new</code><span>a new testnet account, faucet-funded (stream)</span></li>
       <li><code>POST /owners/wallet/challenge</code><span>a sign-in challenge for Concordium Wallet for Web</span></li>
       <li><code>POST /owners/wallet/session</code><span>the wallet’s proof, checked at the verifier, opens a session</span></li>
@@ -133,7 +133,7 @@ http.createServer(async (req, res) =&gt; {
       <li><code>POST /requests/approve · decline</code><span>the owner’s answer to a shop’s proof request</span></li>
       <li><code>GET /agents/:id/activity</code><span>chain events and the owner’s own records, newest at the top; <code>?since=</code></span></li>
       <li><code>GET /agents/:id/receipts</code><span>the agent’s payments, with receipt links</span></li>
-      <li><code>GET /cards/:id.json</code><span>at the site root: the Agent Card whose SHA-256 is pinned on chain</span></li>
+      <li><code>GET /cards/:id.json</code><span>at the site root: the Agent Card, carrying the Verified by Concordium badge, whose SHA-256 is pinned on chain</span></li>
     </ul>
     <h2 id="live-h">This deploy</h2>
     <pre id="status" class="code mono" role="status">Checking…</pre>
