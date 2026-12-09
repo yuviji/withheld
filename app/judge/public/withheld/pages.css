@@ -328,4 +328,4 @@ body.agent-revoked .create-toggle { display: none !important; }
 .buy-row input { text-align: center; }
 #no-agent { margin-top: 0; }
 .shop-main .art .shop-art { display: flex; align-items: center; justify-content: center; inset: 0 -100%; }
-.shop-main .art .shop-art svg { height: 100%; width: auto; }
+.shop-main .art .shop-art svg { height: 84%; width: auto; }
