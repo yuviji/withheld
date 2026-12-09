@@ -33,7 +33,7 @@ Contract: [`ARCHITECTURE.md`](ARCHITECTURE.md). On top of the judge page's five 
 | `BLOB_READ_WRITE_TOKEN` | set by Vercel when a Blob store is connected (Storage → Blob, private). The store only when Redis isn't connected; with neither, `/api/v1` answers `ready:false` and every write answers 503 | set by Vercel |
 | `XAI_API_KEY` | xAI API key, Production and Preview only, read only by `api/planner.py`. Without it every plan is rule-based (`/api/v1` still says `planner:"grok"`: the function is wired, the fallback answers) | set in Vercel, never in a file |
 
-All nine variables together are **30,699 bytes** of the 64 KB limit (`node app/judge/scripts/env-bundle.mjs --sizes`). `node app/judge/scripts/env-bundle.mjs --out ~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/withheld-env.txt` writes them (chmod 600, refuses a path in the repo). Optional: `BLOB_ACCESS=public` for a public store, `WITHHELD_ACCOUNT_RESERVE` (default 40), `WITHHELD_DEMO_OWNERS_PER_HOUR` (30), `WITHHELD_AGENTS_PER_HOUR` (40), `WITHHELD_TREASURY_FUNDINGS_PER_HOUR` (10), `WITHHELD_WRITES_PER_MONTH` (1,900) and `WITHHELD_WRITES_PER_HOUR` (120), `WITHHELD_SHOP_TRANSPORT=inprocess`.
+All nine variables together are **30,699 bytes** of the 64 KB limit (`node app/judge/scripts/env-bundle.mjs --sizes`). `node app/judge/scripts/env-bundle.mjs --out` writes them (chmod 600, refuses a path in the repo). Optional: `BLOB_ACCESS=public` for a public store, `WITHHELD_ACCOUNT_RESERVE` (default 40), `WITHHELD_DEMO_OWNERS_PER_HOUR` (30), `WITHHELD_AGENTS_PER_HOUR` (40), `WITHHELD_TREASURY_FUNDINGS_PER_HOUR` (10), `WITHHELD_WRITES_PER_MONTH` (1,900) and `WITHHELD_WRITES_PER_HOUR` (120), `WITHHELD_SHOP_TRANSPORT=inprocess`.
 
 `WALLETCONNECT_PROJECT_ID` is optional and public (a WalletConnect Cloud project id). It is not part of the env bundle. `GET /api/v1` returns it as `walletConnectProjectId`, or `null` when it is unset. The owner page uses it to open the Concordium ID app. Concordium Wallet for Web does not need it. When it is unset, that option says it is not available and Concordium Wallet for Web still connects.
 
@@ -67,7 +67,7 @@ Neither the owners' seeds nor the owner accounts' keys go to Vercel: the deploye
 
 ### Printing the values
 
-On the machine that holds `~/Projects/hackathon-hq/secrets/trusted-agents-spike-secrets/` (outside the repo):
+On the machine (outside the repo):
 
 ```
 cd app/spike && npm ci                               # once
