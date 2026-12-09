@@ -87,10 +87,40 @@ const WINE = [
 
 // The first sponsor index handed to a market shop (wine has 3); the rest follow in MARKET order.
 export const FIRST_SPONSOR_INDEX = 171;
-// The sponsor addresses (public), filled in when scripts/open-shops.mjs deploys them. context.mjs refuses to start a
+// The sponsor addresses (public): deployed and funded with 20,000 test CCD each from the testnet faucet on Dec 9, 2026
+// (scripts/open-shops.mjs; wine's on Dec 6). context.mjs refuses to start a
 // shop whose derived address differs, so a different identity can never sign for these accounts.
 export const SPONSORS = {
   wine: '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1',
+  distillery: '3FzuBzcdR1F1HJ2uAu82VXRjzp93Dpxj91n9fBA8S2cFn1actP',
+  brewery: '34ViD3tpHWV9DaLMiQ3MBsgtSWjiyn2SGVkWGs88FXT74SknvW',
+  tobacconist: '39oKfbUpGSFVnVGMpBCKNvrgdTSKrzHzP6caFtH2FsY35RpW7z',
+  cider: '3Krz2uFncpNeoppGKupLaQTRTdJc9JwkDzSdBjnSCPTjaejftX',
+  knives: '4f1ReuKwHeJzaTqQhkjbMrDnSX3DWzUywC4vdjC3KR7Kyugra9',
+  fireworks: '3m7qGhJVftFfa4FZFrBQnNnJ7B98mRwiYBhDzXbM1LdL2dTVT4',
+  tattoo: '4tSs4E63YYYQ5s4fBYyPn5F3VmLLzLvPAqv991bGvcMZrbKG6a',
+  games: '47K8F1HoLB7U4cehq5VowDvhwAYxawjh6VGWyMTb1PsYLiqYmj',
+  mobile: '4phJKzaiGi6kVMe8mAoVpsCi1Kf9QNpEv3LQhJwyAoQukTkDyd',
+  'car-hire': '4RhCT7qUtxfiWpCku1Ba8rxPkLcabtJUHCr5HqchX3iVMwk3r1',
+  camper: '4Hrax3CCLdSsUcHYTA2vtQ6Gs4DDUGiywNmbECSgvF2B3tJZjj',
+  motorbike: '3RBsp3tpRa2VposF4hpwnjZi2fK8nneBLBMncwmDXP863SXdkY',
+  boats: '4PigxUzdCErWmXFqApeftS2KeyiLzHyNou8g5izaitxGszdahg',
+  track: '3vLaVZxaHVK4Zqre3JdhV9PRepLKxH9kPCXaMsCxxJ4CXzCJs8',
+  'youth-rail': '3gKNsdKfzKGtDpC79vLoSA3fPbjGc87XTkEPbtAUe8UPBTSPPj',
+  hostel: '3jRSyVdit9KadDUZ1bxPMCYKrs4bMUuWkH5QTP7R7CTDCw4QMX',
+  museums: '42X7KRQJyiC2rg2WCJ2FZe1xUYCXBvSt79YanFWFpToGLbhDes',
+  bus: '33B5VawoYFfSHMKRyaXM7zXNx3C1Rc1gi5A8Lk5mFQKW5To5FA',
+  spa: '4UJUgdnFrTkPY7uWfxq75ae9GEPiUqatE1cEfFVuPtGFcF8pSX',
+  rail: '3hxzdu43gg1wsdKwxTRWYoqCZmuTsSaNr7G45MZoiHxpzWEtSv',
+  roaming: '4JiLHLztjxbE3xn2PuguurUivCpmCnvStPMVNrwLEd6ubj6TF2',
+  ferries: '4Wes4eZzecxAyAUR78cH6V6ctTXa4GrL8Mq2STycnGbbDY8wAg',
+  railcard: '4aTioRn7ZSWwGfB3G9H9VHnU7mbn9ZY7f73HjU3t3Gzhw8Cbyv',
+  walks: '3d2VAfKMnKvHEwSg8CNJF5Z4yKfx1MyYeXm1eRLFoDWVb3gnGj',
+  parks: '4rp57tnPAUQemj9V14My9FPpwYzYM7k9UBDsvsCKLxBFntzTEi',
+  fishing: '37xKvn8xaGDbF9RNjNfD63D1zVj2GGyLpjmkgnAGn3jivo36Xo',
+  campsites: '3DDnZ9u8oQup7kemo55DwWiKJbNTMzu2oaU3zBRmmJq6z6TQKr',
+  'passport-photos': '2yoP5GJLd1Bdsixbhb66MPBDFyRwtiCXKrVxnz3NCTwp621nZz',
+  consular: '4jdcGXvVMdQj5zmXYJ8fmj1z5zBwYcqicZAia6TuiMxPr9zUiK',
 };
 
 export const SHOP_CONFIGS = Object.fromEntries(MARKET.map(([key, name, fact, art, items], n) => {

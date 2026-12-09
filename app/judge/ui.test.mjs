@@ -341,11 +341,12 @@ test('one shortener: every page shortens an address or hash the same way; no han
   }
 });
 
-test('signed-out shop page: no empty Agent field to fail on; a line to the Owner app instead', () => {
+test('signed-out shop page: no empty field to fail on; one Continue to the setup instead', () => {
   const html = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
   const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
-  assert.match(html, /id="no-agent"[^>]*hidden[^>]*><a href="\/owner">Create an agent<\/a> to check out here\./);
-  assert.match(page, /if \(agent\) \$\('#checkout-agent'\)\.value = agent;\s*else \{[^}]*show\(\$\('#checkout-fields'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
+  assert.match(html, /<a class="btn btn-primary" href="\/owner" id="no-agent" hidden>Continue<\/a>/);
+  assert.doesNotMatch(html, /Create an agent|checkout-agent/);
+  assert.match(page, /if \(!agent\) \{[^}]*show\(\$\('#checkout-fields'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
 });
 
 test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
@@ -753,7 +754,7 @@ test('owner app: onboarding is the way in; no test identity or persona is offere
   const html = fs.readFileSync(path.join(PUBLIC, 'owner.html'), 'utf8');
   for (const gone of [/name="persona"/, /21 or older/, /Born 2008/, /Be the owner/, /id="start"/, /demo-/]) assert.doesNotMatch(html, gone);
   const steps = [...html.matchAll(/<li data-step="(\w+)">/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ['connect', 'agent', 'limit', 'shop']);
+  assert.deepEqual(steps, ['connect', 'limit', 'shop']);
   for (const s of steps) assert.match(html, new RegExp(`class="ob-panel" data-panel="${s}"`));
   assert.match(html, /chromewebstore\.google\.com\/detail\/concordium-wallet\/mnnkpffndmickbiakofclnpoiajlegmg/);
 });
