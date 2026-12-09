@@ -344,13 +344,13 @@ test('one shortener: every page shortens an address or hash the same way; no han
 test('signed-out shop page: no empty Agent field to fail on; a line to the Owner app instead', () => {
   const html = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
   const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
-  assert.match(html, /id="no-agent"[^>]*hidden[^>]*>Create an agent in the <a href="\/owner">Owner app<\/a> to try checkout\./);
+  assert.match(html, /id="no-agent"[^>]*hidden[^>]*><a href="\/owner">Create an agent<\/a> to check out here\./);
   assert.match(page, /if \(agent\) \$\('#checkout-agent'\)\.value = agent;\s*else \{[^}]*show\(\$\('#checkout-fields'\), false\)[^}]*show\(\$\('#checkout-ask'\), false\)[^}]*show\(\$\('#no-agent'\), true\)/s);
 });
 
 test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
   const banned = /\b(instant|instantly|unlinkable|compliant|KYC'd|at once|take back|nothing else|no one else)\b|signs only|\bonly if\b/i;
-  for (const file of ['index.html', 'owner.html', 'shop.html', 'agent.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
+  for (const file of ['index.html', 'owner.html', 'shop.html', 'shops.html', 'agent.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
     const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     assert.doesNotMatch(text, banned, file);
   }
@@ -431,11 +431,12 @@ test('busy button: no spinner (the label is the state), and the label wraps insi
   assert.match(css, /@media \(max-width: 700px\) \{ \.btn\[aria-busy='true'\] \{ min-height: var\(--button-phone\)/);
 });
 
-test('landing: the recorded receipt is a payment to the product wine shop, by the agent its caption names', () => {
+test('landing: the recorded receipt is a payment to the product wine shop, and it names its agent itself (no caption)', () => {
   const src = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/landing.mjs'), 'utf8');
   const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
   const agent = src.match(/agentName: '(Agent \d+)'/)[1];
-  assert.match(html, new RegExp(`<figcaption[^>]*>A recorded payment: ${agent} `));
+  assert.doesNotMatch(html, /<figcaption/);
+  assert.match(agent, /^Agent \d+$/);
   assert.match(src, /tx: '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d'/);
   // The /judge page's shop (a different sponsor key) would draw a second hand for the same "Wine shop".
   const judgeShopKey = '19765d9f846944944123492a91b1625022a7682f082f59dc7bdba723a5ed4446';
@@ -746,4 +747,29 @@ test('agent console: a shop-stage refusal changes the waiting receipt in place, 
   assert.equal(dropOnStop({ dataset: {} }), true, 'still waiting: dropped');
   assert.equal(dropOnStop({ dataset: { cosigned: 'true' } }), false);
   assert.equal(dropOnStop({ dataset: { refused: 'true' } }), false);
+});
+
+test('owner app: onboarding is the way in; no test identity or persona is offered on the page', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'owner.html'), 'utf8');
+  for (const gone of [/name="persona"/, /21 or older/, /Born 2008/, /Be the owner/, /id="start"/, /demo-/]) assert.doesNotMatch(html, gone);
+  const steps = [...html.matchAll(/<li data-step="(\w+)">/g)].map((m) => m[1]);
+  assert.deepEqual(steps, ['connect', 'agent', 'limit', 'shop']);
+  for (const s of steps) assert.match(html, new RegExp(`class="ob-panel" data-panel="${s}"`));
+  assert.match(html, /chromewebstore\.google\.com\/detail\/concordium-wallet\/mnnkpffndmickbiakofclnpoiajlegmg/);
+});
+
+test('shops: the product is Withheld, not one shop: shop pages carry no shop of their own, and an unknown shop says it is not open', () => {
+  const shop = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
+  assert.doesNotMatch(shop, /[Ww]ine/);
+  for (const f of ['index.html', 'owner.html', 'agent.html', 'docs.html']) assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, f), 'utf8'), /<nav[^]*href="\/shop\/wine"[^]*<\/nav>/, f);
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
+  assert.match(page, /x\?\.status === 404[^]*show\(\$\('#closed'\), true\)/);
+  const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+  assert.equal(vercel.rewrites[0].source, '/shops'); // before /shops/:path*, the shops' API
+});
+
+test('shop art: each wine colour has its engraving, and its label box sits inside the image', async () => {
+  const { bottleSrc, labelLines } = await import('./public/withheld/bottle.mjs');
+  for (const c of ['red', 'white', 'rosé', 'sparkling']) assert.ok(fs.existsSync(path.join(PUBLIC, bottleSrc(c))), c);
+  assert.deepEqual(labelLines('Ridge Line Red 2019'), ['Ridge Line', 'Red 2019']);
 });

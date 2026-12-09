@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wine shop · Withheld</title>
+<title>Shop · Withheld</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
 <link rel="stylesheet" href="/withheld/pages.css">
@@ -13,35 +13,42 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="shopbar">
   <div class="frame topbar">
-    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="/shop/wine" id="shop-name-top">Wine shop</a></div>
-    <nav class="navlinks" aria-label="Pages"><a href="/agent">Agent console</a><a class="wide" href="/owner">Owner app</a></nav>
+    <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="/shops" id="shop-name-top">Shop</a></div>
+    <nav class="navlinks" aria-label="Pages"><a href="/shops">All shops</a><a href="/agent">Agent console</a><a class="wide" href="/owner">Owner app</a></nav>
   </div>
 </header>
 <main id="main" class="frame shop-main">
 <p id="error" role="alert" class="error-line"></p>
 
-<div class="storefront">
-  <div class="bottle-stage"><div class="bottle" id="feature-bottle" style="--h: 480px"></div></div>
+<section id="closed" class="closed narrow" aria-labelledby="closed-h" hidden>
+  <div class="closed-art" aria-hidden="true"></div>
+  <h1 id="closed-h" class="t-display">Not open yet.</h1>
+  <p class="reading muted">This shop isn’t taking payments on Withheld.</p>
+  <p class="closed-go"><a class="btn btn-primary" href="/shops">See open shops</a> <a class="text-btn" href="/docs">Run a shop</a></p>
+</section>
+
+<div class="storefront" id="storefront" hidden>
+  <div class="bottle-stage"><div class="art" id="feature-art" style="--h: 480px"></div></div>
   <section class="info" aria-labelledby="shop-name">
-    <p class="kind t-small" id="feature-kind">Wine shop</p>
-    <h1 class="t-display" id="feature-name">Wine shop</h1>
+    <p class="kind t-small" id="feature-kind"></p>
+    <h1 class="t-display" id="feature-name"></h1>
     <p class="price t-title num" id="feature-price"></p>
     <p class="desc muted">Up to 3 per order.</p>
     <div class="fact-box" id="policy" aria-labelledby="policy-h">
-      <p class="t-lead" id="policy-h">This shop needs one fact: <span class="nb" id="shop-asks">21 or older</span>.</p>
-      <p class="reading muted">An agent’s owner proves it once, with a Concordium ID proof. This shop learns that fact. Not their name.</p>
+      <p class="t-lead" id="policy-h">This shop needs one fact: <span class="nb" id="shop-asks"></span>.</p>
+      <p class="reading muted">Proved once with a Concordium ID. Not a name.</p>
     </div>
 
     <section id="checkout" aria-labelledby="checkout-h">
       <h2 id="checkout-h" class="visually-hidden" tabindex="-1">Checkout</h2>
       <form id="checkout-form">
         <div class="fieldset" id="checkout-fields">
-          <label class="f-row" for="checkout-sku"><span>Bottle</span><select id="checkout-sku" name="sku" required></select></label>
+          <label class="f-row" for="checkout-sku"><span>Item</span><select id="checkout-sku" name="sku" required></select></label>
           <label class="f-row" for="checkout-qty"><span>How many</span><span class="amount-input"><input id="checkout-qty" name="qty" type="number" min="1" max="3" value="1" required></span></label>
           <label class="f-row" id="agent-row" for="checkout-agent"><span>Agent<span class="hint">Its number in the Agent Registry</span></span><span class="amount-input"><input id="checkout-agent" name="agentId" type="number" min="1" required></span></label>
         </div>
-        <p id="no-agent" class="reading" hidden>Create an agent in the <a href="/owner">Owner app</a> to try checkout.</p>
-        <button class="btn btn-primary" type="submit" id="checkout-ask">Show the 402 an agent gets</button>
+        <p id="no-agent" class="reading" hidden><a href="/owner">Create an agent</a> to check out here.</p>
+        <button class="btn btn-primary" type="submit" id="checkout-ask">Prepare the order</button>
         <p class="t-small muted">Agents pay here with x402. This shop pays the network fee. A person doesn’t pay on this page.</p>
       </form>
       <div id="bill" hidden>
@@ -64,8 +71,8 @@
   </section>
 </div>
 
-<section class="shop-policy" aria-labelledby="shop-name">
-  <h2 id="shop-name" class="t-small muted t-ui">Wine shop</h2>
+<section class="shop-policy" id="shop-policy" aria-labelledby="shop-name" hidden>
+  <h2 id="shop-name" class="t-small muted t-ui"></h2>
   <dl>
     <dt>Fact it asks for</dt><dd id="shop-asks-2"></dd>
     <dt>Proof</dt><dd id="shop-proof"></dd>

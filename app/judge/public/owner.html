@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
 <link rel="stylesheet" href="/withheld/pages.css">
+<link rel="stylesheet" href="/withheld/onboard.css">
 <script src="/slip/sig-path.js"></script>
 <script type="module" src="/withheld/pages/owner.mjs"></script>
 </head>
@@ -17,7 +18,7 @@
   <nav class="navlinks" aria-label="Pages">
     <a href="/owner" aria-current="page">Owner<span class="long">&nbsp;app</span></a>
     <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
-    <a href="/shop/wine"><span class="long">Wine shop</span><span class="short">Shop</span></a>
+    <a href="/shops">Shops</a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
@@ -25,24 +26,67 @@
 <h1 class="visually-hidden">Owner app</h1>
 <p id="error" role="alert" class="error-line"></p>
 
-<section id="start" class="narrow" aria-labelledby="start-h" hidden>
-  <h2 id="start-h" class="t-display">Be the owner.</h2>
-  <p class="sub reading muted">An owner creates agents, sets what each may spend, and decides which shop learns which fact.</p>
-  <form id="demo-form">
-    <div class="group-head"><h3 id="persona-h">Identity</h3></div>
-    <div class="group" role="radiogroup" aria-labelledby="persona-h">
-      <label class="choice-row"><input type="radio" name="persona" value="adult" checked><span><span class="t">21 or older</span><span class="d">The wine shop signs.</span></span></label>
-      <label class="choice-row"><input type="radio" name="persona" value="born2008"><span><span class="t">Born 2008</span><span class="d">The wine shop refuses.</span></span></label>
-    </div>
-    <button class="btn btn-primary btn-block" type="submit" id="demo-create">Start</button>
-    <ol id="demo-steps" class="stream log" aria-live="polite" aria-label="Account steps"></ol>
-  </form>
-  <div class="or">
-    <p class="t-ui">Have Concordium Wallet for Web?</p>
-    <p class="reading muted">Sign in with a Concordium ID proof made for this sign-in. You sign every registry write in the wallet.</p>
-    <button class="btn btn-secondary btn-block" type="button" id="wallet-connect" aria-describedby="wallet-status">Connect Concordium Wallet</button>
+<section id="onboard" class="onboard" aria-labelledby="ob-connect-h" hidden>
+  <ol class="ob-rail" aria-label="Setup">
+    <li data-step="connect"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Zm0 0V7a2 2 0 0 1 2-2h10"/><circle cx="16" cy="14.25" r="1.25"/></svg></span><span class="ob-name">Connect</span></li>
+    <li data-step="agent"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10.5h8M8 14h5"/><rect x="4" y="5" width="16" height="14" rx="2"/></svg></span><span class="ob-name">Agent</span></li>
+    <li data-step="limit"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a7 7 0 1 1 14 0"/><path d="m12 17 3.5-4.5"/></svg></span><span class="ob-name">Limit</span></li>
+    <li data-step="shop"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 10H6L5 9Z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg></span><span class="ob-name">Shop</span></li>
+  </ol>
+
+  <section class="ob-panel" data-panel="connect" aria-labelledby="ob-connect-h">
+    <h2 id="ob-connect-h" class="t-display" tabindex="-1">Connect your wallet.</h2>
+    <p class="ob-sub muted">Your Concordium ID stays in it. Shops get one fact.</p>
+    <button class="btn btn-primary btn-block" type="button" id="wallet-connect" aria-describedby="wallet-status">Connect Concordium Wallet</button>
     <p id="wallet-status" role="status" class="t-small muted"></p>
-  </div>
+    <div id="ob-install" class="ob-install" hidden>
+      <p class="t-small muted t-ui">No wallet in this browser</p>
+      <ol class="ob-how">
+        <li><span class="n">1</span><a href="https://chromewebstore.google.com/detail/concordium-wallet/mnnkpffndmickbiakofclnpoiajlegmg" target="_blank" rel="noopener">Add Concordium Wallet</a><span class="where muted">Desktop Chrome</span></li>
+        <li><span class="n">2</span><a href="https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html" target="_blank" rel="noopener">Switch to Testnet, get an identity</a></li>
+        <li><span class="n">3</span><span>Come back and connect</span></li>
+      </ol>
+    </div>
+    <ol id="owner-steps" class="stream log" aria-live="polite" aria-label="Account steps"></ol>
+  </section>
+
+  <section class="ob-panel" data-panel="agent" aria-labelledby="ob-agent-h">
+    <h2 id="ob-agent-h" class="t-display" tabindex="-1">Create an agent.</h2>
+    <p class="ob-sub muted">It shops for you. It never holds your ID.</p>
+    <ul class="ob-gets">
+      <li><span class="g-mark" aria-hidden="true">No.</span><span>A number in Concordium’s Agent Registry</span></li>
+      <li><span class="g-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Zm0 0V7a2 2 0 0 1 2-2h10"/><circle cx="16" cy="14.25" r="1.25"/></svg></span><span>A wallet of its own</span></li>
+      <li><span class="g-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10.5h8M8 14h5"/><rect x="4" y="5" width="16" height="14" rx="2"/></svg></span><span>An Agent Card shops can read</span></li>
+    </ul>
+    <button class="btn btn-primary btn-block" type="button" id="ob-agent-next">Continue</button>
+  </section>
+
+  <section class="ob-panel" data-panel="limit" aria-labelledby="ob-limit-h">
+    <h2 id="ob-limit-h" class="t-display" tabindex="-1">Set its limit.</h2>
+    <p class="ob-sub muted">Written to the registry. Shops won’t sign over it.</p>
+    <form id="ob-limit-form">
+      <div class="ob-amounts">
+        <div class="ob-amount"><label for="ob-pp">A payment</label>
+          <div class="ob-dial"><button type="button" class="ob-step" data-for="ob-pp" data-by="-5" aria-label="Lower each payment">−</button><input id="ob-pp" name="perPaymentCcd" type="number" inputmode="decimal" min="1" step="any" value="25" required><span class="unit">CCD</span><button type="button" class="ob-step" data-for="ob-pp" data-by="5" aria-label="Raise each payment">+</button></div>
+        </div>
+        <div class="ob-amount"><label for="ob-pd">A day</label>
+          <div class="ob-dial"><button type="button" class="ob-step" data-for="ob-pd" data-by="-10" aria-label="Lower each day">−</button><input id="ob-pd" name="perDayCcd" type="number" inputmode="decimal" min="1" step="any" value="60" required><span class="unit">CCD</span><button type="button" class="ob-step" data-for="ob-pd" data-by="10" aria-label="Raise each day">+</button></div>
+        </div>
+      </div>
+      <input type="hidden" name="fundCcd" value="60">
+      <button class="btn btn-primary btn-block" type="submit" id="ob-create">Create agent</button>
+      <p id="ob-status" role="status" class="t-small"></p>
+    </form>
+    <ol id="ob-steps" class="stream log" aria-live="polite" aria-label="Agent creation steps"></ol>
+  </section>
+
+  <section class="ob-panel" data-panel="shop" aria-labelledby="ob-shop-h">
+    <div id="ob-hand" class="ob-hand"></div>
+    <h2 id="ob-shop-h" class="t-display" tabindex="-1">Your agent is ready.</h2>
+    <p class="ob-sub muted">Each shop learns one fact. Never your name.</p>
+    <ul id="ob-shops" class="shop-cards"></ul>
+    <button class="text-btn next-link" type="button" id="ob-finish"><span class="label">Go to your agent</span> <span aria-hidden="true">→</span></button>
+  </section>
 </section>
 
 <div class="owner-grid">
@@ -59,7 +103,7 @@
 
   <section id="agents" class="agents-pick" aria-labelledby="agents-h" hidden>
     <h2 id="agents-h" class="visually-hidden">Your agents</h2>
-    <p id="agents-empty" class="reading muted">No agents yet. Create one, then send it to the Wine shop.</p>
+    <p id="agents-empty" class="reading muted">No agents yet.</p>
     <label id="agent-pick-label" class="t-small muted" hidden>Agent <select id="agent-pick"></select></label>
   </section>
 

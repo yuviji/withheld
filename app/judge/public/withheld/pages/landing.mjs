@@ -18,7 +18,7 @@ const recorded = {
 };
 
 // A first visit in this browser session watches the shop's key co-sign this recorded payment once: the hand writes on and
-// its line replaces "Checking before it signs." The caption names it a recorded payment. Later visits and reduced
+// its line replaces "Checking before it signs." Later visits and reduced
 // motion show it drawn.
 const seen = (() => { try { return sessionStorage.getItem('withheld.inked') === '1'; } catch { return true; } })();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,7 +32,9 @@ if (!seen && !reduced) {
 const status = $('#status');
 try {
   const s = await api.status();
-  say(status, s.ready ? 'This deploy is live.' : `This deploy is read-only right now: it can’t create owners or agents (missing ${s.missing.join(', ')}).`);
+  say(status, s.ready ? 'Live on Concordium testnet' : 'Concordium testnet · read-only right now');
+  status.parentElement.classList.toggle('is-live', Boolean(s.ready));
+  if (!s.ready) status.title = `Can’t create owners or agents (missing ${s.missing.join(', ')}).`;
 } catch (err) {
   fail(status, err);
 }

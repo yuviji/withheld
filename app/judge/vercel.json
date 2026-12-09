@@ -21,6 +21,10 @@
   },
   "rewrites": [
     {
+      "source": "/shops",
+      "destination": "/shops.html"
+    },
+    {
       "source": "/api/v1",
       "destination": "/api/product?route=api/v1"
     },

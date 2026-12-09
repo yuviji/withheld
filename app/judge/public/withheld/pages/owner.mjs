@@ -1,10 +1,11 @@
-// Owner app: start (server-side owner or Concordium Wallet for Web), create agents, and for the chosen agent: the proof
+// Owner app: onboarding (connect Concordium Wallet for Web, create an agent, set its limit, send it to a shop), create agents, and for the chosen agent: the proof
 // request its last run stopped at, lending per shop, limit, funding, revoke and the activity feed. A server-side owner's
 // writes stream steps; a wallet owner's come back as walletTx payloads that the wallet signs here, then the server
 // streams their finalization (POST /tx/confirm).
 import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
-import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, say, show, stepButton, stepLog, time } from '../ui.mjs';
+import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, query, say, show, stepButton, stepLog, time } from '../ui.mjs';
+import { shopCard } from '../shop-cards.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
@@ -18,30 +19,112 @@ let walletOwner = null;
 const walletModule = async () => (walletOwner ??= await import('../wallet-owner.mjs'));
 const isWallet = () => session.owner()?.kind === 'wallet';
 
-// ---------- start ----------
-$('#demo-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  say(err, '');
-  const persona = new FormData(e.target).get('persona');
-  $('#demo-steps').replaceChildren();
-  const progress = stepButton($('#demo-create'), $('#demo-steps'), 'Opening a testnet account…');
-  await busy([$('#demo-create'), $('#wallet-connect')], async () => {
+// ---------- onboarding ----------
+// A first visit walks four steps: connect, agent, limit, shop. No owner -> connect; an owner with no agent -> agent,
+// then limit; the agent just made -> shop, until "Go to your agent". Where it is is kept per tab (sessionStorage).
+const OB_KEY = 'withheld.onboard';
+const ob = {
+  get: () => { try { return sessionStorage.getItem(OB_KEY); } catch { return null; } },
+  set: (v) => { try { if (v == null) sessionStorage.removeItem(OB_KEY); else sessionStorage.setItem(OB_KEY, v); } catch { /* private mode */ } },
+};
+const STEPS = ['connect', 'agent', 'limit', 'shop'];
+
+function onboardStep(me) {
+  if (!me) return 'connect';
+  const s = ob.get();
+  if (s === 'skip') return null;
+  if (s?.startsWith('shop:')) return 'shop';
+  if (me.agents.length || unfinished()) return null;
+  return s === 'limit' ? 'limit' : 'agent';
+}
+
+function showStep(step) {
+  document.body.classList.toggle('onboarding', Boolean(step));
+  show($('#onboard'), Boolean(step));
+  if (!step) return;
+  const at = STEPS.indexOf(step);
+  $('#onboard').style.setProperty('--at', String(at));
+  for (const li of document.querySelectorAll('#onboard .ob-rail li')) {
+    const n = STEPS.indexOf(li.dataset.step);
+    li.dataset.state = n < at ? 'done' : n === at ? 'now' : 'next';
+    if (n === at) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  }
+  for (const p of document.querySelectorAll('#onboard .ob-panel')) p.classList.toggle('on', p.dataset.panel === step);
+  $('#onboard').setAttribute('aria-labelledby', `ob-${step}-h`);
+  if (step === 'shop') renderReady();
+}
+
+function goStep(step) {
+  ob.set(step);
+  render();
+  focusNext($(`#ob-${step}-h`));
+}
+
+// The last step: the new agent's hand, and a card for each shop this deploy runs, each sending this agent there.
+function renderReady() {
+  const agentId = Number(ob.get()?.split(':')[1]) || store.get().agentId;
+  const v = store.get().view;
+  $('#ob-shop-h').textContent = agentId ? `Agent ${agentId} is ready.` : 'Your agent is ready.';
+  const key = v?.agentId === agentId ? keyOf(v) : null;
+  if (key && !$('#ob-hand').dataset.key) {
+    $('#ob-hand').dataset.key = key;
+    $('#ob-hand').replaceChildren(hand(key, null, `Agent ${agentId}'s hand`, 'id-hand') ?? '');
+    drawWhenReady($('#ob-hand'));
+  }
+  const shops = store.get().shops ?? [];
+  const cards = $('#ob-shops');
+  if (cards.children.length !== shops.length) cards.replaceChildren(...shops.map((s) => shopCard(s, { agentId })));
+}
+
+$('#ob-agent-next').addEventListener('click', () => goStep('limit'));
+for (const b of document.querySelectorAll('.ob-step')) {
+  b.addEventListener('click', () => {
+    const input = $(`#${b.dataset.for}`);
+    input.value = String(Math.max(1, (Number(input.value) || 0) + Number(b.dataset.by)));
+    input.closest('.ob-dial').animate([{ transform: 'scale(1.03)' }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  });
+}
+$('#ob-finish').addEventListener('click', () => {
+  ob.set(null);
+  $('#ob-hand').replaceChildren();
+  delete $('#ob-hand').dataset.key;
+  render();
+  scrollTo({ top: 0 });
+  focusNext($('#agent-h'));
+});
+
+// No wallet in this browser: the install steps, under the Connect button.
+function noWallet() {
+  show($('#ob-install'), true);
+  $('#ob-install').classList.add('arrive');
+}
+
+// Internal: ?owner=test-adult or ?owner=test-born2008 opens a server-side owner on one of the deploy's test identities,
+// for the recorded walkthrough and the browser smoke. Not linked or offered anywhere on the site. ?onboard=skip goes
+// straight to the agent home once there is an owner (scripts/ui-smoke.mjs).
+const TEST_OWNER = { 'test-adult': 'adult', 'test-born2008': 'born2008' }[query().get('owner')] ?? null;
+if (query().get('onboard') === 'skip') ob.set('skip');
+async function startTestOwner(persona) {
+  history.replaceState(null, '', location.pathname);
+  $('#owner-steps').replaceChildren();
+  const progress = stepButton($('#wallet-connect'), $('#owner-steps'), 'Opening a testnet account…');
+  await busy($('#wallet-connect'), async () => {
     try {
       await api.demoOwner(persona, { onEvent: progress.onEvent });
       await loadMe();
-      focusNext($('#create-form [name=perPaymentCcd]'));
+      focusNext($('#ob-agent-h'));
     } catch (x) {
       fail(err, x);
     } finally {
       progress.restore();
     }
   });
-});
+}
 
 $('#wallet-connect').addEventListener('click', async () => {
   say(err, '');
   const status = $('#wallet-status');
-  $('#demo-create').disabled = true; // not busy: a busy mark would say the server-side owner is starting
   await busy($('#wallet-connect'), async () => {
     try {
       const w = await walletModule();
@@ -51,16 +134,17 @@ $('#wallet-connect').addEventListener('click', async () => {
       await w.signIn(account);
       say(status, '');
       await loadMe();
-      focusNext($('#create-form [name=perPaymentCcd]'));
+      focusNext($('#ob-agent-h'));
     } catch (x) {
       // The wallet's refusal belongs next to the button that asked it; the server's lines go to the page's alert.
-      if (x?.name === 'WalletError') say(status, x.line, 'error');
+      if (x?.name === 'WalletError') {
+        say(status, x.line, 'error');
+        if (!window.concordium) noWallet();
+      }
       else {
         say(status, '');
         fail(err, x);
       }
-    } finally {
-      $('#demo-create').disabled = false;
     }
   });
   // busy disabled the pressed button, so focus fell to the page; a refusal hands it back for the retry.
@@ -71,8 +155,9 @@ $('#sign-out').addEventListener('click', async () => {
   feed?.abort();
   await busy($('#sign-out'), () => api.logout().catch(() => {})); // the tab forgets the session either way
   store.set({ me: null, agentId: null, view: null });
+  ob.set(null);
   render();
-  focusNext($('#start-h'));
+  focusNext($('#ob-connect-h'));
 });
 
 // ---------- owner and agents ----------
@@ -93,8 +178,8 @@ const CREATE_NOTE = {
 
 function render() {
   const { me } = store.get();
-  show($('#start'), !me);
-  if (me) $('#demo-steps').replaceChildren(); // the owner exists: its creation steps are done
+  showStep(onboardStep(me));
+  if (me) $('#owner-steps').replaceChildren(); // the owner exists: its creation steps are done
   show($('#owner'), Boolean(me));
   show($('#agents'), Boolean(me) && me.agents.length !== 1); // one agent: nothing to pick, so no empty gap above it
   show($('#create'), Boolean(me));
@@ -160,13 +245,23 @@ $('#create-toggle').addEventListener('click', (e) => {
   if (open) focusNext($('#create-form [name=perPaymentCcd]'));
 });
 
+const createRun = (form) => {
+  const f = Object.fromEntries(new FormData(form));
+  const limits = { perPaymentCcd: f.perPaymentCcd, perDayCcd: f.perDayCcd, fundCcd: f.fundCcd || undefined };
+  return async (onStep) => (isWallet()
+    ? (await (await walletModule()).createAgent(session.owner().account, limits, { onStep, keep: session.setUnfinished })).agentId
+    : (await api.createAgent(limits, { onEvent: onStep })).agent.agentId);
+};
+
 $('#create-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  const limits = { perPaymentCcd: f.perPaymentCcd, perDayCcd: f.perDayCcd, fundCcd: f.fundCcd || undefined };
-  create($('#create-agent'), 'Creating your agent…', async (onStep) => (isWallet()
-    ? (await (await walletModule()).createAgent(session.owner().account, limits, { onStep, keep: session.setUnfinished })).agentId
-    : (await api.createAgent(limits, { onEvent: onStep })).agent.agentId));
+  create($('#create-agent'), 'Creating your agent…', createRun(e.target));
+});
+
+// Onboarding's limit step creates the agent with that limit; then the last step sends it to a shop.
+$('#ob-limit-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  create($('#ob-create'), 'Creating your agent…', createRun(e.target), { steps: $('#ob-steps'), status: $('#ob-status'), onboarding: true });
 });
 
 $('#create-finish').addEventListener('click', () => {
@@ -190,13 +285,12 @@ $('#create-abandon').addEventListener('click', () => {
 // One agent creation (or a wallet owner's Finish), through createFlow. The pressed button carries the running step: the
 // step list sits under it, often below the fold, and the last wait (the chain finalizing the card pin) is several
 // seconds with nothing else moving on screen.
-async function create(button, starting, run) {
+async function create(button, starting, run, { steps = $('#create-steps'), status = $('#create-status'), onboarding = false } = {}) {
   say(err, '');
-  say($('#create-status'), '');
-  const steps = $('#create-steps');
+  say(status, '');
   steps.replaceChildren();
   const progress = stepButton(button, steps, starting);
-  const others = [$('#create-agent'), $('#create-finish'), $('#create-abandon')].filter((b) => b !== button);
+  const others = [$('#create-agent'), $('#create-finish'), $('#create-abandon'), $('#ob-create')].filter((b) => b !== button);
   for (const b of others) b.disabled = true; // not busy: only the pressed button says what is happening
   let out;
   await busy(button, async () => {
@@ -205,7 +299,10 @@ async function create(button, starting, run) {
         run,
         onStep: progress.onEvent,
         opening: (agentId) => progress.say(`Opening Agent ${agentId}…`),
-        loadMe,
+        loadMe: async (id) => {
+          if (onboarding && id) ob.set(`shop:${id}`); // the agent exists: onboarding's last step, whatever the read says
+          return loadMe(id);
+        },
         shownAgentId: () => store.get().view?.agentId ?? null,
         unfinished,
         clearUnfinished: () => session.setUnfinished(null),
@@ -216,11 +313,17 @@ async function create(button, starting, run) {
       renderFinish(); // the restored label may predate the agent's number
     }
   });
+  if (out.agentId && onboarding) {
+    render();
+    scrollTo({ top: 0 });
+    focusNext($('#ob-shop-h'));
+    return;
+  }
   if (out.agentId) {
     document.body.classList.remove('create-open');
     scrollTo({ top: 0 }); // the agent home starts at the top in both layouts
   } else progress.onEvent({ event: 'error' });
-  if (out.line) say($('#create-status'), out.line, 'error');
+  if (out.line) say(onboarding && !unfinished() ? status : $('#create-status'), out.line, 'error');
   if (out.error) fail(err, out.error);
   focusNext({ console: $('#open-console'), heading: $('#agent-h'), finish: $('#create-finish'), create: $('#create-agent') }[out.focus]);
 }
@@ -348,6 +451,7 @@ function renderAgent(v) {
   for (const el of document.querySelectorAll('#limit-form button, #fund-form button, #revoke')) el.disabled = revoked;
   for (const el of document.querySelectorAll('#limit-form input')) el.disabled = revoked;
   $('#revoke-name').textContent = v.name;
+  if (document.body.classList.contains('onboarding')) renderReady();
 }
 
 // One shop's lend card. `change` ('stopped' | 'lent') is set only when this session saw the value flip, after the
@@ -554,4 +658,6 @@ if (session.token()) {
   });
 } else {
   render();
+  if (TEST_OWNER) startTestOwner(TEST_OWNER);
+  else setTimeout(() => { if (!window.concordium && !store.get().me) noWallet(); }, 1500); // the wallet injects itself on load
 }

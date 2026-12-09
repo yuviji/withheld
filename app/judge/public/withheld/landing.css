@@ -20,3 +20,7 @@
   .navlinks .long { display: none; }
   .landing-foot a { min-height: var(--hit-min); display: flex; align-items: center; width: fit-content; }
 }
+.landing-foot .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--withheld); margin-right: var(--space-2); vertical-align: 1px; }
+.landing-foot .is-live .live-dot { background: #1F9D55; box-shadow: 0 0 0 0 rgb(31 157 85 / .5); animation: live 2.4s var(--ease-out) infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 7px rgb(31 157 85 / 0); } 100% { box-shadow: 0 0 0 0 rgb(31 157 85 / 0); } }
+@media (prefers-reduced-motion: reduce) { .landing-foot .is-live .live-dot { animation: none; } }

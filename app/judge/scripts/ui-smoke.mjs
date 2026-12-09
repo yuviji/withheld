@@ -85,15 +85,15 @@ const go = async (route) => {
 };
 
 async function newOwner(persona, name) {
-  await go('/owner');
-  await until('#sign-out, #demo-create');
+  // The test identities aren't offered on the page: owner.mjs opens one from ?owner=test-<persona> (internal only).
+  await go('/owner?onboard=skip');
+  await until('#sign-out, #wallet-connect');
   if (await page.isVisible('#sign-out')) {
     await page.click('#sign-out');
-    await until('#demo-create');
+    await until('#wallet-connect');
   }
-  await page.check(`input[name=persona][value=${persona}]`);
-  await page.click('#demo-create');
-  await until('#demo-steps li');
+  await go(`/owner?owner=test-${persona}&onboard=skip`);
+  await until('#owner-steps li');
   if (persona === 'adult') await shot(`owner-${name}-demo-stream`);
   await until('#owner');
   const owner = { persona, account: await page.$eval('#owner-account', (e) => e.title), txs: await txIn('#owner-txs') };
@@ -231,7 +231,7 @@ async function standInWallet(credIndex) {
 try {
   page = await newPage();
   if (!FROM) {
-  for (const [name, route, ready] of [['landing', '/', '#status:not(:empty)'], ['docs', '/docs', '#status:not(:empty)'], ['shop', '/shop/wine', '#catalog li'], ['owner-start', '/owner', '#demo-create'], ['agent-no-session', '/agent', '#no-session']]) {
+  for (const [name, route, ready] of [['landing', '/', '#status:not(:empty)'], ['docs', '/docs', '#status:not(:empty)'], ['shop', '/shop/wine', '#catalog li'], ['owner-start', '/owner', '#wallet-connect'], ['agent-no-session', '/agent', '#no-session']]) {
     await go(route);
     await page.waitForSelector(ready, { timeout: 30_000, state: 'attached' });
     await shot(name);
@@ -313,7 +313,7 @@ try {
     const stand = await standInWallet(credIndex);
     const main = page;
     page = await newPage(stand.install);
-    await go('/owner');
+    await go('/owner?onboard=skip');
     await until('#wallet-connect');
     await page.click('#wallet-connect');
     await until('#owner');
@@ -352,7 +352,7 @@ try {
   await page.waitForSelector('#activity li[data-kind=waiting][data-resolved]', { timeout: 90_000 }).catch(() => {});
   await shot('owner-born2008-answered', { sizes: ['1440'] });
   await page.click('#sign-out');
-  await until('#demo-create');
+  await until('#wallet-connect');
   expect(await page.evaluate(() => sessionStorage.getItem('withheld.session')) === null, 'sign out: logout ends the session');
 } catch (err) {
   failed = true;

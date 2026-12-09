@@ -20,7 +20,12 @@ export const SHOP_CONFIGS = {
       { sku: 'sparkling-cuvee', name: 'Prestige Cuvée NV', kind: 'wine', colour: 'sparkling', priceCcd: '45' },
     ],
   },
-  // Config only until it has a funded sponsor account: SH_SHOP_RAIL_KEY plus WITHHELD_SHOP_RAIL_SPONSOR.
+  // Config only until it has a funded sponsor account: SH_SHOP_RAIL_KEY plus WITHHELD_SHOP_RAIL_SPONSOR. Until then
+  // /shops/rail is 404 and /shop/rail says "Not open yet"; once both are set it is in GET /api/v1's shops, so the shop
+  // directory, the owner app's last onboarding step and its storefront (engraved ticket art, bottle.mjs) appear with no
+  // page change. Not a sponsorIndex of the demo-agents identity: agent wallets take those indexes in order.
+  // The broker policy (packages/withheld-shop, "already a customer") isn't configured: it only accepts credentials in
+  // its fixture client file, so no visitor could check out there.
   rail: {
     key: 'rail',
     sponsorEnv: 'WITHHELD_SHOP_RAIL_SPONSOR',

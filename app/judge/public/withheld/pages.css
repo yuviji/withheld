@@ -294,3 +294,28 @@ body.agent-revoked .create-toggle { display: none !important; }
   .lend s.strike { text-decoration: line-through; }
   .lend .strike::after { display: none; }
 }
+
+/* ---------- engraved shop art (bottle.mjs) ---------- */
+.storefront .art { position: relative; height: var(--h, 480px); width: calc(var(--h, 480px) / 2); }
+.engraved { position: absolute; inset: 0; opacity: 0; clip-path: inset(0 0 100% 0); transition: clip-path var(--dur-ink) var(--ease-pen), opacity 200ms var(--ease-out); }
+.engraved.in { opacity: 1; clip-path: inset(0 0 0 0); }
+.engraved.out { opacity: 0; transition-duration: 300ms; }
+.engraved { isolation: isolate; }
+.engraved img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.engraved-label > * { position: relative; z-index: 1; }
+.engraved-label { position: absolute; z-index: -1; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink); }
+.engraved-label .vintage { font-family: var(--font-reading); font-size: clamp(14px, calc(var(--h, 480px) * 0.05), 26px); letter-spacing: 0.08em; }
+.engraved-label svg { width: 46%; height: auto; fill: none; stroke: var(--ink); stroke-width: .6; }
+.ticket-art { display: grid; place-items: center; inset: 0 -60%; }
+.ticket-art svg { width: 100%; height: auto; }
+.seal-art { display: grid; place-items: center; }
+.seal-art svg { width: 80%; }
+.closed { text-align: center; padding-top: var(--space-8); }
+.closed-art { width: 120px; height: 120px; margin: 0 auto var(--space-5); opacity: .8; }
+.closed-art svg { width: 100%; height: 100%; }
+.closed .reading { margin-top: var(--space-3); }
+.closed-go { margin-top: var(--space-6); display: flex; gap: var(--space-5); justify-content: center; align-items: center; }
+@media (max-width: 700px) {
+  .storefront .art { --h: 300px !important; }
+  .storefront .bottle-stage { overflow: hidden; }
+}

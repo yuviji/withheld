@@ -37,7 +37,7 @@ function showWaiting(e) {
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
   live = receiptView({
-    pending: true, shopName: e.shopName ?? 'Wine shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
+    pending: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
   });
   slot.append(live);
@@ -62,12 +62,16 @@ function logEvent(e) {
 }
 
 const agentId = () => Number($('#agent-pick').value);
+// The shop this console sends the agent to (?shop=<key>, from the owner app's or a storefront's link); wine when unsaid.
+const shopKey = query().get('shop') || 'wine';
+let shopName = null; // read from GET /shops/<key> once
+api.shop(shopKey).then((s) => { shopName = s.name; }, () => {});
 const agentView = () => (me?.agents ?? []).find((a) => a?.agentId === agentId());
 
 async function run(body) {
   say(err, '');
   lastBody = body;
-  body = { ...body, grant: session.grant(agentId(), 'wine') };
+  body = { ...body, shop: shopKey, grant: session.grant(agentId(), shopKey) };
   if (!body.resume) signed = null;
   live = null;
   checkout = null;
@@ -131,7 +135,7 @@ function finish(result) {
   const slot = $('#result-receipt-slot');
   const step = finishStep(result, Boolean(live));
   const refusal = {
-    refused: true, shopName: 'Wine shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
+    refused: true, shopName: result.shopName ?? shopName ?? 'Shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
     line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
     agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
   };
@@ -180,7 +184,7 @@ async function answer(yes) {
     return;
   }
   $('#approve').textContent = label;
-  if (out.grant?.token) session.setGrant(agentId(), request.shop ?? 'wine', out.grant.token);
+  if (out.grant?.token) session.setGrant(agentId(), request.shop ?? shopKey, out.grant.token);
   session.setPending(agentId(), { request, answer: out.answer });
   say($('#ask-status'), out.line ?? '');
   // A refused proof's checks come back with the resumed run's result; the log says the answer once.

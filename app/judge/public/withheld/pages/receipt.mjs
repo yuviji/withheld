@@ -9,6 +9,7 @@ import { checksTable, fee, paidStatusLine, receiptView, when } from '../receipt-
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
 const [, , key, , id] = location.pathname.split('/');
+for (const a of [$('#r-shop-top'), $('#r-browse')]) if (a) a.href = `/shop/${encodeURIComponent(key)}`;
 
 try {
   const r = await api.receipt(key, id);
@@ -27,6 +28,7 @@ try {
     status, statusLine: paidStatusLine(status), badge,
   })] : []));
   $('#r-shop').textContent = r.shopName;
+  if ($('#r-shop-top')) $('#r-shop-top').textContent = r.shopName;
   $('#r-agent').replaceChildren(paid ? r.agentName : `Named in the memo: ${r.agentName}`, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
   $('#r-payer').textContent = r.payer;
   $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;

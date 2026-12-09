@@ -2,7 +2,7 @@
 // 402 an agent gets for an order. A person doesn't pay here; the page hands the order to the agent console.
 import { api, session } from '../api.mjs';
 import { instructionFor } from '../orders.mjs';
-import { drawBottle, labelLines } from '../bottle.mjs';
+import { drawItem, sealSvg } from '../bottle.mjs';
 import { $, busy, fail, focusNext, h, query, short, show, time } from '../ui.mjs';
 
 const [, , key = 'wine', sub] = location.pathname.split('/');
@@ -16,7 +16,7 @@ function feature(sku) {
   $('#feature-name').textContent = item.name;
   $('#feature-price').textContent = `${item.priceCcd} CCD`;
   $('#feature-kind').textContent = `${cap(item.colour ?? item.kind ?? '')} · sku ${item.sku}`;
-  drawBottle($('#feature-bottle'), ...labelLines(item.name));
+  drawItem($('#feature-art'), item);
   for (const li of document.querySelectorAll('#catalog [data-sku]')) li.setAttribute('aria-current', String(li.dataset.sku === item.sku));
 }
 
@@ -29,6 +29,8 @@ function choose(sku) {
 async function boot() {
   try {
     const [info, catalog] = await Promise.all([api.shop(key), api.catalog(key)]);
+    show($('#storefront'), true);
+    show($('#shop-policy'), true);
     items = catalog;
     document.title = `${info.name} · Withheld`;
     $('#shop-name').textContent = info.name;
@@ -45,13 +47,18 @@ async function boot() {
       h('button', { class: 'text-btn t-small', type: 'button', onclick: () => choose(i.sku), 'aria-label': `Check out ${i.name}` }, 'Choose'))));
     $('#checkout-sku').replaceChildren(...catalog.map((i) => h('option', { value: i.sku }, `${i.name} · ${i.priceCcd} CCD`)));
   } catch (x) {
-    fail(err, x);
+    // A shop this deploy doesn't run (no funded sponsor yet, or no such shop): say so, never another shop's page.
+    if (x?.status === 404) {
+      $('.closed-art').innerHTML = sealSvg();
+      show($('#closed'), true);
+      document.title = 'Not open yet · Withheld';
+    } else fail(err, x);
     return;
   }
   const q = query();
   if (q.get('sku')) $('#checkout-sku').value = q.get('sku');
   else if (items.some((i) => i.sku === 'red-ridge')) $('#checkout-sku').value = 'red-ridge';
-  feature($('#checkout-sku').value || 'red-ridge');
+  feature($('#checkout-sku').value || items[0]?.sku);
   $('#checkout-sku').addEventListener('change', (e) => feature(e.target.value));
   const agent = q.get('agent') ?? session.agent();
   if (agent) $('#checkout-agent').value = agent;
@@ -83,7 +90,7 @@ $('#checkout-form').addEventListener('submit', async (e) => {
         ? `The shop needs the owner’s proof: ${bill.proof.asks}. The agent will ask its owner.`
         : `The owner proved ${bill.proof.asks} on ${time(bill.proof.provedAt)}; the shop re-checks it on payment.`;
       $('#bill-expires').textContent = time(bill.expiresAt);
-      const send = new URLSearchParams({ agent: f.agentId, instruction: instructionFor(item, qty) });
+      const send = new URLSearchParams({ agent: f.agentId, shop: key, instruction: instructionFor(item, qty) });
       $('#bill-send').href = `/agent?${send}`;
       show($('#bill'), true);
       focusNext($('#bill-h'));
