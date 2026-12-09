@@ -417,7 +417,7 @@ function renderAgent(v) {
   $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
     : [revoked ? h('span', { class: `refused-word${turnedRevoked ? ' turning' : ''}` }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
   show($('#agent-badge-img'), v.status === 'Active' && !half);
-  $('#open-console').textContent = `Tell ${v.name} what to buy`;
+  $('#open-console').textContent = 'Buy something';
   show($('#open-console'), !revoked && !half);
   $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
   $('#agent-badge').textContent = v.badge ?? '';
