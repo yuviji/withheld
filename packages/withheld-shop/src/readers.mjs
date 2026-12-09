@@ -2,6 +2,7 @@
 // Agent Registry metadata keys, which only the agent's registry owner can write) and what the agent's wallet already
 // paid today (the chain's record of its transfers, read through the wallet proxy).
 import { WALLET_PROXY } from './owner-lookup.mjs';
+import { isAllowlistedToken } from './plt.mjs';
 import { metadataText, readRegistry } from './registry.mjs';
 
 export const LIMIT_KEY = 'withheld.limit';
@@ -60,10 +61,12 @@ export const utcDayStart = (at) => {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 };
 
-// -> ({ payer }) => micro-CCD the wallet sent today (UTC) in successful transfers. An agent's wallet only pays shops,
-// so every outgoing transfer counts. Throws when the wallet proxy can't answer.
+// -> ({ payer, asset? }) => atomic units the wallet sent today (UTC). Without `asset`, successful outgoing CCD
+// transfers (v1). With an allowlisted token, successful outgoing transfers of that token only (v3).
+// An agent's wallet only pays shops, so every outgoing transfer of that asset counts. Throws when the proxy can't answer.
 export function walletSpentToday({ walletProxy = WALLET_PROXY, now = Date.now, fetchImpl = fetch } = {}) {
-  return async ({ payer }) => {
+  return async ({ payer, asset } = {}) => {
+    if (asset) return tokenSpentToday({ payer, asset, walletProxy, now, fetchImpl });
     const since = utcDayStart(now()) / 1000;
     let total = 0n;
     let from;
@@ -84,4 +87,29 @@ export function walletSpentToday({ walletProxy = WALLET_PROXY, now = Date.now, f
     }
     throw new Error('too many transactions today to sum');
   };
+}
+
+async function tokenSpentToday({ payer, asset, walletProxy, now, fetchImpl }) {
+  if (!isAllowlistedToken(asset)) throw new Error(`token ${asset} is not allowlisted`);
+  const since = utcDayStart(now()) / 1000;
+  let total = 0n;
+  let from;
+  for (let page = 0; page < 10; page += 1) {
+    const url = `${walletProxy}/v3/accTransactions/${payer}?order=descending&limit=100${from ? `&from=${from}` : ''}`;
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(10_000) });
+    if (res.status !== 200) throw new Error(`wallet proxy ${res.status}`);
+    const { transactions = [] } = await res.json();
+    for (const t of transactions) {
+      if (t.blockTime < since) return total;
+      const d = t.details ?? {};
+      if (t.origin?.type === 'self' && d.outcome === 'success' && d.type === 'tokenUpdate' && d.tokenId === asset && d.transferSource === payer) {
+        const value = d.tokenTransferAmount?.value;
+        if (typeof value !== 'string' || !/^\d+$/.test(value)) throw new Error('token transfer amount unreadable');
+        total += BigInt(value);
+      }
+    }
+    if (transactions.length < 100) return total;
+    from = transactions.at(-1).id;
+  }
+  throw new Error('too many transactions today to sum');
 }

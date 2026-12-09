@@ -113,4 +113,4 @@ Each state is saved twice: `<state>-<width>.png` is the first screen as a visito
 ## Open points
 
 - The slip's name field is `Agent <token id>`. #1735's Agent Card still says "Second Signature test agent", so for #1735 the slip name and the card name differ. The slip shows no card name.
-- CCD only. Gate 6 (VCHF or a test token) is still blocked, and `x402-https.mjs` has no token payments yet.
+- This broker charges CCD. `x402-https.mjs` can sign an allowlisted token (EUDemo) when a shop's 402 asks for one. This broker does not.

@@ -3,16 +3,13 @@
 // instead of gRPC (port 20000 is closed on some hosts); everything else is the packages' own code.
 import { createHash } from 'node:crypto';
 import {
-  AccountAddress, buildBasicAccountSigner, CcdAmount, ed25519, ExactConcordiumFacilitator, ExactConcordiumServer, Transaction,
+  AccountAddress, buildBasicAccountSigner, Cbor, CborMemo, CcdAmount, ed25519, ExactConcordiumFacilitator, ExactConcordiumServer, Transaction,
   x402Facilitator, x402HTTPResourceServer, x402ResourceServer,
 } from './sdk.mjs';
 import { WALLET_PROXY } from './owner-lookup.mjs';
+import { isAllowlistedToken, readTokenBalance, readTokenDecimals } from './plt.mjs';
 
 export const NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27'; // Concordium testnet
-
-const pltNotSupported = async () => {
-  throw new Error('token (PLT) payments are not supported by this shop');
-};
 
 export async function proxy(path, { walletProxy = WALLET_PROXY, ...init } = {}) {
   const res = await fetch(`${walletProxy}${path}`, { ...init, signal: AbortSignal.timeout(30_000) });
@@ -92,10 +89,15 @@ export function sponsorSigner({ address: sponsorAddress, signer }) {
     async waitForFinalization(txHash, timeoutMs) {
       const result = await waitFinalized(txHash, { timeoutMs });
       if (result.outcome !== 'success') throw new Error(`${txHash} failed on chain: ${JSON.stringify(result.rejectReason ?? result.outcome)}`);
+      if (typeof result.tokenId === 'string' && result.tokenId !== '') {
+        const amount = result.tokenAmount?.value;
+        if (typeof amount !== 'string') throw new Error(`${txHash} token amount missing`);
+        return { txHash, status: 'finalized', sender: result.sender, recipient: result.to, amount, asset: result.tokenId };
+      }
       return { txHash, status: 'finalized', sender: result.sender, recipient: result.to, amount: result.amount, asset: 'CCD' };
     },
-    getTokenBalance: pltNotSupported,
-    getTokenDecimals: pltNotSupported,
+    getTokenBalance: (address, tokenId) => readTokenBalance(address, tokenId, { proxyOk }),
+    getTokenDecimals: (tokenId) => readTokenDecimals(tokenId, { proxyOk }),
   };
 }
 
@@ -115,7 +117,7 @@ const httpContext = (route, paymentHeader) => ({
 // One x402 paywall for one order. `beforeSettle(context)` is the stock facilitator hook: return
 // { abort: true, reason } to stop the shop's key from co-signing. `gate(tx)` runs right before the sponsor signature
 // as a second guard and must throw to stop it.
-export async function orderPaywall({ sponsor, route, amountMicroCcd, extra, description, beforeSettle, gate, onSubmitted }) {
+export async function orderPaywall({ sponsor, route, amountMicroCcd, asset = 'CCD', extra, description, beforeSettle, gate, onSubmitted }) {
   const base = sponsorSigner(sponsor);
   let sponsorSigHex = null;
   const signer = {
@@ -150,7 +152,7 @@ export async function orderPaywall({ sponsor, route, amountMicroCcd, extra, desc
   }).register(NETWORK, new ExactConcordiumServer());
   const http = new x402HTTPResourceServer(server, {
     [`POST ${route}`]: {
-      accepts: { scheme: 'exact', network: NETWORK, payTo: sponsor.address, price: { amount: String(amountMicroCcd), asset: 'CCD', extra } },
+      accepts: { scheme: 'exact', network: NETWORK, payTo: sponsor.address, price: { amount: String(amountMicroCcd), asset, extra } },
       description,
       mimeType: 'application/json',
     },
@@ -177,3 +179,18 @@ export const memoJson = (agentId, shopKey, nonce) => {
   const memo = memoHex(agentId, shopKey, nonce);
   return (memo.length / 2).toString(16).padStart(4, '0') + memo;
 };
+
+// CCD: the memo is the transfer's DataBlob. A token: the same text, as the single transfer operation's CBOR memo.
+// The token id is matched case-sensitively, which is stricter than the facilitator's own comparison.
+export function paymentMemoOk(payload, { asset, agentId, shopKey, nonce }) {
+  if (asset === 'CCD') return payload?.type === 'transferWithMemo' && payload.memo === memoJson(agentId, shopKey, nonce);
+  if (!isAllowlistedToken(asset)) return false;
+  if (payload?.type !== 'tokenUpdate' || payload.tokenId !== asset || typeof payload.operations !== 'string') return false;
+  try {
+    const ops = Cbor.decode(Cbor.fromJSON(payload.operations), 'TokenOperation[]');
+    const transfer = Array.isArray(ops) && ops.length === 1 ? ops[0]?.transfer : undefined;
+    return CborMemo.instanceOf(transfer?.memo) && CborMemo.parse(transfer.memo) === memoText(agentId, shopKey, nonce);
+  } catch {
+    return false;
+  }
+}

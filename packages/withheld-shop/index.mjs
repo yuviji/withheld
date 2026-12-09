@@ -16,6 +16,9 @@ export {
   fileStore, memoryStore, vercelBlobStore, upstashStore, redisEnv, storeFromEnv, unavailableStore, StoreUnavailable, REDIS_COMMAND_CAP,
 } from './src/store.mjs';
 export { signer as tokenSigner } from './src/tokens.mjs';
-export { NETWORK, memoHex, memoJson, memoText, sponsorSigner, waitFinalized } from './src/x402.mjs';
+export { NETWORK, memoHex, memoJson, memoText, paymentMemoOk, sponsorSigner, waitFinalized } from './src/x402.mjs';
+export {
+  PLT_ALLOWLIST, allowlistedToken, isAllowlistedToken, paymentFor, readTokenBalance, readTokenDecimals, tokenRow, tokenTransferAllowed,
+} from './src/plt.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';
 export { accountKey, accountKeyReader, keyOfAccount } from './src/account-key.mjs';

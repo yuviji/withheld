@@ -107,13 +107,14 @@ function parseRecord(text) {
 //   With a grant the proof must answer the grant's challenge; without one it must answer this payment's challenge.
 // deps: { challenges: { consume(nonce, { shop, agentId }) } (synchronous), verify(presentationJson) -> { status, text },
 //         read(tool, args) (registry MCP), holderOf(credId) -> address, consent({ shop, agentId, fact }) -> boolean,
-//         limits?({ agentId }) -> { perPaymentMicroCcd, perDayMicroCcd } | null, spentToday?({ agentId, payer }) -> bigint }
+//         limits?({ agentId }) -> { perPaymentMicroCcd, perDayMicroCcd } | null, spentToday?({ agentId, payer }) -> bigint,
+//         unit? (default 'CCD', the word used in the limit's reason) }
 // The limit check runs only when `limits` is given.
 export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce, amountMicroCcd, grant }, deps = {}) {
   const shop = shopOf(shopKey);
   const {
     challenges: store = challenges, verify = hostedVerify, read = readRegistry, holderOf = lookup.holderOf, consent = consentNotWired,
-    limits, spentToday, now = Date.now,
+    limits, spentToday, unit = 'CCD', now = Date.now,
   } = deps;
   const agent = `Agent ${agentId}`;
   const token = { token_id: Number(agentId) };
@@ -246,7 +247,7 @@ export async function checkPayment({ shop: shopKey, agentId, payer, proof, nonce
   else add('consent', { ok: null, reason: 'not checked: consent unavailable', says: consentUnread });
 
   // 7. The payment fits the spending limit the owner set on chain (owner-only metadata), per payment and per day.
-  if (limits) add('limit', await limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spentToday, shop }));
+  if (limits) add('limit', await limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spentToday, shop, unit }));
 
   const sign = checks.every((c) => c.ok === true);
   return {
@@ -266,7 +267,7 @@ const ccd = (micro) => {
   return Number.isInteger(whole) ? String(whole) : whole.toFixed(2);
 };
 
-async function limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spentToday, shop }) {
+async function limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spentToday, shop, unit = 'CCD' }) {
   const unread = { ok: null, reason: 'not checked: limit unavailable', says: `The ${shop.noun} couldn’t read ${agent}’s spending limit.` };
   let amount;
   try {
@@ -280,16 +281,16 @@ async function limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spent
   const { perPaymentMicroCcd, perDayMicroCcd } = set.value ?? {};
   if (typeof perPaymentMicroCcd !== 'bigint' || typeof perDayMicroCcd !== 'bigint') return unread;
   if (amount > perPaymentMicroCcd) {
-    return { ok: false, reason: `${ccd(amount)} CCD over ${ccd(perPaymentMicroCcd)} CCD a payment`, says: `Over ${agent}’s limit of ${ccd(perPaymentMicroCcd)} CCD a payment. The ${shop.noun} didn’t sign.` };
+    return { ok: false, reason: `${ccd(amount)} ${unit} over ${ccd(perPaymentMicroCcd)} ${unit} a payment`, says: `Over ${agent}’s limit of ${ccd(perPaymentMicroCcd)} ${unit} a payment. The ${shop.noun} didn’t sign.` };
   }
   const spent = spentToday ? await settle(() => spentToday({ agentId, payer })) : { error: new Error('no reader') };
   if (spent.error || typeof spent.value !== 'bigint') {
     return { ok: null, reason: 'not checked: today’s payments unavailable', says: `The ${shop.noun} couldn’t read ${agent}’s payments today.` };
   }
   if (spent.value + amount > perDayMicroCcd) {
-    return { ok: false, reason: `${ccd(spent.value)} CCD paid today; ${ccd(amount)} more is over ${ccd(perDayMicroCcd)} CCD a day`, says: `Over ${agent}’s limit of ${ccd(perDayMicroCcd)} CCD a day. The ${shop.noun} didn’t sign.` };
+    return { ok: false, reason: `${ccd(spent.value)} ${unit} paid today; ${ccd(amount)} more is over ${ccd(perDayMicroCcd)} ${unit} a day`, says: `Over ${agent}’s limit of ${ccd(perDayMicroCcd)} ${unit} a day. The ${shop.noun} didn’t sign.` };
   }
-  return { ok: true, reason: `${ccd(amount)} CCD; ${ccd(spent.value)} of ${ccd(perDayMicroCcd)} CCD paid today; ${ccd(perPaymentMicroCcd)} CCD a payment` };
+  return { ok: true, reason: `${ccd(amount)} ${unit}; ${ccd(spent.value)} of ${ccd(perDayMicroCcd)} ${unit} paid today; ${ccd(perPaymentMicroCcd)} ${unit} a payment` };
 }
 
 // One human reason. The owner's own decisions (revoke, consent) explain any refusal, so they come first;

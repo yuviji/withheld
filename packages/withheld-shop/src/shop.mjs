@@ -10,10 +10,11 @@ import { checkPayment, GRANT_TTL_MS } from './cosign.mjs';
 import { checkGrant } from './grant.mjs';
 import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
 import { SHOPS } from './policies.mjs';
+import { paymentFor, tokenRow, tokenTransferAllowed } from './plt.mjs';
 import { ccdText, microCcdOf, registryConsent, registryLimits, walletSpentToday } from './readers.mjs';
 import { readRegistry, registryReader } from './registry.mjs';
 import { signer } from './tokens.mjs';
-import { accountOf, memoHex, memoJson, memoText, NETWORK, orderPaywall, proxy } from './x402.mjs';
+import { accountOf, memoHex, memoText, NETWORK, orderPaywall, paymentMemoOk, proxy } from './x402.mjs';
 import { challengeFor, hostedVerify, statementOf, web3Statements } from './zk.mjs';
 
 export const ORDER_TTL_MS = 10 * 60_000;
@@ -49,6 +50,7 @@ export function createShop({
   key,
   policy = SHOPS[key],
   catalog,
+  token,
   sponsor,
   secret = sponsor?.signingKey && createHash('sha256').update(`withheld-shop:${key}:${sponsor.signingKey}`).digest('hex'),
   network = 'testnet', // which Agent Registry the checks read: 'testnet' or 'mainnet' (read-only either way)
@@ -66,6 +68,7 @@ export function createShop({
   meta = {}, // what the host adds to the shop's public info (the directory's art, for one)
   now = Date.now,
 }) {
+  const payment = paymentFor(token);
   if (!policy) throw new TypeError(`unknown shop policy ${key}`);
   if (!['testnet', 'mainnet'].includes(network)) throw new TypeError('network must be "testnet" or "mainnet"');
   if (!sponsor?.address || !/^[0-9a-f]{64}$/.test(sponsor.signingKey ?? '')) throw new TypeError('the shop needs its sponsor account address and signing key');
@@ -114,6 +117,7 @@ export function createShop({
       sponsor: account,
       route: `${basePath}/pay`,
       amountMicroCcd: order.amountMicroCcd,
+      asset: payment.asset,
       extra: { orderNonce: order.nonce, agentId: order.agentId, memo: memoHex(order.agentId, key, order.nonce) },
       description: `${policy.name}: order ${order.nonce.slice(0, 8)}`,
       beforeSettle: hooks.beforeSettle ?? (async () => ({ abort: true, reason: 'checkout only' })),
@@ -145,7 +149,7 @@ export function createShop({
     sponsor: sponsor.address,
     sponsorPublicKey: account.publicKey,
     info: () => ({
-      key, name: policy.name, asks: policy.fact, group: policy.group, short: policy.short, ...meta, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, network: NETWORK, currency: 'CCD',
+      key, name: policy.name, asks: policy.fact, group: policy.group, short: policy.short, ...meta, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, network: NETWORK, currency: payment.unit,
       proof: 'once per agent; the agent carries the grant and the shop checks the proof again on every payment',
     }),
     catalog: () => [...items.values()].map(({ priceMicroCcd, ...item }) => ({ ...item, priceCcd: ccdText(priceMicroCcd) })),
@@ -172,6 +176,7 @@ export function createShop({
           shop: key,
           agentId: String(agentId),
           amountCcd: ccdText(totalMicroCcd),
+          ...(payment.kind === 'token' ? { currency: payment.unit } : {}),
           lines: priced,
           expiresAt: order.expiresAt,
           proof: kept ? { needed: false, asks: policy.fact, provedAt: kept.issuedAt } : { needed: true, asks: policy.fact, request: proofRequest(agentId) },
@@ -228,14 +233,18 @@ export function createShop({
       if (paid.type !== 'payment-verified') {
         // Nothing reaches the checks without a payment the agent's wallet really signed, so nothing is logged either.
         const why = String(paid.response?.body?.error ?? paid.response?.body?.invalidReason ?? 'invalid');
-        const line = /insufficient_funds/.test(why)
-          ? `${agent}’s wallet doesn’t hold enough CCD for this order. The ${noun} didn’t sign.`
+        const short = payment.kind === 'token'
+          ? /insufficient_funds|insufficient_token_funds|missing_token_balance/.test(why)
+          : /insufficient_funds/.test(why);
+        const held = payment.kind === 'token' ? payment.unit : 'CCD';
+        const line = short
+          ? `${agent}’s wallet doesn’t hold enough ${held} for this order. The ${noun} didn’t sign.`
           : `The payment wasn’t valid for this order. The ${noun} didn’t sign.`;
         return { status: 402, body: { line, checks: [{ id: 'payment', ok: false, reason: `x402 refused it: ${why}` }] } };
       }
       const payload = paid.paymentPayload?.payload ?? {};
       const payer = payload.signedTransaction?.header?.sender;
-      const memoOk = payload.signedTransaction?.payload?.type === 'transferWithMemo' && payload.signedTransaction.payload.memo === memoJson(order.agentId, key, order.nonce);
+      const memoOk = paymentMemoOk(payload.signedTransaction?.payload, { asset: payment.asset, agentId: order.agentId, shopKey: key, nonce: order.nonce });
       const paymentCheck = {
         id: 'payment', ok: memoOk,
         reason: memoOk ? 'valid x402 payment; its memo names this agent and this order' : 'the memo doesn’t name this agent and order',
@@ -250,17 +259,20 @@ export function createShop({
           ? { status: 'open', record: { shop: key, agentId: order.agentId, nonce, issuedAt: grant.issuedAt, statement: grant.statement } }
           : { status: 'unknown' }),
       };
+      const spend = payment.kind === 'token' ? (args) => spentToday({ ...args, asset: payment.asset }) : spentToday;
       verdict = await checkPayment(
         { shop: key, agentId: order.agentId, payer, proof: grant.presentation, nonce: order.nonce, amountMicroCcd: order.amountMicroCcd, grant },
-        { challenges: oneShot, verify, read, holderOf: (c) => lookup.holderOf(c), consent, limits, spentToday, now },
+        { challenges: oneShot, verify, read, holderOf: (c) => lookup.holderOf(c), consent, limits, spentToday: spend, now, ...(payment.kind === 'token' ? { unit: payment.unit } : {}) },
       );
       verdict.payer = payer;
       withSource(verdict.checks);
       if (!memoOk) verdict.sign = false;
-      const checks = [paymentCheck, ...verdict.checks];
+      const tokenCheck = payment.kind === 'token' ? await tokenRuleCheck(payer, sponsor.address, payment, agent, noun) : null;
+      if (tokenCheck && tokenCheck.ok !== true) verdict.sign = false;
+      const checks = tokenCheck ? [paymentCheck, tokenCheck, ...verdict.checks] : [paymentCheck, ...verdict.checks];
       onEvent({ event: 'checked', checks, sign: verdict.sign });
       if (!verdict.sign) {
-        const line = verdict.reason ?? `The payment wasn’t made for this order. The ${noun} didn’t sign.`;
+        const line = verdict.reason ?? (memoOk ? tokenCheck?.says : undefined) ?? `The payment wasn’t made for this order. The ${noun} didn’t sign.`;
         return { status: 403, body: refusal(order, line, checks, { stage: 'checks', payer }) };
       }
       const settled = await paywall.settle(paid);
@@ -274,7 +286,7 @@ export function createShop({
       let receipt = null;
       for (let tries = 0; tries < 8 && !receipt; tries += 1) {
         if (tries) await new Promise((resolve) => { setTimeout(resolve, 2500); });
-        receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines, accountKeyOf }).catch(() => null);
+        receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines, accountKeyOf, payment }).catch(() => null);
       }
       if (!receipt) {
         return { status: 502, body: refusal(order, 'The payment was sent but its receipt could not be read yet. Check its transaction before trying again.', checks, { stage: 'settle', payer, tx: txLinks(settled.transaction) }) };
@@ -291,14 +303,15 @@ export function createShop({
     },
 
     // A receipt read back from the chain: a finalized, sponsored transfer to this shop whose memo names an agent.
-    receipt: (hash) => (/^[0-9a-f]{64}$/.test(hash ?? '') ? receiptOf(hash, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, accountKeyOf }).catch(() => null) : null),
+    receipt: (hash) => (/^[0-9a-f]{64}$/.test(hash ?? '') ? receiptOf(hash, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, accountKeyOf, payment }).catch(() => null) : null),
   };
 }
 
 const MEMO = /^agent (\d+) ([a-z][a-z-]*) ([0-9a-f]{32})$/;
 function memoOf(hex) {
   try {
-    const b = Buffer.from(hex, 'hex');
+    let b = Buffer.from(hex, 'hex');
+    if (b.length >= 2 && b[0] === 0xd8 && b[1] === 0x18) b = b.subarray(2);
     const text = b.subarray(b[0] === 0x78 ? 2 : 1).toString('utf8');
     return MEMO.exec(text);
   } catch {
@@ -306,12 +319,44 @@ function memoOf(hex) {
   }
 }
 
+const TOKEN_SAYS = {
+  'token is paused': (unit, noun) => `${unit} is paused. The ${noun} didn\u2019t sign.`,
+  'payer is not on the token allow list': (unit, noun, agent) => `${agent}\u2019s wallet isn\u2019t allowed to hold ${unit}. The ${noun} didn\u2019t sign.`,
+  'shop is not on the token allow list': (unit, noun) => `This ${noun} isn\u2019t allowed to take ${unit}. The ${noun} didn\u2019t sign.`,
+  'payer is on the token deny list': (unit, noun, agent) => `${agent}\u2019s wallet isn\u2019t allowed to hold ${unit}. The ${noun} didn\u2019t sign.`,
+  'shop is on the token deny list': (unit, noun) => `This ${noun} isn\u2019t allowed to take ${unit}. The ${noun} didn\u2019t sign.`,
+  'token decimals do not match the shop': (unit, noun) => `${unit} changed scale. The ${noun} didn\u2019t sign.`,
+  'token state unreadable': (unit, noun) => `The ${noun} couldn\u2019t read ${unit}. The ${noun} didn\u2019t sign.`,
+};
+
+async function tokenRuleCheck(payer, payTo, payment, agent, noun) {
+  const say = (reason) => ({ id: 'token', ok: false, reason, says: (TOKEN_SAYS[reason] ?? TOKEN_SAYS['token state unreadable'])(payment.unit, noun, agent) });
+  if (typeof payer !== 'string' || typeof payTo !== 'string') return say('token state unreadable');
+  try {
+    const [info, payerBal, payToBal] = await Promise.all([
+      proxy(`/v0/plt/tokenInfo/${encodeURIComponent(payment.asset)}`),
+      proxy(`/v2/accBalance/${payer}`),
+      proxy(`/v2/accBalance/${payTo}`),
+    ]);
+    if (info.status !== 200 || payerBal.status !== 200 || payToBal.status !== 200) return say('token state unreadable');
+    const decision = tokenTransferAllowed({
+      info: info.body, payerRow: tokenRow(payerBal.body, payment.asset), payToRow: tokenRow(payToBal.body, payment.asset),
+      decimals: payment.decimals, tokenId: payment.asset,
+    });
+    if (decision.ok !== true) return say(decision.reason);
+    return { id: 'token', ok: true, reason: decision.reason };
+  } catch {
+    return say('token state unreadable');
+  }
+}
+
 // -> receipt or null when the transaction isn't a finalized payment to this shop. Read back over HTTPS, the receipt has
 // both signers' public keys (the payer's from its on-chain credential) but not the two signatures: the wallet proxy and CCDScan don't expose them (the pay response
 // carries them; `signaturesRecovered` says which kind this is).
-async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = null, lines = null, accountKeyOf = async () => null }) {
+async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = null, lines = null, accountKeyOf = async () => null, payment = paymentFor() }) {
   const { body: tx } = await proxy(`/v0/submissionStatus/${hash}`);
   if (tx?.status !== 'finalized' || tx.outcome !== 'success' || tx.to !== sponsor) return null;
+  if (payment.kind === 'token') return tokenReceipt(hash, tx, { shopKey, policy, sponsor, sponsorPublicKey, lines, accountKeyOf, payment });
   const payer = tx.sender;
   const listed = await proxy(`/v1/accTransactions/${payer}?order=descending&limit=50`).catch(() => ({}));
   const entry = listed.status === 200 ? listed.body?.transactions?.find((t) => t.transactionHash === hash) : undefined;
@@ -321,6 +366,26 @@ async function receiptOf(hash, { shopKey, policy, sponsor, sponsorPublicKey = nu
   return {
     id: hash, type: 'receipt', shop: shopKey, shopName: policy.name, agentId: memo[1], agentName: `Agent ${memo[1]}`, payer,
     lines, amountCcd: ccdText(tx.amount), currency: 'CCD', slipLine: policy.slipLine, memo: memoText(memo[1], shopKey, memo[3]),
+    tx: { ...txLinks(hash), sponsor: tx.sponsor?.sponsor ?? null, sponsorFeeCcd: tx.sponsor?.cost != null ? ccdText(tx.sponsor.cost) : null, senderFeeCcd: ccdText(tx.cost ?? '0') },
+    sponsoredByShop: tx.sponsor?.sponsor === sponsor && tx.cost === '0', finalizedAt,
+    sponsorPublicKey, agentPublicKey: await accountKeyOf(payer).catch(() => null), paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,
+  };
+}
+
+async function tokenReceipt(hash, tx, { shopKey, policy, sponsor, sponsorPublicKey, lines, accountKeyOf, payment }) {
+  if (tx.tokenId !== payment.asset) return null;
+  const value = tx.tokenAmount?.value;
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+  const payer = tx.sender;
+  const listed = await proxy(`/v3/accTransactions/${payer}?order=descending&limit=50`).catch(() => ({}));
+  const entry = listed.status === 200 ? listed.body?.transactions?.find((t) => t.transactionHash === hash) : undefined;
+  if (entry && (entry.details?.type !== 'tokenUpdate' || entry.details?.tokenId !== payment.asset)) return null;
+  const memo = memoOf(typeof tx.memo === 'string' ? tx.memo : '') ?? memoOf(typeof entry?.details?.memo === 'string' ? entry.details.memo : '');
+  if (!memo || memo[2] !== shopKey) return null;
+  const finalizedAt = entry && entry.blockHash === tx.blockHashes?.[0] && typeof entry.blockTime === 'number' ? new Date(Math.round(entry.blockTime * 1000)).toISOString() : null;
+  return {
+    id: hash, type: 'receipt', shop: shopKey, shopName: policy.name, agentId: memo[1], agentName: `Agent ${memo[1]}`, payer,
+    lines, amountCcd: ccdText(value), currency: payment.unit, slipLine: policy.slipLine, memo: memoText(memo[1], shopKey, memo[3]),
     tx: { ...txLinks(hash), sponsor: tx.sponsor?.sponsor ?? null, sponsorFeeCcd: tx.sponsor?.cost != null ? ccdText(tx.sponsor.cost) : null, senderFeeCcd: ccdText(tx.cost ?? '0') },
     sponsoredByShop: tx.sponsor?.sponsor === sponsor && tx.cost === '0', finalizedAt,
     sponsorPublicKey, agentPublicKey: await accountKeyOf(payer).catch(() => null), paymentSigHex: null, sponsorSigHex: null, signaturesRecovered: false,

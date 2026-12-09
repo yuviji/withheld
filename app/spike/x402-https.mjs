@@ -4,16 +4,14 @@ import { createHash } from 'node:crypto';
 import { ExactConcordiumScheme } from '@x402/concordium/exact/client';
 import { AccountAddress, buildBasicAccountSigner, CcdAmount, SequenceNumber } from '@concordium/web-sdk';
 import { Transaction } from '@concordium/web-sdk/transactions';
+import { Cbor, CborAccountAddress, CborMemo, TokenAmount, TokenId, TokenOperationType } from '@concordium/web-sdk/plt';
 import { ed25519 } from '@noble/curves/ed25519';
+import { isAllowlistedToken, readTokenBalance, readTokenDecimals } from '../../packages/withheld-shop/src/plt.mjs';
 import { proxy, proxyOk, waitFinalized } from './lib.mjs';
 import { accountSigningKey, addressOf } from './registry.mjs';
 
 export const NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
 export const FACILITATOR_PORT = 4402;
-
-const pltNotImplemented = async () => {
-  throw new Error('PLT payments are not implemented in this spike');
-};
 
 export function loadAccount(role) {
   const signingKey = accountSigningKey(role);
@@ -37,13 +35,33 @@ export class HttpsConcordiumScheme extends ExactConcordiumScheme {
     return Transaction.transfer({ toAddress: AccountAddress.fromBase58(payTo), amount: CcdAmount.fromMicroCcd(amount) }, this.memo);
   }
 
+  // The parent leaves the token memo empty. A shop memo is the same CBOR text a CCD payment carries.
+  buildPltTransfer(payTo, amount, tokenId, decimals) {
+    if (!this.memo) return super.buildPltTransfer(payTo, amount, tokenId, decimals);
+    const text = Cbor.decode(Cbor.fromBuffer(this.memo.data));
+    if (typeof text !== 'string') throw new Error('token payment memo is not a CBOR text string');
+    const ops = [{
+      [TokenOperationType.Transfer]: {
+        amount: TokenAmount.create(BigInt(amount), decimals),
+        recipient: CborAccountAddress.fromAccountAddress(AccountAddress.fromBase58(payTo)),
+        memo: CborMemo.fromString(text),
+      },
+    }];
+    return Transaction.tokenUpdate({ tokenId: TokenId.fromString(String(tokenId)), operations: Cbor.encode(ops) });
+  }
+
   createGrpcClient() {
     return {
       getNextAccountNonce: async (address) => {
         const { nonce, allFinal } = await proxyOk(`/v0/accNonce/${address}`);
         return { nonce: SequenceNumber.create(nonce), allFinal };
       },
-      getTokenInfo: pltNotImplemented,
+      getTokenInfo: async (tokenId) => {
+        const id = typeof tokenId === 'string' ? tokenId : tokenId?.toString?.();
+        if (!isAllowlistedToken(id)) throw new Error(`token ${id} is not allowlisted`);
+        const decimals = await readTokenDecimals(id, { proxyOk });
+        return { state: { decimals } };
+      },
     };
   }
 
@@ -111,12 +129,17 @@ export function httpsFacilitatorSigner({ address: sponsorAddress, signer }) {
       const result = await waitFinalized(txHash, timeoutMs);
       console.log(`finalized: ${JSON.stringify(result)}`);
       if (result.outcome !== 'success') throw new Error(`${txHash} failed on chain: ${JSON.stringify(result)}`);
+      if (typeof result.tokenId === 'string' && result.tokenId !== '') {
+        const amount = result.tokenAmount?.value;
+        if (typeof amount !== 'string') throw new Error(`${txHash} token amount missing`);
+        return { txHash, status: 'finalized', sender: result.sender, recipient: result.to, amount, asset: result.tokenId };
+      }
       return {
         txHash, status: 'finalized', sender: result.sender, recipient: result.to, amount: result.amount, asset: 'CCD',
       };
     },
 
-    getTokenBalance: pltNotImplemented,
-    getTokenDecimals: pltNotImplemented,
+    getTokenBalance: (address, tokenId) => readTokenBalance(address, tokenId, { proxyOk }),
+    getTokenDecimals: (tokenId) => readTokenDecimals(tokenId, { proxyOk }),
   };
 }
