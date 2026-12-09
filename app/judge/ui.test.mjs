@@ -454,8 +454,16 @@ test('landing: the co-sign writes on every visit, and again when a back/forward 
   const src = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/landing.mjs'), 'utf8');
   assert.doesNotMatch(src, /sessionStorage|withheld\.inked/);
   assert.match(src, /const reduced = \(\) => matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
-  assert.match(src, /if \(reduced\(\)\) \{[^}]*receiptView\(recorded\)/);
-  assert.match(src, /document\.fonts\.ready\.then\(\(\) => setTimeout\(\(\) => receipt\.cosign\(recorded\), 400\)\)/);
+  assert.match(src, /if \(reduced\(\)\) \{\s*\$\('#recorded-receipt'\)\.replaceChildren\(receiptView\(recorded\)\);/);
+  assert.match(src, /IntersectionObserver/);
+  assert.match(src, /threshold: 0\.6/);
+  assert.match(src, /setTimeout\(start, 6000\)/);
+  assert.match(src, /document\.fonts\.ready\.then/);
+  assert.match(src, /receipt\.cosign\(recorded\)/);
+  assert.match(src, /agentWrites: true/);
+  assert.match(src, /#hero \.redact/);
+  assert.match(src, /word\(\)\?\.classList\.remove\('on'\)/);
+  assert.match(src, /word\(\)\?\.classList\.add\('on'\)/);
   assert.match(src, /addEventListener\('pageshow', \(e\) => \{ if \(e\.persisted\) show\(\); \}\)/);
   assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8'), /pageshow/);
   assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld/pages/receipt.mjs'), 'utf8'), /pageshow/);

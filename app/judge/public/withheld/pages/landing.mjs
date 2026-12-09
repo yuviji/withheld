@@ -2,7 +2,7 @@
 // purchase at the product's Wine shop (sponsor 2yHPLU4B…), so the shop signs here in the same hand as on every
 // other page. Facts from the shop's chain read-back (/shops/wine/receipts/<tx>); both signatures from the transaction
 // itself (gRPC getBlockItems: sender and sponsor signature 0/0); the bottle from the pay response.
-import { receiptView } from '../receipt-view.mjs';
+import { drawHands, receiptView } from '../receipt-view.mjs';
 import { $ } from '../ui.mjs';
 
 const recorded = {
@@ -16,18 +16,59 @@ const recorded = {
   shopSig: 'abc17c1e54946bdf75e5b4a71748b2362d3f6b8c60b01d97c52a7ca21212c9eaf4ccdc77e40f2f6a2e5e46d8fdb9537f5aa7178f501fd98d52775590e2ed7506',
 };
 
-// Every visit watches the shop's key co-sign this recorded payment: the hand writes on and
-// its line replaces "Checking before it signs." Reduced motion shows it drawn. A back/forward
-// restore (pageshow persisted) plays it again; that restore does not run this script.
+// Every visit watches both hands: the agent's, then the 400 ms beat, then the shop's. The beat
+// lives in cosign. Reduced motion shows the receipt drawn and leaves the headline alone.
+// A back/forward restore (pageshow persisted) plays it again; that restore does not run this script.
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const word = () => document.querySelector('#hero .redact');
+const inView = (el) => {
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  if (r.height <= 0 || vh <= 0) return false;
+  const visible = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+  return visible / r.height >= 0.6;
+};
+
+let cancel = () => {};
 const show = () => {
+  cancel();
+  word()?.classList.remove('on');
   if (reduced()) {
     $('#recorded-receipt').replaceChildren(receiptView(recorded));
     return;
   }
-  const receipt = receiptView({ ...recorded, pending: true, tx: undefined, fee: undefined, badge: null });
+  const receipt = receiptView({
+    ...recorded, pending: true, tx: undefined, fee: undefined, badge: null, agentWrites: true, detached: true,
+  });
   $('#recorded-receipt').replaceChildren(receipt);
-  document.fonts.ready.then(() => setTimeout(() => receipt.cosign(recorded), 400));
+  let started = false;
+  let obs = null;
+  let timer = 0;
+  let dead = false;
+  const stop = () => { dead = true; obs?.disconnect(); clearTimeout(timer); };
+  cancel = stop;
+  const start = () => {
+    if (dead || started) return;
+    started = true;
+    obs?.disconnect();
+    clearTimeout(timer);
+    document.fonts.ready.then(() => {
+      if (dead) return;
+      requestAnimationFrame(() => {
+        if (dead) return;
+        drawHands(receipt);
+        receipt.cosign(recorded).then(() => { if (!dead && !reduced()) word()?.classList.add('on'); });
+      });
+    });
+  };
+  const signs = receipt.querySelector('.receipt-signs');
+  if (signs && typeof IntersectionObserver === 'function' && !inView(signs)) {
+    obs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) start();
+    }, { threshold: 0.6 });
+    obs.observe(signs);
+    timer = setTimeout(start, 6000);
+  } else start();
 };
 show();
 addEventListener('pageshow', (e) => { if (e.persisted) show(); });

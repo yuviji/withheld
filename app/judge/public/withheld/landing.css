@@ -46,3 +46,7 @@
   .landing figure .receipt-foot { grid-template-columns: 1fr; gap: var(--space-2); }
   .landing figure .receipt-foot .links { justify-content: flex-start; }
 }
+.redact { position: relative; display: inline-block; }
+.redact.on::after { content: ''; position: absolute; left: -0.04em; right: -0.04em; top: 0.12em; bottom: 0.08em; border-radius: 1px; background: var(--bar); transform-origin: left; transform: scaleX(0); animation: redact-on var(--dur-sheet) var(--ease-out) both; }
+@keyframes redact-on { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .redact.on::after { display: none; } }
