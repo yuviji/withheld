@@ -67,6 +67,17 @@ body:not(.has-agent) .owner-grid { grid-template-columns: minmax(0, 560px); just
 .facts { margin: var(--space-5) 0 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); font-size: var(--text-small); line-height: var(--lh-small); }
 .facts dt { color: var(--withheld); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.gauge { display: grid; gap: var(--space-2); width: 100%; min-width: 0; color: var(--ink); }
+.gauge-track { display: block; height: 20px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
+.gauge-fill { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left center; transform: scaleX(var(--fill, 0)); animation: gauge-in 600ms var(--ease-pen) both; }
+@keyframes gauge-in { from { transform: scaleX(0); } to { transform: scaleX(var(--fill, 0)); } }
+.gauge[data-known="false"] .gauge-fill { animation: none; }
+.gauge-read { color: var(--ink); font-size: var(--text-body); line-height: var(--lh-body); font-variant-numeric: tabular-nums; }
+.gauge-cap { margin: 0; color: var(--withheld); font-size: var(--text-small); line-height: var(--lh-small); }
+#limit-gauge { margin-bottom: var(--space-4); }
+#limit-gauge:empty { display: none; }
+.checks .gauge { margin-top: var(--space-2); }
+@media (prefers-reduced-motion: reduce) { .gauge-fill { animation: none; } }
 .hand.revoked { color: var(--withheld); }
 .create .sub { margin-top: var(--space-3); }
 #create-form { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }

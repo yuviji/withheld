@@ -811,6 +811,89 @@ test('shops: the product is Withheld, not one shop: shop pages carry no shop of 
   assert.equal(vercel.rewrites[0].source, '/shops'); // before /shops/:path*, the shops' API
 });
 
+test('spending limit gauge: a meter of what was used, and no used amount when the page does not have one', async () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'owner.html'), 'utf8');
+  assert.match(html, /class="gauge-icon"/);
+  assert.doesNotMatch(html, /M5 17a7/);
+  const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.gauge-fill \{ animation: none; \} \}/);
+  assert.match(css, /animation: gauge-in 600ms var\(--ease-pen\) both/);
+
+  class El {
+    constructor(tag) { this.tag = tag; this.attrs = {}; this.children = []; this.className = ''; }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    append(...xs) { this.children.push(...xs); }
+    addEventListener() {}
+    querySelector(sel) {
+      const walk = (node) => {
+        if (!node || typeof node !== 'object') return null;
+        if (sel === '[role="meter"]' && node.attrs?.role === 'meter') return node;
+        for (const child of node.children ?? []) {
+          const hit = walk(child);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      return walk(this);
+    }
+  }
+  const prevDoc = globalThis.document;
+  const prevNode = globalThis.Node;
+  globalThis.Node = El;
+  globalThis.document = { createElement: (tag) => new El(tag) };
+  try {
+    const { gaugeModel, limitGauge, limitGaugeFromReason, noteSpend, spendState, spentTodayFromActivity } = await import('./public/withheld/gauge.mjs');
+    const used = gaugeModel({ used: 3_000_000n, limit: '10', symbol: 'CCD' });
+    assert.equal(used.text, '3.00 of 10.00 CCD used');
+    assert.equal(used.now, 3);
+    assert.equal(used.max, 10);
+    assert.equal(used.fraction, 0.3);
+    const open = gaugeModel({ limit: '10', symbol: 'CCD' });
+    assert.equal(open.known, false);
+    assert.equal(open.text, '10.00 CCD');
+    assert.equal(open.now, null);
+    assert.equal(gaugeModel({ used: '4', limit: '12.5', symbol: 'EUDemo' }).text, '4.00 of 12.50 EUDemo used');
+    assert.doesNotMatch(gaugeModel({ used: '4', limit: '12.5', symbol: 'EUDemo' }).text, /CCD/);
+
+    const node = limitGauge({ used: '3', limit: '10', cap: '10', symbol: 'CCD' });
+    const meter = node.querySelector('[role="meter"]');
+    assert.equal(meter.attrs.role, 'meter');
+    assert.equal(meter.attrs['aria-label'], '3.00 of 10.00 CCD used');
+    assert.equal(meter.attrs['aria-valuenow'], '3');
+    assert.equal(meter.attrs['aria-valuemin'], '0');
+    assert.equal(meter.attrs['aria-valuemax'], '10');
+    assert.equal(meter.attrs['data-known'], 'true');
+    const track = meter.children.find((c) => c.className === 'gauge-track');
+    assert.match(track.children[0].attrs.style, /--fill:0\.3/);
+    const unknown = limitGauge({ limit: '10', symbol: 'CCD' });
+    assert.equal(unknown.attrs['aria-label'], '10.00 CCD');
+    assert.equal(unknown.attrs['aria-valuenow'], undefined);
+    assert.equal(unknown.attrs['data-known'], 'false');
+
+    const fromReason = limitGaugeFromReason('18 CCD; 18 of 60 CCD paid today; 25 CCD a payment');
+    assert.equal(fromReason.attrs['aria-label'], '18.00 of 60.00 CCD used');
+    assert.equal(limitGaugeFromReason('25 CCD a payment'), null);
+
+    const now = Date.parse('2026-12-09T15:00:00Z');
+    const pay = (amount, at, id = amount) => ({ id, kind: 'payment', amountCcd: amount, at });
+    assert.equal(spentTodayFromActivity([pay('3', '2026-12-09T12:00:00Z')], { now }), 3_000_000n);
+    assert.equal(spentTodayFromActivity([pay('3', '2026-12-08T12:00:00Z')], { now }), 0n);
+    assert.equal(spentTodayFromActivity(null), null);
+    const packed = Array.from({ length: 50 }, (_, i) => pay('1', '2026-12-09T12:00:00Z', `p${i}`));
+    assert.equal(spentTodayFromActivity(packed, { now }), null);
+    const state = spendState();
+    noteSpend(state, [pay('3', '2026-12-09T12:00:00Z', 'a')], { full: true, now });
+    noteSpend(state, [pay('3', '2026-12-09T12:00:00Z', 'a'), pay('2', '2026-12-09T13:00:00Z', 'b')], { full: false, now });
+    assert.equal(state.micro, 5_000_000n);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+    if (prevNode === undefined) delete globalThis.Node;
+    else globalThis.Node = prevNode;
+  }
+});
+
 test('shop art: each wine colour has its engraving, and its label box sits inside the image', async () => {
   const { bottleSrc, labelLines } = await import('./public/withheld/bottle.mjs');
   for (const c of ['red', 'white', 'rosé', 'sparkling']) assert.ok(fs.existsSync(path.join(PUBLIC, bottleSrc(c))), c);
