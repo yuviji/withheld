@@ -3,7 +3,7 @@
 // wallet and lets the shop decide. Every step is streamed (emit); real transaction hashes come back from the chain.
 import { buildBasicAccountSigner, DataBlob, x402Client, x402HTTPClient } from '../../../spike/sdk.mjs';
 import { HttpsConcordiumScheme, NETWORK } from '../../../spike/x402-https.mjs';
-import { ccdText, LIMIT_KEY, memoHex, metadataText, microCcdOf, parseLimit, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { ccdText, isAllowlistedToken, LIMIT_KEY, memoHex, metadataText, microCcdOf, parseLimit, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
 import { recordActivity } from './activity.mjs';
 import { agentWalletAccount, WALLET_INDEX_KEY } from './agents.mjs';
 import { AuthError } from './owners.mjs';
@@ -63,12 +63,14 @@ export async function signPayment({ wallet, agentId, shopKey, payTo, required, m
   const account = { address: wallet.address, publicKey: wallet.publicKey, signer: buildBasicAccountSigner(wallet.signingKey) };
   const scheme = new HttpsConcordiumScheme(account, ({ extra }) => new DataBlob(Buffer.from(memoHex(agentId, shopKey, extra.orderNonce), 'hex')));
   const core = new x402Client().register(NETWORK, scheme);
-  core.setSpendControls({ allowedAssets: [{ network: NETWORK, asset: 'CCD', maxAmountPerPayment: String(maxMicroCcd) }] });
   const client = new x402HTTPClient(core);
   const { headers = {}, body } = required;
   const requirements = client.getPaymentRequiredResponse((name) => headers[name] ?? headers[name.toLowerCase()], body);
   const accepted = requirements.accepts?.[0];
   if (accepted?.payTo !== payTo || accepted?.network !== NETWORK) throw new Error('the 402 asks to pay someone other than the shop');
+  const asset = accepted.asset || 'CCD';
+  if (asset !== 'CCD' && !isAllowlistedToken(asset)) throw new Error(`the 402 asks for ${asset}, which this agent does not pay`);
+  core.setSpendControls({ allowedAssets: [{ network: NETWORK, asset, maxAmountPerPayment: String(maxMicroCcd) }] });
   const payment = await client.createPaymentPayload(requirements);
   const encoded = client.encodePaymentSignatureHeader(payment);
   const { signatures } = payment.payload.signedTransaction;
@@ -158,9 +160,10 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     if (typeof instruction !== 'string' || !instruction.trim()) return finish({ outcome: 'refused', line: 'Tell me what to buy.' });
     if (instruction.length > MAX_INSTRUCTION) return finish({ outcome: 'refused', line: `Keep the instruction under ${MAX_INSTRUCTION} characters.` });
     const shop = shopClient(ctx, shopKey, { baseUrl });
-    const [info, catalog, spentToday] = await Promise.all([
-      shop.info(), shop.catalog(), (ctx.spentToday ?? walletSpentToday())({ payer: wallet.address }).catch(() => undefined),
-    ]);
+    const [info, catalog] = await Promise.all([shop.info(), shop.catalog()]);
+    const spentArgs = { payer: wallet.address };
+    if (isAllowlistedToken(info.currency)) spentArgs.asset = info.currency;
+    const spentToday = await (ctx.spentToday ?? walletSpentToday())(spentArgs).catch(() => undefined);
     const limits = view.limit
       ? { perPaymentMicroCcd: microCcdOf(view.limit.perPaymentCcd), perDayMicroCcd: microCcdOf(view.limit.perDayCcd), spentTodayMicroCcd: spentToday }
       : null;

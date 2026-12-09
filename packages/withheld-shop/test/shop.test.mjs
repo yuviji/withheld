@@ -308,6 +308,8 @@ test('a receipt read back from the chain carries the payer wallet’s own public
     const shop = (accountKeyOf) => createShop({ key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }], sponsor, accountKeyOf });
     const asked = [];
     const receipt = await shop(async (a) => { asked.push(a); return KEY; }).receipt(hash);
+    assert.equal(receipt.currency, 'CCD');
+    assert.equal(receipt.amountCcd, '18');
     assert.equal(receipt.agentPublicKey, KEY);
     assert.deepEqual(asked, [WALLET]);
     assert.equal(receipt.signaturesRecovered, false);
