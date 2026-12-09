@@ -106,6 +106,15 @@ export const FACTS = {
   legalDk: { fact: 'company registered in Denmark', short: 'Denmark', group: 'Company', ask: 'is the company registered in Denmark?', statement: (b) => b.addMembership('legalCountry', ['DK']), who: 'country', label: 'registration in Denmark' },
 };
 
+export function factAsk(fact) {
+  const f = FACTS[fact];
+  if (!f) throw new TypeError(`unknown fact ${fact}`);
+  if (f.ask) return f.ask;
+  if (f.group === 'Age') return `are you ${f.fact}?`;
+  if (f.group === 'Citizenship') return 'are you an EU citizen?';
+  return `do you live in ${f.fact.replace('lives in ', '')}?`;
+}
+
 export function factPolicy({ key, name, fact }) {
   const f = FACTS[fact];
   if (!f) throw new TypeError(`unknown fact ${fact}`);
@@ -119,7 +128,7 @@ export function factPolicy({ key, name, fact }) {
     factKey: fact,
     group: f.group,
     short: f.short,
-    question: `${name} asks: ${f.ask ?? (f.group === 'Age' ? `are you ${f.fact}?` : f.group === 'Citizenship' ? 'are you an EU citizen?' : `do you live in ${f.fact.replace('lives in ', '')}?`)}`,
+    question: `${name} asks: ${factAsk(fact)}`,
     statement: f.statement,
     slipLine: `${sentence}. ${f.who === 'country' ? 'Country withheld.' : 'Name withheld.'}`,
     cantProve: () => `Can’t prove ${cant}. The shop didn’t sign.`,

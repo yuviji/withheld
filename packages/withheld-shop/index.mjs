@@ -6,7 +6,7 @@ export {
 export { shopHandler, sendJson, readJson, clientIp } from './src/http.mjs';
 export { checkPayment, challengeStore, consentStub, statementFor, GRANT_TTL_MS, CHALLENGE_TTL_MS } from './src/cosign.mjs';
 export { checkGrant } from './src/grant.mjs';
-export { FACTS, SHOPS, ageCutoff, factPolicy, registerShop } from './src/policies.mjs';
+export { FACTS, SHOPS, ageCutoff, factAsk, factPolicy, registerShop } from './src/policies.mjs';
 export {
   LIMIT_KEY, WITHDRAWN, consentKeyOf, limitValue, parseLimit, microCcdOf, ccdText, registryConsent, registryLimits, walletSpentToday, utcDayStart,
 } from './src/readers.mjs';

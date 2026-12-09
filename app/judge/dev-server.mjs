@@ -1,5 +1,5 @@
 // Local server for the whole deploy: serves public/ with vercel.json's page routes, and the same API handlers as the
-// Vercel functions (the judge page's /api/state and /api/run, the product's /api/v1, /shops and /cards).
+// Vercel functions (the judge page's /api/state and /api/run, the product's /api/v1, /shops, /cards and /mcp).
 //   node app/judge/dev-server.mjs            -> http://127.0.0.1:4430
 // Keys come from env vars (DEPLOY.md) or, on our machine, the secrets folder. With neither, the page is recorded-only.
 // JUDGE_LIVE=0 forces recorded-only, to see what a host without keys shows. RECORD=1 saves each finished run
@@ -52,7 +52,7 @@ if (process.env.WITHHELD_LOG_STORE === '1') {
     }
   });
 }
-const isProduct = (route) => route === '/api/v1' || /^\/(api\/v1|shops|cards)\//.test(route);
+const isProduct = (route) => route === '/api/v1' || route === '/mcp' || /^\/(api\/v1|shops|cards)\//.test(route);
 
 http.createServer((req, res) => {
   const route = new URL(req.url, 'http://localhost').pathname;

@@ -105,6 +105,7 @@ test('Vercel rewrites reach the product function with the original path', () => 
   assert.equal(productPath({ url: '/api/product?route=api/v1/agents/1865/run' }), '/api/v1/agents/1865/run');
   assert.equal(productPath({ url: '/api/product?route=cards/1865.json' }), '/cards/1865.json');
   assert.equal(productPath({ url: '/shops/wine/catalog' }), '/shops/wine/catalog');
+  assert.equal(productPath({ url: '/api/product?route=mcp' }), '/mcp');
 });
 
 const ACCOUNT = '3c3MhG5fPQMcvGV1R8Hj1waEqZf5kapLSTpXbWTXKGou4smTCZ';

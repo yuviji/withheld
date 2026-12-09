@@ -1,4 +1,4 @@
-// The product's HTTP surface (ARCHITECTURE.md): /api/v1/*, /shops/*, /cards/*. One Node (req, res) handler, the same
+// The product's HTTP surface (ARCHITECTURE.md): /api/v1/*, /shops/*, /cards/*, /mcp. One Node (req, res) handler, the same
 // on Vercel (api/product.mjs) and in dev-server.mjs. Chain writes stream NDJSON: step events, then done.
 // Every error is { line, code? } in plain words; internal detail never reaches a visitor.
 import { createHash } from 'node:crypto';
@@ -13,6 +13,7 @@ import { balanceOf, waitFinal } from './chain.mjs';
 import { networksReader } from './networks.mjs';
 import { AuthError, createDemoOwner, ownerOf, ownerView, PERSONAS, walletChallenge, walletSession } from './owners.mjs';
 import { approve, decline } from './requests.mjs';
+import { listedShopRecord, marketShops, mcpEndpoint, serveStoredShop } from './mcp.mjs';
 import { prepareRun, runAgent } from './runner.mjs';
 
 // Per instance, in memory (no store operations); with a Redis store the SHARED kinds are also counted across every
@@ -168,7 +169,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
   const routes = [
     ['GET', /^\/api\/v1$/, async (req, res) => send(res, 200, {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
-      shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind, planner: ctx.plan?.kind ?? 'rules',
+      shops: await marketShops(ctx), store: ctx.store.kind, planner: ctx.plan?.kind ?? 'rules',
     })],
     // The store-backed write budget (budget.mjs): counted writes this month, day and hour, against the caps; with Redis
     // also the month's command count. At most one store read a minute per instance (state() is cached).
@@ -279,7 +280,12 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const owner = await writer(req);
       ready();
       const body = await readJson(req);
-      const prepared = await prepareRun(ctx, owner, id, { shop: body.shop ?? 'wine', resume: body.resume, answer: body.answer });
+      const shopKey = body.shop ?? 'wine';
+      if (!body.resume && !ctx.shops[shopKey]) {
+        const listed = await listedShopRecord(ctx.store, shopKey);
+        if (listed) return fail(res, 403, `${listed.name} is listed and cannot take a payment. This deploy holds no sponsor key for it.`);
+      }
+      const prepared = await prepareRun(ctx, owner, id, { shop: shopKey, resume: body.resume, answer: body.answer });
       if (running.has(id)) return fail(res, 409, `Agent ${id} is already working on something. Try again in a few seconds.`, 'busy');
       if (!(await allowAll(['run', clientIp(req)], ['runAgent', id], ['runAll']))) return fail(res, 429, 'That’s a lot of runs. Try again in a few minutes.');
       running.add(id);
@@ -321,8 +327,13 @@ export function productRouter(ctx, { selfUrl } = {}) {
 
   return async (req, res, pathname = new URL(req.url, 'http://x').pathname) => {
     try {
+      if (pathname === '/mcp') {
+        await mcpEndpoint(ctx, req, res);
+        return true;
+      }
       if (pathname.startsWith('/shops/')) {
         for (const handle of shopRoutes) if (await handle(req, res, pathname)) return true;
+        if (await serveStoredShop(ctx, req, res, pathname, shopAllow)) return true;
         fail(res, 404, 'No such shop.');
         return true;
       }

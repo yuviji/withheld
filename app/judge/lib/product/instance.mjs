@@ -10,7 +10,7 @@ export const productInstance = (options) => {
   return instance;
 };
 
-// Vercel rewrites /api/v1/*, /shops/* and /cards/* to /api/product?route=<path> (vercel.json); dev calls it directly.
+// Vercel rewrites /api/v1/*, /shops/*, /cards/* and /mcp to /api/product?route=<path> (vercel.json); dev calls it directly.
 export function productPath(req) {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/product' && url.searchParams.has('route')) return `/${url.searchParams.get('route').replace(/^\/+/, '')}`;

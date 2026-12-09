@@ -29,6 +29,7 @@
     <a href="#what">What it checks</a>
     <a href="#limits">Limits</a>
     <a href="#api">API</a>
+    <a href="#mcp">For an agent</a>
     <a href="#live-h">This deploy</a>
   </nav>
 
@@ -135,6 +136,22 @@ http.createServer(async (req, res) =&gt; {
       <li><code>GET /agents/:id/receipts</code><span>the agent’s payments, with receipt links</span></li>
       <li><code>GET /cards/:id.json</code><span>at the site root: the Agent Card whose SHA-256 is pinned on chain</span></li>
     </ul>
+    <h2 id="mcp">For an agent</h2>
+    <p class="reading">An agent adds a shop on this deploy with <code>POST /mcp</code>. The body is JSON-RPC 2.0. No session header. The server holds no sponsor key, identity seed, or other secret, and it does not sign. <code>tools/list</code> returns the tools. <code>tools/call</code> takes <code>params.name</code> and <code>params.arguments</code>.</p>
+    <ul class="routes-list">
+      <li><code>initialize</code><span>protocol and server info. Call it first if your client does.</span></li>
+      <li><code>tools/list</code><span>the tool names and their input schemas</span></li>
+      <li><code>tools/call</code><span><code>params.name</code>, <code>params.arguments</code></span></li>
+      <li><code>read_shop_guide</code><span>the same guidance as this page: one fact, a catalog, a sponsor account you hold, the routes and the checks</span></li>
+      <li><code>list_facts</code><span>the facts this deploy can ask, each with the plain line it asks</span></li>
+      <li><code>list_shops</code><span>the shops on this deploy, and whether each one can take a payment</span></li>
+      <li><code>create_shop</code><span><code>{ name, fact, catalog }</code>. The shop is stored and listed on <code>/shops</code> and <code>GET /api/v1</code>. It cannot take a payment. The result says so and returns the unsigned next step: run <code>createShop</code> yourself with a funded sponsor account. Do not send the signing key.</span></li>
+    </ul>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>curl -s https://HOST/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_shop","arguments":{"name":"Cedar notebooks","fact":"age18","catalog":[{"sku":"notebook","name":"Cloth notebook","priceCcd":"6"}]}}}'</pre></div>
+    <p class="reading">A listed shop stays in the deploy's store after the call that created it. <code>live</code> and <code>payments</code> are false until you run that shop with a sponsor account you control, funded with at least 50 CCD. This endpoint will not take the key and will not co-sign.</p>
+
     <h2 id="live-h">This deploy</h2>
     <pre id="status" class="code mono" role="status">Checking…</pre>
   </article>

@@ -60,7 +60,7 @@ Static pages in `public/`, reached through the page rewrites in `vercel.json` (t
 | `/observe`, `/agent` | `observe.html` | Activity log. `/agent` still opens it |
 | `/shop/<shop>` | `shop.html` | The shop. Buying happens on this page |
 | `/shop/<shop>/receipt/<id>` | `receipt.html` | A receipt with CCDExplorer and CCDScan links |
-| `/docs` | `docs.html` | Routes and this deploy's `GET /api/v1` |
+| `/docs` | `docs.html` | Routes, `POST /mcp` for an agent, and this deploy's `GET /api/v1` |
 | `/judge` | `judge.html` | The judge page above, unchanged (`/api/state`, `/api/run`) |
 
 `public/withheld/vendor/concordium-web-sdk.mjs` is the few web-sdk types the wallet helper needs, built by `browser-deps/` (`npm ci --ignore-scripts && node bundle.mjs`), so no page loads code from a CDN. Client tests: `ui.test.mjs`. A live browser run of the pages on testnet: `node scripts/ui-smoke.mjs [baseUrl] [outDir]` (results in [`UI-SMOKE.md`](UI-SMOKE.md)).
