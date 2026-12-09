@@ -111,7 +111,7 @@ async function newAgent(name, { limits } = {}) {
   await page.click('#create-agent');
   await until('#create-steps li');
   await shot(`owner-${name}-creating`);
-  await page.waitForFunction(() => document.activeElement?.id === 'open-console' || document.querySelector('#error')?.textContent.trim(), null, { timeout: 300_000 });
+  await page.waitForFunction(() => document.activeElement?.id === 'agent-h' || document.querySelector('#error')?.textContent.trim(), null, { timeout: 300_000 });
   const err = await text('#error');
   if (err) throw new Error(`agent creation: ${err}`);
   const txs = await txIn('#create-steps');

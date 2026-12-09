@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Owner app · Withheld</title>
+<title>Account · Withheld</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
 <link rel="stylesheet" href="/withheld/pages.css">
@@ -17,7 +17,6 @@
   <a class="wordmark" href="/">Withheld <span class="where">Account</span></a>
   <nav class="navlinks" aria-label="Pages">
     <a href="/owner" aria-current="page">Account</a>
-    <a href="/agent">Buy</a>
     <a href="/shops">Shops</a>
     <a href="/docs">Docs</a>
   </nav>
@@ -102,14 +101,12 @@
       <div class="status">
         <img id="agent-badge-img" src="/withheld/brand/Badge_Dark_Rectangle_Wordmark-1.svg" alt="Verified by Concordium" hidden>
         <p id="agent-status-line"></p>
-        <p class="badge-string"><code id="agent-badge" class="mono" title="Its badge string"></code></p>
+        <p class="badge-string"><code id="agent-badge" class="mono" title="Badge"></code></p>
       </div>
       <p class="depth"><span id="agent-card"></span><span id="agent-register"></span></p>
-      <a class="btn btn-primary go" id="open-console" href="/agent" hidden>Buy something</a>
     </div>
     <dl class="facts">
       <dt>Spending wallet</dt><dd><code id="agent-wallet" class="mono"></code></dd>
-      <dt>Spendable</dt><dd id="agent-balance"></dd>
       <dt>Limit</dt><dd id="agent-limit"></dd>
       <dt id="agent-lending-dt">Shared</dt><dd id="agent-lending"></dd>
     </dl>
@@ -122,10 +119,10 @@
     <form id="create-form">
       <div class="group-head"><h3>Spending limits</h3></div>
       <div class="fieldset">
-        <div class="f-row"><label for="c-pp">Each payment<span class="hint">Most it may pay in one payment</span></label><span class="amount-input"><input id="c-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" value="25" required><span class="muted">CCD</span></span></div>
-        <div class="f-row"><label for="c-pd">Each day<span class="hint">Counted from its wallet’s payments, UTC day</span></label><span class="amount-input"><input id="c-pd" name="perDayCcd" type="number" min="0.000001" step="any" value="60" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><label for="c-pp">Each payment<span class="hint">The most one payment may be</span></label><span class="amount-input"><input id="c-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" value="25" required><span class="muted">CCD</span></span></div>
+        <div class="f-row"><label for="c-pd">Each day<span class="hint">Counted from the spending wallet’s payments, UTC day</span></label><span class="amount-input"><input id="c-pd" name="perDayCcd" type="number" min="0.000001" step="any" value="60" required><span class="muted">CCD</span></span></div>
       </div>
-      <div class="group-head" id="c-fund-head"><h3>Start its wallet with</h3></div>
+      <div class="group-head" id="c-fund-head"><h3>Start with</h3></div>
       <div class="fieldset" id="c-fund-set">
         <label class="f-row" for="c-fund"><span>Test CCD<span class="hint">From your testnet account</span></span><span class="amount-input"><input id="c-fund" name="fundCcd" type="number" min="0" step="any" value="60"><span class="muted">CCD</span></span></label>
       </div>
@@ -143,6 +140,17 @@
   <section id="requests" class="ask-sheet" aria-labelledby="requests-h" hidden>
     <h3 id="requests-h" class="t-small muted t-ui">Asked of you</h3>
     <ul id="request-list" class="request-list"></ul>
+  </section>
+
+  <section class="funds" aria-labelledby="fund-h">
+    <h3 id="fund-h" class="t-small muted t-ui">Spendable</h3>
+    <p class="funds-amount num" id="agent-balance"></p>
+    <form id="fund-form" class="funds-form">
+      <label class="visually-hidden" for="f-amt">Amount to add</label>
+      <span class="amount-input"><input id="f-amt" name="amountCcd" type="number" min="0.000001" max="1000" step="any" value="20" required><span class="muted">CCD</span></span>
+      <button class="btn btn-primary" type="submit">Add funds</button>
+    </form>
+    <p class="t-small muted">From your testnet account.</p>
   </section>
 
   <section class="lends" aria-labelledby="lend-h">
@@ -165,15 +173,7 @@
       <form id="limit-form" class="fieldset">
         <div class="f-row"><label for="l-pp">Each payment</label><span class="amount-input"><input id="l-pp" name="perPaymentCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
         <div class="f-row"><label for="l-pd">Each day (UTC)</label><span class="amount-input"><input id="l-pd" name="perDayCcd" type="number" min="0.000001" step="any" required><span class="muted">CCD</span></span></div>
-        <div class="f-row"><span class="t-small muted">Saved on-chain.</span><button class="text-btn" type="submit">Save limit</button></div>
-      </form>
-    </section>
-
-    <section class="fund" aria-labelledby="fund-h">
-      <div class="group-head"><h3 id="fund-h">Fund</h3></div>
-      <form id="fund-form" class="fieldset">
-        <div class="f-row"><label for="f-amt">Add to your balance</label><span class="amount-input"><input id="f-amt" name="amountCcd" type="number" min="0.000001" max="1000" step="any" value="20" required><span class="muted">CCD</span></span></div>
-        <div class="f-row"><span class="t-small muted">From your testnet account.</span><button class="text-btn" type="submit">Send</button></div>
+        <div class="f-row"><span class="t-small muted">Saved on-chain.</span><button class="btn btn-secondary" type="submit">Save limit</button></div>
       </form>
     </section>
 
@@ -204,6 +204,7 @@
     </div>
   </form>
 </dialog>
+<p class="quiet-link"><a id="observe-link" href="/observe">Activity log</a></p>
 </main>
 </body>
 </html>

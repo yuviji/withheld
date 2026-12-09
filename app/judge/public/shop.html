@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/withheld/base.css">
 <link rel="stylesheet" href="/withheld/pages.css">
+<script src="/slip/sig-path.js"></script>
 <script type="module" src="/withheld/pages/shop.mjs"></script>
 </head>
 <body class="page-shop">
@@ -14,7 +15,7 @@
 <header class="shopbar">
   <div class="frame topbar">
     <div style="display:flex;align-items:baseline;gap:12px"><a class="shop-name" href="/shops" id="shop-name-top">Shop</a></div>
-    <nav class="navlinks" aria-label="Pages"><a href="/shops">Shops</a><a href="/agent">Buy</a><a class="wide" href="/owner">Account</a></nav>
+    <nav class="navlinks" aria-label="Pages"><a href="/shops">Shops</a><a href="/owner">Account</a><a href="/docs">Docs</a></nav>
   </div>
 </header>
 <main id="main" class="frame shop-main">
@@ -47,6 +48,37 @@
         <button class="btn btn-primary" type="submit" id="checkout-ask">Buy</button>
         <a class="btn btn-primary" href="/owner" id="no-agent" hidden>Continue</a>
       </form>
+    </section>
+
+    <section id="purchase" class="purchase" aria-label="Your purchase" hidden>
+      <p id="purchase-status" class="t-small muted" role="status">Buying…</p>
+      <section id="ask" class="ask-card" aria-labelledby="ask-h" hidden>
+        <p class="t-small where">Once for this shop</p>
+        <h2 id="ask-h" class="t-lead t-strong" tabindex="-1">One thing from you</h2>
+        <p id="ask-question" class="q t-ui"></p>
+        <div id="ask-card"></div>
+        <p id="ask-how" class="demo-note"></p>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="approve">Approve</button>
+          <button class="btn btn-secondary" type="button" id="decline">Not now</button>
+        </div>
+        <p id="ask-status" role="status" class="t-small muted"></p>
+      </section>
+      <section id="result" class="result" aria-labelledby="result-h" hidden>
+        <h2 id="result-h" class="say reading t-lead" tabindex="-1">Result</h2>
+        <p id="result-line" class="reading muted"></p>
+        <div id="result-receipt-slot"></div>
+        <div class="why"><p class="t-small" id="result-summary"></p></div>
+        <table id="result-checks" class="checks" aria-label="The shop's checks"></table>
+        <p id="result-tx" class="t-small"></p>
+        <p><a id="result-receipt" class="btn btn-secondary" href="#" hidden>Receipt</a></p>
+      </section>
+      <button class="text-btn" type="button" id="buy-again" hidden>Buy something else</button>
+      <div class="purchase-engine" hidden>
+        <form id="run-form"><select id="agent-pick"></select><input id="instruction" type="text"><button id="run" type="submit"></button><button id="stop" type="button"></button></form>
+        <h2 id="console-h"></h2><p id="console-who"></p>
+        <section id="run-section"><ol id="run-log"></ol></section>
+      </div>
     </section>
 
     <section id="catalog-section" class="also" aria-labelledby="catalog-h" style="margin-top:var(--space-6)">

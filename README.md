@@ -16,9 +16,10 @@ The shop's own key co-signs (sponsors) the agent's x402 payment. Before it does,
 
 | Route | What you do there |
 | --- | --- |
-| `/owner` | Start as a demo owner (21 or older, or born 2008), create an agent, set its spending limit, answer a shop's question, stop lending a fact, revoke |
-| `/agent` | The agent console: type an instruction ("buy a red under 20 CCD") and watch the agent plan and pay |
-| `/shop/wine` | The Demo wine shop: its catalog, the one fact it asks for, and the x402 `402` an agent receives |
+| `/owner` | Account: balance, add funds, spending limits, what you share, activity |
+| `/shops` | The shops |
+| `/shop/wine` | The wine shop. Buying happens on this page |
+| `/observe` | Activity log. `/agent` opens the same page |
 | `/docs` | Developer docs for shops: routes, the flow, the middleware |
 | `/judge` | The earlier one-button page: a paid run and a refused proof, live on testnet |
 

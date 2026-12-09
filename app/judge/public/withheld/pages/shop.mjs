@@ -1,9 +1,10 @@
-// A shop's storefront (/shop/<key>): its catalog and the one fact it asks. Buy hands the order to the agent console,
-// which runs it. A person doesn't pay here; the shop pays the network fee. A visitor with no setup yet is sent through
+// A shop's storefront (/shop/<key>): its catalog and the one fact it asks. Buy runs the purchase in place (purchase.mjs):
+// working, the one-time fact request, the result and the receipt. A person doesn't pay here; the shop pays the network fee. A visitor with no setup yet is sent through
 // the one setup (the owner app).
 import { api, session } from '../api.mjs';
 import { instructionFor } from '../orders.mjs';
 import { drawItem, sealSvg } from '../bottle.mjs';
+import { buy, resume } from './purchase.mjs';
 import { $, fail, focusNext, h, query, show } from '../ui.mjs';
 
 const [, , key = 'wine'] = location.pathname.split('/');
@@ -77,6 +78,8 @@ async function boot() {
     show($('#checkout-fields'), false);
     show($('#checkout-ask'), false);
     show($('#no-agent'), true);
+  } else if (query().get('resume')) {
+    purchase(() => resume(agent));
   }
 }
 let agent = null;
@@ -87,8 +90,28 @@ $('#checkout-form').addEventListener('submit', (e) => {
   const f = Object.fromEntries(new FormData(e.target));
   const qty = Math.min(3, Math.max(1, Number(f.qty) || 1));
   const item = items.find((i) => i.sku === f.sku);
-  const send = new URLSearchParams({ agent: String(agent), shop: key, instruction: instructionFor(item, qty), go: '1' });
-  location.assign(`/agent?${send}`);
+  purchase(() => buy(agent, instructionFor(item, qty)));
+});
+
+// The purchase takes the place of the buy form until the shopper starts another.
+async function purchase(start) {
+  show($('#checkout'), false);
+  show($('#purchase'), true);
+  show($('#buy-again'), false);
+  focusNext($('#purchase'));
+  try {
+    await start();
+  } finally {
+    show($('#buy-again'), $('#ask').hidden);
+  }
+}
+$('#buy-again').addEventListener('click', () => {
+  show($('#purchase'), false);
+  show($('#ask'), false);
+  show($('#result'), false);
+  $('#result-receipt-slot').replaceChildren();
+  show($('#checkout'), true);
+  focusNext($('#checkout-sku'));
 });
 
 boot();

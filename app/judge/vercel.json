@@ -49,8 +49,12 @@
       "destination": "/owner.html"
     },
     {
+      "source": "/observe",
+      "destination": "/observe.html"
+    },
+    {
       "source": "/agent",
-      "destination": "/agent.html"
+      "destination": "/observe.html"
     },
     {
       "source": "/docs",

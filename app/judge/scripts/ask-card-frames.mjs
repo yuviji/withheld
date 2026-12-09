@@ -13,7 +13,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_CORE);
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
-  const file = path.join(PUBLIC, p === '/owner' ? '/owner.html' : p === '/agent' ? '/agent.html' : decodeURIComponent(p));
+  const file = path.join(PUBLIC, p === '/owner' ? '/owner.html' : p === '/agent' ? '/observe.html' : decodeURIComponent(p));
   if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
 }).listen(0);

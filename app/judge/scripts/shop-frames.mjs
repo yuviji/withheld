@@ -65,7 +65,7 @@ const frames = [
   ['market-filter-25', '/shops', { ready: '#shops .shop-card', wait: 600, before: (p) => p.getByRole('button', { name: /^25\+/ }).first().click().catch(() => {}) }],
   ...['wine', 'car-hire', 'bus', 'passport-photos', 'tattoo', 'camper', 'spa'].map((k) => [`shop-${k}`, `/shop/${k}`, OUT]),
   ...['wine', 'car-hire', 'knives'].map((k) => [`shop-${k}-signed-in`, `/shop/${k}`, SIGNED]),
-  ['agent-console', `/agent?agent=${agent.agentId}&shop=wine`, { owner: 'agent', ready: 'main', wait: 1400 }],
+  ['agent-console', `/observe?agent=${agent.agentId}&shop=wine`, { owner: 'agent', ready: 'main', wait: 1400 }],
 ];
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   for (const [name, url, opts] of frames) {

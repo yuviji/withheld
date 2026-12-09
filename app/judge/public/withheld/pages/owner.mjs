@@ -68,7 +68,7 @@ function renderReady() {
     const key = v?.agentId === agentId ? keyOf(v) : null;
   if (key && !$('#ob-hand').dataset.key) {
     $('#ob-hand').dataset.key = key;
-    $('#ob-hand').replaceChildren(hand(key, null, `Agent ${agentId}'s hand`, 'id-hand') ?? '');
+    $('#ob-hand').replaceChildren(hand(key, null, 'Your hand', 'id-hand') ?? '');
     drawWhenReady($('#ob-hand'));
   }
   const shops = store.get().shops ?? [];
@@ -171,7 +171,7 @@ async function loadMe(want = store.get().agentId) {
 
 const CREATE_NOTE = {
   demo: $('#create-note').textContent, // owner.html's own line: the server signs all five
-  wallet: 'Your wallet approves register, bind, and pin. The wallet is opened here and funded with 50 CCD. Each step links to CCDExplorer.',
+  wallet: 'Your wallet approves three steps. The spending wallet is opened here and starts with 50 CCD. Each step links to CCDExplorer.',
 };
 
 function render() {
@@ -203,7 +203,7 @@ function render() {
   show($('#c-fund-set'), !viaWallet);
   $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
   const pick = $('#agent-pick');
-  pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name}`)));
+  pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, a.status === 'Revoked' ? 'Stopped' : (a.wallet ? short(a.wallet) : 'Ready'))));
   show($('#agents-empty'), me.agents.length === 0);
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
@@ -229,9 +229,8 @@ function renderFinish() {
   show($('#create-finish'), Boolean(u));
   show($('#create-abandon'), Boolean(u));
   if (!u) return;
-  const name = u.agentId ? `Agent ${u.agentId}` : 'your account';
-  $('#create-finish').textContent = `Finish ${name}`;
-  $('#create-h').textContent = `Finish ${name}`;
+  $('#create-finish').textContent = 'Finish';
+  $('#create-h').textContent = 'Finish setup';
   if (!$('#create-status').textContent) say($('#create-status'), unfinishedLine(u, { refused: false }), 'notice');
   document.body.classList.add('create-open');
 }
@@ -323,7 +322,7 @@ async function create(button, starting, run, { steps = $('#create-steps'), statu
   } else progress.onEvent({ event: 'error' });
   if (out.line) say(onboarding && !unfinished() ? status : $('#create-status'), out.line, 'error');
   if (out.error) fail(err, out.error);
-  focusNext({ console: $('#open-console'), heading: $('#agent-h'), finish: $('#create-finish'), create: $('#create-agent') }[out.focus]);
+  focusNext({ console: $('#agent-h'), heading: $('#agent-h'), finish: $('#create-finish'), create: $('#create-agent') }[out.focus]);
 }
 
 // ---------- one agent ----------
@@ -367,7 +366,6 @@ function unreadAgent(agentId) {
   $('#agent-status-line').textContent = 'Couldn’t be read just now.';
   $('#agent-badge').textContent = '';
   show($('#agent-badge-img'), false);
-  show($('#open-console'), false);
   $('#agent-card').replaceChildren();
   for (const id of ['#agent-wallet', '#agent-balance', '#agent-limit', '#agent-lending']) $(id).textContent = '';
   $('#lend-controls').replaceChildren();
@@ -405,20 +403,18 @@ function renderAgent(v) {
   document.body.classList.toggle('agent-revoked', revoked);
   if (v.walletPublicKey) agentKeys.set(v.agentId, v.walletPublicKey);
   else if (!keyOf(v)) loadAgentKey(v.agentId);
-  $('#agent-hand').replaceChildren(hand(keyOf(v), null, `${v.name}'s hand`, `id-hand${revoked ? ' revoked' : ''}${turnedRevoked ? ' turning' : ''}`) ?? '');
+  $('#agent-hand').replaceChildren(hand(keyOf(v), null, 'Your hand', `id-hand${revoked ? ' revoked' : ''}${turnedRevoked ? ' turning' : ''}`) ?? '');
   drawWhenReady($('#agent-hand'));
   // A half-made agent (its wallet not bound, or its card not pinned) can't buy yet: no badge, no console, the reason.
   // An agent left unfinished (no wallet in the registry) is said the same way, after the page dropped its record.
   const u = unfinished();
   let notFinished = null;
   if (u?.agentId === v.agentId) notFinished = missing(u);
-  else if (!revoked && !v.wallet && v.owner != null) notFinished = 'its wallet isn’t bound';
+  else if (!revoked && !v.wallet && v.owner != null) notFinished = 'the spending wallet isn’t ready yet';
   const half = notFinished !== null;
   $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
     : [revoked ? h('span', { class: `refused-word${turnedRevoked ? ' turning' : ''}` }, 'Stopped') : (v.status === 'Active' ? 'Active' : (v.status ?? 'Unknown'))]));
   show($('#agent-badge-img'), v.status === 'Active' && !half);
-  $('#open-console').textContent = 'Buy something';
-  show($('#open-console'), !revoked && !half);
   $('#lend-h').textContent = revoked ? 'Stopped' : 'What you share';
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
@@ -426,7 +422,7 @@ function renderAgent(v) {
   $('#agent-balance').textContent = ccd(v.walletBalanceCcd) ?? 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
   $('#agent-card').replaceChildren();
-  $('#open-console').href = `/agent?agent=${v.agentId}`;
+  $('#observe-link').href = `/observe?agent=${v.agentId}`;
   const shops = store.get().shops;
   const name = (key) => shops.find((s) => s.key === key) ?? { name: key, asks: 'its fact' };
   show($('#agent-lending-dt'), !revoked); // a revoked agent lends nothing: no shop co-signs for it
@@ -434,8 +430,7 @@ function renderAgent(v) {
   $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
   const cards = (revoked
     ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'No shop will sign.'),
-      h('p', { class: 'how reading muted' }, 'Shops refuse your payments. Your wallet still holds its CCD.'),
-      h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, h('span', { class: 'label' }, 'New spending limit'), ' ', h('span', { 'aria-hidden': 'true' }, '→')))]
+      h('p', { class: 'how reading muted' }, 'Shops refuse your payments. Your wallet still holds its CCD.'))]
     : Object.entries(v.consent ?? {}).map(([k, lent]) => lendCard(v, k, lent, name(k))));
   // A card already in place stays put: re-inserting a node restarts its running strike.
   const slot = $('#lend-controls');
@@ -516,7 +511,7 @@ $('#limit-form').addEventListener('submit', (e) => {
 $('#fund-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const { amountCcd } = Object.fromEntries(new FormData(e.target));
-  write((opts) => api.fund(store.get().agentId, { amountCcd }, opts), $('section.fund'));
+  write((opts) => api.fund(store.get().agentId, { amountCcd }, opts), $('section.funds'));
 });
 
 $('#revoke').addEventListener('click', () => $('#revoke-dialog').showModal());
@@ -539,7 +534,7 @@ function loadRequests() {
     h('p', { class: 't-small muted t-ui' }, `${r.shopName ?? 'A shop'} asks`),
     h('p', { class: 't-title' }, `Are you ${r.asks ?? 'able to prove it'}?`),
     h('p', { class: 'muted' }, `Asked ${time(r.createdAt)}.`),
-    factCard({ asks: r.asks, wallet: isWallet(), honest: 'You prove it once for this agent; the agent carries the shop’s grant and the shop checks the proof again on every payment. Private, not anonymous: the proof carries a credential ID.' }),
+    factCard({ asks: r.asks, wallet: isWallet(), honest: 'You prove it once. The shop checks it again on every payment. Your name stays hidden.' }),
     h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
@@ -560,7 +555,7 @@ async function answer(request, yes, button) {
       else out = await api.approve({ request: request.token });
       if (out.grant?.token) session.setGrant(request.agentId, request.shop ?? 'wine', out.grant.token);
       session.setPending(request.agentId, { request, answer: out.answer });
-      const next = h('a', { href: `/agent?agent=${request.agentId}&resume=1` }, 'Continue');
+      const next = h('a', { href: `/shop/${encodeURIComponent(request.shop ?? 'wine')}?agent=${request.agentId}&resume=1` }, 'Continue');
       li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
       next.className = 'btn btn-primary';
       focusNext(next);
@@ -587,7 +582,7 @@ function activityRow(i) {
   let what = i.line ?? '';
   let second = SECOND[i.kind] ?? '';
   if (i.kind === 'waiting') {
-    what = what.replace(/^Waiting for the owner: /, '');
+    what = what.replace(/^Waiting for (the owner|you): /, '');
     if (i.resolved) second = `${RESOLVED[i.resolved.status] ?? 'Answered'} at ${clock(i.resolved.at)}.`;
   }
   if (i.kind === 'payment') {
@@ -635,7 +630,7 @@ async function loadActivity(agentId, signal) {
   if (ordered.some((li, n) => li !== list.children[n])) list.replaceChildren(...ordered);
   if (out.items[0] && (!activitySince || out.items[0].at > activitySince)) activitySince = out.items[0].at;
   say($('#activity-read'), `Read from the chain${out.private ? ' and your own records' : ''} at ${time(out.readAt)}.`);
-  const reg = [...list.children].find((li) => li.dataset.kind === 'registry' && /^Registered/.test(li.querySelector('.what')?.textContent ?? ''));
+  const reg = [...list.children].find((li) => li.dataset.kind === 'registry' && /^Account opened/.test(li.querySelector('.what')?.textContent ?? ''));
   const regLink = reg?.querySelector('a[data-tx]');
   $('#agent-register').replaceChildren(regLink ? explorerLink(regLink.dataset.tx, 'Registration') : '');
   list.setAttribute('aria-live', 'polite');

@@ -1,4 +1,6 @@
-// Agent console: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
+// The purchase flow, in two places. On a shop page (shopper mode) `buy` / `resume` run it in place: working, the one-time
+// fact request, the result and the receipt, with no agent wording. On /observe (the internal activity log) it is the
+// agent console with its step-by-step run log. Below: an instruction, the agent's streamed run, the owner's answer when a shop asks for a fact (one tap
 // for a server-side owner, the wallet's proof for a wallet owner), the resumed run and its result as the design's receipt.
 // Query: ?agent=<id>&instruction=<text> prefills; ?resume=1 carries on the run this tab's owner app answered.
 // The request, the owner's answer and the shop's grant are tokens the API hands the page (api.mjs session.carry).
@@ -7,8 +9,10 @@ import { runLine } from '../orders.mjs';
 import { finishStep, dropOnStop } from '../receipt-state.mjs';
 import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
 import { factCard } from '../fact-card.mjs';
+import { shopperLine } from '../shopper-line.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
+const SHOPPER = document.body.classList.contains('page-shop');
 const err = $('#error');
 const log = $('#run-log');
 let controller = null;
@@ -27,6 +31,7 @@ function paidProps(r, view, status) {
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey ?? signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
     shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
+    ...(SHOPPER && status ? { statusLine: status } : {}),
   };
 }
 
@@ -41,7 +46,7 @@ function showWaiting(e) {
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
   });
   slot.append(live);
-  $('#result-h').textContent = 'The shop is running its checks.';
+  $('#result-h').textContent = SHOPPER ? 'Buying…' : 'The shop is running its checks.';
   show($('#result'), true);
 }
 
@@ -63,7 +68,7 @@ function logEvent(e) {
 
 const agentId = () => Number($('#agent-pick').value);
 // The shop this console sends the agent to (?shop=<key>, from the owner app's or a storefront's link); wine when unsaid.
-const shopKey = query().get('shop') || 'wine';
+const shopKey = query().get('shop') || location.pathname.match(/^\/shop\/([^/]+)/)?.[1] || 'wine';
 let shopName = null; // read from GET /shops/<key> once
 api.shop(shopKey).then((s) => { shopName = s.name; }, () => {});
 const agentView = () => (me?.agents ?? []).find((a) => a?.agentId === agentId());
@@ -88,8 +93,9 @@ async function run(body) {
       finish(result);
     });
   } catch (x) {
+    releasePurchase?.();
     if (isAbort(x)) {
-      say(err, 'Stopped watching. The agent may still finish on the server: check the owner app’s activity.');
+      say(err, SHOPPER ? 'Stopped. You can try again.' : 'Stopped watching. The agent may still finish on the server: check the owner app’s activity.');
       if (dropOnStop(live)) {
         live.remove();
         live = null;
@@ -110,7 +116,7 @@ function finish(result) {
     $('#ask-question').textContent = pending.question ?? result.line;
     $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet: me.owner.kind === 'wallet' }));
     $('#ask-how').textContent = me.owner.kind === 'wallet' ? 'Your Concordium wallet makes the proof.' : '';
-    $('#approve').textContent = me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`;
+    $('#approve').textContent = SHOPPER ? 'Approve' : (me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`);
     say($('#ask-status'), '');
     show($('#ask'), true);
     focusNext($('#approve'));
@@ -126,17 +132,19 @@ function finish(result) {
   const view = agentView();
   // What this run's status check read; else the owner session's view, read when the page loaded.
   const status = registryStatus(checks) ?? view?.status ?? null;
+  const voice = SHOPPER ? shopperLine(result.line ?? '') : result.line;
   $('#result-h').textContent = accepted
-    ? `Bought. The shop ran its ${checksRan(checks)} checks, co-signed and paid the network fee.`
-    : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
-  $('#result-line').textContent = planner ? 'You set that limit. The shop reads it too.'
-    : result.outcome === 'error' ? result.line ?? '' : '';
+    ? (SHOPPER ? 'Bought.' : `Bought. The shop ran its ${checksRan(checks)} checks, co-signed and paid the network fee.`)
+    : planner ? (SHOPPER ? 'Not bought.' : result.line) : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
+  $('#result-line').textContent = planner ? (SHOPPER ? voice : 'You set that limit. The shop reads it too.')
+    : result.outcome === 'error' ? (SHOPPER ? voice : result.line ?? '') : '';
   if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
   const slot = $('#result-receipt-slot');
   const step = finishStep(result, Boolean(live));
   const refusal = {
     refused: true, shopName: result.shopName ?? shopName ?? 'Shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
-    line: result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
+    line: SHOPPER && planner ? voice : result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
+    ...(SHOPPER && status ? { statusLine: status } : {}),
     agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
   };
   if (step === 'cosign' && r) live.cosign(paidProps(r, view, status), { animate: false }); // co-signed on screen already, unless that event was missed
@@ -156,6 +164,7 @@ function finish(result) {
   show(receipt, Boolean(accepted && r?.id));
   show(res, true);
   focusNext($('#result-h'));
+  releasePurchase?.();
 }
 
 async function answer(yes) {
@@ -181,9 +190,9 @@ async function answer(yes) {
   $('#approve').textContent = label;
   if (out.grant?.token) session.setGrant(agentId(), request.shop ?? shopKey, out.grant.token);
   session.setPending(agentId(), { request, answer: out.answer });
-  say($('#ask-status'), out.line ?? '');
+  say($('#ask-status'), SHOPPER ? shopperLine(out.line ?? '') : (out.line ?? ''));
   // A refused proof's checks come back with the resumed run's result; the log says the answer once.
-  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, out.line ?? 'The owner didn’t prove it.'));
+  if (out.status !== 'approved') log.append(h('li', { dataset: { event: 'answer', status: out.status } }, SHOPPER ? shopperLine(out.line ?? 'Not proved.') : (out.line ?? 'The owner didn’t prove it.')));
   pending = null;
   await run({ resume: request.token, answer: out.answer });
 }
@@ -209,6 +218,52 @@ $('#run-form').addEventListener('submit', (e) => {
   run({ instruction });
 });
 
+// ---------- shopper mode (a shop page) ----------
+// The page's one setup: the owner's view, and the account the order is made with.
+async function open(id) {
+  me ??= await api.me();
+  $('#agent-pick').replaceChildren(h('option', { value: id, selected: true }, SHOPPER ? 'Account' : `Agent ${id}`));
+  $('#agent-pick').value = String(id);
+  session.setAgent(id);
+}
+
+// A shopper's buy stays open through the fact request. It settles when the purchase is paid, refused or stopped.
+let releasePurchase = null;
+function holdPurchase() {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  releasePurchase = () => { releasePurchase = null; release(); };
+  return gate;
+}
+async function untilShown(work) {
+  const gate = holdPurchase();
+  try {
+    await work();
+    await gate;
+  } catch (e) {
+    releasePurchase?.();
+    throw e;
+  }
+}
+
+export async function buy(id, instruction) {
+  await open(id);
+  log.replaceChildren();
+  $('#instruction').value = instruction;
+  return untilShown(() => run({ instruction }));
+}
+
+// Carries on a run the shopper answered elsewhere (the account page's request list).
+export async function resume(id) {
+  await open(id);
+  const carried = session.pending(id);
+  if (!carried?.request?.token) return false;
+  log.replaceChildren();
+  pending = carried.request;
+  await untilShown(() => run({ resume: carried.request.token, answer: carried.answer }));
+  return true;
+}
+
 // ---------- boot ----------
 // The signed-out state says why, and leads to the Owner app.
 function signedOut(why, go) {
@@ -219,6 +274,7 @@ function signedOut(why, go) {
 }
 
 async function boot() {
+  if (SHOPPER) return;
   if (!session.token()) {
     // Only a visitor sent here by the Owner app (its link carries ?agent=) has an owner open somewhere else.
     signedOut(query().has('agent') ? 'Your owner is open in the tab you started it in. Switch back to that tab, or start a new owner here.' : null);

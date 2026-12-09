@@ -115,7 +115,7 @@ body.has-agent #create { order: 5; }
 .lend .next-link { margin-top: var(--space-4); }
 .activity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); gap: var(--space-3); flex-wrap: wrap; }
 .activity-head h3 { margin: 0; }
-.activity-list:empty::before { content: 'Nothing yet. Payments, refusals and your registry writes show here.'; display: block; padding: var(--space-4) 0; color: var(--withheld); }
+.activity-list:empty::before { content: 'Nothing yet. Payments, refusals and your changes show here.'; display: block; padding: var(--space-4) 0; color: var(--withheld); }
 .activity-list .act-row .tx a { font-size: var(--text-small); }
 .activity-list .act-row .tx { column-gap: var(--space-3); }
 #activity-read { margin-top: var(--space-2); }
@@ -130,7 +130,7 @@ body.has-agent #create { order: 5; }
 body.create-unfinished #create .sub, body.create-unfinished #create-form > :not(#create-status):not(#create-finish):not(#create-abandon) { display: none; }
 #create-abandon { display: block; margin: var(--space-3) auto 0; }
 .amount-input input:disabled { color: var(--withheld); }
-body.agent-revoked .settings .limits, body.agent-revoked .settings .fund, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
+body.agent-revoked .settings .limits, body.agent-revoked .funds, body.agent-revoked .revoke > :not(#write-steps):not(#write-status) { display: none; }
 .revoke p { margin-top: 2px; }
 
 /* the owner's proof request, as the sheet card */
@@ -210,15 +210,16 @@ dialog p.t-small { margin-top: var(--space-3); }
   .owner-grid { display: flex; flex-direction: column; gap: var(--space-6); padding-top: var(--space-2); max-width: 680px; margin: 0 auto; }
   .owner-left, .owner-right { display: contents; }
   .owner-grid { align-items: stretch; }
-  .owner-me { order: 1; } .agents-pick { order: 2; } .who { order: 3; } .ask-sheet { order: 4; } .lends { order: 5; } .activity { order: 6; } .settings { order: 7; } #create { order: 8; }
-  body.has-agent #create { order: 8; } /* the text link closes the page, after the settings */
-  body.create-unfinished #create { order: 2; } /* Finish Agent N: right under the owner, above the agent */
+  .owner-me { order: 1; } .agents-pick { order: 2; } .who { order: 3; } .funds { order: 4; } .ask-sheet { order: 5; } .lends { order: 6; } .activity { order: 7; } .settings { order: 8; } #create { order: 9; }
+  body.has-agent #create { order: 9; }
+  body.create-unfinished #create { order: 2; }
 }
 @media (max-width: 700px) {
   /* phone: the lend cards come right after the button, the facts list after them */
   .who:not([hidden]) { display: contents; }
   .who-head { order: 3; }
-  .ask-sheet { order: 4; } .lends { order: 5; } .who .facts { order: 6; margin-top: 0; } .activity { order: 7; } .settings { order: 8; } #create, body.has-agent #create { order: 9; } body.create-unfinished #create { order: 2; }
+  .funds { order: 4; }
+  .ask-sheet { order: 5; } .lends { order: 6; } .who .facts { order: 7; margin-top: 0; } .activity { order: 8; } .settings { order: 9; } #create, body.has-agent #create { order: 10; } body.create-unfinished #create { order: 2; }
   .who #agent-hand svg { width: 200px; height: 64px; }
   .who .go { width: 100%; height: var(--button-phone); }
   .lend { padding: var(--space-5) var(--space-4); }
@@ -256,8 +257,7 @@ dialog p.t-small { margin-top: var(--space-3); }
 .next-link { gap: var(--space-2); justify-content: flex-start; text-decoration: none; }
 .next-link .label { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
 .next-link:hover .label { text-decoration-color: var(--ink); }
-.create-toggle { display: none; }
-body.has-agent .create-toggle { display: inline-flex; }
+.create-toggle { display: none !important; } /* one account is enough: no second one is offered */
 body.has-agent:not(.create-open) #create > :not(.create-toggle) { display: none; }
 body.has-agent.create-open .create-toggle { display: none; }
 @media (max-width: 700px) { .shopbar .navlinks a.wide { display: none; } }
@@ -329,3 +329,24 @@ body.agent-revoked .create-toggle { display: none !important; }
 #no-agent { margin-top: 0; }
 .shop-main .art .shop-art { display: flex; align-items: center; justify-content: center; inset: 0 -100%; }
 .shop-main .art .shop-art svg { height: 84%; width: auto; }
+
+/* The purchase, in place on a shop page: the fact request and the receipt take the buy form's place. */
+.purchase { margin-top: var(--space-5); }
+.purchase:has(#ask:not([hidden]), #result:not([hidden])) #purchase-status { display: none; }
+.purchase:has(#ask:not([hidden])) #buy-again { display: none; }
+.purchase #result-checks, .purchase #result-summary { display: none; }
+.purchase .ask-card { box-shadow: var(--shadow-float); padding: var(--space-6); border-radius: var(--radius-group); background: var(--paper); }
+@media (max-width: 700px) { .purchase .ask-card { padding: var(--space-5) var(--space-4); } }
+.purchase .result { margin-top: var(--space-4); }
+.purchase #buy-again { margin-top: var(--space-4); }
+.quiet-link { margin: var(--space-8) 0 var(--space-4); text-align: center; font-size: 0.8125rem; }
+.quiet-link a { color: var(--withheld); text-decoration: none; }
+.quiet-link a:hover { text-decoration: underline; }
+
+/* Balance first: the spendable amount and adding funds lead the account. */
+.funds { margin-bottom: var(--space-7); }
+.funds-amount { margin: var(--space-1) 0 var(--space-4); font-size: clamp(2.25rem, 5vw, 3rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+.funds-form { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.funds-form .amount-input { flex: 1 1 140px; max-width: 220px; }
+.funds-form .btn { flex: 0 0 auto; }
+.funds + .t-small, .funds > .t-small:last-child { margin-top: var(--space-3); }

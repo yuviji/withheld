@@ -162,23 +162,23 @@ export async function createAgentDemo(ctx, owner, { perPaymentCcd, perDayCcd, fu
   const walletIndex = await claimIndex(ctx.ids.agent, ctx.store, `agent wallet for ${owner.account}`, ctx.caps.agents);
   const wallet = agentWalletOf(ctx, walletIndex, global);
 
-  onStep({ id: 'wallet', status: 'started', label: `The agent’s own new wallet (agent identity, credential ${walletIndex})` });
-  onStep({ id: 'register', status: 'started', label: 'Register in the Agent Registry, with your limit' });
+  onStep({ id: 'wallet', status: 'started', label: 'Opening a spending wallet' });
+  onStep({ id: 'register', status: 'started', label: 'Saving your limit' });
   const [deployed, registered] = await Promise.all([
     deployAccount(ctx.ids.agent, walletIndex).then(async (d) => { await waitFinal(d.hash); return d; }),
     registerBuild(ctx, owner.account, limit, walletIndex).then((b) => sendUpdate(owner.signer, b)).then(async (h) => ({ hash: h, final: await waitFinal(h) })),
   ]);
-  onStep({ id: 'wallet', status: 'done', label: `The agent’s wallet ${deployed.address}`, tx: deployed.hash });
+  onStep({ id: 'wallet', status: 'done', label: `Spending wallet ${deployed.address}`, tx: deployed.hash });
   const agentId = mintedTokenId(registered.final);
-  onStep({ id: 'register', status: 'done', label: `Registered as Agent ${agentId}`, tx: registered.hash, agentId });
+  onStep({ id: 'register', status: 'done', label: 'Account opened', tx: registered.hash, agentId });
 
-  onStep({ id: 'bind', status: 'started', label: 'Bind the wallet, pin the Agent Card, fund the wallet' });
+  onStep({ id: 'bind', status: 'started', label: 'Setting up the wallet' });
   const { setWallet, setUri, card } = await afterMint(ctx, { agentId, owner: owner.account, wallet });
   const walletTxHash = await sendUpdate(owner.signer, setWallet);
   const uriTxHash = await sendUpdate(owner.signer, setUri);
   const fundTxHash = await sendTransfer(owner.signer, wallet.address, fund);
   await Promise.all([waitFinal(walletTxHash), waitFinal(uriTxHash), waitFinal(fundTxHash)]);
-  onStep({ id: 'bind', status: 'done', label: `Wallet bound, card pinned (${card.sha256.slice(0, 12)}…), ${ccdText(fund)} CCD sent`, txs: { setAgentWallet: walletTxHash, setAgentURI: uriTxHash, fund: fundTxHash } });
+  onStep({ id: 'bind', status: 'done', label: `Wallet ready, ${ccdText(fund)} CCD added`, txs: { setAgentWallet: walletTxHash, setAgentURI: uriTxHash, fund: fundTxHash } });
 
   return { agent: await agentView(ctx, agentId), txs: { deployWallet: deployed.hash, register: registered.hash, setAgentWallet: walletTxHash, setAgentURI: uriTxHash, fund: fundTxHash } };
 }
@@ -190,7 +190,7 @@ export async function prepareWalletAgent(ctx, owner, { perPaymentCcd, perDayCcd 
   const walletIndex = await claimIndex(ctx.ids.agent, ctx.store, `agent wallet for ${owner.account}`, ctx.caps.agents);
   const wallet = ctx.ids.agent.addressOf(walletIndex, await globalOf());
   const reservation = ctx.tokens.seal('reservation', { owner: owner.account, walletIndex, wallet, limit, at: new Date().toISOString() });
-  return { reservation, wallet, walletTx: walletTx(await registerBuild(ctx, owner.account, limit, walletIndex), 'Register your agent') };
+  return { reservation, wallet, walletTx: walletTx(await registerBuild(ctx, owner.account, limit, walletIndex), 'Save your limit') };
 }
 
 // Treasury funding for a wallet owner's agent: a fixed amount, once per wallet (the wallet's chain history must show no
@@ -243,14 +243,14 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
   if (final.sender !== owner.account || final.trace?.[0]?.receiveName !== 'CIS-8004.register') throw new AuthError(403, 'That isn’t your register transaction.', 'mismatch');
   const agentId = mintedTokenId(final);
   if ((await metadataText(ctx.read, agentId, WALLET_INDEX_KEY)) !== String(r.walletIndex)) throw new AuthError(403, 'The registered agent doesn’t carry this reservation’s wallet.', 'mismatch');
-  onStep({ id: 'register', status: 'done', label: `Registered as Agent ${agentId}`, tx: txHash, agentId });
+  onStep({ id: 'register', status: 'done', label: 'Account opened', tx: txHash, agentId });
   const wallet = agentWalletOf(ctx, r.walletIndex, await globalOf());
   let deployTx = null;
   if ((await balanceOf(wallet.address)) === null) {
-    onStep({ id: 'wallet', status: 'started', label: `The agent’s own new wallet (credential ${r.walletIndex})` });
+    onStep({ id: 'wallet', status: 'started', label: 'Opening a spending wallet' });
     deployTx = (await deployAccount(ctx.ids.agent, r.walletIndex)).hash;
     await waitFinal(deployTx);
-    onStep({ id: 'wallet', status: 'done', label: `The agent’s wallet ${wallet.address}`, tx: deployTx });
+    onStep({ id: 'wallet', status: 'done', label: `Spending wallet ${wallet.address}`, tx: deployTx });
   }
   const { setWallet, setUri, card } = await afterMint(ctx, { agentId, owner: owner.account, wallet });
   let skipped = null;
@@ -259,7 +259,7 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
     { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, store: ctx.store, onSkip: (why) => { skipped = why; } },
   );
   if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the treasury, sent`, tx: fundTx });
-  else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The treasury couldn’t fund it just now. Send it test CCD under Fund.' });
+  else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The treasury couldn’t add funds just now. Add test CCD under Add funds.' });
   return {
     agentId, wallet: wallet.address, deployTx, card: { url: card.url, sha256: card.sha256 },
     fundTx, fundedBy: fundTx ? `Withheld treasury (testnet), ${TREASURY_FUND_CCD} CCD` : null,
@@ -272,8 +272,8 @@ export async function walletTxsLeft(ctx, agentId, { wallet, card, setWallet, set
   const record = await ctx.read('agent_of', { token_id: agentId }).catch(() => null);
   const pinned = record?.agent_uri === card.url && (record.metadata_hash_hex ?? record.metadata_hash) === card.sha256;
   return [
-    record?.agent_wallet === wallet ? null : walletTx(setWallet, 'Bind the agent’s wallet'),
-    pinned ? null : walletTx(setUri, 'Pin the Agent Card'),
+    record?.agent_wallet === wallet ? null : walletTx(setWallet, 'Set up the spending wallet'),
+    pinned ? null : walletTx(setUri, 'Save on-chain'),
   ].filter(Boolean);
 }
 
@@ -300,14 +300,14 @@ export async function setConsent(ctx, owner, agentId, { shop, lend }, { onStep =
   if (!policy || typeof lend !== 'boolean') throw new AuthError(400, `Send { shop: ${Object.keys(ctx.shops).map((s) => `"${s}"`).join(' | ')}, lend: true | false }.`);
   await requireOwner(ctx, owner, agentId);
   const built = await ctx.read('build_set_metadata', { token_id: Number(agentId), key: consentKeyOf(shop), value_hex: lend ? '' : hex(WITHDRAWN), sender: owner.account });
-  const label = lend ? `Lend ‘${policy.fact}’ to the ${policy.name} again` : `Stop lending ‘${policy.fact}’ to the ${policy.name}`;
+  const label = lend ? `Share ‘${policy.fact}’ with the ${policy.name} again` : `Stop sharing ‘${policy.fact}’ with the ${policy.name}`;
   return { shop, lend, ...(await ownerWrite(ctx, owner, built, label, onStep)) };
 }
 
 export async function revokeAgent(ctx, owner, agentId, _input = {}, { onStep = () => {} } = {}) {
   await requireOwner(ctx, owner, agentId);
   const built = await ctx.read('build_revoke', { token_id: Number(agentId), reason: 'Owner revoked this agent', sender: owner.account });
-  return { revoked: true, ...(await ownerWrite(ctx, owner, built, `Revoke Agent ${agentId} (permanent)`, onStep)) };
+  return { revoked: true, ...(await ownerWrite(ctx, owner, built, 'Stop spending', onStep)) };
 }
 
 export async function fundAgent(ctx, owner, agentId, { amountCcd }, { onStep = () => {} } = {}) {
@@ -319,12 +319,12 @@ export async function fundAgent(ctx, owner, agentId, { amountCcd }, { onStep = (
     throw new AuthError(400, 'Send amountCcd.');
   }
   if (micro <= 0n || micro > 1_000_000_000n) throw new AuthError(400, 'Send between 0 and 1000 CCD.');
-  if (!record.agent_wallet) throw new AuthError(409, `Agent ${agentId} has no wallet.`);
-  if (owner.kind !== 'demo') return { walletTx: { type: 'transfer', label: `Send ${ccdText(micro)} CCD to Agent ${agentId}’s wallet`, sender: owner.account, to: record.agent_wallet, microCcd: String(micro) } };
-  onStep({ id: 'fund', status: 'started', label: `Send ${ccdText(micro)} CCD to Agent ${agentId}’s wallet` });
+  if (!record.agent_wallet) throw new AuthError(409, 'This account has no spending wallet yet.');
+  if (owner.kind !== 'demo') return { walletTx: { type: 'transfer', label: `Add ${ccdText(micro)} CCD`, sender: owner.account, to: record.agent_wallet, microCcd: String(micro) } };
+  onStep({ id: 'fund', status: 'started', label: `Add ${ccdText(micro)} CCD` });
   const hash = await sendTransfer(owner.signer, record.agent_wallet, micro);
   await waitFinal(hash);
-  onStep({ id: 'fund', status: 'done', label: `Sent ${ccdText(micro)} CCD`, tx: hash });
+  onStep({ id: 'fund', status: 'done', label: `Added ${ccdText(micro)} CCD`, tx: hash });
   return { tx: hash };
 }
 

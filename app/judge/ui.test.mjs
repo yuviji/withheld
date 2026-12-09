@@ -260,7 +260,8 @@ test('page routes: each vercel.json page rewrite serves a file in public/; the p
   for (const r of rules) assert.ok(fs.existsSync(path.join(PUBLIC, r.destination)), r.destination);
   assert.equal(pageFor(rules, '/judge'), '/judge.html');
   assert.equal(pageFor(rules, '/owner'), '/owner.html');
-  assert.equal(pageFor(rules, '/agent'), '/agent.html');
+  assert.equal(pageFor(rules, '/observe'), '/observe.html');
+  assert.equal(pageFor(rules, '/agent'), '/observe.html', 'old links keep working');
   assert.equal(pageFor(rules, '/docs'), '/docs.html');
   assert.equal(pageFor(rules, '/shop/wine'), '/shop.html');
   assert.equal(pageFor(rules, '/shop/wine/checkout'), '/shop.html');
@@ -351,7 +352,7 @@ test('signed-out shop page: no empty field to fail on; one Continue to the setup
 
 test('public copy: no "signs only if" and none of the banned words on the pages a judge reads', () => {
   const banned = /\b(instant|instantly|unlinkable|compliant|KYC'd|at once|take back|nothing else|no one else)\b|signs only|\bonly if\b/i;
-  for (const file of ['index.html', 'owner.html', 'shop.html', 'shops.html', 'agent.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
+  for (const file of ['index.html', 'owner.html', 'shop.html', 'shops.html', 'observe.html', 'receipt.html', 'docs.html', 'judge.html', 'judge.js']) {
     const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     assert.doesNotMatch(text, banned, file);
   }
@@ -370,7 +371,7 @@ test('checks ran: the count says how many returned pass or fail, never the rows 
   assert.equal(checksRan(rows), 2);
   assert.equal(checksRan([]), 0);
   assert.equal(checksRan(rows.map((r) => ({ ...r, ok: true }))), 4);
-  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/agent.mjs'), 'utf8');
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8');
   assert.doesNotMatch(page, /\$\{checks\.length\} of its/, 'the count in the line is checksRan, not the number of rows');
 });
 
@@ -588,7 +589,7 @@ test('wallet owner create: a refused pin names the agent and keeps it to finish;
   await withWallet(concordium, respond, async (w) => {
     const x = await w.createAgent('ACCOUNT', { perPaymentCcd: '25', perDayCcd: '60' }, { keep }).catch((e) => e);
     assert.equal(x.name, 'WalletError');
-    assert.equal(x.line, 'Agent 1968 is registered and its wallet is bound, but its Agent Card isn’t pinned yet. Close any open Concordium Wallet window or tab, then press Finish Agent 1968.');
+    assert.equal(x.line, 'Your account is almost ready: one step is still open. Close any open Concordium Wallet window or tab, then press Finish.');
     const { startedAt, ...rest } = kept;
     assert.ok(Math.abs(Date.now() - startedAt) < 5000, 'the page counts the hour a finish is allowed from here');
     assert.deepEqual(rest, { reservation: 'r', txHash: '1'.repeat(64), agentId: 1968, done: ['CIS-8004.setAgentWallet'], sent: {} });
@@ -602,10 +603,10 @@ test('wallet owner create: a refused pin names the agent and keeps it to finish;
   });
   const { unfinishedLine } = await import('./public/withheld/unfinished.mjs');
   assert.equal(unfinishedLine({ agentId: 7, done: [] }),
-    'Agent 7 is registered, but its wallet isn’t bound yet. Close any open Concordium Wallet window or tab, then press Finish Agent 7.');
+    'Your account is open, but the spending wallet isn’t ready yet. Close any open Concordium Wallet window or tab, then press Finish.');
   assert.equal(unfinishedLine({ agentId: 7, done: ['CIS-8004.setAgentWallet'] }, { refused: false }),
-    'Agent 7 is registered and its wallet is bound, but its Agent Card isn’t pinned yet. Press Finish Agent 7.');
-  assert.equal(unfinishedLine({ agentId: null, done: [] }, { refused: false }), 'Your agent is registered, but its wallet isn’t bound yet. Press Finish your agent.');
+    'Your account is almost ready: one step is still open. Press Finish.');
+  assert.equal(unfinishedLine({ agentId: null, done: [] }, { refused: false }), 'Your account is open, but the spending wallet isn’t ready yet. Press Finish.');
 });
 
 test('wallet owner: no Concordium Wallet in the browser is a WalletError with a line for the Connect button', async () => {
@@ -710,7 +711,7 @@ test('owner create flow: the new agent is read before focus moves; a failed read
     loadMe: async () => {}, shownAgentId: () => null, unfinished: () => u, clearUnfinished: () => { cleared = true; },
   });
   assert.ok(cleared);
-  assert.deepEqual(gone, { focus: 'create', line: 'Agent 1968 can’t be finished: the chain refused its registration. Press Create agent to start a new one.' });
+  assert.deepEqual(gone, { focus: 'create', line: 'Your account can’t be finished: the chain refused its registration. Press Set limit to start again.' });
 
   const demo = await createFlow({ run: async () => { throw new Error('boom'); }, loadMe: async () => {}, shownAgentId: () => null });
   assert.equal(demo.focus, 'create');
@@ -762,7 +763,7 @@ test('owner app: onboarding is the way in; no test identity or persona is offere
 test('shops: the product is Withheld, not one shop: shop pages carry no shop of their own, and an unknown shop says it is not open', () => {
   const shop = fs.readFileSync(path.join(PUBLIC, 'shop.html'), 'utf8');
   assert.doesNotMatch(shop, /[Ww]ine/);
-  for (const f of ['index.html', 'owner.html', 'agent.html', 'docs.html']) assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, f), 'utf8'), /<nav[^]*href="\/shop\/wine"[^]*<\/nav>/, f);
+  for (const f of ['index.html', 'owner.html', 'observe.html', 'docs.html']) assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, f), 'utf8'), /<nav[^]*href="\/shop\/wine"[^]*<\/nav>/, f);
   const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/shop.mjs'), 'utf8');
   assert.match(page, /x\?\.status === 404[^]*show\(\$\('#closed'\), true\)/);
   const vercel = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));

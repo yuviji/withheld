@@ -7,6 +7,7 @@ import { statementOf } from '../../packages/withheld-shop/src/zk.mjs';
 import { AccountsExhausted, claimIndex } from './lib/product/accounts.mjs';
 import { capsFrom } from './lib/product/context.mjs';
 import { plan } from './lib/product/planner.mjs';
+import { shopperLine } from './public/withheld/shopper-line.mjs';
 import { FIRST_SPONSOR_INDEX, SHOP_CONFIGS, SPONSORS } from './lib/product/shops.mjs';
 
 const configs = Object.values(SHOP_CONFIGS);
@@ -129,7 +130,34 @@ test('market: the shopper pages (account, buy) carry no agent wording, no limit-
   for (const gone of [/Create another agent/, /Revoke this agent/, /through your agent/, /Create an agent/, /Agent Card/, /Agent Registry\.<\/span>/]) assert.doesNotMatch(owner, gone);
   const ownerJs = read('withheld/pages/owner.mjs');
   for (const gone of [/what to buy`/, /in the Agent Registry'\]/, /What you lend through/, /Create another agent/]) assert.doesNotMatch(ownerJs, gone);
-  const buy = read('agent.html');
+  const buy = read('observe.html');
   for (const gone of [/ignoreLimit/, /misbehaving/, /Concordium testnet\./]) assert.doesNotMatch(buy, gone);
-  assert.doesNotMatch(read('withheld/pages/agent.mjs'), /misbehaving|ignore-limit|Try anyway/);
+  assert.doesNotMatch(read('withheld/pages/purchase.mjs'), /misbehaving|ignore-limit|Try anyway/);
+});
+
+test('market: account activity lines drop agent wording, and a paid line stays', () => {
+  const lines = [
+    'Registered in the Agent Registry.',
+    'Its own wallet was bound in the registry.',
+    'Agent Card pinned (its SHA-256 on chain).',
+    'Owner revoked this agent.',
+    'Owner set the limit: 25 CCD a payment, 60 CCD a day.',
+    'Owner lends ‘21 or older’ to the Demo wine shop again.',
+    'Owner stopped lending ‘21 or older’ to the Demo wine shop.',
+    'The Demo wine shop refused: owner stopped lending ‘21 or older’ to this shop.',
+    'The Demo wine shop refused: owner revoked this agent.',
+    'Over Agent 2031’s limit of 25 CCD a payment. The shop didn’t sign.',
+    'Agent 2031 has no spending limit.',
+    'This agent has no spending limit, so it won’t pay.',
+    'That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay.',
+    'That’s 18 CCD and I’ve paid 50 CCD today, over my limit of 60 CCD a day. I didn’t try to pay.',
+    'I can buy 1 to 3 at a time, not 6.',
+    'Waiting for the owner: Are you 21 or older?',
+    'The owner said no. Nothing was proved to the Demo wine shop.',
+    'Received 20 CCD from its owner.',
+  ];
+  for (const line of lines) assert.doesNotMatch(shopperLine(line), /\b[Aa]gent\b|Agent Registry|Agent Card|\blending\b|\bLending\b/, line);
+  assert.equal(shopperLine('Paid 18 CCD to the Demo wine shop. 21 or older. Name withheld.'), 'Paid 18 CCD to the Demo wine shop. 21 or older. Name withheld.');
+  assert.equal(shopperLine('Registered in the Agent Registry.'), 'Account opened.');
+  assert.equal(shopperLine('That’s 32 CCD, over my limit of 25 CCD a payment. I didn’t try to pay.'), 'That’s 32 CCD, over your limit of 25 CCD a payment. Nothing was paid.');
 });

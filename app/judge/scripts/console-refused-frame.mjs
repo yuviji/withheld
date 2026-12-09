@@ -32,7 +32,7 @@ const server = http.createServer(async (req, res) => {
     send({ event: 'done', result: { outcome: 'refused', line: LINE, checks: [], amountCcd: '18', stage: 'shop', agentName: 'Agent 1799' } });
     return res.end();
   }
-  const file = path.join(PUBLIC, p === '/agent' ? '/agent.html' : decodeURIComponent(p));
+  const file = path.join(PUBLIC, p === '/agent' ? '/observe.html' : decodeURIComponent(p));
   if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return res.writeHead(404).end('{}');
   res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
 }).listen(0);

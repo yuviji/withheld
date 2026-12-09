@@ -3,9 +3,9 @@
 // wallet and lets the shop decide. Every step is streamed (emit); real transaction hashes come back from the chain.
 import { buildBasicAccountSigner, DataBlob, x402Client, x402HTTPClient } from '../../../spike/sdk.mjs';
 import { HttpsConcordiumScheme, NETWORK } from '../../../spike/x402-https.mjs';
-import { memoHex, microCcdOf, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { ccdText, LIMIT_KEY, memoHex, metadataText, microCcdOf, parseLimit, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
 import { recordActivity } from './activity.mjs';
-import { agentView, agentWalletAccount } from './agents.mjs';
+import { agentWalletAccount, WALLET_INDEX_KEY } from './agents.mjs';
 import { AuthError } from './owners.mjs';
 import { PLANNERS } from './grok-planner.mjs';
 import { plan as rulePlan } from './planner.mjs';
@@ -75,11 +75,54 @@ export async function signPayment({ wallet, agentId, shopKey, payTo, required, m
   return { header: encoded['PAYMENT-SIGNATURE'] ?? Object.values(encoded)[0], paymentSigHex: signatures.sender[0][0] };
 }
 
+// The run only needs the owner, the wallet and the limit. One agent view also reads every shop's consent, and that
+// burst is what drops these fields. Read the few keys, and try again when a read comes back empty.
+async function viewForRun(ctx, agentId) {
+  const id = Number(agentId);
+  let record = null;
+  let active = null;
+  let missing = false;
+  let limitText = null;
+  let indexText = null;
+  for (let i = 0; i < 8; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 1000));
+    const jobs = [];
+    if (!record?.owner_account || !record?.agent_wallet) jobs.push(ctx.read('agent_of', { token_id: id }).then((v) => { if (v?.owner_account) record = v; }, () => {}));
+    if (!active?.status) jobs.push(ctx.read('is_active', { token_id: id }).then((v) => {
+      if (v?.status) active = v;
+      if (v?.exists === false) missing = true;
+    }, () => {}));
+    if (!limitText) jobs.push(metadataText(ctx.read, id, LIMIT_KEY).then((v) => { if (v) limitText = v; }, () => {}));
+    if (!indexText) jobs.push(metadataText(ctx.read, id, WALLET_INDEX_KEY).then((v) => { if (v) indexText = v; }, () => {}));
+    if (!jobs.length) break;
+    await Promise.all(jobs);
+    if (record?.owner_account && record?.agent_wallet && limitText && indexText) break;
+  }
+  // exists:false from a lagging is_active read is not "no such agent" once agent_of has the owner.
+  if (!record?.owner_account && missing) return null;
+  if (!record?.owner_account) {
+    return { agentId: id, name: `Agent ${id}`, status: active?.status ?? null, owner: null, wallet: null, walletIndex: null, limit: null };
+  }
+  let limit = null;
+  try {
+    if (limitText) {
+      const l = parseLimit(limitText);
+      limit = { perPaymentCcd: ccdText(l.perPaymentMicroCcd), perDayCcd: ccdText(l.perDayMicroCcd), currency: 'CCD' };
+    }
+  } catch { /* an unreadable limit shows as none; the shop refuses then */ }
+  const index = Number(indexText);
+  return {
+    agentId: id, name: `Agent ${id}`, status: active?.status ?? null, owner: record?.owner_account ?? null,
+    wallet: record?.agent_wallet ?? null, walletIndex: indexText && Number.isInteger(index) ? index : null, limit,
+  };
+}
+
 // Throws AuthError before anything streams (wrong owner, no such agent). Then emits events and returns the result.
 export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', resume, answer } = {}) {
   if (!ctx.shops[shopKey]) throw new AuthError(400, `No shop ${shopKey}. Shops: ${Object.keys(ctx.shops).join(', ')}.`);
-  const view = await agentView(ctx, agentId);
+  const view = await viewForRun(ctx, agentId);
   if (!view) throw new AuthError(404, `The Agent Registry has no Agent ${agentId}.`);
+  if (view.owner == null) throw new AuthError(503, 'This account couldn’t be read just now. Try again.');
   if (view.owner !== owner.account) throw new AuthError(403, `Agent ${agentId} belongs to another owner.`);
   const wallet = await agentWalletAccount(ctx, view);
   if (!wallet) throw new AuthError(409, `Agent ${agentId}’s wallet isn’t one this deploy can sign for.`);

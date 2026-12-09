@@ -56,9 +56,9 @@ Static pages in `public/`, reached through the page rewrites in `vercel.json` (t
 | Path | File | What it does |
 | --- | --- | --- |
 | `/` | `index.html` | Landing; says whether this deploy can create accounts (`GET /api/v1`) |
-| `/owner` | `owner.html` | Demo owner (21+ or born 2008) or Concordium Wallet for Web sign-in; create agents; per agent: proof requests, lending, limit, fund, revoke, activity (polled every 10 s) |
-| `/agent` | `agent.html` | Instruction → streamed run → the owner's answer → resumed run → result and receipt link. `?agent=&instruction=` prefill, `?resume=<request>` carries on |
-| `/shop/<shop>`, `/shop/<shop>/checkout` | `shop.html` | Policy, catalog and the real x402 402 for an order; hands the order to the agent console |
+| `/owner` | `owner.html` | Account: balance, add funds, spending limits, what you share, activity |
+| `/observe`, `/agent` | `observe.html` | Activity log. `/agent` still opens it |
+| `/shop/<shop>` | `shop.html` | The shop. Buying happens on this page |
 | `/shop/<shop>/receipt/<id>` | `receipt.html` | A receipt with CCDExplorer and CCDScan links |
 | `/docs` | `docs.html` | Routes and this deploy's `GET /api/v1` |
 | `/judge` | `judge.html` | The judge page above, unchanged (`/api/state`, `/api/run`) |

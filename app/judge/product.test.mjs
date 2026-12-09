@@ -262,10 +262,10 @@ test('attach: the bind and the pin the registry already shows aren’t asked for
   const card = { url: 'https://x/cards/7.json', sha256: 'ab'.repeat(32) };
   const built = { parameter_hex: '00', sender: 'O', contract_address: { index: 1, subindex: 0 }, receive_name: 'CIS-8004.x', suggested_energy: 1 };
   const left = (record) => walletTxsLeft({ read: async () => record }, 7, { wallet: 'W', card, setWallet: built, setUri: built }).then((l) => l.map((t) => t.label));
-  assert.deepEqual(await left({ agent_wallet: null, agent_uri: null }), ['Bind the agent’s wallet', 'Pin the Agent Card']);
-  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: null }), ['Pin the Agent Card']);
+  assert.deepEqual(await left({ agent_wallet: null, agent_uri: null }), ['Set up the spending wallet', 'Save on-chain']);
+  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: null }), ['Save on-chain']);
   assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: card.url, metadata_hash_hex: card.sha256 }), []);
-  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: card.url, metadata_hash_hex: 'cd'.repeat(32) }), ['Pin the Agent Card'], 'another card under the same URL is pinned again');
+  assert.deepEqual(await left({ agent_wallet: 'W', agent_uri: card.url, metadata_hash_hex: 'cd'.repeat(32) }), ['Save on-chain'], 'another card under the same URL is pinned again');
 });
 
 test('attach: a register that can never be finished answers a code, so the owner page offers Create agent again', async () => {

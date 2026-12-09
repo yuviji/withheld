@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { ccdText, txLinks } from '../../../../packages/withheld-shop/index.mjs';
 import { proxy } from '../../../spike/lib.mjs';
+import { shopperLine } from '../../public/withheld/shopper-line.mjs';
 import { agentView, agentWalletAccount, WALLET_INDEX_KEY } from './agents.mjs';
 
 // MetadataSet event: f3 | 08 + u64 token id | u32 key length | key | u32 value length | value | u64 block time (ms).
@@ -166,5 +167,10 @@ export async function activityOf(ctx, agentId, { owner = null, since = null, lim
   const after = since && !Number.isNaN(Date.parse(since)) ? Date.parse(since) : null;
   const ordered = sendOrder(items, { history: events, transfers: transfers?.status === 200 ? transfers.body.transactions ?? [] : [], stored });
   const shown = ordered.filter((i) => after === null || Date.parse(i.at) > after).sort(newestFirst);
-  return { agent: view, items: shown.slice(0, limit), private: mine, readAt: iso(Date.now()) };
+  return {
+    agent: view,
+    items: shown.slice(0, limit).map((item) => ({ ...item, line: shopperLine(item.line) })),
+    private: mine,
+    readAt: iso(Date.now()),
+  };
 }
