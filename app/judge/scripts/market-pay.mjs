@@ -2,6 +2,8 @@
 // named on the command line, through the product's HTTP API on testnet (start the dev server first). A shop whose fact
 // the owner holds must take the payment; one it doesn't must refuse without sending anything. Test CCD only.
 //   node app/judge/scripts/market-pay.mjs [--base <url>] <shop-key>…
+import { SHOP_CONFIGS } from '../lib/product/shops.mjs';
+
 const argv = process.argv.slice(2);
 const baseAt = argv.indexOf('--base');
 const BASE = (baseAt >= 0 ? argv[baseAt + 1] : 'http://127.0.0.1:4430').replace(/\/$/, '');
@@ -22,8 +24,7 @@ if (!agent?.ok) throw new Error(`agent: ${JSON.stringify(agent)}`);
 const id = agent.agent.agentId;
 console.log(`agent ${id}`);
 for (const key of shops) {
-  const catalog = (await call('GET', `/shops/${key}/catalog`)).body;
-  const items = catalog.items ?? catalog;
+  const items = SHOP_CONFIGS[key].catalog;
   const cheapest = [...items].sort((a, b) => Number(a.priceCcd) - Number(b.priceCcd))[0];
   const instruction = `buy 1 of ${cheapest.name}`;
   const run = async (body) => (await call('POST', `/api/v1/agents/${id}/run`, { token: owner.token, body: { shop: key, ...body } })).done;
