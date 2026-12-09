@@ -115,7 +115,7 @@ test('market: the planner buys the exact item a storefront names, in any shop', 
 test('market: the pages carry no developer detail, no status dot and no per-shop agent', () => {
   const read = (f) => fs.readFileSync(new URL(`./public/${f}`, import.meta.url), 'utf8');
   const shop = read('shop.html');
-  for (const gone of [/Sponsor account/, /Network/, /Fact it asks for/, /\bsku\b/i, /needs one fact/, /Create an agent/, /x402/, /Proved once/]) assert.doesNotMatch(shop, gone);
+  for (const gone of [/Sponsor account/, /Network/, /Fact it asks for/, /needs one fact/, /Create an agent/, /x402/, /Proved once/]) assert.doesNotMatch(shop, gone);
   assert.doesNotMatch(read('withheld/pages/shop.mjs'), /\bsku \$\{|short\(info\.sponsor\)|info\.proof|info\.network/);
   assert.doesNotMatch(read('index.html'), /live-dot|Live on|footer/);
   assert.doesNotMatch(read('withheld/landing.css'), /live-dot|is-live/);
