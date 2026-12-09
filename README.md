@@ -2,6 +2,8 @@
 
 An AI agent buys for you. The shop gets a zero-knowledge proof of one fact about the agent's owner (like "21 or older"), consented per shop, and never learns the name. Nine checks against Concordium's Agent Registry on every payment, live on testnet.
 
+**Live:** [withheld-omega.vercel.app](https://withheld-omega.vercel.app)
+
 <p align="center"><img src="design/readme/hero-animation.gif" width="100%" alt="The Withheld home page animation: the headline The shop needs one fact. Not your name. is written in, then a Wine shop receipt for 18 CCD appears beside it."></p>
 
 
