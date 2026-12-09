@@ -35,4 +35,14 @@ for (const fact of Object.keys(FACTS)) {
   if (!ok) bad += 1;
   console.log(`${ok ? 'ok ' : 'BAD'} ${policy.fact.padEnd(22)} ${HOLDS[fact] ? 'holder' : 'not holder'} -> ${outcome}  ${JSON.stringify(statementOf(build)).length}b`);
 }
+// The UK and US facts are one-country sets; the owner above lives in Germany, so the same one-country shape is
+// proved with Germany to show the verifier takes a set of one.
+{
+  const build = (b) => b.addMembership('countryOfResidence', ['DE']);
+  const challenge = challengeFor('shop-probe-de', '1', 'one');
+  const { status } = await hostedVerify(prove(challenge, build).toString());
+  const ok = status === 200;
+  if (!ok) bad += 1;
+  console.log(`${ok ? 'ok ' : 'BAD'} one-country set (DE)        holder -> ${ok ? 'verified' : `refused (${status})`}`);
+}
 process.exit(bad ? 1 : 0);
