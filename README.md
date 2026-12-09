@@ -2,7 +2,9 @@
 
 An AI agent buys for you. The shop learns one fact about its owner (like "21 or older"), never the name. Concordium testnet.
 
-<p align="center"><img src="design/readme/withheld-home-1440.png" width="100%" alt="The Withheld home page: the headline The shop needs one fact. Not your name., a Get started button, and a Wine shop receipt for 18 CCD."></p>
+<p align="center"><img src="design/readme/hero-animation.gif" width="100%" alt="The Withheld home page animation: the headline The shop needs one fact. Not your name. is written in, then a Wine shop receipt for 18 CCD appears beside it."></p>
+
+<p align="center"><img src="design/readme/home-1440.png" width="100%" alt="The Withheld home page: the headline The shop needs one fact. Not your name., a Get started button, and a Wine shop receipt for 18 CCD."></p>
 
 ## Concordium vs. Withheld
 
@@ -30,9 +32,9 @@ An AI agent buys for you. The shop learns one fact about its owner (like "21 or 
 6. **Co-sign or refuse.** If all nine pass, the shop's sponsor key co-signs, pays the network fee and submits. If any fails, the shop signs and submits nothing, and the agent gets one plain reason, for example "Can't prove 21 or older. The shop didn't sign."
 7. **Receipt.** The shop reads the receipt back from the chain by transaction hash.
 
-<p align="center"><img src="design/readme/withheld-receipt.png" width="100%" alt="A Wine shop receipt for 18 CCD paid by Agent 1926 for Ridge Line Red 2019, signed by the agent and by the shop over 21 or older. Name withheld."></p>
+<p align="center"><img src="design/readme/receipt-1440.png" width="100%" alt="A Wine shop receipt for 18 CCD paid by Agent 1926 for Ridge Line Red 2019, signed by the agent and by the shop over 21 or older. Nothing else shared."></p>
 
-<p align="center"><img src="design/readme/withheld-bought-390.png" width="45%" alt="The agent console on a phone after a purchase: Bought. The shop ran its 9 checks, co-signed and paid the network fee."> <img src="design/readme/withheld-refused-390.png" width="45%" alt="The agent console on a phone for an owner born 2008: Not bought. Can't prove 21 or older. The shop didn't sign."></p>
+<p align="center"><img src="design/readme/receipt-390.png" width="45%" alt="A Wine shop receipt page on a phone: Paid. 18 CCD, paid by Agent 1926 for Ridge Line Red 2019, signed by the agent and by the Wine shop over &quot;21 or older. Nothing else shared.&quot;"> <img src="design/readme/refusal-390.png" width="45%" alt="The Runs page on a phone, recorded run: Refused. Agent 1849, nothing sent. The shop&#39;s line reads &quot;Can&#39;t prove 21 or older. The shop didn&#39;t sign.&quot; Nothing was sent to testnet."></p>
 
 ## Live
 
