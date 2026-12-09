@@ -6,7 +6,6 @@ import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, query, say, show, stepButton, stepLog, time } from '../ui.mjs';
 import { market } from '../shop-cards.mjs';
-import { limitGauge, noteSpend, spendState } from '../gauge.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
@@ -16,7 +15,6 @@ import { ID_APP_LINES, platformNow, projectIdOf } from '../wallet-connect.mjs';
 import { LAPTOP_WRITE, paintPhoneConnect, proofChrome, showBrowserWallet, showPhoneApp } from '../connect-surface.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
-const spend = spendState();
 const err = $('#error');
 const onPhone = () => platformNow() === 'phone';
 let idAppProject = null;
@@ -351,9 +349,6 @@ async function create(button, starting, run, { steps = $('#create-steps'), statu
 
 // ---------- one agent ----------
 function selectAgent(agentId) {
-  spend.known = false;
-  spend.micro = 0n;
-  spend.ids.clear();
   store.set({ agentId });
   session.setAgent(agentId);
   $('#agent-pick').value = String(agentId);
@@ -422,24 +417,6 @@ const lastLent = new Map();
 const lastRevoked = new Map();
 const animating = new Map();
 
-function paintHost(host, dial) {
-  if (!host) return;
-  const label = dial?.getAttribute('aria-label') ?? '';
-  const same = (host.querySelector('[role="meter"]')?.getAttribute('aria-label') ?? '') === label;
-  if (same && (dial || !host.querySelector('[role="meter"]'))) return;
-  host.replaceChildren(...(dial ? [dial] : []));
-}
-
-function paintLimitGauges(v) {
-  const limit = v?.limit;
-  if (!limit?.perDayCcd) {
-    $('#agent-limit').textContent = 'none (shops refuse)';
-    return;
-  }
-  const used = spend.known ? spend.micro : null;
-  paintHost($('#agent-limit'), limitGauge({ used, limit: limit.perDayCcd, symbol: limit.currency || 'CCD' }));
-}
-
 function renderAgent(v) {
   const revoked = v.status === 'Revoked';
   const turnedRevoked = justRevoked(lastRevoked.get(v.agentId), revoked);
@@ -465,7 +442,7 @@ function renderAgent(v) {
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
   $('#agent-wallet').title = v.wallet ?? '';
   $('#agent-balance').textContent = ccd(v.walletBalanceCcd) ?? 'unknown';
-  paintLimitGauges(v);
+  $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
   $('#agent-card').replaceChildren();
   $('#observe-link').href = `/observe?agent=${v.agentId}`;
   const shops = store.get().shops;
@@ -749,9 +726,6 @@ async function loadActivity(agentId, signal) {
   const ordered = [...list.children].sort((a, b) => newestFirst(a.dataset.at ?? '', b.dataset.at ?? '') || Number(b.dataset.order) - Number(a.dataset.order));
   if (ordered.some((li, n) => li !== list.children[n])) list.replaceChildren(...ordered);
   if (out.items[0] && (!activitySince || out.items[0].at > activitySince)) activitySince = out.items[0].at;
-  noteSpend(spend, out.items, { full: !since });
-  const shown = store.get().view;
-  if (shown?.agentId === agentId) paintLimitGauges(shown);
   say($('#activity-read'), `Read from the chain${out.private ? ' and your own records' : ''} at ${time(out.readAt)}.`);
   const reg = [...list.children].find((li) => li.dataset.kind === 'registry' && /^Account opened/.test(li.querySelector('.what')?.textContent ?? ''));
   const regLink = reg?.querySelector('a[data-tx]');

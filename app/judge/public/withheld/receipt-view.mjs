@@ -4,7 +4,6 @@
 // borrowed from another payment.
 import { txOf } from './api.mjs';
 import { writingMarkup, writesOn } from './hand-ink.mjs';
-import { limitGaugeFromReason } from './gauge.mjs';
 import { money } from './money.mjs';
 import { h, short } from './ui.mjs';
 
@@ -137,7 +136,7 @@ export function checksTable(checks = [], { asks = '21 or older' } = {}) {
     return h('tr', { dataset: { id: c.id, ok: String(c.ok) } },
       h('td', {}, CHECK_LABELS[c.id] ?? c.label ?? c.id),
       h('td', { class: c.ok === false ? 'verdict-fails' : c.ok === null ? 'verdict-none' : '' }, word),
-      h('td', { class: 'reason' }, ...reasonNodes(c, asks), c.id === 'limit' ? limitGaugeFromReason(c.reason) : null));
+      h('td', { class: 'reason' }, ...reasonNodes(c, asks)));
   })));
 }
 

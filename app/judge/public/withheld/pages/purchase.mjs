@@ -7,7 +7,6 @@
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
 import { finishStep, dropOnStop } from '../receipt-state.mjs';
-import { limitGauge } from '../gauge.mjs';
 import { checksRan, checksSummary, checksTable, fee, pinReceiptHeight, receiptView, registryStatus } from '../receipt-view.mjs';
 import { factCard } from '../fact-card.mjs';
 import { shopperLine } from '../shopper-line.mjs';
@@ -394,20 +393,7 @@ $('#stop').addEventListener('click', () => controller?.abort());
 function heading() {
   const v = agentView();
   if (!v) return;
-  const who = $('#console-who');
-  if (!who) return;
-  if (!v.limit?.perDayCcd) {
-    who.textContent = 'No limit set';
-    return;
-  }
-  const symbol = v.limit.currency || 'CCD';
-  const used = v.limit.spentTodayCcd;
-  const dial = limitGauge({
-    used: used == null || used === '' ? null : used,
-    limit: v.limit.perDayCcd,
-    symbol,
-  });
-  who.replaceChildren(dial ?? '');
+  $('#console-who').textContent = v.limit ? `Up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'No limit set';
 }
 
 $('#agent-pick').addEventListener('change', heading);
