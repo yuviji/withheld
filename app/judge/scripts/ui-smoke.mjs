@@ -231,7 +231,7 @@ async function standInWallet(credIndex) {
 try {
   page = await newPage();
   if (!FROM) {
-  for (const [name, route, ready] of [['landing', '/', '#status:not(:empty)'], ['docs', '/docs', '#status:not(:empty)'], ['shop', '/shop/wine', '#catalog li'], ['owner-start', '/owner', '#wallet-connect'], ['agent-no-session', '/agent', '#no-session']]) {
+  for (const [name, route, ready] of [['landing', '/', '#status:not(:empty)'], ['docs', '/docs', 'article .checklist li'], ['shop', '/shop/wine', '#catalog li'], ['owner-start', '/owner', '#wallet-connect'], ['agent-no-session', '/agent', '#no-session']]) {
     await go(route);
     await page.waitForSelector(ready, { timeout: 30_000, state: 'attached' });
     await shot(name);

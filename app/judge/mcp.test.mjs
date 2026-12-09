@@ -174,7 +174,7 @@ test('mcp: a built-in shop path does not read the store, and the source reads no
   const dev = fs.readFileSync(new URL('./dev-server.mjs', import.meta.url), 'utf8');
   assert.match(dev, /route === '\/mcp'/);
   const docs = fs.readFileSync(new URL('./public/docs.html', import.meta.url), 'utf8');
-  const section = docs.slice(docs.indexOf('id="mcp"'), docs.indexOf('id="live-h"'));
+  const section = docs.slice(docs.indexOf('id="mcp"'), docs.indexOf('</article>'));
   for (const name of TOOLS.map((t) => t.name)) assert.match(section, new RegExp(name));
   assert.match(section, /POST \/mcp/);
   assert.match(section, /JSON-RPC 2\.0/);

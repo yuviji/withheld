@@ -375,10 +375,10 @@ test('receipt page: the ID check row is hidden until the receipt has an audit re
   assert.doesNotMatch(page, /\bdemo\b/i);
 });
 
-test('docs: the snippet imports withheld-shop and the page says how to install it from this repository', () => {
+test('docs: the snippet imports withheld-shop and the page says it lives in this repository', () => {
   const html = fs.readFileSync(path.join(PUBLIC, 'docs.html'), 'utf8');
   assert.match(html, /from 'withheld-shop'/);
-  assert.match(html, /npm install \/path\/to\/this-repository\/packages\/withheld-shop/);
+  assert.match(html, /It lives in this repository, in <code>packages\/withheld-shop<\/code>/);
 });
 
 test('checks ran: the count says how many returned pass or fail, never the rows that read "not checked"', async () => {
