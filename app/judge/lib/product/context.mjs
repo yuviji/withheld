@@ -11,6 +11,7 @@ import { accountFromKey, globalOf } from './chain.mjs';
 import { orderLines } from './order-lines.mjs';
 import { plannerFromEnv } from './grok-planner.mjs';
 import { DEFAULT_SECRETS, loadIdentities } from './identities.mjs';
+import { projectIdOf } from '../../public/withheld/wallet-connect.mjs';
 import { agentSponsorIndexes, SHOP_CONFIGS } from './shops.mjs';
 
 const isKey = (v) => /^[0-9a-f]{64}$/.test(v ?? '');
@@ -69,6 +70,7 @@ export async function productContext(env = process.env) {
   let treasury = null;
   return {
     ids, store, budget, read, lookup, accountKey, shops, publicUrl: publicUrl(env), missing, ready: missing.length === 0,
+    walletConnectProjectId: projectIdOf(env.WALLETCONNECT_PROJECT_ID),
     // The agent's planner: Grok through api/planner.py on Vercel, else (and on any failure) rule-based.
     plan: plannerFromEnv(env),
     // Agent wallets never use the treasury's index (0) or a demo-agents shop sponsor. Sponsors on another

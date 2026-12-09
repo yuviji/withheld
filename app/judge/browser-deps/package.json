@@ -3,12 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Builds public/withheld/vendor/concordium-web-sdk.mjs, the few @concordium/web-sdk types the Concordium Wallet for Web helper needs, so the page loads no code from a CDN. Not installed on deploy: the bundle is committed. Rebuild: npm ci --ignore-scripts && node bundle.mjs",
+  "description": "Builds the browser bundles in public/withheld/vendor/ (concordium-web-sdk, @walletconnect/sign-client, qrcode) so the page loads no code from a CDN. Not installed on deploy: the bundles are committed. Rebuild: npm ci --ignore-scripts && node bundle.mjs",
   "scripts": {
     "bundle": "node bundle.mjs"
   },
   "devDependencies": {
     "@concordium/web-sdk": "12.1.0",
-    "esbuild": "0.24.2"
+    "@walletconnect/sign-client": "2.26.1",
+    "buffer": "6.0.3",
+    "esbuild": "0.24.2",
+    "qrcode": "1.5.4"
   }
 }

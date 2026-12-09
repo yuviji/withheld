@@ -169,6 +169,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
     ['GET', /^\/api\/v1$/, async (req, res) => send(res, 200, {
       product: 'Withheld', network: 'Concordium testnet', ready: ctx.ready, missing: ctx.missing,
       shops: Object.values(ctx.shops).map((s) => s.info()), store: ctx.store.kind, planner: ctx.plan?.kind ?? 'rules',
+      walletConnectProjectId: ctx.walletConnectProjectId ?? null,
     })],
     // The store-backed write budget (budget.mjs): counted writes this month, day and hour, against the caps; with Redis
     // also the month's command count. At most one store read a minute per instance (state() is cached).

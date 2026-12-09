@@ -11,6 +11,8 @@ import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus
 import { factCard } from '../fact-card.mjs';
 import { shopperLine } from '../shopper-line.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
+import { ID_APP_LINES, platformNow, projectIdOf } from '../wallet-connect.mjs';
+import { proofChrome } from '../connect-surface.mjs';
 
 const SHOPPER = document.body.classList.contains('page-shop');
 const err = $('#error');
@@ -23,6 +25,7 @@ let checkout = null; // this run's `checkout` event: what the agent is buying
 let checked = null; // this run's `checked` event: the shop's checks
 let live = null; // the receipt on screen while the shop co-signs: the agent's hand drawn, the shop's line empty
 let lastBody = null;
+let askPark = null;
 
 // What receiptView draws for a paid receipt: the shop's pay answer, plus what this run's events and the owner's view add.
 function paidProps(r, view, status) {
@@ -113,10 +116,19 @@ function finish(result) {
   if (result.outcome === 'waiting' && result.request?.token) {
     pending = { ...pending, ...result.request };
     session.setPending(agentId(), { request: pending });
+    restoreAsk();
+    const wallet = me.owner.kind === 'wallet';
+    const phone = platformNow() === 'phone';
     $('#ask-question').textContent = pending.question ?? result.line;
-    $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet: me.owner.kind === 'wallet' }));
-    $('#ask-how').textContent = me.owner.kind === 'wallet' ? 'Your Concordium wallet makes the proof.' : '';
-    $('#approve').textContent = SHOPPER ? 'Approve' : (me.owner.kind === 'wallet' ? 'Prove it with your wallet' : `Prove ${pending.asks ?? 'it'}`);
+    $('#ask-card').replaceChildren(factCard({ asks: pending.asks, wallet }));
+    $('#ask-how').textContent = wallet && !phone ? proofChrome('desktop').note : '';
+    $('#approve').textContent = SHOPPER ? 'Approve' : (wallet ? proofChrome(phone ? 'phone' : 'desktop').label : `Prove ${pending.asks ?? 'it'}`);
+    $('#ask .id-app-choice')?.remove();
+    if (wallet && !phone) {
+      const choice = h('button', { class: 'text-btn id-app-choice', type: 'button' }, proofChrome('desktop').choice);
+      choice.addEventListener('click', () => proveAskWithIdApp());
+      $('#ask .actions').after(choice);
+    }
     say($('#ask-status'), '');
     show($('#ask'), true);
     focusNext($('#approve'));
@@ -167,27 +179,108 @@ function finish(result) {
   releasePurchase?.();
 }
 
-async function answer(yes) {
+function restoreAsk() {
+  const status = $('#ask-status');
+  if (askPark && status) status.before(...askPark);
+  askPark = null;
+  $('#ask .id-app-qr')?.remove();
+  $('#ask #id-app-back')?.remove();
+}
+
+async function proveAskWithIdApp() {
+  const status = $('#ask-status');
+  const info = await api.status().catch(() => null);
+  const projectId = projectIdOf(info?.walletConnectProjectId);
+  if (!projectId) {
+    say(status, ID_APP_LINES.off);
+    return;
+  }
+  if (!askPark) {
+    const ask = $('#ask');
+    askPark = [...ask.querySelectorAll('.actions, .id-app-choice, #ask-how')];
+    for (const node of askPark) node.remove();
+  }
+  let stop = false;
+  const back = h('button', { class: 'text-btn', type: 'button', id: 'id-app-back' }, proofChrome('desktop').back);
+  back.addEventListener('click', () => {
+    stop = true;
+    restoreAsk();
+    import('../wallet-owner.mjs').then((w) => w.disconnectIdApp()).catch(() => {});
+  });
+  status.before(back);
+  await answer(true, {
+    via: 'id-app',
+    projectId,
+    stopped: () => stop,
+    onQr: async (uri) => {
+      if (stop) return;
+      const w = await import('../wallet-owner.mjs');
+      let qr = $('#ask .id-app-qr');
+      if (!qr) {
+        qr = h('div', { class: 'id-app-qr' });
+        back.before(qr);
+      }
+      qr.replaceChildren(svgNode(await w.pairingQr(uri)));
+      say(status, ID_APP_LINES.scan);
+    },
+  });
+}
+
+function svgNode(markup) {
+  return new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+}
+
+async function answer(yes, opts = {}) {
   const request = pending;
   if (!request?.token) return;
   say(err, '');
   let out;
-  const label = $('#approve').textContent;
-  if (yes) $('#approve').textContent = 'Proving…';
+  const approve = $('#approve');
+  const label = approve?.textContent;
+  if (yes && approve) approve.textContent = 'Proving…';
   try {
-    await busy([$('#approve'), $('#decline')], async () => {
+    await busy([approve, $('#decline')].filter(Boolean), async () => {
+      if (opts.stopped?.()) return;
       if (!yes) out = await api.decline({ request: request.token });
       else if (me.owner.kind === 'wallet') {
         const w = await import('../wallet-owner.mjs');
+        const status = $('#ask-status');
+        const phone = platformNow() === 'phone';
+        if (opts.via === 'id-app' && !w.usingIdApp()) {
+          await w.connectIdApp({
+            projectId: opts.projectId,
+            phone: false,
+            handoff: async ({ uri }) => { if (!opts.stopped?.()) await opts.onQr?.(uri); },
+          });
+        }
+        if (opts.stopped?.()) return;
+        if (opts.via === 'id-app') say(status, ID_APP_LINES.approve);
+        if (phone) {
+          w.setIdAppHandoff(({ link, phone: onPhone }) => {
+            if (!onPhone || !status) return;
+            let a = status.parentElement?.querySelector('a.id-app-open-link');
+            if (!a) {
+              a = h('a', { class: 'btn btn-secondary btn-block id-app-open-link' }, ID_APP_LINES.open);
+              status.before(a);
+            }
+            a.href = link;
+            say(status, ID_APP_LINES.comeBack);
+          });
+        }
         out = await api.approve({ request: request.token, presentation: await w.prove(request) });
       } else out = await api.approve({ request: request.token });
-    }, { status: $('#ask-status'), text: yes ? (me.owner.kind === 'wallet' ? 'Your wallet is making a Concordium ID proof.' : 'Making a Concordium ID proof.') : 'Declining…' });
+    }, {
+      status: $('#ask-status'),
+      text: !yes ? 'Declining…' : (opts.via === 'id-app' ? '' : (me.owner.kind === 'wallet' && platformNow() !== 'phone' ? 'Your wallet is making a Concordium ID proof.' : 'Making a Concordium ID proof.')),
+    });
   } catch (x) {
-    $('#approve').textContent = label;
-    fail(err, x);
+    if (approve) approve.textContent = label;
+    if (opts.via === 'id-app' && x?.name === 'WalletError') say($('#ask-status'), x.line, 'error');
+    else fail(err, x);
     return;
   }
-  $('#approve').textContent = label;
+  if (!out) return;
+  if (approve) approve.textContent = label;
   if (out.grant?.token) session.setGrant(agentId(), request.shop ?? shopKey, out.grant.token);
   session.setPending(agentId(), { request, answer: out.answer });
   say($('#ask-status'), SHOPPER ? shopperLine(out.line ?? '') : (out.line ?? ''));

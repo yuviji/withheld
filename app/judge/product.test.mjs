@@ -180,8 +180,21 @@ test('router: plain { line } refusals, and no store operation on any unauthentic
   ops.length = 0;
   const info = await call(route, 'GET', '/api/v1');
   assert.equal(JSON.parse(info.body).ready, false);
+  assert.equal(JSON.parse(info.body).walletConnectProjectId, null);
   assert.equal(await route({ method: 'GET', url: '/index.html', headers: {} }, {}, '/index.html'), false);
   assert.equal(DEMO_LABEL, 'Owner');
+});
+
+test('GET /api/v1 returns the public WalletConnect project id, or null', async () => {
+  const ctx = { store: { kind: 'files' }, shops: {}, ready: true, missing: [], plan: { kind: 'rules' }, walletConnectProjectId: 'test-project' };
+  const set = JSON.parse((await call(productRouter(ctx), 'GET', '/api/v1')).body);
+  assert.equal(set.walletConnectProjectId, 'test-project');
+  ctx.walletConnectProjectId = '   ';
+  const blank = JSON.parse((await call(productRouter(ctx), 'GET', '/api/v1')).body);
+  assert.equal(blank.walletConnectProjectId, '   ', 'the route publishes what the context stored');
+  ctx.walletConnectProjectId = null;
+  const empty = JSON.parse((await call(productRouter(ctx), 'GET', '/api/v1')).body);
+  assert.equal(empty.walletConnectProjectId, null);
 });
 
 test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () => {
