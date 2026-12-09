@@ -18,7 +18,7 @@ export const PERSONAS = {
 };
 export const SESSION_TTL_MS = 24 * 3600_000;
 const SIGN_IN_TTL_MS = 10 * 60_000;
-const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence'];
+const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence', 'nationality'];
 
 
 export class AuthError extends Error {

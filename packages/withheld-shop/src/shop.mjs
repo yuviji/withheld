@@ -270,7 +270,15 @@ export function createShop({
           : `The payment didn’t go through. The ${noun} didn’t sign. Try again in a minute.`;
         return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer, ...(submitted ? { tx: txLinks(submitted.hash) } : {}) }) };
       }
-      const receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines, accountKeyOf });
+      // The wallet proxy lists a payment's memo a few seconds after it finalizes: read again before giving up.
+      let receipt = null;
+      for (let tries = 0; tries < 8 && !receipt; tries += 1) {
+        if (tries) await new Promise((resolve) => { setTimeout(resolve, 2500); });
+        receipt = await receiptOf(settled.transaction, { shopKey: key, policy, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, lines: order.lines, accountKeyOf }).catch(() => null);
+      }
+      if (!receipt) {
+        return { status: 502, body: refusal(order, 'The payment was sent but its receipt could not be read yet. Check its transaction before trying again.', checks, { stage: 'settle', payer, tx: txLinks(settled.transaction) }) };
+      }
       // The signatures of this very payment: the agent's (its key confirmed on chain for the paying account) and the shop's.
       Object.assign(receipt, {
         checks, agentPublicKey: payload.senderPublicKey ?? null, paymentSigHex: payload.signedTransaction?.signatures?.sender?.[0]?.[0] ?? null,
@@ -287,7 +295,7 @@ export function createShop({
   };
 }
 
-const MEMO = /^agent (\d+) ([a-z]+) ([0-9a-f]{32})$/;
+const MEMO = /^agent (\d+) ([a-z][a-z-]*) ([0-9a-f]{32})$/;
 function memoOf(hex) {
   try {
     const b = Buffer.from(hex, 'hex');

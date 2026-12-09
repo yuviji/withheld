@@ -34,7 +34,7 @@ function registryLine(ctx, event) {
     return `Owner set the limit: ${perPayment} CCD a payment, ${perDay} CCD a day.`;
   }
   if (m.key === WALLET_INDEX_KEY) return null;
-  const consent = /^(?:withheld|sameHands)\.consent\.([a-z]+)$/.exec(m.key);
+  const consent = /^(?:withheld|sameHands)\.consent\.([a-z][a-z-]*)$/.exec(m.key);
   if (consent) {
     const policy = ctx.shops[consent[1]]?.policy;
     const fact = policy?.fact ?? 'a fact';

@@ -37,7 +37,20 @@ export async function approve(ctx, owner, { request: token, presentation } = {})
   const request = openRequest(ctx, token, owner);
   if (Date.now() - Date.parse(request.createdAt) > PROOF_REQUEST_TTL_MS) throw new AuthError(400, 'This request expired. Ask the agent again.');
   let proof = presentation;
-  if (owner.kind === 'demo') proof = await demoProve(owner, request);
+  if (owner.kind === 'demo') {
+    try {
+      proof = await demoProve(owner, request);
+    } catch {
+      // The test identity doesn't hold this fact, so no proof of it can be built.
+      const cant = ctx.shops[request.shop]?.policy?.cantProve;
+      const line = typeof cant === 'function' ? cant() : 'That can’t be proved from this identity.';
+      await recordActivity(ctx, request.agentId, { kind: 'refused', shop: request.shop, line, instruction: request.instruction }, { resolves: request.id });
+      return {
+        status: 'refused', line, checks: [{ ok: false, reason: line }], grant: null, provedBy: 'Concordium ID proof',
+        answer: ctx.tokens.seal('answer', { requestId: request.id, status: 'refused', line, checks: [], at: new Date().toISOString() }),
+      };
+    }
+  }
   else if (!proof) throw new AuthError(400, 'Send the presentation from your wallet.');
   const result = await ctx.shops[request.shop].grant({ agentId: request.agentId, request: request.shopToken, presentation: proof });
   const status = result.ok ? 'approved' : 'refused';

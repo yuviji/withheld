@@ -40,7 +40,7 @@ for (const key of shops) {
     await new Promise((r) => setTimeout(r, 15_000));
   }
   if (approved.status !== 'approved') {
-    check(!approved.grant && (approved.checks ?? []).some((c) => c.ok === false), `${key}: the owner can’t prove “${first.request.asks}”, so the shop doesn’t take it (${approved.line})`);
+    check(!approved.grant && approved.status === 'refused', `${key}: the owner can’t prove “${first.request.asks}”, so the shop doesn’t take it (${approved.line})`);
     continue;
   }
   const paid = await run({ resume: first.request.token, answer: approved.answer, grant: approved.grant.token });
