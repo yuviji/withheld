@@ -147,6 +147,18 @@ export const beatRemaining = (liftedAt, at, beat = BEAT_MS) => (
 // A cold receipt link, once per tab per transaction. Not the homepage, which has no flag.
 export const inkedKey = (tx) => `withheld.inked.${tx}`;
 const now = () => globalThis.performance?.now?.() ?? Date.now();
+
+// Measure `probe` at `el's` width and keep `el` at least that tall. The probe is not shown.
+export function pinReceiptHeight(el, probe) {
+  if (!el || !probe || !el.parentElement || !el.offsetWidth) return;
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${el.offsetWidth}px;`;
+  el.parentElement.append(probe);
+  const height = Math.max(el.offsetHeight, probe.offsetHeight);
+  probe.remove();
+  probe.style.cssText = '';
+  if (height) el.style.minHeight = `${Math.max(height, parseFloat(el.style.minHeight) || 0)}px`;
+}
 const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', { class: 'sentence' }, t));
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 const slipNodes = (line) => sentences(line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)]));
@@ -248,6 +260,7 @@ function applyCosign(el, next, animate) {
   return new Promise((resolve) => {
     el.dataset.cosigned = 'true';
     const fresh = receiptView({ ...next, pending: false, refused: false, detached: true, agentWrites: false, animateHands: false });
+    if (el.reserveFinal) pinReceiptHeight(el, fresh.cloneNode(true));
     if (animate) el.classList.add('signing');
     el.classList.remove('receipt-pending');
     el.querySelector('.receipt-head').replaceWith(fresh.querySelector('.receipt-head'));

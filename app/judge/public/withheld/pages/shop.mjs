@@ -110,6 +110,7 @@ $('#buy-again').addEventListener('click', () => {
   $('#ask').classList.remove('leaving');
   show($('#ask'), false);
   show($('#result'), false);
+  $('#purchase').classList.remove('holding');
   $('#purchase').style.minHeight = '';
   $('#result-receipt-slot').replaceChildren();
   show($('#checkout'), true);

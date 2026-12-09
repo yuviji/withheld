@@ -7,7 +7,7 @@
 import { api, isAbort, MAX_INSTRUCTION, receiptPage, session } from '../api.mjs';
 import { runLine } from '../orders.mjs';
 import { finishStep, dropOnStop } from '../receipt-state.mjs';
-import { checksRan, checksSummary, checksTable, fee, receiptView, registryStatus } from '../receipt-view.mjs';
+import { checksRan, checksSummary, checksTable, fee, pinReceiptHeight, receiptView, registryStatus } from '../receipt-view.mjs';
 import { factCard } from '../fact-card.mjs';
 import { shopperLine } from '../shopper-line.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
@@ -39,51 +39,56 @@ function paidProps(r, view, status) {
   };
 }
 
-// The agent has signed. Its hand writes, then the shop checks, then the shop's hand writes on
-// (`submitted`). The line stays "Checking before it signs." until then.
-function releaseHold() {
-  const box = $('#purchase');
-  if (box) box.style.minHeight = '';
+// The approved card stays, with Buying…, until the receipt is in the same turn. No empty gap between them.
+function dismissAsk() {
+  $('#purchase')?.classList.remove('holding');
+  const ask = $('#ask');
+  if (!ask) return;
+  ask.classList.remove('leaving');
+  if (reducedMotion()) ask.style.animation = 'none';
+  show(ask, false);
 }
 
-// The shop page keeps the ask card's height until the receipt is in. Reduced motion hides the card at once.
-function hideAsk() {
-  const ask = $('#ask');
-  if (!ask || ask.hidden) return;
-  if (!SHOPPER) { show(ask, false); return; }
-  const box = $('#purchase');
-  const height = ask.offsetHeight;
-  if (box && height) box.style.minHeight = `${height}px`;
-  if (reducedMotion()) { show(ask, false); return; }
-  ask.classList.add('leaving');
-  let gone = false;
-  const finish = () => {
-    if (gone) return;
-    gone = true;
-    ask.removeEventListener('animationend', onEnd);
-    ask.classList.remove('leaving');
-    show(ask, false);
-  };
-  const onEnd = (e) => { if (e.target === ask) finish(); };
-  ask.addEventListener('animationend', onEnd);
-  setTimeout(finish, 400);
+// The paid receipt's box, measured before the lines arrive, so the catalog does not move as they do.
+function reserveFinalReceipt(live, props) {
+  if (!SHOPPER || !live) return;
+  live.reserveFinal = true;
+  const view = agentView();
+  const status = view?.status ?? null;
+  const probe = receiptView({
+    ...props,
+    pending: false,
+    agentWrites: false,
+    animateHands: false,
+    detached: true,
+    at: '2026-12-31T23:59:00.000Z',
+    fee: '00.00',
+    tx: { hash: 'f'.repeat(64), ccdexplorer: '#', ccdscan: '#' },
+    badge: status === 'Active' ? (view?.badge || 'JyP9U26JEmrW2MmEkefbm') : null,
+    status,
+    shopKey: props.agentKey,
+    shopSig: props.agentSig,
+  });
+  pinReceiptHeight(live, probe);
 }
 
 function showWaiting(e) {
   const view = agentView();
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
-  live = receiptView({
+  const props = {
     pending: true, agentWrites: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
-  });
+  };
+  live = receiptView(props);
   let resolveLift = () => {};
   live.whenShopLifts = new Promise((resolve) => { resolveLift = resolve; });
   live._resolveShopLift = resolveLift;
+  dismissAsk();
   slot.append(live);
   $('#result-h').textContent = SHOPPER ? 'Buying…' : 'The shop is running its checks.';
   show($('#result'), true);
-  releaseHold();
+  reserveFinalReceipt(live, props);
 }
 
 function logEvent(e) {
@@ -118,7 +123,8 @@ async function run(body) {
   checkout = null;
   checked = null;
   show($('#run-section'), true);
-  hideAsk();
+  if (!SHOPPER) show($('#ask'), false);
+  else if (!$('#ask').hidden) $('#purchase')?.classList.add('holding');
   show($('#result'), false);
   $('#run-section').setAttribute('aria-busy', 'true');
   controller = new AbortController();
@@ -137,7 +143,7 @@ async function run(body) {
         live = null;
         show($('#result'), false);
       }
-      releaseHold();
+      $('#purchase')?.classList.remove('holding');
     }
     else fail(err, x);
   } finally {
@@ -150,6 +156,7 @@ function finish(result) {
   if (result.outcome === 'waiting' && result.request?.token) {
     pending = { ...pending, ...result.request };
     session.setPending(agentId(), { request: pending });
+    $('#purchase')?.classList.remove('holding');
     restoreAsk();
     const wallet = me.owner.kind === 'wallet';
     const phone = platformNow() === 'phone';
@@ -169,6 +176,7 @@ function finish(result) {
     return;
   }
   session.setPending(agentId(), null);
+  dismissAsk();
   const accepted = result.outcome === 'accepted';
   const planner = result.outcome === 'refused' && result.stage === 'planner';
   const res = $('#result');
@@ -209,7 +217,6 @@ function finish(result) {
   if (accepted && r?.id) receipt.href = receiptPage(result.shop, r.id);
   show(receipt, Boolean(accepted && r?.id));
   show(res, true);
-  releaseHold();
   const settle = () => {
     $('#result-h').textContent = heading;
     focusNext($('#result-h'));

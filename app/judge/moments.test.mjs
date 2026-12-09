@@ -69,16 +69,21 @@ test('S1: shop art engraves once, on the first list, and a filter does not repla
   assert.match(css, /\.sc-art\.engrave > \* \{ animation: none; \}/);
 });
 
-test('S2: the shop purchase holds the ask card\'s space and writes Bought. when the shop pen lifts', () => {
+test('S2: the approved card stays until the receipt replaces it, and the receipt reserves its final height', () => {
   const buy = read('withheld/pages/purchase.mjs');
   const css = read('withheld/pages.css');
-  assert.match(buy, /box\.style\.minHeight = `\$\{height\}px`/);
-  assert.match(buy, /ask\.classList\.add\('leaving'\)/);
-  assert.match(buy, /releaseHold\(\)/);
+  assert.match(buy, /if \(!SHOPPER\) show\(\$\('#ask'\), false\)/);
+  assert.match(buy, /classList\.add\('holding'\)/);
+  assert.match(buy, /function dismissAsk\(\)/);
+  assert.match(buy, /reserveFinalReceipt\(live, props\)/);
   assert.match(buy, /live\?\.whenShopLifts/);
   assert.match(buy, /SHOPPER \? 'Bought\.'/);
-  assert.match(css, /#ask\.ask-card\.leaving \{ animation: ask-out var\(--dur-state\) var\(--ease-out\) both; \}/);
+  assert.match(buy, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(buy, /ask\.classList\.add\('leaving'\)/);
+  assert.match(css, /\.purchase:not\(\.holding\):has\(#ask:not\(\[hidden\]\), #result:not\(\[hidden\]\)\) #purchase-status \{ display: none; \}/);
+  assert.match(css, /\.purchase #result:not\(\[hidden\]\) p:has\(> #result-receipt\) \{ min-height: var\(--button-desktop\); \}/);
   assert.match(read('withheld/receipt-view.mjs'), /el\._resolveShopLift\?\.\(\)/);
+  assert.match(read('withheld/receipt-view.mjs'), /export function pinReceiptHeight/);
 });
 
 test('R3: a cold receipt draws the agent hand, then the shop hand, once per tab per transaction', () => {

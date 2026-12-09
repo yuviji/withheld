@@ -337,8 +337,10 @@ body.agent-revoked .create-toggle { display: none !important; }
 
 /* The purchase, in place on a shop page: the fact request and the receipt take the buy form's place. */
 .purchase { margin-top: var(--space-5); }
-.purchase:has(#ask:not([hidden]), #result:not([hidden])) #purchase-status { display: none; }
+.purchase:not(.holding):has(#ask:not([hidden]), #result:not([hidden])) #purchase-status { display: none; }
 .purchase:has(#ask:not([hidden])) #buy-again { display: none; }
+.purchase #result:not([hidden]) p:has(> #result-receipt) { min-height: var(--button-desktop); }
+.purchase:has(#result:not([hidden])):not(:has(#ask:not([hidden]))) #buy-again[hidden] { display: inline-flex !important; visibility: hidden; }
 .purchase #result-checks, .purchase #result-summary { display: none; }
 .purchase .ask-card { box-shadow: var(--shadow-float); padding: var(--space-6); border-radius: var(--radius-group); background: var(--paper); }
 @media (max-width: 700px) { .purchase .ask-card { padding: var(--space-5) var(--space-4); } }
