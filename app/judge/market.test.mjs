@@ -122,3 +122,14 @@ test('market: the pages carry no developer detail, no status dot and no per-shop
   assert.doesNotMatch(read('withheld/pages/landing.mjs'), /Live on|is-live/);
   assert.doesNotMatch(read('withheld/shop-cards.mjs'), /Send Agent/);
 });
+
+test('market: the shopper pages (account, buy) carry no agent wording, no limit-skip box and no testnet footer', () => {
+  const read = (f) => fs.readFileSync(new URL(`./public/${f}`, import.meta.url), 'utf8');
+  const owner = read('owner.html');
+  for (const gone of [/Create another agent/, /Revoke this agent/, /through your agent/, /Create an agent/, /Agent Card/, /Agent Registry\.<\/span>/]) assert.doesNotMatch(owner, gone);
+  const ownerJs = read('withheld/pages/owner.mjs');
+  for (const gone of [/what to buy`/, /in the Agent Registry'\]/, /What you lend through/, /Create another agent/]) assert.doesNotMatch(ownerJs, gone);
+  const buy = read('agent.html');
+  for (const gone of [/ignoreLimit/, /misbehaving/, /Concordium testnet\./]) assert.doesNotMatch(buy, gone);
+  assert.doesNotMatch(read('withheld/pages/agent.mjs'), /misbehaving|ignore-limit|Try anyway/);
+});

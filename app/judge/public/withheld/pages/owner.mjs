@@ -203,11 +203,11 @@ function render() {
   show($('#c-fund-set'), !viaWallet);
   $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
   const pick = $('#agent-pick');
-  pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name} (${a.status ?? 'unknown'})`)));
+  pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, `${a.name}`)));
   show($('#agents-empty'), me.agents.length === 0);
   show($('#agent-pick-label'), me.agents.length > 1);
   document.body.classList.toggle('has-agent', me.agents.length > 0);
-  $('#create-h').textContent = me.agents.length ? 'Create another agent' : 'Create an agent';
+  $('#create-h').textContent = 'New spending limit';
   renderFinish();
 }
 
@@ -229,7 +229,7 @@ function renderFinish() {
   show($('#create-finish'), Boolean(u));
   show($('#create-abandon'), Boolean(u));
   if (!u) return;
-  const name = u.agentId ? `Agent ${u.agentId}` : 'your agent';
+  const name = u.agentId ? `Agent ${u.agentId}` : 'your account';
   $('#create-finish').textContent = `Finish ${name}`;
   $('#create-h').textContent = `Finish ${name}`;
   if (!$('#create-status').textContent) say($('#create-status'), unfinishedLine(u, { refused: false }), 'notice');
@@ -265,7 +265,7 @@ $('#ob-limit-form').addEventListener('submit', (e) => {
 $('#create-finish').addEventListener('click', () => {
   const u = unfinished();
   if (!u) return render();
-  create($('#create-finish'), u.agentId ? `Finishing Agent ${u.agentId}…` : 'Finishing your agent…', async (onStep) => (
+  create($('#create-finish'), u.agentId ? 'Finishing…' : 'Finishing…', async (onStep) => (
     await (await walletModule()).finishAgent(session.owner().account, u, { onStep, keep: session.setUnfinished })).agentId);
 });
 
@@ -296,7 +296,7 @@ async function create(button, starting, run, { steps = $('#create-steps'), statu
       out = await createFlow({
         run,
         onStep: progress.onEvent,
-        opening: (agentId) => progress.say(`Opening Agent ${agentId}…`),
+        opening: (agentId) => progress.say('Opening your account…'),
         loadMe: async (id) => {
           if (onboarding && id) ob.set(`shop:${id}`); // the agent exists: onboarding's last step, whatever the read says
           return loadMe(id);
@@ -362,9 +362,9 @@ async function refreshAgent() {
 function unreadAgent(agentId) {
   store.set({ view: null });
   document.body.classList.remove('agent-revoked');
-  $('#agent-h').textContent = `Agent ${agentId}`;
+  $('#agent-h').textContent = 'Ready to buy';
   $('#agent-hand').replaceChildren();
-  $('#agent-status-line').textContent = 'Couldn’t be read from the Agent Registry just now.';
+  $('#agent-status-line').textContent = 'Couldn’t be read just now.';
   $('#agent-badge').textContent = '';
   show($('#agent-badge-img'), false);
   show($('#open-console'), false);
@@ -401,7 +401,7 @@ function renderAgent(v) {
   const revoked = v.status === 'Revoked';
   const turnedRevoked = justRevoked(lastRevoked.get(v.agentId), revoked);
   lastRevoked.set(v.agentId, revoked);
-  $('#agent-h').textContent = v.name;
+  $('#agent-h').textContent = revoked ? 'Stopped' : 'Ready to buy';
   document.body.classList.toggle('agent-revoked', revoked);
   if (v.walletPublicKey) agentKeys.set(v.agentId, v.walletPublicKey);
   else if (!keyOf(v)) loadAgentKey(v.agentId);
@@ -415,27 +415,27 @@ function renderAgent(v) {
   else if (!revoked && !v.wallet && v.owner != null) notFinished = 'its wallet isn’t bound';
   const half = notFinished !== null;
   $('#agent-status-line').replaceChildren(...(half ? [`Not finished: ${notFinished}.`]
-    : [revoked ? h('span', { class: `refused-word${turnedRevoked ? ' turning' : ''}` }, 'Revoked') : (v.status ?? 'Unknown'), ' in the Agent Registry']));
+    : [revoked ? h('span', { class: `refused-word${turnedRevoked ? ' turning' : ''}` }, 'Stopped') : (v.status === 'Active' ? 'Active' : (v.status ?? 'Unknown'))]));
   show($('#agent-badge-img'), v.status === 'Active' && !half);
   $('#open-console').textContent = 'Buy something';
   show($('#open-console'), !revoked && !half);
-  $('#lend-h').textContent = revoked ? `${v.name} is revoked` : `What you lend through ${v.name}`;
+  $('#lend-h').textContent = revoked ? 'Stopped' : 'What you share';
   $('#agent-badge').textContent = v.badge ?? '';
   $('#agent-wallet').textContent = v.wallet ? short(v.wallet) : 'none';
   $('#agent-wallet').title = v.wallet ?? '';
   $('#agent-balance').textContent = ccd(v.walletBalanceCcd) ?? 'unknown';
   $('#agent-limit').textContent = v.limit ? `${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'none (shops refuse)';
-  $('#agent-card').replaceChildren(v.card ? h('a', { href: v.card.url, target: '_blank', rel: 'noopener', title: v.card.sha256 ? `SHA-256 ${v.card.sha256}` : null }, 'Agent Card') : h('span', { class: 'muted' }, 'Agent Card not pinned yet'));
+  $('#agent-card').replaceChildren();
   $('#open-console').href = `/agent?agent=${v.agentId}`;
   const shops = store.get().shops;
   const name = (key) => shops.find((s) => s.key === key) ?? { name: key, asks: 'its fact' };
   show($('#agent-lending-dt'), !revoked); // a revoked agent lends nothing: no shop co-signs for it
   show($('#agent-lending'), !revoked);
-  $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `lends ‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
+  $('#agent-lending').textContent = Object.entries(v.consent ?? {}).map(([k, lent]) => `${name(k).name}: ${lent === null ? 'unknown' : lent ? `‘${name(k).asks}’` : 'stopped'}`).join('; ') || 'none';
   const cards = (revoked
-    ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'Nothing it signs will be co-signed.'),
-      h('p', { class: 'how reading muted' }, 'Shops that check the Agent Registry refuse its payments. Its wallet still holds its CCD.'),
-      h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, h('span', { class: 'label' }, 'Create another agent'), ' ', h('span', { 'aria-hidden': 'true' }, '→')))]
+    ? [h('div', { class: 'lend' }, h('p', { class: 'fact t-display' }, 'No shop will sign.'),
+      h('p', { class: 'how reading muted' }, 'Shops refuse your payments. Your wallet still holds its CCD.'),
+      h('button', { class: 'text-btn next-link', type: 'button', onclick: () => { document.body.classList.add('create-open'); focusNext($('#create-form [name=perPaymentCcd]')); } }, h('span', { class: 'label' }, 'New spending limit'), ' ', h('span', { 'aria-hidden': 'true' }, '→')))]
     : Object.entries(v.consent ?? {}).map(([k, lent]) => lendCard(v, k, lent, name(k))));
   // A card already in place stays put: re-inserting a node restarts its running strike.
   const slot = $('#lend-controls');
@@ -448,7 +448,7 @@ function renderAgent(v) {
   }
   for (const el of document.querySelectorAll('#limit-form button, #fund-form button, #revoke')) el.disabled = revoked;
   for (const el of document.querySelectorAll('#limit-form input')) el.disabled = revoked;
-  $('#revoke-name').textContent = v.name;
+  $('#revoke-name').textContent = '';
   if (document.body.classList.contains('onboarding')) renderReady();
 }
 
@@ -468,13 +468,13 @@ function lendCard(v, shop, lent, { name, asks }) {
     h('p', { class: 'fact t-display' }, lent === false ? h('s', { class: 'strike' }, text) : change === 'lent' ? h('span', { class: 'strike' }, text) : text),
     h('p', { class: 'how reading muted' }, lent === null
       ? 'The registry couldn’t be read just now.'
-      : lent ? 'You prove it once for this agent, when the shop asks. The shop keeps the proof and checks it again on every payment, with the Agent Registry and your limits.'
-        : 'You stopped lending it. The shop refuses this agent’s payments until you lend it again.'),
+      : lent ? 'You prove it once, when the shop asks. The shop keeps the proof and checks it again on every payment against your limits.'
+        : 'You stopped sharing it. The shop refuses your payments until you share it again.'),
     h('p', { class: 'hidden', 'aria-label': 'What the shop doesn’t learn' }, ...WITHHELD.map(([n, w]) => h('span', {}, n, ' ', h('i', { class: 'bar', style: `width:${w}px` }, h('span', { class: 'visually-hidden' }, 'withheld'))))),
     h('button', {
       class: 'btn btn-secondary', type: 'button', dataset: { shop, lend: String(!lent) }, disabled: lent === null,
       onclick: () => write((opts) => api.setConsent(v.agentId, { shop, lend: !lent }, opts), $('section.lends')),
-    }, lent ? `Stop lending ‘${asks}’ to this shop.` : `Lend ‘${asks}’ to this shop again.`));
+    }, lent ? `Stop sharing ‘${asks}’` : `Share ‘${asks}’ again`));
   if (change) animating.set(key, { lent, card, until: Date.now() + 1000 });
   return card;
 }
@@ -496,7 +496,7 @@ async function write(action, where) {
       const out = await action({ onEvent: log });
       if (isWalletTx(out?.walletTx)) await (await walletModule()).sendAndConfirm(session.owner().account, out.walletTx, { onStep: log, id: 'write' });
       // A write that streamed no step (the demo revoke on lib/product round 3) still shows its transaction.
-      else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Revoked in the Agent Registry' : 'Written to the Agent Registry', tx: out.tx });
+      else if (out?.tx && !steps.children.length) log({ event: 'step', id: 'write', status: 'done', label: out.revoked ? 'Stopped on-chain' : 'Saved on-chain', tx: out.tx });
       await Promise.all([loadMe(), loadActivity(store.get().agentId)]);
     } catch (x) {
       log({ event: 'error' });
@@ -560,7 +560,7 @@ async function answer(request, yes, button) {
       else out = await api.approve({ request: request.token });
       if (out.grant?.token) session.setGrant(request.agentId, request.shop ?? 'wine', out.grant.token);
       session.setPending(request.agentId, { request, answer: out.answer });
-      const next = h('a', { href: `/agent?agent=${request.agentId}&resume=1` }, 'Let the agent carry on');
+      const next = h('a', { href: `/agent?agent=${request.agentId}&resume=1` }, 'Continue');
       li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
       next.className = 'btn btn-primary';
       focusNext(next);
@@ -583,7 +583,7 @@ const RESOLVED = { approved: 'You proved it', refused: 'Your proof was refused',
 
 // One activity item as a row: time · the API's line · a second line · trailing amount or word · CCDExplorer link.
 function activityRow(i) {
-  const SECOND = { refused: 'No transaction.', 'agent-refused': 'The agent’s own limit check. It didn’t try to pay.', declined: 'You declined the shop’s question.', waiting: 'Waiting for your answer.', funding: 'Transfer', registry: 'Agent Registry', revoked: 'Agent Registry' };
+  const SECOND = { refused: 'No transaction.', 'agent-refused': 'Over your limit. Nothing was tried.', declined: 'You declined the shop’s question.', waiting: 'Waiting for your answer.', funding: 'Transfer', registry: 'On-chain', revoked: 'On-chain' };
   let what = i.line ?? '';
   let second = SECOND[i.kind] ?? '';
   if (i.kind === 'waiting') {

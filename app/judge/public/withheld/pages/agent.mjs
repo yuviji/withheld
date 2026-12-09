@@ -129,7 +129,7 @@ function finish(result) {
   $('#result-h').textContent = accepted
     ? `Bought. The shop ran its ${checksRan(checks)} checks, co-signed and paid the network fee.`
     : planner ? result.line : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
-  $('#result-line').textContent = planner ? 'You set that limit; it’s written in the Agent Registry. The shop reads it too.'
+  $('#result-line').textContent = planner ? 'You set that limit. The shop reads it too.'
     : result.outcome === 'error' ? result.line ?? '' : '';
   if (planner) for (const li of [...log.children]) if (li.textContent === result.line) li.remove(); // the heading says it
   const slot = $('#result-receipt-slot');
@@ -146,11 +146,6 @@ function finish(result) {
     live = null;
     if (step === 'build' && accepted && r) slot.append(receiptView(paidProps(r, view, status)));
     else if (step === 'build') slot.append(receiptView(refusal));
-  }
-  if (planner && /limit/.test(result.line ?? '') && !lastBody?.ignoreLimit) {
-    slot.append(h('div', { class: 'try-anyway' },
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { log.replaceChildren(); run({ ...lastBody, ignoreLimit: true }); } }, 'Try anyway'),
-      h('p', { class: 't-small muted' }, 'As a misbehaving agent would. Shows the shop’s own limit check.')));
   }
   $('#result-summary').textContent = checksSummary(checks, { accepted, stage: result.stage });
   $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
@@ -211,7 +206,7 @@ $('#run-form').addEventListener('submit', (e) => {
   session.setAgent(agentId());
   const instruction = $('#instruction').value.trim();
   $('#console-h').textContent = `“${instruction}”`;
-  run({ instruction, ignoreLimit: $('#ignore-limit').checked });
+  run({ instruction });
 });
 
 // ---------- boot ----------

@@ -39,8 +39,7 @@
     <label class="visually-hidden" for="instruction">What do you want to buy?</label>
     <div class="field"><input id="instruction" name="instruction" type="text" maxlength="280" autocomplete="off" placeholder="buy the cheapest one" required><button class="btn btn-primary" type="submit" id="run">Send</button></div>
     <div class="agent-line">
-      <label>Agent <select id="agent-pick" name="agent" required></select></label>
-      <label><input type="checkbox" name="ignoreLimit" id="ignore-limit"> Skip its own limit check, as a misbehaving agent would</label>
+      <label>Account <select id="agent-pick" name="agent" required></select></label>
       <button class="text-btn t-small" type="button" id="stop" hidden>Stop watching</button>
     </div>
   </form>
@@ -48,7 +47,7 @@
 
 <section id="run-section" aria-labelledby="run-h" hidden>
   <h2 id="run-h" class="visually-hidden">What the agent did</h2>
-  <ol id="run-log" class="steps" aria-live="polite" aria-label="Agent steps"></ol>
+  <ol id="run-log" class="steps" aria-live="polite" aria-label="Steps"></ol>
 </section>
 
 <section id="ask" class="ask-card" aria-labelledby="ask-h" hidden>
@@ -74,7 +73,6 @@
   <p><a id="result-receipt" class="btn btn-secondary" href="#" hidden>Open the shop’s receipt page</a></p>
 </section>
 
-<div class="dock"><p class="t-small muted">Concordium testnet.</p></div>
 </main>
 </body>
 </html>
