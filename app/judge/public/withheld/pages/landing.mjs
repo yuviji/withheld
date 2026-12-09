@@ -16,14 +16,18 @@ const recorded = {
   shopSig: 'abc17c1e54946bdf75e5b4a71748b2362d3f6b8c60b01d97c52a7ca21212c9eaf4ccdc77e40f2f6a2e5e46d8fdb9537f5aa7178f501fd98d52775590e2ed7506',
 };
 
-// A first visit in this browser session watches the shop's key co-sign this recorded payment once: the hand writes on and
-// its line replaces "Checking before it signs." Later visits and reduced
-// motion show it drawn.
-const seen = (() => { try { return sessionStorage.getItem('withheld.inked') === '1'; } catch { return true; } })();
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const receipt = seen || reduced ? receiptView(recorded) : receiptView({ ...recorded, pending: true, tx: undefined, fee: undefined, badge: null });
-$('#recorded-receipt').replaceChildren(receipt);
-if (!seen && !reduced) {
-  try { sessionStorage.setItem('withheld.inked', '1'); } catch { /* private mode: it plays again next visit */ }
+// Every visit watches the shop's key co-sign this recorded payment: the hand writes on and
+// its line replaces "Checking before it signs." Reduced motion shows it drawn. A back/forward
+// restore (pageshow persisted) plays it again; that restore does not run this script.
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const show = () => {
+  if (reduced()) {
+    $('#recorded-receipt').replaceChildren(receiptView(recorded));
+    return;
+  }
+  const receipt = receiptView({ ...recorded, pending: true, tx: undefined, fee: undefined, badge: null });
+  $('#recorded-receipt').replaceChildren(receipt);
   document.fonts.ready.then(() => setTimeout(() => receipt.cosign(recorded), 400));
-}
+};
+show();
+addEventListener('pageshow', (e) => { if (e.persisted) show(); });

@@ -450,6 +450,17 @@ test('landing: the recorded receipt is a payment to the product wine shop, and i
   assert.equal(bottle?.priceCcd, src.match(/amountCcd: '(\d+)'/)[1]);
 });
 
+test('landing: the co-sign writes on every visit, and again when a back/forward restore brings the page back', () => {
+  const src = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/landing.mjs'), 'utf8');
+  assert.doesNotMatch(src, /sessionStorage|withheld\.inked/);
+  assert.match(src, /const reduced = \(\) => matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
+  assert.match(src, /if \(reduced\(\)\) \{[^}]*receiptView\(recorded\)/);
+  assert.match(src, /document\.fonts\.ready\.then\(\(\) => setTimeout\(\(\) => receipt\.cosign\(recorded\), 400\)\)/);
+  assert.match(src, /addEventListener\('pageshow', \(e\) => \{ if \(e\.persisted\) show\(\); \}\)/);
+  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8'), /pageshow/);
+  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'withheld/pages/receipt.mjs'), 'utf8'), /pageshow/);
+});
+
 test('stepButton on a phone: the short form of each step, once (no parenthesis, no source), the full line stays in the step list', async () => {
   const { shortStep } = await import('./public/withheld/ui.mjs');
   assert.equal(shortStep('New testnet account (credential 25)'), 'New testnet account');
