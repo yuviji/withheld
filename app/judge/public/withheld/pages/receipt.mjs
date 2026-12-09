@@ -5,7 +5,7 @@
 // signature. The agent console's receipt, from the pay response, has both keys and both signatures.
 import { api } from '../api.mjs';
 import { receiptState } from '../receipt-state.mjs';
-import { checksTable, fee, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
+import { checksTable, fee, inkedKey, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
 const [, , key, , id] = location.pathname.split('/');
@@ -21,11 +21,21 @@ try {
   $('#receipt-sub').textContent = paid ? '' : 'The shop didn’t co-sign it.';
   show($('#receipt-sub'), !paid);
   $('#receipt-line').textContent = paid ? r.slipLine ?? '' : '';
+  let animateHands = false;
+  if (paid && id && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seenKey = inkedKey(id);
+    let seen = false;
+    try { seen = sessionStorage.getItem(seenKey) === '1'; } catch { seen = false; }
+    if (!seen) {
+      animateHands = true;
+      try { sessionStorage.setItem(seenKey, '1'); } catch { /* private mode plays again next load */ }
+    }
+  }
   $('#receipt-slot').replaceChildren(...(paid ? [receiptView({
     shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
-    status, statusLine: paidStatusLine(status), badge,
+    status, statusLine: paidStatusLine(status), badge, animateHands,
   })] : []));
   $('#r-shop').textContent = r.shopName;
   if ($('#r-shop-top')) $('#r-shop-top').textContent = r.shopName;

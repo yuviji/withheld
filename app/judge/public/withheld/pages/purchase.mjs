@@ -13,6 +13,7 @@ import { shopperLine } from '../shopper-line.mjs';
 import { $, busy, fail, focusNext, h, query, say, show, txLinks } from '../ui.mjs';
 
 const SHOPPER = document.body.classList.contains('page-shop');
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const err = $('#error');
 const log = $('#run-log');
 let controller = null;
@@ -35,19 +36,51 @@ function paidProps(r, view, status) {
   };
 }
 
-// The agent has signed; the shop is checking. The receipt is on screen with the agent's hand drawn and the shop's line
-// empty, until the shop's key co-signs (the `submitted` event) and its hand writes on.
+// The agent has signed. Its hand writes, then the shop checks, then the shop's hand writes on
+// (`submitted`). The line stays "Checking before it signs." until then.
+function releaseHold() {
+  const box = $('#purchase');
+  if (box) box.style.minHeight = '';
+}
+
+// The shop page keeps the ask card's height until the receipt is in. Reduced motion hides the card at once.
+function hideAsk() {
+  const ask = $('#ask');
+  if (!ask || ask.hidden) return;
+  if (!SHOPPER) { show(ask, false); return; }
+  const box = $('#purchase');
+  const height = ask.offsetHeight;
+  if (box && height) box.style.minHeight = `${height}px`;
+  if (reducedMotion()) { show(ask, false); return; }
+  ask.classList.add('leaving');
+  let gone = false;
+  const finish = () => {
+    if (gone) return;
+    gone = true;
+    ask.removeEventListener('animationend', onEnd);
+    ask.classList.remove('leaving');
+    show(ask, false);
+  };
+  const onEnd = (e) => { if (e.target === ask) finish(); };
+  ask.addEventListener('animationend', onEnd);
+  setTimeout(finish, 400);
+}
+
 function showWaiting(e) {
   const view = agentView();
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
   live = receiptView({
-    pending: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
+    pending: true, agentWrites: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
   });
+  let resolveLift = () => {};
+  live.whenShopLifts = new Promise((resolve) => { resolveLift = resolve; });
+  live._resolveShopLift = resolveLift;
   slot.append(live);
   $('#result-h').textContent = SHOPPER ? 'Buying…' : 'The shop is running its checks.';
   show($('#result'), true);
+  releaseHold();
 }
 
 function logEvent(e) {
@@ -82,7 +115,7 @@ async function run(body) {
   checkout = null;
   checked = null;
   show($('#run-section'), true);
-  show($('#ask'), false);
+  hideAsk();
   show($('#result'), false);
   $('#run-section').setAttribute('aria-busy', 'true');
   controller = new AbortController();
@@ -101,6 +134,7 @@ async function run(body) {
         live = null;
         show($('#result'), false);
       }
+      releaseHold();
     }
     else fail(err, x);
   } finally {
@@ -133,7 +167,7 @@ function finish(result) {
   // What this run's status check read; else the owner session's view, read when the page loaded.
   const status = registryStatus(checks) ?? view?.status ?? null;
   const voice = SHOPPER ? shopperLine(result.line ?? '') : result.line;
-  $('#result-h').textContent = accepted
+  const heading = accepted
     ? (SHOPPER ? 'Bought.' : `Bought. The shop ran its ${checksRan(checks)} checks, co-signed and paid the network fee.`)
     : planner ? (SHOPPER ? 'Not bought.' : result.line) : result.outcome === 'refused' ? 'Not bought.' : 'Something broke. Nothing was paid.';
   $('#result-line').textContent = planner ? (SHOPPER ? voice : 'You set that limit. The shop reads it too.')
@@ -163,8 +197,22 @@ function finish(result) {
   if (accepted && r?.id) receipt.href = receiptPage(result.shop, r.id);
   show(receipt, Boolean(accepted && r?.id));
   show(res, true);
-  focusNext($('#result-h'));
-  releasePurchase?.();
+  releaseHold();
+  const settle = () => {
+    $('#result-h').textContent = heading;
+    focusNext($('#result-h'));
+    releasePurchase?.();
+  };
+  if (accepted && live?.whenShopLifts) {
+    let wrote = false;
+    const once = () => {
+      if (wrote) return;
+      wrote = true;
+      settle();
+    };
+    const cap = setTimeout(once, 4000);
+    live.whenShopLifts.then(() => { clearTimeout(cap); once(); });
+  } else settle();
 }
 
 async function answer(yes) {

@@ -77,6 +77,8 @@ body.onboarding .owner-grid { display: none; }
 .shop-card .sc-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
 .shop-card .sc-link:hover .sc-bottle { transform: rotate(-4deg) translateY(-2px); }
 .sc-art { aspect-ratio: 1; display: grid; place-items: center; background: var(--counter); border-radius: 12px; overflow: hidden; margin-bottom: var(--space-1); }
+.sc-art.engrave > * { animation: engrave var(--dur-sheet) var(--ease-pen) calc(var(--i, 0) * 50ms) both; }
+@keyframes engrave { from { clip-path: inset(0 0 100% 0); } }
 .sc-bottle { width: 100%; height: 100%; object-fit: contain; padding: 7%; box-sizing: border-box; transition: transform var(--dur-sheet) var(--ease-sheet); }
 .sc-svg { display: block; width: 78%; }
 .sc-svg svg { display: block; width: 100%; height: auto; }
@@ -103,6 +105,6 @@ body.onboarding .owner-grid { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ob-panel.on, .ob-panel.on > *, .ob-install.arrive { animation: none; }
+  .ob-panel.on, .ob-panel.on > *, .ob-install.arrive, .sc-art.engrave > * { animation: none; }
   .ob-rail::after, .ob-dot, .shop-card .sc-link, .sc-bottle { transition: none; }
 }

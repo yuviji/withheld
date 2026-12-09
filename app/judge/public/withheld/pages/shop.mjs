@@ -107,8 +107,10 @@ async function purchase(start) {
 }
 $('#buy-again').addEventListener('click', () => {
   show($('#purchase'), false);
+  $('#ask').classList.remove('leaving');
   show($('#ask'), false);
   show($('#result'), false);
+  $('#purchase').style.minHeight = '';
   $('#result-receipt-slot').replaceChildren();
   show($('#checkout'), true);
   focusNext($('#checkout-sku'));

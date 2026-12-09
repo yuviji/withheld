@@ -16,10 +16,13 @@ function art(shop) {
   return span;
 }
 
-export function shopCard(shop) {
+export function shopCard(shop, index) {
+  const tile = index == null
+    ? { class: 'sc-art', 'aria-hidden': 'true' }
+    : { class: 'sc-art engrave', style: `--i:${index}`, 'aria-hidden': 'true' };
   return h('li', { class: 'shop-card', dataset: { shop: shop.key, fact: shop.short ?? shop.asks } },
     h('a', { href: `/shop/${encodeURIComponent(shop.key)}`, class: 'sc-link' },
-      h('span', { class: 'sc-art', 'aria-hidden': 'true' }, art(shop)),
+      h('span', tile, art(shop)),
       h('span', { class: 'sc-name' }, shop.name),
       h('span', { class: 'sc-fact' }, shop.short ?? shop.asks)));
 }
@@ -37,18 +40,22 @@ export function market(shops, { addCard = true } = {}) {
   const facts = [];
   for (const g of GROUPS) for (const s of shops.filter((x) => (x.group ?? 'Age') === g)) if (!facts.includes(s.short)) facts.push(s.short);
   let on = null;
+  let first = true;
   const sections = h('div', { class: 'market-groups' });
   const chips = h('div', { class: 'market-chips', role: 'group', 'aria-label': 'Filter by fact' });
   const draw = () => {
+    let i = 0;
+    const card = (shop) => shopCard(shop, first ? i++ : undefined);
     for (const b of chips.children) b.setAttribute('aria-pressed', String((b.dataset.fact || null) === on));
     sections.replaceChildren(...GROUPS.map((g) => {
       const list = shops.filter((s) => (s.group ?? 'Age') === g && (!on || s.short === on));
       if (!list.length) return null;
       return h('section', { class: 'market-group', 'aria-label': g },
         on ? null : h('h2', { class: 'market-head t-small muted t-ui' }, g),
-        h('ul', { class: 'shop-cards' }, ...list.map(shopCard)));
+        h('ul', { class: 'shop-cards' }, ...list.map(card)));
     }).filter(Boolean));
     if (addCard && !on) sections.append(h('ul', { class: 'shop-cards own' }, addShopCard()));
+    first = false;
   };
   const chip = (label, fact) => h('button', { type: 'button', class: 'chip', dataset: { fact: fact ?? '' }, 'aria-pressed': 'false', onclick: () => { on = fact; draw(); } }, label);
   chips.append(chip('All', null), ...facts.map((f) => chip(f, f)));

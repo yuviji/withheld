@@ -40,6 +40,31 @@ export function hand(key, sig, label, extra = '') {
 }
 
 let inkIds = 0;
+
+// The mask is only how the pen draws. Once it has lifted, the outline stands on its own.
+function releasePen(svg) {
+  if (!svg?.classList.contains('writing')) return;
+  svg.querySelector('path[mask]')?.removeAttribute('mask');
+  svg.querySelector('defs')?.remove();
+  svg.classList.remove('writing');
+}
+
+function armPen(svg) {
+  if (!svg || svg.dataset.armed) return;
+  svg.dataset.armed = '1';
+  const pen = svg.querySelector('.ink-pen');
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    svg._resolveInk?.(now());
+    queueMicrotask(() => releasePen(svg));
+  };
+  if (!pen) { finish(); return; }
+  pen.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, svg.classList.contains('second') ? 1600 : 900);
+}
+
 export function drawHands(root = document) {
   const sigPath = globalThis.sigPath;
   if (typeof sigPath !== 'function') return;
@@ -51,6 +76,7 @@ export function drawHands(root = document) {
     const d = sigPath(svg.dataset.key, svg.dataset.sig || svg.dataset.key, { x: 2, ruleY: ht * 0.86, width: w - 6, height: ht * 0.8, nib });
     svg.setAttribute('viewBox', `0 0 ${w} ${ht}`);
     svg.innerHTML = svg.classList.contains('writing') ? writingMarkup(d, `ink-${++inkIds}`, { width: w, height: ht }) : `<path d="${d}"/>`;
+    if (svg.classList.contains('writing')) armPen(svg);
   }
 }
 export const drawWhenReady = (root) => (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => drawHands(root)));
@@ -112,6 +138,15 @@ export function checksTable(checks = [], { asks = '21 or older' } = {}) {
 }
 
 export const CHECKING = 'Checking before it signs.';
+
+// The pause after one hand lifts before the next thing on the receipt. Same 400 ms the homepage already waited.
+export const BEAT_MS = 400;
+export const beatRemaining = (liftedAt, at, beat = BEAT_MS) => (
+  liftedAt == null ? beat : Math.max(0, beat - (at - liftedAt))
+);
+// A cold receipt link, once per tab per transaction. Not the homepage, which has no flag.
+export const inkedKey = (tx) => `withheld.inked.${tx}`;
+const now = () => globalThis.performance?.now?.() ?? Date.now();
 const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', { class: 'sentence' }, t));
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 const slipNodes = (line) => sentences(line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)]));
@@ -125,6 +160,9 @@ const slipNodes = (line) => sentences(line).flatMap((s, i) => (i ? [' ', keep(s)
 export function receiptView(r) {
   const refused = Boolean(r.refused);
   const pending = Boolean(r.pending) && !refused;
+  const motion = writesOn({ live: true, reduced: reducedMotion() });
+  const agentWriting = Boolean(pending && r.agentWrites && motion);
+  const handsOn = Boolean(r.animateHands && !pending && !refused && motion);
   const agentKey = r.agentKey;
   const shopKey = r.shopKey;
   const signedByAgent = r.agentSigned !== false;
@@ -133,13 +171,14 @@ export function receiptView(r) {
     : pending ? h('p', { class: 'sign-sub hold', 'aria-hidden': 'true' })
     : !signedByAgent ? h('p', { class: 'sign-sub muted t-small' }, 'Never signed: the shop asks for the fact before any payment.')
       : r.statusLine || r.status ? h('p', { class: 'sign-sub muted t-small' }, r.statusLine ?? `${r.status} in the Agent Registry`) : null;
+  const agentSvg = signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`, agentWriting || handsOn ? 'writing' : '') : null;
   const agent = h('div', { class: signedByAgent ? 'sign' : 'sign empty' },
-    h('div', { class: 'sign-mark' }, signedByAgent ? hand(agentKey, r.agentSig, `${r.agentName}'s signature`) : null),
+    h('div', { class: 'sign-mark' }, agentSvg),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.agentName), badge);
   const shopLine = pending ? h('p', { class: 'sign-line checking' }, h('span', {}, CHECKING), h('span', { class: 'reserve', 'aria-hidden': 'true' }, ...slipNodes(r.line)))
     : h('p', { class: `sign-line${refused ? ' refusal' : ''}` }, ...slipNodes(r.line));
   const shop = h('div', { class: refused ? 'sign empty' : pending ? 'sign pending' : 'sign' },
-    h('div', { class: 'sign-mark' }, refused || pending ? null : hand(shopKey, r.shopSig, "The shop's signature")),
+    h('div', { class: 'sign-mark' }, refused || pending ? null : hand(shopKey, r.shopSig, "The shop's signature", handsOn ? 'writing second' : '')),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.shopName), shopLine);
   const t = txOf(r.tx);
   // A waiting receipt holds the paid footer's box (hidden), so the receipt doesn't grow when the shop co-signs.
@@ -157,6 +196,7 @@ export function receiptView(r) {
     h('div', { class: 'receipt-signs' }, agent, shop),
     h('hr', { class: 'receipt-tear' }),
     h('footer', pending ? { class: 'receipt-foot hold', 'aria-hidden': 'true' } : { class: 'receipt-foot' }, ...foot));
+  if (agentWriting && agentSvg) el.agentInk = new Promise((resolve) => { agentSvg._resolveInk = resolve; });
   if (!r.detached) drawWhenReady(el);
   el.cosign = (next, opts) => cosign(el, next, opts);
   el.refuse = (next, opts) => refuse(el, next, opts);
@@ -165,8 +205,9 @@ export function receiptView(r) {
 
 // The moment the shop's key co-signs, on a receipt that was waiting for it (design/system/DIRECTION.md §6): the shop's
 // hand writes on along its pen path over --dur-ink, then the shop's line takes the place of "Checking before it
-// signs." with a --dur-state crossfade. The shop states nothing before it has checked. Everything else on the receipt
-// just takes its final value. `animate: false` draws both at once. A refused receipt can't be co-signed.
+// signs." with a --dur-state crossfade. The amount, the badge and the footer wait for that same pen lift.
+// If the agent's hand is writing, the shop waits until it lifts and the 400 ms beat passes. `animate: false` draws
+// at once. A refused receipt can't be co-signed. Resolves when the shop's line has landed.
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const STATE_MS = () => (reducedMotion() ? 0 : 180);
 
@@ -180,41 +221,71 @@ function swap(node, change, animate) {
   }, STATE_MS());
 }
 
-function cosign(el, next, { animate = writesOn({ live: true, reduced: reducedMotion() }) } = {}) {
-  if (el.dataset.cosigned || el.dataset.refused) return;
-  el.dataset.cosigned = 'true';
-  const fresh = receiptView({ ...next, pending: false, refused: false, detached: true });
-  el.classList.remove('receipt-pending');
-  el.querySelector('.receipt-head').replaceWith(fresh.querySelector('.receipt-head'));
-  const foot = fresh.querySelector('.receipt-foot');
-  if (animate) foot.classList.add('arrive');
-  el.querySelector('.receipt-foot').replaceWith(foot);
-  const [agent, shop] = el.querySelectorAll('.receipt-signs > .sign');
-  agent.replaceWith(fresh.querySelector('.receipt-signs > .sign'));
-  const mark = shop.querySelector('.sign-mark');
-  const svg = hand(next.shopKey, next.shopSig, "The shop's signature", animate ? 'writing' : '');
-  if (svg) mark.append(svg);
-  shop.classList.remove('pending');
-  const line = shop.querySelector('.sign-line');
-  const slip = fresh.querySelector('.sign-line');
-  const sign = () => {
-    line.className = slip.className;
-    line.replaceChildren(...slip.childNodes);
-  };
-  drawHands(el);
-  let done = false;
-  const settle = () => {
-    if (done) return;
-    done = true;
-    svg?.querySelector('path[mask]')?.removeAttribute('mask');
-    svg?.querySelector('defs')?.remove();
-    svg?.classList.remove('writing');
-    swap(line, sign, animate);
-  };
-  const pen = svg?.querySelector('.ink-pen');
-  if (!animate || !pen) return settle();
-  pen.addEventListener('animationend', settle, { once: true });
-  setTimeout(settle, 900);
+// Agent pen lift, then what is left of the 400 ms beat. A pen that never reports still lets the shop sign.
+function afterAgent(el) {
+  if (!el?.agentInk) return Promise.resolve();
+  let capTimer;
+  const cap = new Promise((resolve) => { capTimer = setTimeout(() => resolve(null), 8000); });
+  return Promise.race([el.agentInk, cap]).then((at) => {
+    clearTimeout(capTimer);
+    if (typeof at !== 'number') return;
+    const remain = beatRemaining(at, now());
+    if (remain > 0) return new Promise((r) => setTimeout(r, remain));
+  });
+}
+
+function cosign(el, next, opts = {}) {
+  if (el._cosignPromise) return el._cosignPromise;
+  if (el.dataset.cosigned || el.dataset.refused) return Promise.resolve();
+  const animate = opts.animate ?? writesOn({ live: true, reduced: reducedMotion() });
+  const run = () => applyCosign(el, next, animate);
+  el._cosignPromise = animate && el.agentInk ? afterAgent(el).then(run) : Promise.resolve().then(run);
+  return el._cosignPromise;
+}
+
+function applyCosign(el, next, animate) {
+  if (el.dataset.cosigned || el.dataset.refused) return Promise.resolve();
+  return new Promise((resolve) => {
+    el.dataset.cosigned = 'true';
+    const fresh = receiptView({ ...next, pending: false, refused: false, detached: true, agentWrites: false, animateHands: false });
+    if (animate) el.classList.add('signing');
+    el.classList.remove('receipt-pending');
+    el.querySelector('.receipt-head').replaceWith(fresh.querySelector('.receipt-head'));
+    const foot = fresh.querySelector('.receipt-foot');
+    if (animate) foot.classList.add('arrive');
+    el.querySelector('.receipt-foot').replaceWith(foot);
+    const [agent, shop] = el.querySelectorAll('.receipt-signs > .sign');
+    agent.replaceWith(fresh.querySelector('.receipt-signs > .sign'));
+    const mark = shop.querySelector('.sign-mark');
+    const svg = hand(next.shopKey, next.shopSig, "The shop's signature", animate ? 'writing' : '');
+    if (svg) mark.append(svg);
+    shop.classList.remove('pending');
+    const line = shop.querySelector('.sign-line');
+    const slip = fresh.querySelector('.sign-line');
+    const sign = () => {
+      line.className = slip.className;
+      line.replaceChildren(...slip.childNodes);
+    };
+    drawHands(el);
+    let done = false;
+    const settle = () => {
+      if (done) return;
+      done = true;
+      releasePen(svg);
+      el._resolveShopLift?.();
+      swap(line, sign, animate);
+      if (!animate) resolve();
+      else setTimeout(resolve, STATE_MS() * 2);
+    };
+    const pen = svg?.querySelector('.ink-pen');
+    if (!animate || !pen) {
+      el.classList.remove('signing');
+      settle();
+      return;
+    }
+    pen.addEventListener('animationend', settle, { once: true });
+    setTimeout(settle, 900);
+  });
 }
 
 // The shop's check refused the payment, on a receipt that was waiting for it: in place, no ink. The amount becomes
