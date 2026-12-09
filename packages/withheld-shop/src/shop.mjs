@@ -6,6 +6,7 @@
 // chain's nonce rule stops a signed payment from settling twice.
 import { createHash, randomBytes } from 'node:crypto';
 import { accountKey } from './account-key.mjs';
+import { verifyAudit } from './audit.mjs';
 import { checkPayment, GRANT_TTL_MS } from './cosign.mjs';
 import { checkGrant } from './grant.mjs';
 import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
@@ -24,6 +25,27 @@ export const SPONSOR_FLOOR_CCD = '50';
 export const ccdexplorerTx = (hash) => `https://ccdexplorer.io/testnet/transaction/${hash}`;
 export const ccdscanTx = (hash) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`;
 export const txLinks = (hash) => ({ hash, ccdexplorer: ccdexplorerTx(hash), ccdscan: ccdscanTx(hash) });
+
+const HEX64 = /^[0-9a-f]{64}$/;
+const AUDIT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+const hashOf = (value) => {
+  const raw = typeof value === 'string' ? value : value?.hash;
+  if (typeof raw !== 'string' || !HEX64.test(raw.toLowerCase())) return null;
+  return raw.toLowerCase();
+};
+// The two anchor hashes, and nothing else: a receipt rebuilds explorer links from these, so a stored URL cannot ride along.
+export function auditHashes(audit) {
+  const request = hashOf(audit?.request);
+  const record = hashOf(audit?.record);
+  if (!request || !record) return null;
+  const id = typeof audit.id === 'string' && AUDIT_ID.test(audit.id) ? audit.id : null;
+  return { ...(id ? { id } : {}), request, record };
+}
+export function auditLinks(audit) {
+  const hashes = auditHashes(audit);
+  if (!hashes) return null;
+  return { ...(hashes.id ? { id: hashes.id } : {}), request: txLinks(hashes.request), record: txLinks(hashes.record) };
+}
 
 const stamp = (ms) => new Date(ms).toISOString().replace(/[^0-9]/g, '').slice(0, 17);
 const isAgentId = (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0 && String(Number(v)) === String(v);
@@ -62,6 +84,7 @@ export function createShop({
   sponsorFloorCcd = SPONSOR_FLOOR_CCD,
   sponsorBalance = sponsorBalanceOf,
   onRecord = () => {}, // ({ type: 'receipt' | 'refusal', ... }): the host's own log, if it keeps one
+  auditVerify = network === 'testnet' ? verifyAudit : async () => null,
   basePath = `/shops/${key}`,
   meta = {}, // what the host adds to the shop's public info (the directory's art, for one)
   now = Date.now,
@@ -179,8 +202,9 @@ export function createShop({
       };
     },
 
-    // The owner answers the proof request once. -> { ok, line, checks, grant?: { token, agentId, shop, provedAt, credId } }
-    async grant({ agentId, request, presentation }) {
+    // The owner answers the proof request once. -> { ok, line, checks, grant?: { token, agentId, shop, provedAt, credId, audit? } }
+    // A V1 audit is recorded only after the v0 checks pass. A missing or refused anchor leaves the grant as it is.
+    async grant({ agentId, request, presentation, audit }) {
       const asked = tokens.open('proof', request);
       if (!asked || asked.shop !== key || asked.agentId !== String(agentId)) throw new ShopError(400, 'The shop didn’t issue this proof request for this agent.');
       if (now() - Date.parse(asked.issuedAt) > PROOF_REQUEST_TTL_MS) throw new ShopError(400, 'The proof request expired. Ask the agent to check out again.');
@@ -191,11 +215,23 @@ export function createShop({
         refusal({ agentId }, result.line, result.checks, { stage: 'proof' });
         return result;
       }
+      const kept = audit
+        ? auditHashes(await auditVerify({
+          verificationRequest: audit.verificationRequest, presentation: audit.presentation, statement: asked.statement, auditRecordId: audit.auditRecordId,
+        }).catch(() => null))
+        : null;
       const sealed = {
         agentId: String(agentId), shop: key, nonce: asked.nonce, issuedAt: asked.issuedAt, statement: asked.statement,
         presentation: typeof presentation === 'string' ? presentation : JSON.stringify(presentation), credId: result.credId,
+        ...(kept ? { audit: kept } : {}),
       };
-      return { ...result, grant: { token: tokens.seal('grant', sealed), agentId: sealed.agentId, shop: key, provedAt: sealed.issuedAt, credId: sealed.credId } };
+      return {
+        ...result,
+        grant: {
+          token: tokens.seal('grant', sealed), agentId: sealed.agentId, shop: key, provedAt: sealed.issuedAt, credId: sealed.credId,
+          ...(kept ? { audit: kept } : {}),
+        },
+      };
     },
 
     // -> { status: 200, headers, body: receipt } or { status: 402 | 403 | 409 | 502 | 503, body: { line, checks } }
@@ -280,9 +316,11 @@ export function createShop({
         return { status: 502, body: refusal(order, 'The payment was sent but its receipt could not be read yet. Check its transaction before trying again.', checks, { stage: 'settle', payer, tx: txLinks(settled.transaction) }) };
       }
       // The signatures of this very payment: the agent's (its key confirmed on chain for the paying account) and the shop's.
+      const audit = auditLinks(grant.audit);
       Object.assign(receipt, {
         checks, agentPublicKey: payload.senderPublicKey ?? null, paymentSigHex: payload.signedTransaction?.signatures?.sender?.[0]?.[0] ?? null,
         sponsorSigHex: submitted?.sponsorSigHex ?? null, signaturesRecovered: true,
+        ...(audit ? { audit } : {}),
       });
       try {
         onRecord(receipt);

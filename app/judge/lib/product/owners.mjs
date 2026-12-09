@@ -7,7 +7,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { AttributesKeys, createAccountCommitmentInput, createAccountDID, getVerifiablePresentation } from '../../../spike/sdk.mjs';
 import { credentialOf, hostedVerify, proxyHolderOf, web3Statements } from '../../../../packages/withheld-shop/index.mjs';
-import { missingAttributes } from '../proof.mjs';
+import { missingAttributes, proveAudit } from '../proof.mjs';
 import { fundNew, newAccount } from './accounts.mjs';
 import { accountFromKey, globalOf, sendTransfer } from './chain.mjs';
 
@@ -118,10 +118,7 @@ export function ownerOf(ctx, req) {
   return { ...session, signer: accountFromKey(identity.signingKey(session.credIndex), session.account), identityRef: identity };
 }
 
-// A demo owner's Concordium ID proof for a shop's proof request, made on the server from the test identity's seed
-// ("Demo: a test key proves for a fictional owner"). Like a wallet, it may build a proof of a false claim; Concordium's
-// verifier is what refuses it.
-export async function demoProve(owner, request) {
+function attributeMaterial(owner) {
   const identity = owner.identityRef;
   const values = {};
   const randomness = {};
@@ -131,6 +128,14 @@ export async function demoProve(owner, request) {
     values[tag] = value;
     randomness[tag] = identity.wallet.getAttributeCommitmentRandomness(0, 0, owner.credIndex, AttributesKeys[tag]).toString('hex');
   }
+  return { credId: owner.credId, issuer: 0, values, randomness };
+}
+
+// A demo owner's Concordium ID proof for a shop's proof request, made on the server from the test identity's seed
+// ("Demo: a test key proves for a fictional owner"). Like a wallet, it may build a proof of a false claim; Concordium's
+// verifier is what refuses it.
+export async function demoProve(owner, request) {
+  const { values, randomness } = attributeMaterial(owner);
   const [{ statement }] = request.credentialStatements;
   const missing = missingAttributes(statement, randomness);
   if (missing.length) throw new Error(`missing attribute ${missing.join(',')}`);
@@ -142,4 +147,9 @@ export async function demoProve(owner, request) {
       statement, 0, { chosenAttributes: values }, Object.fromEntries(statement.map((s) => [s.attributeTag, randomness[s.attributeTag]])),
     )],
   }).toString();
+}
+
+// The same attribute material, as a V1 presentation for a verification request the service already anchored.
+export function auditPresentation(owner, verificationRequest) {
+  return proveAudit(attributeMaterial(owner), verificationRequest);
 }

@@ -55,7 +55,10 @@ export function shopHandler(shop, { basePath = `/shops/${shop.key}`, allow = () 
           return true;
         }
         case 'POST /grants': {
-          const out = await shop.grant(await readJson(req));
+          const body = await readJson(req);
+          // A wallet posts a v0 presentation. The V1 audit is attached in-process, never from this body.
+          delete body.audit;
+          const out = await shop.grant(body);
           sendJson(res, out.ok ? 200 : 403, out);
           return true;
         }

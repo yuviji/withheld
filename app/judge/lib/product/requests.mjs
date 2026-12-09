@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { PROOF_REQUEST_TTL_MS } from '../../../../packages/withheld-shop/index.mjs';
 import { recordActivity } from './activity.mjs';
+import { presentAudit } from './audit.mjs';
 import { AuthError, demoProve } from './owners.mjs';
 
 export function createRequest(ctx, { agentId, owner, shopKey, shopRequest, instruction, ignoreLimit }) {
@@ -37,9 +38,10 @@ export async function approve(ctx, owner, { request: token, presentation } = {})
   const request = openRequest(ctx, token, owner);
   if (Date.now() - Date.parse(request.createdAt) > PROOF_REQUEST_TTL_MS) throw new AuthError(400, 'This request expired. Ask the agent again.');
   let proof = presentation;
+  let audit = null;
   if (owner.kind === 'demo') {
     try {
-      proof = await demoProve(owner, request);
+      proof = await (ctx.prove ?? demoProve)(owner, request);
     } catch {
       // The test identity doesn't hold this fact, so no proof of it can be built.
       const cant = ctx.shops[request.shop]?.policy?.cantProve;
@@ -50,9 +52,12 @@ export async function approve(ctx, owner, { request: token, presentation } = {})
         answer: ctx.tokens.seal('answer', { requestId: request.id, status: 'refused', line, checks: [], at: new Date().toISOString() }),
       };
     }
+    audit = await attachAudit(ctx, owner, request);
   }
   else if (!proof) throw new AuthError(400, 'Send the presentation from your wallet.');
-  const result = await ctx.shops[request.shop].grant({ agentId: request.agentId, request: request.shopToken, presentation: proof });
+  const result = await ctx.shops[request.shop].grant({
+    agentId: request.agentId, request: request.shopToken, presentation: proof, ...(audit ? { audit } : {}),
+  });
   const status = result.ok ? 'approved' : 'refused';
   await recordActivity(ctx, request.agentId, result.ok ? null : { kind: 'refused', shop: request.shop, line: result.line, instruction: request.instruction }, { resolves: request.id });
   return {
@@ -60,6 +65,18 @@ export async function approve(ctx, owner, { request: token, presentation } = {})
     provedBy: owner.kind === 'demo' ? 'Concordium ID proof' : 'Your Concordium wallet',
     answer: ctx.tokens.seal('answer', { requestId: request.id, status, line: result.line, checks: result.checks, at: new Date().toISOString() }),
   };
+}
+
+// The V1 presentation, when this process can build one. A failure here leaves the v0 grant to stand on its own.
+async function attachAudit(ctx, owner, request) {
+  try {
+    const present = ctx.audit?.present ?? presentAudit;
+    const out = await present(owner, request);
+    if (!out?.verificationRequest || !out?.presentation) return null;
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 export async function decline(ctx, owner, { request: token } = {}) {

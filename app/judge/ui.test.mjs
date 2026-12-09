@@ -359,6 +359,14 @@ test('public copy: no "signs only if" and none of the banned words on the pages 
   assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'slip/deposit-slip-hero.html'), 'utf8'), /Signs only if|Co-signs only while/, 'the slip’s rule line');
 });
 
+test('receipt page: the ID check row is hidden until the receipt has an audit record', () => {
+  const html = fs.readFileSync(path.join(PUBLIC, 'receipt.html'), 'utf8');
+  const page = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/receipt.mjs'), 'utf8');
+  assert.match(html, /<dt id="r-audit-dt" hidden>ID check<\/dt><dd id="r-audit" hidden><\/dd>/);
+  assert.match(page, /txLinks\(r\.audit\?\.record\)/);
+  assert.doesNotMatch(page, /\bdemo\b/i);
+});
+
 test('docs: the snippet imports withheld-shop and the page says how to install it from this repository', () => {
   const html = fs.readFileSync(path.join(PUBLIC, 'docs.html'), 'utf8');
   assert.match(html, /from 'withheld-shop'/);
