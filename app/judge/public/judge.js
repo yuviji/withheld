@@ -20,15 +20,14 @@ let poll;
 const sentence = (s) => { const t = curly(s).trim().replace(/^./, (x) => x.toUpperCase()); return t && !/[.!?]$/.test(t) ? `${t}.` : t; };
 const same = (a, b) => curly(a).trim().toLowerCase() === curly(b).trim().toLowerCase();
 
-// ---- Layout: the wide slip only while it can stay legible (its 24 px small type at >= 14 px) ----
-const SMALLEST_SLIP = 24, FLOOR = 14, COLUMN = 420;
+// The wide slip only while its 24 px small type stays at least 14 px. Below that, the slip draws its own portrait.
+const SMALLEST_SLIP = 24, FLOOR = 14;
 function layout() {
-  const w = document.documentElement.clientWidth;
-  const s = (w - COLUMN) / 1600;
-  const wide = s >= FLOOR / SMALLEST_SLIP;
-  document.documentElement.classList.toggle('wide', wide);
-  document.documentElement.classList.toggle('portrait', !wide);
-  if (wide) document.documentElement.style.setProperty('--s', s.toFixed(4));
+  const w = $('judge-stage')?.clientWidth || 0;
+  const s = w / 1600;
+  const wide = w > 0 && s >= FLOOR / SMALLEST_SLIP;
+  document.body.classList.toggle('judge-wide', wide);
+  if (wide) document.body.style.setProperty('--s', s.toFixed(4));
 }
 addEventListener('resize', layout);
 layout();
@@ -98,7 +97,9 @@ function paintRuns() {
       : `${name} pays ${api.shop?.amount ?? '1.00'} ${api.shop?.currency ?? 'CCD'}`;
     button.disabled = running || (api.live ? api.busy : !recorded);
     // The fill is the next thing to press: Agent 1799 until it has been accepted, then the owner who can't prove it.
-    button.classList.toggle('primary', key === (nextIsOwner2() ? 'owner2' : 'owner'));
+    const next = key === (nextIsOwner2() ? 'owner2' : 'owner');
+    button.classList.toggle('btn-primary', next);
+    button.classList.toggle('btn-secondary', !next);
   }
   $('next').hidden = !nextIsOwner2();
   const consent = consentRun();
