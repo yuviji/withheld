@@ -78,7 +78,7 @@ export function plan(instruction, catalog, limits) {
   if (!buying || !hasCriteria) {
     return {
       ok: false, reason: 'unparsed', criteria,
-      line: 'I can’t tell what to buy from that. Try “buy a red under 20 CCD” or “buy 2 whites, cheapest”.',
+      line: 'I can’t tell what to buy from that. Try “buy the cheapest one” or “buy 2, under 20 CCD”.',
     };
   }
   const qty = c.qty ?? 1;
