@@ -1,7 +1,9 @@
-// A shop item's art, engraved in the receipt's one ink. Wine: the Grok Imagine steel engravings (design/assets/prompts.md,
-// A-1 to A-4), one per colour, with the vintage set on the blank label in HTML. A rail pass: a ticket engraved in code.
-// Every other shop: its own engraving (shop-art.mjs). Anything unknown: the shop's seal. The art is decoration (aria-hidden); the item's name is the page's heading.
+// A shop item's art, engraved in the receipt's one ink. A webp in art/<sku>.webp (art-manifest.mjs) prints as the bottle
+// engraving does, with no vintage overlay. Wine with no file: the colour bottle and its HTML label. A rail pass: a ticket
+// engraved in code. Every other shop: its own engraving (shop-art.mjs). Anything unknown: the shop's seal. The art is
+// decoration (aria-hidden); the item's name is the page's heading.
 
+import { itemArtSrc } from './art-manifest.mjs';
 import { artSvg } from './shop-art.mjs';
 import { ticketSvg } from './ticket-art.mjs';
 
@@ -25,13 +27,22 @@ export function labelLines(name) {
 
 const vintage = (name) => /(\d{4}|NV)$/.exec(name ?? '')?.[1] ?? '';
 
-export function drawBottle(el, name, _sub, colour = 'red') {
+function drawImg(el, src, extra) {
   if (!el) return;
-  const [l, t, r, b] = LABELS[colour] ?? LABELS.red;
   const img = document.createElement('img');
-  img.src = bottleSrc(colour);
+  img.src = src;
   img.alt = '';
   img.decoding = 'async';
+  const art = document.createElement('div');
+  art.className = 'engraved bottle-art';
+  art.setAttribute('aria-hidden', 'true');
+  art.append(img);
+  if (extra) art.append(extra);
+  swap(el, art, img);
+}
+
+export function drawBottle(el, name, _sub, colour = 'red') {
+  const [l, t, r, b] = LABELS[colour] ?? LABELS.red;
   const label = document.createElement('span');
   label.className = 'engraved-label';
   label.style.cssText = `left:${l}%;top:${t}%;width:${r - l}%;height:${b - t}%`;
@@ -40,11 +51,7 @@ export function drawBottle(el, name, _sub, colour = 'red') {
   year.className = 'vintage';
   year.textContent = vintage(name);
   label.prepend(year);
-  const art = document.createElement('div');
-  art.className = 'engraved bottle-art';
-  art.setAttribute('aria-hidden', 'true');
-  art.append(img, label);
-  swap(el, art, img);
+  drawImg(el, bottleSrc(colour), label);
 }
 
 // A pass, drawn as an engraved ticket (ticket-art.mjs).
@@ -65,7 +72,9 @@ export function sealSvg() {
 
 export function drawItem(el, item, art = null) {
   if (!item) return;
-  if (item.kind === 'wine') drawBottle(el, item.name, '', item.colour);
+  const src = itemArtSrc(item.sku);
+  if (src) drawImg(el, src);
+  else if (item.kind === 'wine') drawBottle(el, item.name, '', item.colour);
   else if (art === 'ticket') drawTicket(el, item.name);
   else if (artSvg(art ?? '')) {
     const plate = document.createElement('div');

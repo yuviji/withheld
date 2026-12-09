@@ -1,6 +1,7 @@
 // The shop market: every shop this deploy runs (GET /api/v1 status.shops) as a tile with its engraving, its name and
 // the one fact it asks, sorted by that fact. Used by the shop directory (/shops) and the owner app's last onboarding
 // step. Only shops this deploy runs get a tile; "Your shop" leads to the docs.
+import { shopArtSrc } from './art-manifest.mjs';
 import { artSvg } from './shop-art.mjs';
 import { bottleSrc } from './bottle.mjs';
 import { ticketSvg } from './ticket-art.mjs';
@@ -8,9 +9,10 @@ import { h } from './ui.mjs';
 
 export const GROUPS = ['Age', 'Where you live', 'Citizenship', 'Document', 'Company'];
 
-// The engraving a shop shows on its tile: wine is its bottle, the rail pass its ticket, the rest drawn in shop-art.mjs.
+// The engraving a shop shows on its tile: a webp in art/shop-<key>.webp when listed, else wine is its bottle, the rail pass its ticket, the rest drawn in shop-art.mjs.
 function art(shop) {
-  if (shop.key === 'wine') return h('img', { src: bottleSrc('red'), alt: '', class: 'sc-bottle' });
+  const src = shopArtSrc(shop.key) ?? (shop.key === 'wine' ? bottleSrc('red') : null);
+  if (src) return h('img', { src, alt: '', class: 'sc-bottle' });
   const span = h('span', { class: 'sc-svg' });
   span.innerHTML = shop.art === 'ticket' ? ticketSvg('') : artSvg(shop.art ?? '') || artSvg('stamp');
   return span;
