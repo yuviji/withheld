@@ -814,15 +814,26 @@ test('shops: the product is Withheld, not one shop: shop pages carry no shop of 
 test('spending limit gauge: a meter of what was used, and no used amount when the page does not have one', async () => {
   const html = fs.readFileSync(path.join(PUBLIC, 'owner.html'), 'utf8');
   assert.match(html, /class="gauge-icon"/);
-  assert.doesNotMatch(html, /M5 17a7/);
+  assert.match(html, /M5 17a7 7 0 1 1 14 0/);
+  assert.match(html, /m12 17 3\.5-4\.5/);
+  assert.doesNotMatch(html, /gauge-ink/);
   const css = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.gauge-fill \{ animation: none; \} \}/);
   assert.match(css, /animation: gauge-in 600ms var\(--ease-pen\) both/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.limit-dial \.gauge-fill \{ animation: none; \} \}/);
+  assert.match(css, /\.limit-dial \{[^}]*width: 56px/);
+  assert.match(css, /\.limit-dial svg \{[^}]*height: 33\.6px/);
+  assert.match(css, /\.limit-dial\.section \{ width: 112px; \}/);
+  assert.match(css, /\.limit-dial\.section svg \{ height: 67\.2px; \}/);
+  assert.doesNotMatch(css, /gauge-read|gauge-cap/);
   const onboard = fs.readFileSync(path.join(PUBLIC, 'withheld/onboard.css'), 'utf8');
-  assert.match(onboard, /\.ob-dot svg\.gauge-icon \.gauge-ink \{ fill: var\(--ink\); stroke: none; \}/);
-  assert.match(onboard, /\.ob-dot svg\.gauge-icon > rect:not\(\.gauge-ink\) \{ fill: var\(--paper\); stroke: var\(--ink\);/);
+  assert.match(onboard, /\.ob-dot svg\.gauge-icon \{ width: 34px;[^}]*stroke: var\(--ink\)/);
+  assert.match(onboard, /\.ob-rail li\[data-state=done\] \.ob-dot svg\.gauge-icon \{ stroke: var\(--paper\); \}/);
   assert.doesNotMatch(onboard, /rgb\(255 255 255 \/ 0\.35\)/);
   assert.doesNotMatch(onboard, /\.gauge-ink \{ fill: currentColor/);
+  const ownerJs = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/owner.mjs'), 'utf8');
+  assert.match(ownerJs, /\$\{symbol\} a payment, \$\{limit\.perDayCcd\} \$\{symbol\} a day/);
+  const buy = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8');
+  assert.match(buy, /Up to \$\{v\.limit\.perPaymentCcd\} \$\{symbol\} a payment/);
 
   class El {
     constructor(tag) { this.tag = tag; this.attrs = {}; this.children = []; this.className = ''; }
@@ -846,38 +857,56 @@ test('spending limit gauge: a meter of what was used, and no used amount when th
   const prevDoc = globalThis.document;
   const prevNode = globalThis.Node;
   globalThis.Node = El;
-  globalThis.document = { createElement: (tag) => new El(tag) };
+  globalThis.document = {
+    createElement: (tag) => new El(tag),
+    createElementNS: (ns, tag) => Object.assign(new El(tag), { ns }),
+  };
   try {
     const { gaugeModel, limitGauge, limitGaugeFromReason, noteSpend, spendState, spentTodayFromActivity } = await import('./public/withheld/gauge.mjs');
     const used = gaugeModel({ used: 3_000_000n, limit: '10', symbol: 'CCD' });
-    assert.equal(used.text, '3.00 of 10.00 CCD used');
+    assert.equal(used.text, '3 / 10');
+    assert.equal(used.label, '3 / 10 CCD');
     assert.equal(used.now, 3);
     assert.equal(used.max, 10);
     assert.equal(used.fraction, 0.3);
     const open = gaugeModel({ limit: '10', symbol: 'CCD' });
     assert.equal(open.known, false);
-    assert.equal(open.text, '10.00 CCD');
+    assert.equal(open.text, '');
+    assert.equal(open.label, '10 CCD');
     assert.equal(open.now, null);
-    assert.equal(gaugeModel({ used: '4', limit: '12.5', symbol: 'EUDemo' }).text, '4.00 of 12.50 EUDemo used');
-    assert.doesNotMatch(gaugeModel({ used: '4', limit: '12.5', symbol: 'EUDemo' }).text, /CCD/);
+    const token = gaugeModel({ used: '4', limit: '12.5', symbol: 'EUDemo' });
+    assert.equal(token.text, '4 / 12.5');
+    assert.equal(token.label, '4 / 12.5 EUDemo');
+    assert.doesNotMatch(token.text, /CCD/);
+    assert.doesNotMatch(token.label, /CCD/);
 
     const node = limitGauge({ used: '3', limit: '10', cap: '10', symbol: 'CCD' });
-    const meter = node.querySelector('[role="meter"]');
-    assert.equal(meter.attrs.role, 'meter');
-    assert.equal(meter.attrs['aria-label'], '3.00 of 10.00 CCD used');
-    assert.equal(meter.attrs['aria-valuenow'], '3');
-    assert.equal(meter.attrs['aria-valuemin'], '0');
-    assert.equal(meter.attrs['aria-valuemax'], '10');
-    assert.equal(meter.attrs['data-known'], 'true');
-    const track = meter.children.find((c) => c.className === 'gauge-track');
-    assert.match(track.children[0].attrs.style, /--fill:0\.3/);
+    assert.equal(node.attrs.role, 'meter');
+    assert.equal(node.attrs['aria-label'], '3 / 10 CCD');
+    assert.equal(node.attrs['aria-valuenow'], '3');
+    assert.equal(node.attrs['aria-valuemin'], '0');
+    assert.equal(node.attrs['aria-valuemax'], '10');
+    assert.equal(node.attrs['data-known'], 'true');
+    const svg = node.children.find((c) => c.tag === 'svg');
+    assert.equal(svg.ns, 'http://www.w3.org/2000/svg');
+    const fill = svg.children.find((c) => c.className === 'gauge-fill');
+    assert.equal(svg.children.some((c) => c.className === 'gauge-track'), true);
+    assert.equal(svg.children.some((c) => c.className === 'gauge-needle'), true);
+    assert.match(fill.attrs.style, /--rest:70/);
+    assert.match(fill.attrs.d, /M5 17a7 7 0 1 1 14 0/);
+    const num = node.children.find((c) => c.className === 'limit-num');
+    assert.equal(num.children.join(''), '3 / 10');
+    assert.equal(node.children.some((c) => typeof c === 'object' && /a payment|used/.test(JSON.stringify(c.attrs ?? {}))), false);
     const unknown = limitGauge({ limit: '10', symbol: 'CCD' });
-    assert.equal(unknown.attrs['aria-label'], '10.00 CCD');
+    assert.equal(unknown.attrs['aria-label'], '10 CCD');
     assert.equal(unknown.attrs['aria-valuenow'], undefined);
     assert.equal(unknown.attrs['data-known'], 'false');
+    assert.equal(unknown.children.some((c) => c.className === 'limit-num'), false);
+    assert.equal(unknown.children.find((c) => c.tag === 'svg').children.some((c) => c.className === 'gauge-fill'), false);
 
     const fromReason = limitGaugeFromReason('18 CCD; 18 of 60 CCD paid today; 25 CCD a payment');
-    assert.equal(fromReason.attrs['aria-label'], '18.00 of 60.00 CCD used');
+    assert.equal(fromReason.attrs['aria-label'], '18 / 60 CCD');
+    assert.match(fromReason.className, /check/);
     assert.equal(limitGaugeFromReason('25 CCD a payment'), null);
 
     const now = Date.parse('2026-12-09T15:00:00Z');

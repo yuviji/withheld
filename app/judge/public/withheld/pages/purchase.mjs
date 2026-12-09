@@ -401,13 +401,14 @@ function heading() {
     who.textContent = 'No limit set';
     return;
   }
+  const symbol = v.limit.currency || 'CCD';
   const used = v.limit.spentTodayCcd;
-  who.replaceChildren(limitGauge({
+  const dial = limitGauge({
     used: used == null || used === '' ? null : used,
     limit: v.limit.perDayCcd,
-    cap: v.limit.perPaymentCcd,
-    symbol: v.limit.currency || 'CCD',
-  }) ?? 'No limit set');
+    symbol,
+  });
+  who.replaceChildren(dial ?? '', `Up to ${v.limit.perPaymentCcd} ${symbol} a payment, ${v.limit.perDayCcd} ${symbol} a day`);
 }
 
 $('#agent-pick').addEventListener('change', heading);

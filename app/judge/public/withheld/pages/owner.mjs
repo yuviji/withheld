@@ -423,6 +423,16 @@ const lastLent = new Map();
 const lastRevoked = new Map();
 const animating = new Map();
 
+function paintHost(host, dial, words) {
+  if (!host) return;
+  const label = dial?.getAttribute('aria-label') ?? '';
+  const same = (host.querySelector('[role="meter"]')?.getAttribute('aria-label') ?? '') === label
+    && (host.querySelector('.limit-words')?.textContent ?? '') === words;
+  if (same && (dial || !host.querySelector('[role="meter"]'))) return;
+  host.replaceChildren(...(dial ? [dial] : []));
+  if (words) host.append(h('span', { class: 'limit-words' }, words));
+}
+
 function paintLimitGauges(v) {
   const limit = v?.limit;
   if (!limit?.perDayCcd) {
@@ -432,18 +442,10 @@ function paintLimitGauges(v) {
   }
   const used = spend.known ? spend.micro : null;
   const symbol = limit.currency || 'CCD';
-  for (const host of [$('#agent-limit'), $('#limit-gauge')]) {
-    if (!host) continue;
-    const next = limitGauge({ used, limit: limit.perDayCcd, cap: limit.perPaymentCcd, symbol });
-    if (!next) {
-      host.textContent = 'none (shops refuse)';
-      continue;
-    }
-    const meter = next.getAttribute('role') === 'meter' ? next : next.querySelector('[role="meter"]');
-    const label = meter?.getAttribute('aria-label');
-    if (label && host.querySelector('[role="meter"]')?.getAttribute('aria-label') === label) continue;
-    host.replaceChildren(next);
-  }
+  const words = `${limit.perPaymentCcd} ${symbol} a payment, ${limit.perDayCcd} ${symbol} a day`;
+  const dial = (size) => limitGauge({ used, limit: limit.perDayCcd, symbol, size });
+  paintHost($('#agent-limit'), dial('row'), words);
+  paintHost($('#limit-gauge'), dial('section'), '');
 }
 
 function renderAgent(v) {

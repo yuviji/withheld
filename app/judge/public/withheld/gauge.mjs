@@ -1,8 +1,8 @@
-// One spending-limit gauge. The fill is used against the limit. An unknown used amount shows the limit and does not invent a total.
-import { money } from './money.mjs';
+// The spending-limit dial. The arc is today's payments against the daily limit. An unknown total leaves the dial empty.
 import { h } from './ui.mjs';
 
 const SCALE = 1_000_000n;
+const TRACK = 'M5 17a7 7 0 1 1 14 0';
 
 export function microOf(amount) {
   if (typeof amount === 'bigint') return amount;
@@ -19,13 +19,15 @@ const utcStart = (now) => {
   return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
 };
 
-const figure = (micro, symbol) => money({ micro, symbol, decimals: 6, group: true, minFraction: 2 });
-
-const bare = (micro, symbol) => {
-  const full = figure(micro, symbol);
-  const suffix = ` ${symbol}`;
-  return full.endsWith(suffix) ? full.slice(0, -suffix.length) : full;
-};
+// Whole numbers stay whole. A fraction keeps only the decimals it has.
+function shortNum(micro) {
+  const neg = micro < 0n;
+  const v = neg ? -micro : micro;
+  let text = (v / SCALE).toString();
+  const frac = (v % SCALE).toString().padStart(6, '0').replace(/0+$/, '');
+  if (frac) text += `.${frac}`;
+  return neg ? `-${text}` : text;
+}
 
 // Today's shop payments already on the activity page. A full page that never reaches yesterday may be missing
 // older payments, so the total stays unknown rather than a short count.
@@ -90,37 +92,68 @@ export function gaugeModel({ used = null, limit, symbol = 'CCD' } = {}) {
   const max = Number(lim) / 1e6;
   const knownMicro = used == null || used === '' ? null : microOf(used);
   if (knownMicro == null) {
-    return { known: false, text: figure(lim, sym), min: 0, max, now: null, fraction: 0 };
+    return { known: false, text: '', label: `${shortNum(lim)} ${sym}`, min: 0, max, now: null, fraction: 0 };
   }
   const now = Number(knownMicro) / 1e6;
   const fraction = max === 0 ? 0 : Math.min(1, Math.max(0, now / max));
-  return { known: true, text: `${bare(knownMicro, sym)} of ${figure(lim, sym)} used`, min: 0, max, now, fraction };
+  const text = `${shortNum(knownMicro)} / ${shortNum(lim)}`;
+  return { known: true, text, label: `${text} ${sym}`, min: 0, max, now, fraction };
 }
 
-export function limitGauge({ used = null, limit, cap = null, symbol = 'CCD' } = {}) {
+function needle(fraction) {
+  const theta = Math.PI * (1 - fraction);
+  const x = 12 + 7 * Math.cos(theta);
+  const y = 17 - 7 * Math.sin(theta);
+  const n = (v) => String(Math.round(v * 100) / 100);
+  return `M12 17 L${n(x)} ${n(y)}`;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// h() builds HTML. A path only paints inside an SVG element.
+function svg(tag, props, ...children) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') {
+      el.setAttribute('class', v);
+      if (typeof el.className === 'string') el.className = v;
+    } else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children) if (c != null && c !== false) el.append(c);
+  return el;
+}
+
+function dialSvg(model) {
+  const parts = [svg('path', { class: 'gauge-track', d: TRACK, 'stroke-width': '1.6' })];
+  if (model.known && model.fraction > 0) {
+    const rest = (100 * (1 - model.fraction)).toFixed(2);
+    parts.push(svg('path', { class: 'gauge-fill', d: TRACK, pathLength: '100', 'stroke-width': '1.9', style: `--arc:100;--rest:${rest}` }));
+  }
+  if (model.known) parts.push(svg('path', { class: 'gauge-needle', d: needle(model.fraction), 'stroke-width': '1.5' }));
+  return svg('svg', { viewBox: '2 7 20 12', 'aria-hidden': 'true' }, ...parts);
+}
+
+// size: row (the Limit line), section (the spending-limits block), check (a receipt row).
+export function limitGauge({ used = null, limit, symbol = 'CCD', size = 'row' } = {}) {
   const model = gaugeModel({ used, limit, symbol });
   if (!model) return null;
-  const meter = h('div', {
-    class: 'gauge',
+  return h('div', {
+    class: `limit-dial ${size}`,
     role: 'meter',
     'aria-valuemin': model.min,
     'aria-valuemax': model.max,
-    'aria-label': model.text,
+    'aria-label': model.label,
     'data-known': model.known ? 'true' : 'false',
     ...(model.known ? { 'aria-valuenow': model.now } : {}),
   },
-  h('span', { class: 'gauge-track', 'aria-hidden': 'true' },
-    h('span', { class: 'gauge-fill', style: `--fill:${model.fraction}` })),
-  h('span', { class: 'gauge-read' }, model.text));
-  const capMicro = cap == null || cap === '' ? null : microOf(cap);
-  if (capMicro == null) return meter;
-  return h('div', { class: 'limit-gauge' }, meter,
-    h('p', { class: 'gauge-cap' }, `${figure(capMicro, String(symbol || 'CCD'))} a payment`));
+  dialSvg(model),
+  model.text ? h('span', { class: 'limit-num', 'aria-hidden': 'true' }, model.text) : null);
 }
 
 // A check reason that already says what was paid today. Anything else is not a usage figure.
 export function limitGaugeFromReason(reason) {
   const matched = /([\d,]+\.?\d*) of ([\d,]+\.?\d*) ([A-Za-z][A-Za-z0-9]*) paid today/.exec(String(reason ?? ''));
   if (!matched) return null;
-  return limitGauge({ used: matched[1], limit: matched[2], symbol: matched[3] });
+  return limitGauge({ used: matched[1], limit: matched[2], symbol: matched[3], size: 'check' });
 }

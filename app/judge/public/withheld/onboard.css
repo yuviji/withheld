@@ -12,9 +12,8 @@ body.onboarding .owner-grid { display: none; }
 .ob-dot { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--counter); border: 1px solid var(--rule); color: var(--withheld);
   transition: background-color var(--dur-sheet) var(--ease-out), color var(--dur-sheet) var(--ease-out), border-color var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-sheet); }
 .ob-dot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.ob-dot svg.gauge-icon { width: 22px; height: 22px; fill: var(--paper); stroke: none; }
-.ob-dot svg.gauge-icon > rect:not(.gauge-ink) { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
-.ob-dot svg.gauge-icon .gauge-ink { fill: var(--ink); stroke: none; }
+.ob-dot svg.gauge-icon { width: 34px; height: auto; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ob-rail li[data-state=done] .ob-dot svg.gauge-icon { stroke: var(--paper); }
 .ob-name { font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); font-weight: var(--weight-ui); transition: color var(--dur-state) var(--ease-out); }
 .ob-rail li[data-state=now] .ob-dot { background: var(--paper); border-color: var(--ink); color: var(--ink); transform: scale(1.12); box-shadow: 0 0 0 5px var(--counter), 0 0 0 6px var(--rule); }
 .ob-rail li[data-state=now] .ob-name { color: var(--ink); }
