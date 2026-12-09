@@ -6,6 +6,13 @@ import { isAllowlistedToken } from './plt.mjs';
 import { metadataText, readRegistry } from './registry.mjs';
 
 export const LIMIT_KEY = 'withheld.limit';
+
+// CCD stays on withheld.limit. A token limit is its own key, in that token's units, never the CCD figure relabelled.
+export function limitKeyFor(asset) {
+  if (!asset || asset === 'CCD') return LIMIT_KEY;
+  if (!isAllowlistedToken(asset)) throw new TypeError(`token ${asset} is not allowlisted`);
+  return `${LIMIT_KEY}.${asset}`;
+}
 export const consentKeyOf = (shopKey) => `withheld.consent.${shopKey}`;
 export const WITHDRAWN = 'withdrawn';
 
@@ -38,11 +45,14 @@ export function parseLimit(text) {
   return { perPaymentMicroCcd: microCcdOf(m[1]), perDayMicroCcd: microCcdOf(m[2]) };
 }
 
-// -> ({ agentId }) => { perPaymentMicroCcd, perDayMicroCcd } | null (no limit set). Throws when unreadable.
+// -> ({ agentId, asset? }) => { perPaymentMicroCcd, perDayMicroCcd, asset? } | null (no limit set). Throws when unreadable.
+// Without asset, the CCD key. With an allowlisted token, that token's key, and the result is marked with the asset.
 export function registryLimits({ read = readRegistry, key = LIMIT_KEY } = {}) {
-  return async ({ agentId }) => {
-    const text = await metadataText(read, agentId, key);
-    return text === null || text === '' ? null : parseLimit(text);
+  return async ({ agentId, asset } = {}) => {
+    const text = await metadataText(read, agentId, asset ? limitKeyFor(asset) : key);
+    if (text === null || text === '') return null;
+    const parsed = parseLimit(text);
+    return asset && asset !== 'CCD' ? { ...parsed, asset } : parsed;
   };
 }
 

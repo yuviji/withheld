@@ -31,7 +31,7 @@ let askPark = null;
 // What receiptView draws for a paid receipt: the shop's pay answer, plus what this run's events and the owner's view add.
 function paidProps(r, view, status) {
   return {
-    shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
+    shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, currency: r.currency, audit: r.audit, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), badge: status === 'Active' ? view?.badge : null, status, payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey ?? signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: r.paymentSigHex ?? signed?.paymentSigHex,
     shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
@@ -77,7 +77,7 @@ function showWaiting(e) {
   const slot = $('#result-receipt-slot');
   slot.replaceChildren();
   const props = {
-    pending: true, agentWrites: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd,
+    pending: true, agentWrites: true, shopName: e.shopName ?? shopName ?? 'Shop', agentName: view?.name ?? `Agent ${agentId()}`, amountCcd: e.amountCcd, currency: e.currency,
     lines: checkout?.lines, line: e.slipLine ?? '', agentKey: e.agentPublicKey, agentSig: e.paymentSigHex,
   };
   live = receiptView(props);
@@ -196,7 +196,7 @@ function finish(result) {
   const slot = $('#result-receipt-slot');
   const step = finishStep(result, Boolean(live));
   const refusal = {
-    refused: true, shopName: result.shopName ?? shopName ?? 'Shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, lines: checkout?.lines,
+    refused: true, shopName: result.shopName ?? shopName ?? 'Shop', agentName: result.agentName ?? `Agent ${agentId()}`, amountCcd: result.amountCcd, currency: checkout?.currency, lines: checkout?.lines,
     line: SHOPPER && planner ? voice : result.line, at: new Date().toISOString(), agentSigned: Boolean(signed), status,
     ...(SHOPPER && status ? { statusLine: status } : {}),
     agentKey: signed?.agentPublicKey ?? view?.walletPublicKey, agentSig: signed?.paymentSigHex,
@@ -394,11 +394,11 @@ async function untilShown(work) {
   }
 }
 
-export async function buy(id, instruction) {
+export async function buy(id, instruction, pay) {
   await open(id);
   log.replaceChildren();
   $('#instruction').value = instruction;
-  return untilShown(() => run({ instruction }));
+  return untilShown(() => run({ instruction, ...(pay ? { pay } : {}) }));
 }
 
 // Carries on a run the shopper answered elsewhere (the account page's request list).

@@ -3,7 +3,7 @@
 // wallet and lets the shop decide. Every step is streamed (emit); real transaction hashes come back from the chain.
 import { buildBasicAccountSigner, DataBlob, x402Client, x402HTTPClient } from '../../../spike/sdk.mjs';
 import { HttpsConcordiumScheme, NETWORK } from '../../../spike/x402-https.mjs';
-import { ccdText, isAllowlistedToken, LIMIT_KEY, memoHex, metadataText, microCcdOf, parseLimit, ShopError, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
+import { ccdText, isAllowlistedToken, limitKeyFor, LIMIT_KEY, memoHex, metadataText, microCcdOf, parseLimit, readTokenBalance, ShopError, WALLET_PROXY, walletSpentToday } from '../../../../packages/withheld-shop/index.mjs';
 import { recordActivity } from './activity.mjs';
 import { agentWalletAccount, WALLET_INDEX_KEY } from './agents.mjs';
 import { AuthError } from './owners.mjs';
@@ -138,7 +138,7 @@ export async function prepareRun(ctx, owner, agentId, { shop: shopKey = 'wine', 
   return { view, wallet, resumed, shopKey };
 }
 
-export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, ignoreLimit = false, grant = null, baseUrl, plan = labelledRules }, emit) {
+export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, instruction, pay = null, ignoreLimit = false, grant = null, baseUrl, plan = labelledRules }, emit) {
   const agentId = view.agentId;
   const agent = view.name;
   const result = { agentId, agentName: agent, shop: shopKey, instruction, outcome: 'error', line: null, tx: null, receipt: null };
@@ -161,12 +161,31 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     if (instruction.length > MAX_INSTRUCTION) return finish({ outcome: 'refused', line: `Keep the instruction under ${MAX_INSTRUCTION} characters.` });
     const shop = shopClient(ctx, shopKey, { baseUrl });
     const [info, catalog] = await Promise.all([shop.info(), shop.catalog()]);
-    const spentArgs = { payer: wallet.address };
-    if (isAllowlistedToken(info.currency)) spentArgs.asset = info.currency;
-    const spentToday = await (ctx.spentToday ?? walletSpentToday())(spentArgs).catch(() => undefined);
-    const limits = view.limit
-      ? { perPaymentMicroCcd: microCcdOf(view.limit.perPaymentCcd), perDayMicroCcd: microCcdOf(view.limit.perDayCcd), spentTodayMicroCcd: spentToday }
-      : null;
+    const accepts = info.accepts ?? [info.currency];
+    let choice = null;
+    if (pay == null || pay === '' || pay === 'CCD') {
+      if (isAllowlistedToken(info.currency) && !accepts.includes('CCD')) choice = info.currency;
+    } else if (!isAllowlistedToken(pay) || !accepts.includes(pay)) {
+      return finish({ outcome: 'refused', line: `This shop doesn’t take ${pay}. The shop didn’t sign.`, stage: 'planner' }, { kind: 'agent-refused', shop: shopKey });
+    } else choice = pay;
+    const spend = ctx.spentToday ?? walletSpentToday();
+    let limits;
+    if (choice && isAllowlistedToken(choice)) {
+      let limitText = null;
+      try { limitText = await metadataText(ctx.read, agentId, limitKeyFor(choice)); } catch { limitText = null; }
+      let parsed = null;
+      try { if (limitText) parsed = parseLimit(limitText); } catch { parsed = null; }
+      if (!parsed) {
+        return finish({ outcome: 'refused', line: `I have no limit set for ${choice}. I didn’t try to pay.`, stage: 'planner' }, { kind: 'agent-refused', shop: shopKey });
+      }
+      const spentToday = await spend({ payer: wallet.address, asset: choice }).catch(() => undefined);
+      limits = { ...parsed, spentTodayMicroCcd: spentToday, unit: choice };
+    } else {
+      const spentToday = await spend({ payer: wallet.address }).catch(() => undefined);
+      limits = view.limit
+        ? { perPaymentMicroCcd: microCcdOf(view.limit.perPaymentCcd), perDayMicroCcd: microCcdOf(view.limit.perDayCcd), spentTodayMicroCcd: spentToday }
+        : null;
+    }
     const planned = await plan(instruction, catalog, limits);
     result.planner = planned.planner;
     // The line is built from the plan's structured fields (lines and prices priced here), never from the model's prose;
@@ -179,10 +198,11 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
     if (!planned.ok && !(ignoreLimit && overLimit)) return finish({ outcome: 'refused', line: planned.line, stage: 'planner' }, { kind: 'agent-refused', shop: shopKey });
     if (!planned.ok) emit({ event: 'note', line: 'Ignoring my own limit check, as a misbehaving agent would. The shop checks the limit too.' });
 
-    const checkout = await shop.checkout({ agentId, items: planned.items, grant });
+    const checkout = await shop.checkout({ agentId, items: planned.items, grant, ...(choice ? { pay: choice } : {}) });
     if (checkout.status !== 402) return finish({ outcome: 'error', line: checkout.body?.line ?? `The shop answered ${checkout.status} to the checkout.` });
     const order = checkout.body;
-    emit({ event: 'checkout', amountCcd: order.amountCcd, lines: order.lines, proofNeeded: order.proof.needed, asks: order.proof.asks, transport: shop.transport });
+    const asset = isAllowlistedToken(order.currency) ? order.currency : 'CCD';
+    emit({ event: 'checkout', amountCcd: order.amountCcd, currency: asset, lines: order.lines, proofNeeded: order.proof.needed, asks: order.proof.asks, transport: shop.transport });
 
     if (order.proof.needed) {
       if (resumed) return finish({ outcome: 'refused', line: `The ${info.name} still has no proof from the owner. Nothing was paid.` });
@@ -191,10 +211,32 @@ export async function runAgent(ctx, { owner, view, wallet, resumed, shopKey, ins
       return finish({ outcome: 'waiting', line: `Waiting for the owner: ${request.question}`, request: publicRequest(request) }, { kind: 'waiting', shop: shopKey, requestId: request.id });
     }
 
+    if (asset !== 'CCD') {
+      try {
+        const readBal = ctx.tokenBalance ?? ((address, tokenId) => readTokenBalance(address, tokenId, {
+          proxyOk: async (path) => {
+            const res = await fetch(`${WALLET_PROXY}${path}`, { signal: AbortSignal.timeout(10_000) });
+            if (!res.ok) throw new Error(`token balance ${res.status}`);
+            return res.json();
+          },
+        }));
+        const bal = await readBal(wallet.address, asset);
+        const held = bal ?? 0n;
+        const cost = microCcdOf(order.amountCcd);
+        if (held < cost) {
+          return finish({
+            outcome: 'refused', line: `I hold ${ccdText(held)} ${asset}. This costs ${ccdText(cost)}. I didn’t try to pay.`,
+            stage: 'planner', amountCcd: order.amountCcd,
+          }, { kind: 'agent-refused', shop: shopKey });
+        }
+      } catch { /* an unread balance is not a balance; the shop still refuses an empty wallet */ }
+    }
+    const payTo = asset === 'CCD' ? info.sponsor : info.tokenPayTo;
+    if (!payTo) return finish({ outcome: 'refused', line: `This shop doesn’t take ${asset}. The shop didn’t sign.`, stage: 'shop' }, { kind: 'agent-refused', shop: shopKey });
     const signed = await signPayment({
-      wallet, agentId, shopKey, payTo: info.sponsor, required: { headers: checkout.headers, body: order }, maxMicroCcd: microCcdOf(order.amountCcd),
+      wallet, agentId, shopKey, payTo, required: { headers: checkout.headers, body: order }, maxMicroCcd: microCcdOf(order.amountCcd),
     });
-    emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd, shopName: info.name, slipLine: ctx.shops?.[shopKey]?.policy?.slipLine ?? null });
+    emit({ event: 'signed', agentPublicKey: wallet.publicKey, paymentSigHex: signed.paymentSigHex, amountCcd: order.amountCcd, currency: asset, shopName: info.name, slipLine: ctx.shops?.[shopKey]?.policy?.slipLine ?? null });
     const paid = await shop.pay(order.order, signed.header, grant);
     const body = paid.body ?? {};
     if (body.checks?.length) emit({ event: 'checked', checks: body.checks, sign: paid.status === 200 });

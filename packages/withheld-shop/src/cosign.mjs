@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { ownerLookup } from './owner-lookup.mjs';
 import { SHOPS } from './policies.mjs';
+import { isAllowlistedToken } from './plt.mjs';
 import { readRegistry } from './registry.mjs';
 import { challengeFor, hostedVerify, merchantDecision, sameStatement, statementOf } from './zk.mjs';
 
@@ -275,8 +276,13 @@ async function limitCheck({ agent, agentId, payer, amountMicroCcd, limits, spent
   } catch {
     return { ok: null, reason: 'not checked: no payment amount', says: `The ${shop.noun} couldn’t check what it asked for.` };
   }
-  const set = await settle(() => limits({ agentId }));
+  const token = isAllowlistedToken(unit);
+  const set = await settle(() => limits({ agentId, ...(token ? { asset: unit } : {}) }));
   if (set.error) return unread;
+  // A CCD limit is not a token limit. Nothing is converted.
+  if (token && (set.value == null || set.value.asset !== unit)) {
+    return { ok: false, reason: 'no limit set', says: `I have no limit set for ${unit}. I didn’t try to pay.` };
+  }
   if (set.value === null) return { ok: false, reason: 'no limit set', says: `${agent} has no spending limit. The ${shop.noun} didn’t sign.` };
   const { perPaymentMicroCcd, perDayMicroCcd } = set.value ?? {};
   if (typeof perPaymentMicroCcd !== 'bigint' || typeof perDayMicroCcd !== 'bigint') return unread;

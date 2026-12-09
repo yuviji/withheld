@@ -9,7 +9,7 @@
 // only those demo-agents indexes. Document, birthday and company shops use credentials 20-30 of a separate sponsor
 // identity (0 and 1 on that identity are already on chain). Each shop has its own account: activity attributes a
 // receipt by sponsor address, so two shops cannot share one. Those index numbers are not on the agent skip list.
-import { registerShop } from '../../../../packages/withheld-shop/index.mjs';
+import { registerShop, WINE_EUDEMO_PAYOUT } from '../../../../packages/withheld-shop/index.mjs';
 
 // [key, name, fact, art, [sku, name, kind, priceCcd]…]. `kind` is what the item is called in the order line.
 const MARKET = [
@@ -173,6 +173,7 @@ const shopRow = (key, name, fact, art, items, sponsorIndex, sponsorIdentity) => 
     catalog: key === 'wine' ? WINE : items.map(([sku, itemName, kind, priceCcd]) => ({ sku, name: itemName, kind, priceCcd })),
   };
   if (sponsorIdentity) row.sponsorIdentity = sponsorIdentity;
+  if (key === 'wine') row.tokenPayTo = WINE_EUDEMO_PAYOUT;
   return [key, row];
 };
 

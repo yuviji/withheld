@@ -104,19 +104,21 @@ export function plan(instruction, catalog, limits) {
 export function checkedOrder(items, catalog, limits, extra = {}) {
   const bySku = new Map(catalog.map((i) => [i.sku, i]));
   const picks = items.map(({ sku, qty }) => ({ ...bySku.get(sku), qty }));
+  const unit = typeof limits?.unit === 'string' && limits.unit !== 'CCD' ? limits.unit : 'CCD';
+  const money = (micro) => `${ccdText(micro)} ${unit}`;
   const total = picks.reduce((sum, p) => sum + microCcdOf(p.priceCcd) * BigInt(p.qty), 0n);
-  const one = (p) => `${p.qty > 1 ? `${p.qty} × ` : ''}${p.name} at ${ccdText(microCcdOf(p.priceCcd))} CCD${p.qty > 1 ? ` (${ccdText(microCcdOf(p.priceCcd) * BigInt(p.qty))} CCD)` : ''}`;
-  const summary = picks.length === 1 ? one(picks[0]) : `${picks.map(one).join(', ')}: ${ccdText(total)} CCD`;
+  const one = (p) => `${p.qty > 1 ? `${p.qty} × ` : ''}${p.name} at ${money(microCcdOf(p.priceCcd))}${p.qty > 1 ? ` (${money(microCcdOf(p.priceCcd) * BigInt(p.qty))})` : ''}`;
+  const summary = picks.length === 1 ? one(picks[0]) : `${picks.map(one).join(', ')}: ${money(total)}`;
   const base = { items, picks, totalCcd: ccdText(total), summary, ...extra };
 
   if (!limits) return { ok: false, reason: 'no-limit', ...base, line: 'This agent has no spending limit, so it won’t pay.' };
   if (total > limits.perPaymentMicroCcd) {
-    return { ok: false, reason: 'over-payment', ...base, line: `That’s ${ccdText(total)} CCD, over my limit of ${ccdText(limits.perPaymentMicroCcd)} CCD a payment. I didn’t try to pay.` };
+    return { ok: false, reason: 'over-payment', ...base, line: `That’s ${money(total)}, over my limit of ${money(limits.perPaymentMicroCcd)} a payment. I didn’t try to pay.` };
   }
   if (limits.spentTodayMicroCcd !== undefined && limits.spentTodayMicroCcd + total > limits.perDayMicroCcd) {
     return {
       ok: false, reason: 'over-day', ...base,
-      line: `That’s ${ccdText(total)} CCD and I’ve paid ${ccdText(limits.spentTodayMicroCcd)} CCD today, over my limit of ${ccdText(limits.perDayMicroCcd)} CCD a day. I didn’t try to pay.`,
+      line: `That’s ${money(total)} and I’ve paid ${money(limits.spentTodayMicroCcd)} today, over my limit of ${money(limits.perDayMicroCcd)} a day. I didn’t try to pay.`,
     };
   }
   return { ok: true, ...base };

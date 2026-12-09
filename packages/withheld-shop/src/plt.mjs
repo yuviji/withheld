@@ -5,6 +5,21 @@ export const PLT_ALLOWLIST = Object.freeze({
   EUDemo: Object.freeze({ id: 'EUDemo', decimals: 6 }),
 });
 
+// Never a token payee. The first is the wine shop's CCD sponsor; it still receives CCD.
+export const TOKEN_PAYOUT_DENIED = Object.freeze([
+  '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1',
+  '4Loer4VhZeVeZaqSSgf2V1HZaHHzQCWnuM4ghL8yWk5SyAWXbU',
+]);
+
+// shop-wine. Allowlisted for EUDemo. CCD payouts do not use this account.
+export const WINE_EUDEMO_PAYOUT = '2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw';
+
+export function assertTokenPayout(address) {
+  if (typeof address !== 'string' || address.length < 40) throw new TypeError('a token shop needs its own token payout account');
+  if (TOKEN_PAYOUT_DENIED.includes(address)) throw new TypeError('that account cannot receive tokens');
+  return address;
+}
+
 export function isAllowlistedToken(id) {
   return typeof id === 'string' && Object.prototype.hasOwnProperty.call(PLT_ALLOWLIST, id);
 }

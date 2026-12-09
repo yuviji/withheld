@@ -117,7 +117,7 @@ const httpContext = (route, paymentHeader) => ({
 // One x402 paywall for one order. `beforeSettle(context)` is the stock facilitator hook: return
 // { abort: true, reason } to stop the shop's key from co-signing. `gate(tx)` runs right before the sponsor signature
 // as a second guard and must throw to stop it.
-export async function orderPaywall({ sponsor, route, amountMicroCcd, asset = 'CCD', extra, description, beforeSettle, gate, onSubmitted }) {
+export async function orderPaywall({ sponsor, route, amountMicroCcd, asset = 'CCD', payTo = sponsor.address, extra, description, beforeSettle, gate, onSubmitted }) {
   const base = sponsorSigner(sponsor);
   let sponsorSigHex = null;
   const signer = {
@@ -152,7 +152,7 @@ export async function orderPaywall({ sponsor, route, amountMicroCcd, asset = 'CC
   }).register(NETWORK, new ExactConcordiumServer());
   const http = new x402HTTPResourceServer(server, {
     [`POST ${route}`]: {
-      accepts: { scheme: 'exact', network: NETWORK, payTo: sponsor.address, price: { amount: String(amountMicroCcd), asset, extra } },
+      accepts: { scheme: 'exact', network: NETWORK, payTo, price: { amount: String(amountMicroCcd), asset, extra } },
       description,
       mimeType: 'application/json',
     },

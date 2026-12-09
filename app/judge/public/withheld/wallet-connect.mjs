@@ -15,7 +15,7 @@ export const ID_APP_LINES = {
   scan: 'Scan with the Concordium ID app.',
   approve: 'Approve it in the Concordium ID app.',
   comeBack: 'Open the Concordium ID app and approve, then come back.',
-  open: 'Open the Concordium ID app',
+  open: 'Open Concordium ID',
 };
 
 export function projectIdOf(value) {
@@ -76,8 +76,10 @@ export function connectPlatform({
   maxTouchPoints = 0,
   coarse = false,
   hoverNone = false,
+  extension = false,
 } = {}) {
   if (connect === 'phone' || connect === 'desktop') return connect;
+  if (extension) return 'desktop';
   if (userAgentDataMobile === true) return 'phone';
   if (/iPhone|iPod|Android.+Mobile/i.test(userAgent)) return 'phone';
   if (/iPad|Android(?!.*Mobile)/i.test(userAgent)) return 'phone';
@@ -111,6 +113,7 @@ export function platformNow() {
     maxTouchPoints: nav?.maxTouchPoints ?? 0,
     coarse: mq('(pointer: coarse)'),
     hoverNone: mq('(hover: none)'),
+    extension: Boolean(globalThis.concordium),
   });
 }
 

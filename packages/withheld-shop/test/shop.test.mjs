@@ -139,6 +139,8 @@ test('registry readers: consent across several keys, limits from metadata', asyn
   assert.equal(await registryConsent({ read })({ shop: 'wine', agentId: 1 }), true);
   assert.equal(await registryConsent({ read, keysFor: () => ['withheld.consent.wine', 'sameHands.consent.wine'] })({ shop: 'wine', agentId: 1799 }), false);
   assert.deepEqual(await registryLimits({ read })({ agentId: 1 }), { perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD });
+  meta['withheld.limit.EUDemo'] = { value_hex: Buffer.from('4/9').toString('hex') };
+  assert.deepEqual(await registryLimits({ read })({ agentId: 1, asset: 'EUDemo' }), { perPaymentMicroCcd: 4n * CCD, perDayMicroCcd: 9n * CCD, asset: 'EUDemo' });
   assert.equal(await registryLimits({ read: async () => null })({ agentId: 1 }), null);
 });
 

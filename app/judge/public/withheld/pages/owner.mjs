@@ -101,6 +101,8 @@ $('#ob-finish').addEventListener('click', () => {
 function noWallet() {
   const block = $('#ob-install');
   if (!block || onPhone()) return;
+  const status = $('#wallet-status');
+  if (status && !status.textContent) say(status, 'Concordium Wallet isn\u2019t in this browser.', 'notice');
   show(block, true);
   block.classList.add('arrive');
 }
@@ -750,7 +752,7 @@ if (session.token()) {
 } else {
   render();
   if (TEST_OWNER) startTestOwner(TEST_OWNER);
-  else setTimeout(() => { if (!window.concordium && !store.get().me) noWallet(); }, 1500); // the wallet injects itself on load
+  else setTimeout(() => { if (!window.concordium && !store.get().me) noWallet(); }, 600); // the wallet injects itself on load
 }
 
 prepareIdApp();

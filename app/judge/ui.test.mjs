@@ -423,6 +423,17 @@ test('receipt page: the fee reads the same in the footer and in Details (two dec
   assert.match(page, /\$\('#r-fee'\)\.title = /);
 });
 
+test('money: CCD wholes stay integers, a token keeps two decimals, and nothing is rounded', async () => {
+  const { money } = await import('./public/withheld/money.mjs');
+  assert.equal(money({ amount: '18', symbol: 'CCD' }), '18 CCD');
+  assert.equal(money({ amount: '19,866.40', symbol: 'CCD', group: true, minFraction: 2, decimals: 2 }), '19,866.40 CCD');
+  assert.equal(money({ amount: '12', symbol: 'EUDemo' }), '12.00 EUDemo');
+  assert.equal(money({ amount: '12.5', symbol: 'EUDemo' }), '12.50 EUDemo');
+  assert.equal(money({ amount: '12.3456', symbol: 'EUDemo', decimals: 6 }), '12.3456 EUDemo');
+  assert.equal(money({ amount: '1.239', symbol: 'EUDemo', decimals: 2 }), '1.23 EUDemo');
+  assert.equal(money({ micro: 7300000n, symbol: 'CCD' }), '7.30 CCD');
+});
+
 test('fee: always two decimals', async () => {
   const { fee } = await import('./public/withheld/receipt-view.mjs');
   assert.equal(fee('7.305819'), '7.31');
@@ -454,6 +465,8 @@ test('landing: the recorded receipt is a payment to the product wine shop, and i
   assert.match(src, /shopKey: 'f7e9c3166088becf79227bafa331f0b3b630616a08f13e3723e26e149815aa3c'/);
   // f7e9c316… is the on-chain key of the product shop's sponsor (2yHPLU4B…), which paid this payment's fee.
   assert.equal(SHOP_CONFIGS.wine.sponsor, '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1');
+  assert.equal(SHOP_CONFIGS.wine.tokenPayTo, '2zJA3LpaLCKLE6em5tvmgwc496uu7kxF2Wmh9voZkNftNGWJyw');
+  assert.notEqual(SHOP_CONFIGS.wine.tokenPayTo, SHOP_CONFIGS.wine.sponsor);
   const bottle = SHOP_CONFIGS.wine.catalog.find((i) => i.name === src.match(/lines: \[\{ name: '([^']+)'/)[1]);
   assert.equal(bottle?.priceCcd, src.match(/amountCcd: '(\d+)'/)[1]);
 });
@@ -642,7 +655,8 @@ test('wallet owner: no Concordium Wallet in the browser is a WalletError with a 
     const w = await import('./public/withheld/wallet-owner.mjs');
     const x = await w.connect().catch((e) => e);
     assert.equal(x.name, 'WalletError');
-    assert.equal(x.line, 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then press Connect Concordium Wallet again.');
+    assert.equal(x.line, 'Concordium Wallet isn’t in this browser.');
+    assert.equal(x.line, w.WALLET_LINES.missingAtConnect);
   } finally {
     delete globalThis.window;
   }

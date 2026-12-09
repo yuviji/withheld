@@ -5,6 +5,7 @@
 // signature. The agent console's receipt, from the pay response, has both keys and both signatures.
 import { api } from '../api.mjs';
 import { receiptState } from '../receipt-state.mjs';
+import { money } from '../money.mjs';
 import { checksTable, fee, inkedKey, paidStatusLine, receiptView, when } from '../receipt-view.mjs';
 import { $, fail, h, show, txLinks } from '../ui.mjs';
 
@@ -32,7 +33,7 @@ try {
     }
   }
   $('#receipt-slot').replaceChildren(...(paid ? [receiptView({
-    shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, lines: r.lines, at: r.finalizedAt ?? r.at,
+    shopName: r.shopName, agentName: r.agentName, agentId: r.agentId, amountCcd: r.amountCcd, currency: r.currency, audit: r.audit, lines: r.lines, at: r.finalizedAt ?? r.at,
     line: r.slipLine, tx: r.tx, fee: fee(r.tx?.sponsorFeeCcd), payer: r.payer, sponsor: r.tx?.sponsor,
     agentKey: r.agentPublicKey, agentSig: r.paymentSigHex, shopKey: r.sponsorPublicKey, shopSig: r.sponsorSigHex,
     status, statusLine: paidStatusLine(status), badge, animateHands,
@@ -41,7 +42,7 @@ try {
   if ($('#r-shop-top')) $('#r-shop-top').textContent = r.shopName;
   $('#r-agent').replaceChildren(paid ? r.agentName : `Named in the memo: ${r.agentName}`, ' · ', h('a', { href: api.cardUrl(r.agentId) }, 'Agent Card'));
   $('#r-payer').textContent = r.payer;
-  $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;
+  $('#r-amount').textContent = money({ amount: r.amountCcd, symbol: r.currency || 'CCD', decimals: 6 });
   $('#r-tx').replaceChildren(txLinks(r.tx) ?? '');
   const auditTx = txLinks(r.audit?.record);
   $('#r-audit').replaceChildren(auditTx ?? '');
@@ -52,7 +53,8 @@ try {
     : 'unknown';
   $('#r-fee').title = r.tx?.sponsorFeeCcd != null ? `Exactly ${r.tx.sponsorFeeCcd} CCD on chain` : '';
   $('#r-final').textContent = r.finalizedAt ? when(r.finalizedAt) : 'not read yet';
-  $('#r-lines').replaceChildren(...(r.lines ?? []).map((l) => h('li', {}, `${l.qty} × ${l.name}, ${l.subtotalCcd} CCD`)));
+  const symbol = r.currency || 'CCD';
+  $('#r-lines').replaceChildren(...(r.lines ?? []).map((l) => h('li', {}, `${l.qty} × ${l.name}, ${money({ amount: l.subtotalCcd, symbol, decimals: 6 })}`)));
   $('#r-checks').replaceChildren(...checksTable(r.checks ?? []).children);
   show($('#r-checks'), Boolean(r.checks?.length));
   show($('#r-checks-head'), Boolean(r.checks?.length));

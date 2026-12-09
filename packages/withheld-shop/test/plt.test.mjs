@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { buildBasicAccountSigner, DataBlob, ed25519, x402Client, x402HTTPClient } from '../../../app/spike/sdk.mjs';
 import { HttpsConcordiumScheme, NETWORK } from '../../../app/spike/x402-https.mjs';
 import {
-  allowlistedToken, ccdText, checkPayment, createShop, isAllowlistedToken, memoHex, paymentFor, paymentMemoOk, walletSpentToday,
+  allowlistedToken, ccdText, checkPayment, createShop, isAllowlistedToken, memoHex, paymentFor, paymentMemoOk, walletSpentToday, WINE_EUDEMO_PAYOUT,
 } from '../index.mjs';
 import { signer } from '../src/tokens.mjs';
 
@@ -96,19 +96,24 @@ async function signRequirements(wallet, requirements, asset) {
 const signFor = (wallet, out, asset) => signRequirements(wallet, requirementsFrom(out), asset);
 const encodePayment = (payment) => Buffer.from(JSON.stringify(payment)).toString('base64');
 
-const shopDeps = (over = {}) => ({
-  key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }],
-  sponsor: { address: SPONSOR, signingKey: SPONSOR_KEY },
-  verify: async (p) => recorded.cases[p].answer,
-  read: async (tool) => recorded.registry[tool],
-  lookup: { holderOf: async (c) => recorded.holders[c] },
-  consent: async () => true,
-  limits: async () => ({ perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD }),
-  spentToday: async () => 0n,
-  sponsorBalance: async () => 20_000_000_000n,
-  now: () => AT + 60_000,
-  ...over,
-});
+const shopDeps = (over = {}) => {
+  const token = over.token;
+  const row = { perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD };
+  return {
+    key: 'wine', catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }],
+    sponsor: { address: SPONSOR, signingKey: SPONSOR_KEY },
+    verify: async (p) => recorded.cases[p].answer,
+    read: async (tool) => recorded.registry[tool],
+    lookup: { holderOf: async (c) => recorded.holders[c] },
+    consent: async () => true,
+    limits: async () => (token ? { ...row, asset: token } : row),
+    spentToday: async () => 0n,
+    sponsorBalance: async () => 20_000_000_000n,
+    now: () => AT + 60_000,
+    ...(token ? { tokenPayTo: WINE_EUDEMO_PAYOUT } : {}),
+    ...over,
+  };
+};
 
 async function granted(shop) {
   const sealed = signer(createHash('sha256').update(`withheld-shop:wine:${SPONSOR_KEY}`).digest('hex'))
@@ -152,20 +157,27 @@ test('an EUDemo shop asks for EUDemo, and the limit is named in that token', asy
   const required = requiredOf(out);
   assert.equal(required.accepts[0].asset, 'EUDemo');
   assert.equal(required.accepts[0].amount, '12000000');
+  assert.equal(required.accepts[0].payTo, WINE_EUDEMO_PAYOUT);
+  assert.notEqual(required.accepts[0].payTo, SPONSOR);
   assert.equal(out.body.currency, 'EUDemo');
+  const deps = {
+    challenges: { consume: () => ({ status: 'open', record: { shop: 'wine', agentId: String(AGENT), nonce: 'n', issuedAt: grant.issuedAt, statement: grant.statement } }) },
+    verify: async (p) => recorded.cases[p].answer,
+    read: async (tool) => recorded.registry[tool],
+    holderOf: async (c) => recorded.holders[c],
+    consent: async () => true,
+    spentToday: async () => 0n,
+    now: () => AT + 60_000,
+    unit: 'EUDemo',
+  };
+  const none = await checkPayment(
+    { shop: 'wine', agentId: AGENT, payer: WALLET, proof: 'wine-owner', nonce: 'n', amountMicroCcd: String(12n * CCD), grant },
+    { ...deps, limits: async () => ({ perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD }) },
+  );
+  assert.equal(none.reason, 'I have no limit set for EUDemo. I didn’t try to pay.');
   const over = await checkPayment(
     { shop: 'wine', agentId: AGENT, payer: WALLET, proof: 'wine-owner', nonce: 'n', amountMicroCcd: String(32n * CCD), grant },
-    {
-      challenges: { consume: () => ({ status: 'open', record: { shop: 'wine', agentId: String(AGENT), nonce: 'n', issuedAt: grant.issuedAt, statement: grant.statement } }) },
-      verify: async (p) => recorded.cases[p].answer,
-      read: async (tool) => recorded.registry[tool],
-      holderOf: async (c) => recorded.holders[c],
-      consent: async () => true,
-      limits: async () => ({ perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD }),
-      spentToday: async () => 0n,
-      now: () => AT + 60_000,
-      unit: 'EUDemo',
-    },
+    { ...deps, limits: async () => ({ asset: 'EUDemo', perPaymentMicroCcd: 25n * CCD, perDayMicroCcd: 60n * CCD }) },
   );
   assert.equal(over.reason, 'Over Agent 1799’s limit of 25 EUDemo a payment. The shop didn’t sign.');
 });
@@ -275,8 +287,8 @@ test('a paused token, or a payer off the allow list, is not submitted', async ()
   const out = await shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red' }], grant: grantToken });
   const wallet = walletOf();
   for (const over of [
-    { tokenInfo: eudemoInfo({ paused: true }), line: /paused/ },
-    { payerTokens: [tokenAccount({ allowList: false })], line: /isn.t allowed to hold/ },
+    { tokenInfo: eudemoInfo({ paused: true }), line: /EUDemo refused the transfer\. Nothing was paid\./ },
+    { payerTokens: [tokenAccount({ allowList: false })], line: /EUDemo refused the transfer\. Nothing was paid\./ },
   ]) {
     const proxy = installProxy({ publicKey: wallet.publicKey, ...over });
     try {
@@ -321,7 +333,7 @@ test('when every check passes, the shop co-signs one mocked token payment and re
   const proxy = installProxy({
     publicKey: wallet.publicKey,
     status: {
-      status: 'finalized', outcome: 'success', sender: WALLET, to: SPONSOR, tokenId: 'EUDemo',
+      status: 'finalized', outcome: 'success', sender: WALLET, to: WINE_EUDEMO_PAYOUT, tokenId: 'EUDemo',
       tokenAmount: { decimals: 6, value: required.accepts[0].amount }, cost: '0', memo: memoHex(AGENT, 'wine', nonce),
       blockHashes: ['b'], sponsor: { sponsor: SPONSOR, cost: '7000000' },
     },
@@ -346,7 +358,7 @@ test('a token receipt falls back to the v3 memo when the status has none', async
   const nonce = '0123456789abcdef0123456789abcdef';
   const proxy = installProxy({
     status: {
-      status: 'finalized', outcome: 'success', sender: WALLET, to: SPONSOR, tokenId: 'EUDemo',
+      status: 'finalized', outcome: 'success', sender: WALLET, to: WINE_EUDEMO_PAYOUT, tokenId: 'EUDemo',
       tokenAmount: { decimals: 6, value: '12000000' }, cost: '0', blockHashes: ['b'],
       sponsor: { sponsor: SPONSOR, cost: '7000000' },
     },
@@ -366,4 +378,25 @@ test('a token receipt falls back to the v3 memo when the status has none', async
   } finally {
     proxy.restore();
   }
+});
+
+test('EUDemo pays shop-wine, and the wine CCD sponsor is not a token payee', async () => {
+  assert.throws(() => createShop(shopDeps({ tokenPayTo: SPONSOR })), /cannot receive tokens/);
+  assert.throws(() => createShop(shopDeps({ tokenPayTo: '4Loer4VhZeVeZaqSSgf2V1HZaHHzQCWnuM4ghL8yWk5SyAWXbU' })), /cannot receive tokens/);
+  assert.throws(() => createShop(shopDeps({ token: 'EUDemo', tokenPayTo: SPONSOR })), /cannot receive tokens/);
+  const shop = createShop(shopDeps({ tokenPayTo: WINE_EUDEMO_PAYOUT }));
+  assert.equal(shop.sponsor, SPONSOR);
+  assert.equal(shop.info().currency, 'CCD');
+  assert.deepEqual(shop.info().accepts, ['CCD', 'EUDemo']);
+  assert.equal(shop.info().tokenPayTo, WINE_EUDEMO_PAYOUT);
+  const ccd = await shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red' }] });
+  assert.equal(requiredOf(ccd).accepts[0].asset, 'CCD');
+  assert.equal(requiredOf(ccd).accepts[0].payTo, SPONSOR);
+  assert.equal(ccd.body.currency, undefined);
+  const euro = await shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red' }], pay: 'EUDemo' });
+  assert.equal(requiredOf(euro).accepts[0].asset, 'EUDemo');
+  assert.equal(requiredOf(euro).accepts[0].payTo, WINE_EUDEMO_PAYOUT);
+  assert.equal(euro.body.currency, 'EUDemo');
+  assert.equal(euro.body.amountCcd, '12');
+  await assert.rejects(() => shop.checkout({ agentId: String(AGENT), items: [{ sku: 'red' }], pay: 'SPT' }), /doesn.t take SPT/);
 });

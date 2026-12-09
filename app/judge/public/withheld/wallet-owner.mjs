@@ -11,6 +11,7 @@
 // The Concordium ID app (phone deep link, or a QR code on a laptop) can sign in and prove. Sending a transaction
 // stays on Concordium Wallet for Web.
 import { api } from './api.mjs';
+import { LAPTOP_WRITE } from './connect-surface.mjs';
 import { createIdApp, IdAppError, ID_APP_LINES, phoneNow, projectIdOf } from './wallet-connect.mjs';
 import { LABELS, unfinishedLine } from './unfinished.mjs';
 import {
@@ -21,7 +22,7 @@ import {
 // rejected") don't say what to do; a stale window left open from an earlier request is the usual cause.
 export const WALLET_LINES = {
   missing: 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then try again.',
-  missingAtConnect: 'Concordium Wallet for Web isn’t installed or turned on in this browser. Add it, then press Connect Concordium Wallet again.',
+  missingAtConnect: 'Concordium Wallet isn’t in this browser.',
   connect: 'The wallet didn’t connect. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
   signIn: 'The wallet didn’t approve the sign-in. Close any open Concordium Wallet window or tab, then press Connect Concordium Wallet again.',
   prove: 'The wallet didn’t make the proof. Close any open Concordium Wallet window or tab, then try again.',
@@ -160,6 +161,7 @@ export async function prove(request) {
 
 // Send one walletTx (from POST /api/v1/agents, /agents/attach, /agents/:id/limit|consent|revoke|fund). -> tx hash
 export async function send(account, tx) {
+  if (phoneNow()) throw new WalletError(LAPTOP_WRITE);
   const w = await wallet();
   if (tx.type === 'transfer') {
     return ask(WALLET_LINES.send, () => w.sendTransaction(account, AccountTransactionType.Transfer, {

@@ -10,7 +10,7 @@ export { checkPayment, challengeStore, consentStub, statementFor, GRANT_TTL_MS, 
 export { checkGrant } from './src/grant.mjs';
 export { FACTS, SHOPS, ageCutoff, factAsk, factPolicy, registerShop } from './src/policies.mjs';
 export {
-  LIMIT_KEY, WITHDRAWN, consentKeyOf, limitValue, parseLimit, microCcdOf, ccdText, registryConsent, registryLimits, walletSpentToday, utcDayStart,
+  LIMIT_KEY, limitKeyFor, WITHDRAWN, consentKeyOf, limitValue, parseLimit, microCcdOf, ccdText, registryConsent, registryLimits, walletSpentToday, utcDayStart,
 } from './src/readers.mjs';
 export { readRegistry, registryReader, metadataText, REGISTRY_MCP } from './src/registry.mjs';
 export { ownerLookup, proxyHolderOf, accountCreatedBy, WALLET_PROXY } from './src/owner-lookup.mjs';
@@ -20,7 +20,7 @@ export {
 export { signer as tokenSigner } from './src/tokens.mjs';
 export { NETWORK, memoHex, memoJson, memoText, paymentMemoOk, sponsorSigner, waitFinalized } from './src/x402.mjs';
 export {
-  PLT_ALLOWLIST, allowlistedToken, isAllowlistedToken, paymentFor, readTokenBalance, readTokenDecimals, tokenRow, tokenTransferAllowed,
+  PLT_ALLOWLIST, TOKEN_PAYOUT_DENIED, WINE_EUDEMO_PAYOUT, assertTokenPayout, allowlistedToken, isAllowlistedToken, paymentFor, readTokenBalance, readTokenDecimals, tokenRow, tokenTransferAllowed,
 } from './src/plt.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';
 export { accountKey, accountKeyReader, keyOfAccount } from './src/account-key.mjs';

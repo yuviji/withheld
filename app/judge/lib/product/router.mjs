@@ -293,7 +293,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const baseUrl = await shopBase(req);
       return stream(res, async (step, emit) => {
         try {
-          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, ignoreLimit: body.ignoreLimit === true, grant: body.grant ?? null, baseUrl, plan: ctx.plan }, emit);
+          await runAgent(ctx, { owner, ...prepared, instruction: body.instruction, pay: body.pay, ignoreLimit: body.ignoreLimit === true, grant: body.grant ?? null, baseUrl, plan: ctx.plan }, emit);
         } finally {
           running.delete(id);
         }

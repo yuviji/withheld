@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import { ed25519 } from '../spike/sdk.mjs';
-import { createShop, paymentMemoOk } from '../../packages/withheld-shop/index.mjs';
+import { createShop, paymentMemoOk, WINE_EUDEMO_PAYOUT } from '../../packages/withheld-shop/index.mjs';
 import { signPayment } from './lib/product/runner.mjs';
 
 const SPONSOR = '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1';
@@ -35,7 +35,7 @@ function install(urls) {
 
 async function checkout(token) {
   const shop = createShop({
-    key: 'wine', ...(token ? { token } : {}),
+    key: 'wine', ...(token ? { token, tokenPayTo: WINE_EUDEMO_PAYOUT } : {}),
     catalog: [{ sku: 'red', name: 'Red', priceCcd: '12' }],
     sponsor: { address: SPONSOR, signingKey: '33'.repeat(32) },
     sponsorBalance: async () => 20_000_000_000n,
@@ -68,10 +68,13 @@ test('signPayment signs an EUDemo 402 and refuses any other token', async () => 
     const { shop, out } = await checkout('EUDemo');
     const wallet = walletOf();
     const signed = await signPayment({
-      wallet, agentId: AGENT, shopKey: 'wine', payTo: shop.info().sponsor,
+      wallet, agentId: AGENT, shopKey: 'wine', payTo: shop.info().tokenPayTo,
       required: { headers: out.headers, body: out.body }, maxMicroCcd: 12_000_000n,
     });
     const body = decode(signed.header);
+    assert.equal(shop.info().tokenPayTo, WINE_EUDEMO_PAYOUT);
+    assert.notEqual(shop.info().tokenPayTo, SPONSOR);
+    assert.equal(body.accepted.payTo, WINE_EUDEMO_PAYOUT);
     assert.equal(body.accepted.asset, 'EUDemo');
     assert.equal(body.payload.signedTransaction.payload.type, 'tokenUpdate');
     assert.equal(body.payload.signedTransaction.payload.tokenId, 'EUDemo');
@@ -85,7 +88,7 @@ test('signPayment signs an EUDemo 402 and refuses any other token', async () => 
     const header = Buffer.from(JSON.stringify(forged)).toString('base64');
     const before = urls.length;
     await assert.rejects(signPayment({
-      wallet, agentId: AGENT, shopKey: 'wine', payTo: shop.info().sponsor,
+      wallet, agentId: AGENT, shopKey: 'wine', payTo: shop.info().tokenPayTo,
       required: { headers: { 'PAYMENT-REQUIRED': header }, body: {} }, maxMicroCcd: 12_000_000n,
     }), /does not pay/);
     assert.equal(urls.length, before);

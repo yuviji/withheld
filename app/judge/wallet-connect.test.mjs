@@ -413,6 +413,8 @@ test('the platform follows the device, and each connect screen leaves the other 
   assert.equal(connectPlatform({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5 }), 'phone');
   assert.equal(connectPlatform({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Mobile)' }), 'phone');
   assert.equal(connectPlatform({ userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel Tablet)' }), 'phone');
+  assert.equal(connectPlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', extension: true }), 'desktop');
+  assert.equal(connectPlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', extension: true, connect: 'phone' }), 'phone');
   const src = fs.readFileSync(new URL('./public/withheld/wallet-connect.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /innerWidth|max-width/);
 
@@ -457,6 +459,9 @@ test('the owner page keeps the browser wallet, and the phone app is a separate c
   assert.match(html, /Use the phone app/);
   assert.doesNotMatch(html, /id="id-app-qr"/);
   assert.doesNotMatch(html, /Open Concordium ID/);
+  const owner = fs.readFileSync(new URL('./public/withheld/wallet-owner.mjs', import.meta.url), 'utf8');
+  assert.match(owner, /phoneNow\(\)/);
+  assert.match(owner, /LAPTOP_WRITE/);
   const css = fs.readFileSync(new URL('./public/withheld/onboard.css', import.meta.url), 'utf8');
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /\.id-app-qr/);

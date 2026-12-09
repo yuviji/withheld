@@ -231,11 +231,11 @@ export function createClient({ fetch: fetchFn = (...a) => globalThis.fetch(...a)
 
     // The agent at work. Resolves with the run's result: { outcome: accepted | refused | waiting | error, line, ... }.
     // A resumed run sends the request token and the owner's answer token; every run sends the grant it holds.
-    run: (id, { instruction, shop = 'wine', ignoreLimit = false, grant, resume, answer } = {}, opts = {}) => call(`/api/v1/agents/${Number(id)}/run`, {
+    run: (id, { instruction, shop = 'wine', ignoreLimit = false, grant, resume, answer, pay } = {}, opts = {}) => call(`/api/v1/agents/${Number(id)}/run`, {
       ...opts,
       auth: true,
       body: {
-        shop, ...(resume ? { resume, ...(answer ? { answer } : {}) } : { instruction }), ...(ignoreLimit ? { ignoreLimit: true } : {}), ...(grant ? { grant } : {}),
+        shop, ...(resume ? { resume, ...(answer ? { answer } : {}) } : { instruction }), ...(ignoreLimit ? { ignoreLimit: true } : {}), ...(grant ? { grant } : {}), ...(pay ? { pay } : {}),
       },
     }),
 

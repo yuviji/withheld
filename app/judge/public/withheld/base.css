@@ -207,6 +207,10 @@ code { white-space: nowrap; font-family: var(--font-mono); font-size: var(--text
   .sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; }
   .receipt-tear { margin-left: calc(-1 * var(--space-4)); margin-right: calc(-1 * var(--space-4)); }
 }
+.sign-anchor { margin: var(--space-2) 0 0; font-size: var(--text-small); line-height: var(--lh-small); color: var(--withheld); }
+.sign-anchor a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+.sign-anchor.reserve { visibility: hidden; }
+.sign-anchor.arrive { animation: arrive var(--dur-state) var(--ease-out) both; }
 
 /* activity rows (owner app) */
 .act-row { display: grid; grid-template-columns: 72px 1fr auto; grid-template-areas: 'time what amount' '. line tx'; gap: 2px var(--space-3); align-items: baseline; padding: var(--space-3) 0; position: relative; }

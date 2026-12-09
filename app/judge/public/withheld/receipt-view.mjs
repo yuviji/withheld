@@ -4,6 +4,7 @@
 // borrowed from another payment.
 import { txOf } from './api.mjs';
 import { writingMarkup, writesOn } from './hand-ink.mjs';
+import { money } from './money.mjs';
 import { h, short } from './ui.mjs';
 
 export { short };
@@ -19,6 +20,7 @@ export const CHECK_LABELS = {
   consent: 'Owner still lends this fact to this shop',
   limit: 'Within the agent’s spending limit',
   customer: 'Already a customer of this broker',
+  anchor: 'Verify & Access audit anchor',
 };
 
 
@@ -100,6 +102,7 @@ function reasonNodes(c, asks) {
   let text = String(c.reason ?? '').replace(/^not checked: /, '');
   if (c.id === 'status' && c.ok === true && text === 'Active') text = 'Status read from the registry'; // the label already says Active
   if (c.id === 'proof' && c.ok === false && /^verifier 4\d\d\b/.test(text)) text = `Concordium’s verifier rejected the proof: it doesn’t show ‘${asks}’.`;
+  if (c.id === 'anchor' && /^[0-9a-f]{64}$/i.test(text)) return [h('span', { class: 'mono', title: text }, short(text))];
   text = text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, local);
   const out = [];
   let last = 0;
@@ -163,6 +166,30 @@ const keep = (t) => (t.length <= 26 ? h('span', { class: 'nb' }, t) : h('span', 
 const sentences = (line) => String(line ?? '').match(/[^.]+\.(\s|$)/g)?.map((s) => s.trim()) ?? [String(line ?? '')];
 const slipNodes = (line) => sentences(line).flatMap((s, i) => (i ? [' ', keep(s)] : [keep(s)]));
 
+function paySymbol(r) {
+  return r.currency && r.currency !== 'CCD' ? r.currency : 'CCD';
+}
+function priced(amount, symbol) {
+  if (amount == null || amount === '') return '';
+  return money({ amount, symbol, decimals: 6 });
+}
+function auditRecord(r) {
+  const rec = r.audit?.record;
+  const hash = typeof rec === 'string' ? rec : rec?.hash;
+  if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) return null;
+  return { hash, href: typeof rec === 'object' && rec?.ccdexplorer ? rec.ccdexplorer : `https://ccdexplorer.io/testnet/transaction/${hash}` };
+}
+function anchorEl(r, { pending = false } = {}) {
+  if (r.refused) return null;
+  const rec = auditRecord(r);
+  if (!rec) {
+    if (!pending) return null;
+    return h('p', { class: 'sign-anchor reserve', 'aria-hidden': 'true' }, 'ID check on chain ', h('a', { class: 'mono nb' }, short('0'.repeat(64))));
+  }
+  return h('p', { class: 'sign-anchor t-small muted' }, 'ID check on chain ',
+    h('a', { class: 'mono nb', href: rec.href, target: '_blank', rel: 'noopener', title: rec.hash }, short(rec.hash)));
+}
+
 // r: { shopName, agentName, agentId, amountCcd, lines?, at?, refused?, line, tx?, fee?, badge?, payer?, sponsor?,
 //      agentKey?, agentSig?, shopKey?, shopSig?, agentSigned? (default true), cardUrl?, status?, statusLine?,
 //      pending? (the agent signed and the shop hasn't yet: its column says "Checking before it signs." with `line`'s box held, hidden,
@@ -192,18 +219,25 @@ export function receiptView(r) {
   const shop = h('div', { class: refused ? 'sign empty' : pending ? 'sign pending' : 'sign' },
     h('div', { class: 'sign-mark' }, refused || pending ? null : hand(shopKey, r.shopSig, "The shop's signature", handsOn ? 'writing second' : '')),
     h('div', { class: 'sign-rule' }), h('p', { class: 'sign-name' }, r.shopName), shopLine);
+  const anchor = anchorEl(r, { pending });
+  if (anchor) shop.append(anchor);
+  const symbol = paySymbol(r);
+  const amount = priced(r.amountCcd, symbol);
   const t = txOf(r.tx);
+  const nothing = !amount
+    ? (symbol === 'CCD' ? 'Nothing was sent to testnet.' : 'Nothing was sent.')
+    : (symbol === 'CCD' ? `${amount}. Nothing was sent to testnet.` : `${amount}. Nothing was sent.`);
   // A waiting receipt holds the paid footer's box (hidden), so the receipt doesn't grow when the shop co-signs.
   const foot = pending ? [h('span', {}, 'The shop paid the network fee. ', h('span', { class: 'mono hash' }, short('0'.repeat(64)))), h('span', { class: 'links' }, h('a', {}, 'CCDExplorer'), h('a', {}, 'CCDScan'))] : t
     ? [h('span', {}, r.fee ? `Fee ${r.fee} CCD, paid by the shop. ` : 'The shop paid the network fee. ', h('span', { class: 'mono hash', title: t.hash, dataset: { tx: t.hash } }, short(t.hash))),
       h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
-    : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
-  const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `× ${l.qty}`)));
+    : [h('span', {}, nothing)];
+  const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? priced(l.subtotalCcd ?? l.priceCcd, symbol) : `× ${l.qty}`)));
   if (r.lines === null) items.push(h('p', { class: 'receipt-item' }, h('span', { class: 'muted' }, 'Item not on record')));
   const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}${pending ? ' receipt-pending' : ''}`, 'aria-label': 'Receipt' },
     h('header', { class: 'receipt-head' },
       h('div', {}, h('p', { class: 'receipt-shop' }, r.shopName), h('p', { class: 'receipt-meta' }, refused ? `${r.agentName} · nothing sent` : pending ? r.agentName : `Paid by ${r.agentName}`, h('br'), when(r.at) || '\u00a0')),
-      refused ? h('p', { class: 'receipt-amount refused-word' }, 'Refused') : h('p', { class: 'receipt-amount' }, `${r.amountCcd} CCD`)),
+      refused ? h('p', { class: 'receipt-amount refused-word' }, 'Refused') : h('p', { class: 'receipt-amount' }, amount)),
     ...items,
     h('div', { class: 'receipt-signs' }, agent, shop),
     h('hr', { class: 'receipt-tear' }),
@@ -278,6 +312,12 @@ function applyCosign(el, next, animate) {
     const sign = () => {
       line.className = slip.className;
       line.replaceChildren(...slip.childNodes);
+      const have = shop.querySelector('.sign-anchor');
+      const next = fresh.querySelector('.sign-anchor');
+      if (next && animate && have?.classList.contains('reserve')) next.classList.add('arrive');
+      if (!next) have?.remove();
+      else if (have) have.replaceWith(next);
+      else line.after(next);
     };
     drawHands(el);
     let done = false;
@@ -315,6 +355,7 @@ function refuse(el, next, { animate = !reducedMotion() } = {}) {
   pick(el, '.receipt-meta').replaceWith(pick(fresh, '.receipt-meta'));
   const shop = el.querySelectorAll('.receipt-signs > .sign')[1];
   shop.classList.replace('pending', 'declined');
+  shop.querySelector('.sign-anchor')?.remove();
   const line = shop.querySelector('.sign-line');
   const refusal = pick(fresh, '.sign-line');
   const lineH = line.offsetHeight;
@@ -347,4 +388,4 @@ function refuse(el, next, { animate = !reducedMotion() } = {}) {
 export const fee = (ccd) => (ccd == null ? null : (Math.round(Number(ccd) * 100) / 100).toFixed(2));
 
 // A balance as people read money: grouped, always two decimals ("19866.4" -> "19,866.40 CCD").
-export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : `${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CCD`);
+export const ccd = (v) => (v == null || !Number.isFinite(Number(v)) ? null : money({ amount: Number(v).toFixed(2), symbol: 'CCD', decimals: 2, group: true, minFraction: 2 }));
