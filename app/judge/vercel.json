@@ -41,6 +41,10 @@
       "destination": "/api/product?route=cards/:path*"
     },
     {
+      "source": "/mcp",
+      "destination": "/api/product?route=mcp"
+    },
+    {
       "source": "/judge",
       "destination": "/judge.html"
     },

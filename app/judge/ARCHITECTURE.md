@@ -8,11 +8,12 @@ The product a judge drives on Concordium testnet: an **owner app** (own wallet o
 | --- | --- | --- |
 | Owner app API | `app/judge/lib/product/` → `/api/v1/*` | Sessions, agents, limit, consent per shop, revoke, proof requests, activity, receipts |
 | Shop | `packages/withheld-shop/` (middleware), mounted at `/shops/<shop>/*` | Catalog, x402 checkout (402 + proof request), grants, pay (co-sign or refuse), receipts |
+| Shop MCP | `lib/product/mcp.mjs`, `POST /mcp` | JSON-RPC 2.0 (`initialize`, `tools/list`, `tools/call`). Holds no key. `create_shop` stores a shop and lists it. It does not sign. |
 | Agent | `lib/product/grok-planner.mjs` → `api/planner.py`, `planner.mjs`, `runner.mjs` | `plan(instruction, catalog, limits)`: Grok (xAI) through a Python function, the rule-based planner as fallback; then a real checkout over HTTP |
 | Agent Cards | `/cards/<agentId>.json` | Rebuilt from public facts, served only when the bytes hash to the agent's on-chain pin |
 | Old judge page | `/judge` (`api/state.mjs`, `api/run.mjs`) | Unchanged, its own shop sponsor `2zJA3Lpa…` |
 
-Vercel Hobby allows 12 functions: the whole product is **one** function, `api/product.mjs`, reached through rewrites in `vercel.json` (`/api/v1/*`, `/shops/*`, `/cards/*` → `/api/product?route=…`), plus the planner `api/planner.py` (Python), which only the product function calls. Total: 4 functions.
+Vercel Hobby allows 12 functions: the whole product is **one** function, `api/product.mjs`, reached through rewrites in `vercel.json` (`/api/v1/*`, `/shops/*`, `/cards/*`, `/mcp` → `/api/product?route=…`), plus the planner `api/planner.py` (Python), which only the product function calls. Total: 4 functions.
 
 ## Conventions
 
@@ -46,6 +47,7 @@ Vercel Hobby allows 12 functions: the whole product is **one** function, `api/pr
 | `GET /api/v1/agents/:id/activity[?since=ISO]` | auth optional | `{agent, items, private}`; stored items only for the agent's owner |
 | `GET /api/v1/agents/:id/receipts` | auth (owner) | `{receipts:[{id, at, shop, amountCcd, tx, receiptId, receiptUrl, agentPublicKey, sponsorPublicKey, paymentSigHex:null, sponsorSigHex:null, signaturesRecovered:false}]}` |
 | `GET /cards/:id.json` | — | card bytes whose SHA-256 is the pin; 404 `no-card` when this deploy can't produce them; 503 when the registry can't be read |
+| `POST /mcp` | JSON-RPC 2.0 | `initialize`, `tools/list`, `tools/call`. Tools: `read_shop_guide`, `list_facts`, `list_shops`, `create_shop` (`{name, fact, catalog}`). No session, no key. A created shop is stored at `mcp-shops/<key>` and added to `GET /api/v1` `shops` (what `/shops` renders). `live` and `payments` are false. Checkout, grants and pay answer 403 with the unsigned next step. A built-in shop is unchanged. |
 | `GET /shops/:shop` · `/catalog` | — | shop info (sponsor account), fictional bottles priced in CCD |
 | `POST /shops/:shop/checkout` | `{agentId, items:[{sku, qty 1–3}], grant?}` | **402**, header `PAYMENT-REQUIRED`, body `{order, amountCcd, lines, proof:{needed, request?}}` |
 | `POST /shops/:shop/grants` | `{agentId, request, presentation}` | `{ok, line, checks, grant:{token,…}}` (403 when refused) |
@@ -72,6 +74,7 @@ Vercel Hobby allows 12 functions: the whole product is **one** function, `api/pr
 | Rate caps on writes, runs, sign-ins, new owners and agents | Redis counters `rate/<kind>/<who>/<window>` across every server (with Redis), plus per instance in memory. Reads and shop routes: per instance only |
 | Off-chain activity (instructions, refusals, waits) | Store: `activity/<agentId>`, one record, newest 30 |
 | Logged-out sessions | Store: `logout/<token id>` (Redis: expires after 25 h) |
+| Shops an agent listed through `POST /mcp` | Store: `mcp-shops/<key>` (name, fact, catalog). No sponsor key. `GET /api/v1` reads the prefix. |
 | Grok planner: requests and tokens per UTC day, plan cache | Redis: `planner:requests:<day>`, `planner:tokens:<day>`, `planner:plan:<model>:<hash>` (24 h) |
 
 Store: **Upstash Redis** over its REST API when `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set (the Vercel Marketplace integration, Production and Preview); else Vercel Blob (private, reads skip the CDN cache) when `BLOB_READ_WRITE_TOKEN` is set; on Vercel with neither the deploy reports `ready:false`, lists the token as missing and refuses writes with 503; local development uses files (`WITHHELD_STORE_DIR`). Redis stays optional: Blob is the fallback, files the local store. Moving to Redis starts from an empty store: claims already on chain are skipped by the chain check, but Blob's activity lines and logouts aren't carried over (a session logged out before the move works again until it expires, within 24 h). No unauthenticated or failed request writes to the store, and the only unauthenticated read is `GET /api/v1/budget`, at most once a minute per instance (tested).
