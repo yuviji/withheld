@@ -52,7 +52,7 @@ Earlier passes at 1:02:58 (3 runs) and 1:03:30 AM PT (5 runs) gave the same 12/1
 
 ## Slip line
 
-Simon's line holds: **"Can't prove 21 or older. The shop didn't sign."** It matches both failure modes (no proof can be made, or the one made does not verify) and claims nothing the shop does not know.
+The line holds: **"Can't prove 21 or older. The shop didn't sign."** It matches both failure modes (no proof can be made, or the one made does not verify) and claims nothing the shop does not know.
 
 Do not use "Under 21", "Too young" or "Age check failed: 18": the shop never learns the age. It only learns that a valid 21+ proof did not arrive. Don't mention 18+ on the slip either, even though owner2 can prove it: the wine shop never asked for it.
 

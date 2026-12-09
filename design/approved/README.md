@@ -1,6 +1,6 @@
 # Approved full-resolution frames
 
-Simon pass: Dec 4, 2026 (round 3, 27/27). This folder is no longer empty. The earlier placeholder README on `main` (waiting on a recorded PASS) is replaced by this inventory.
+Pass: Dec 4, 2026 (round 3, 27/27). This folder is no longer empty. The earlier placeholder README on `main` (waiting on a recorded PASS) is replaced by this inventory.
 
 - `deposit-slip-hero.png` — refused slip, 3200×2000
 - `deposit-slip-hero-16x9.png` — same moment, 3200×1800

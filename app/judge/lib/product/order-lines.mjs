@@ -11,7 +11,7 @@ import { auditHashes, auditLinks } from '../../../../packages/withheld-shop/inde
 export const SAVE_WAIT_MS = 1500;
 
 // Payments made before lines were kept, whose item is on record elsewhere: the landing's recorded receipt (Agent 1926)
-// and the release gate's production run (Agent 1933, critique/verdicts/2026-12-07-product-release-r3d-production.md).
+// and the release gate's production run (Agent 1933).
 const RIDGE = [{ sku: 'red-ridge', name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
 export const KNOWN = {
   '6725b25e1d0e66cd8abf4938d6233c22a62b867fe23e3b296fc2c9837f86d57d': RIDGE,

@@ -14,4 +14,4 @@ Fri Dec 4, 2026. Agent #1741 is revoked for good, so its hosted card now says so
 - **Use the new card's full URL above.** The plain `/raw/agent-card-1741.json` was still serving the old card when checked at 5:30 AM PT. It served the new one at 5:33 AM PT, but it is cached, so don't rely on it.
 - **The pin still matches the old card.** At 5:33 AM PT the registry's `verify_agent_card` returned `match: true` for #1741, against the old URL and hash. That only means the old file is unchanged: `is_active` says `Revoked`.
 - **#1735's card was not changed.** Its pin also still matches.
-- **Records keep the old name.** `../gate5-hero-run.json`, `../gate5-hero-run.md` and `../agent-card/published/agent-card-1741.json` show what was live during the run.
+- **Records keep the old name.** `../gate5-hero-run.json` and `../agent-card/published/agent-card-1741.json` show what was live during the run.

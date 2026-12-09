@@ -1,7 +1,7 @@
 // STAND-IN, INTERNAL ONLY. The real createApp with fake testnet calls, so every page state can be rendered without a key or a fee.
 // Its output proves the page, never the chain: no stand-in screenshot goes in the README, the video or Devpost.
 // Values come from the #1741 hero run (dev/fixtures.mjs); anything no run has is spelled PLACEHOLDER.
-// Adapted from Simon's review harness (trusted-agents-review/harness/standin.mjs).
+// Adapted from the review harness (trusted-agents-review/harness/standin.mjs).
 //
 //   node dev/standin.mjs            # http://127.0.0.1:4431, scenario "active"
 //   curl -X POST http://127.0.0.1:4431/__scenario/hero

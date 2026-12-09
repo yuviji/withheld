@@ -1,4 +1,4 @@
-// The redacted card (design/taste-plan.md, Moment 2): a Concordium identity drawn in code, every attribute blacked out
+// The redacted card (Moment 2): a Concordium identity drawn in code, every attribute blacked out
 // except the one fact the shop asks for. The page's own sheet, never the wallet's screen.
 import { h } from './ui.mjs';
 

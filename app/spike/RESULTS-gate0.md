@@ -84,7 +84,7 @@ Read-only GETs, 9:45 PM PT. No payment was sent anywhere.
 - `@x402/concordium` 2.33.0 (our `node_modules`) names no hosted facilitator. Its README shows how to run your own with your own sponsor key. The only URL in the `@x402` packages is `https://x402.org/facilitator`.
 - Side check for scope-v2 fact 3 (one sponsor per merchant, where the broker is payee and sponsor at once): the stock facilitator refuses only `sponsor_as_sender` (rule 9). It has no rule against the sponsor also being the payee. That matches the gate 5 run.
 
-**For B′:** we found no Concordium facilitator open without a key. One Concordium host (`x402-facilitator.testnet.concordium.com`) is live and answers 401; we don't know who can get a key. We only tried the five host names above, and other teams' READMEs disagree on whether Concordium runs one (five say it does, four say it doesn't; `research/scope-v2.md` §3). Fizzl's is the only open one on Concordium testnet that we found. Running our own facilitator, with one sponsor account per merchant, stays the plan.
+**For B′:** we found no Concordium facilitator open without a key. One Concordium host (`x402-facilitator.testnet.concordium.com`) is live and answers 401; we don't know who can get a key. We only tried the five host names above, and other teams' READMEs disagree on whether Concordium runs one (five say it does, four say it doesn't). Fizzl's is the only open one on Concordium testnet that we found. Running our own facilitator, with one sponsor account per merchant, stays the plan.
 
 ## 5. Vercel function duration? **Fits on both plans.**
 

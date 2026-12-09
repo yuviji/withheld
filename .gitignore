@@ -1,5 +1,5 @@
-# Bot worktrees (playbook). Branches live in git; this path is a checkout only.
-.claude/worktrees/
+# Local agent settings and bot worktrees. Branches live in git.
+.claude/
 
 # Dependencies and local env
 node_modules/

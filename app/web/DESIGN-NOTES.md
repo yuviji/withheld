@@ -1,6 +1,6 @@
 # Withheld app: design notes
 
-Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, the layout half of 5, K2 and L2). Approved slip frames are untouched; the new slip states are new URL hashes on the same source file.
+Designer's plan and record for the one-page app (the app-e2e fixes 1 and 4, the layout half of 5, K2 and L2). Approved slip frames are untouched; the new slip states are new URL hashes on the same source file.
 
 ## Plan (written before drawing)
 
@@ -58,7 +58,7 @@ Designer's plan and record for the one-page app (Simon's app-e2e fixes 1 and 4, 
 
 ## impeccable pass (critique on the rendered states, then fixes)
 
-Two independent reads: a design review by a fresh reviewer who saw only the renders and the source, and the bundled detector (`detect.mjs` on `public/index.html`: 0 findings). No PRODUCT.md was written: the skill's init interview needs the user, and the product context already lives in `CLAUDE.md`, `critique/jony-hero-brief.md` and `critique/CRITIC.md`.
+Two independent reads: a design review by a fresh reviewer who saw only the renders and the source, and the bundled detector (`detect.mjs` on `public/index.html`: 0 findings). No PRODUCT.md was written: the skill's init interview needs the user, and the product context already lives in the design docs.
 
 | Finding | Severity | What changed |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 | 768×1024 | 18–28 px | ≥44 px | 63 px, 2.3× | Not always (Revoke below the fold after a result) |
 | 390×844 | 18–28 px | ≥44 px, full width | 32 px, 1.1× | No (stacked layout) |
 
-## Self-grade (anti-slop section 6, graded on the 1440 renders; 768 and 390 noted)
+## Self-grade (section 6, graded on the 1440 renders; 768 and 390 noted)
 
 | Item | Grade | Evidence |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Two independent reads: a design review by a fresh reviewer who saw only the rend
 | N2 | YES | Buttons ≥44 px, visible focus, focus moves to the next action, live regions; every state designed, errors in place |
 | N3 | YES | This section |
 
-**26/27 = 96%, SHIP band by my own count, no hard-fail** (27/27 by my count once the write-on below is in; the critic's r1 also marked C4 NO). Weakest: the T3 and L1 risks above, then the phone hero ratio. A self-grade is not Simon's gate.
+**26/27 = 96%, SHIP band by my own count, no hard-fail** (27/27 by my count once the write-on below is in; the critic's r1 also marked C4 NO). Weakest: the T3 and L1 risks above, then the phone hero ratio. A self-grade is not the gate.
 
 ## Signature write-on (critic r1, finding 2 / M3)
 

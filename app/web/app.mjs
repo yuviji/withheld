@@ -267,7 +267,7 @@ async function readJson(req) {
   }
 }
 
-// Only named files: the page, Jony's slip source as is, its run.json from a live outcome, and the official badge SVGs.
+// Only named files: the page, the slip source as is, its run.json from a live outcome, and the official badge SVGs.
 function serveFile(pathname, slipById) {
   if (PUBLIC[pathname]) {
     const [name, type] = PUBLIC[pathname];

@@ -12,7 +12,7 @@
 
 The card contains the agent's payment wallet. Today that is still `3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4`, the wallet gate 1 replaces. `build-card.mjs` reads the wallet live, so run the sequence below **after** gate 1.
 
-Also settle the agent's name first. The card says "Second Signature test agent" and Jony's draft hero says "Murmeli". To change it, edit `NAME` in `card.mjs`.
+Also settle the agent's name first. The card says "Second Signature test agent" and the draft hero says "Murmeli". To change it, edit `NAME` in `card.mjs`.
 
 If the wallet or name changes later, rebuild, upload and pin again. The public badge check lists no wallet check, so it would probably stay green with an old wallet in the card.
 
@@ -116,7 +116,7 @@ node pin-card.mjs "$AGENT_URI" "$HASH"
 node pin-card.mjs "$AGENT_URI" "$HASH" --submit
 ```
 
-**Pass mark for gate 2:** step 5 ends with `badge_valid: true`, and the line above it shows `issues` as an empty list. Then commit `published/agent-card.json` and write the printed timings into `STATE.md`.
+**Pass mark for gate 2:** step 5 ends with `badge_valid: true`, and the line above it shows `issues` as an empty list. Then commit `published/agent-card.json`.
 
 **If something fails**
 - **Step 4 says the bytes don't match:** GitHub changed the file. Don't pin. Compare with `curl -s "$AGENT_URI" | cmp - published/agent-card.json`.

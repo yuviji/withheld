@@ -179,7 +179,7 @@ Shots: `node design/system/render.mjs` (`FULL=1` adds `-full`) prints the smalle
 
 ### Round 1
 
-impeccable: no PRODUCT.md (`init` needs Yuvraj; context is in CLAUDE.md, scope-v3 and this file). Detector: no findings. Manual fixes: side stripes removed, Ink redaction bars instead of grey, sentence-safe wraps, phone reading order, non-breaking "co-sign". deslop: cut a cute tasting note and every "only"; dropped "Address" (not a Concordium attribute).
+impeccable: no PRODUCT.md (`init` needs Yuvraj; context is in this file). Detector: no findings. Manual fixes: side stripes removed, Ink redaction bars instead of grey, sentence-safe wraps, phone reading order, non-breaking "co-sign". deslop: cut a cute tasting note and every "only"; dropped "Address" (not a Concordium attribute).
 
 ### Round 2 (after the independent review: FAIL 20/27, NOs C1, T1, T2, T4, L2, N2, N3)
 
@@ -199,7 +199,7 @@ impeccable: no PRODUCT.md (`init` needs Yuvraj; context is in CLAUDE.md, scope-v
 
 impeccable (round 2): detector `[]`. Manual pass against the absolute bans: no side stripes, no gradient text, no glass, no card grid, no eyebrows; one numbered list (the empty state's three real steps). deslop (round 2): scripted scan of all on-screen copy for only, first, instant, no one else, unlinkable, compliant, KYC, nothing else, under 21, too young, AI, bot, model, "Try it", "10 minutes", "Ten lines": none left. Agent narration reads as one capable voice, first person, no filler.
 
-### Round 3 (critic r1 on `c41f12e`: FAIL on C1, 24/27 otherwise; `critique/verdicts/2026-12-06-design-system-r1.md`)
+### Round 3 (critic r1 on `c41f12e`: FAIL on C1, 24/27 otherwise)
 
 | # | Finding | Fix |
 | --- | --- | --- |
@@ -226,11 +226,11 @@ impeccable (round 3): detector `[]`; manual pass against the bans: the creation 
 
 Sheets cap at the viewport and scroll, actions sticky on the phone, the sheet paragraph cut to two sentences and the Proving note to one (measured: sheet top ≥ 16 px and the primary button on screen at 1366×768, 375×667, 390×844, 1440×900; shots `shots/owner-proof-*x*.png`, `owner-proving-*x*.png`, `owner-revoke-*x*.png`). Refused receipt page: "…so the agent never paid." "Try anyway" with the explanation in the helper line. Mono strings in the creation stream never break. Check reasons set account addresses in mono, shortened, full value in `title`. The accepted summary is documented in §7. The revoked home has no Edit and one create action. The check table's columns are fixed width. Still open for product r2 (critic finding 9): re-sync the example data to the new-identity run when it merges.
 
-### Round 5: taste work (Tue Dec 8, 2026; critic r2 `critique/verdicts/2026-12-08-taste-r2.md`, N3 NO on B and C)
+### Round 5: taste work (Tue Dec 8, 2026; critic r2, N3 NO on B and C)
 
 Scope: every frame in `shots-live/two-hands/` and `shots-live/taste/` (waiting, t000–t800, refused-000/180/settled, landing, owner-ask-card-* incl. wallet and 375×667, agent-ask-card-*, stop-lending-*, lend-again-*, busy-*), and `git diff origin/main -- app/judge/public` as of `8e166b5`. Spinners are gone since `1df54e3`: the running step is a static ring with true elapsed seconds. No app code was edited in this pass.
 
-impeccable (audit + critique): detector over `index.html`, `owner.html`, `agent.html`, `dev/two-hands.html`: `[]`. CSS diff against the bans: no side stripes, gradient text, glass, glow, bounce or eyebrows; the new keyframes animate opacity, transform, colour, box-shadow and stroke-dashoffset only; `--ease-pen` is a token; forced-colours fallback for the strike is in. Contrast: Withheld `#666B74` is 5.3:1 on Paper and 4.8:1 on Counter, so the 14 px "Checking before it signs." and the card labels pass AA. Visual read: one moment per frame; the receipt waits without claiming anything; the ID-1 card makes "21 or older" the only thing on it that isn't black. No PRODUCT.md (the skill's init wasn't run; this doc and `design/taste-plan.md` are the context).
+impeccable (audit + critique): detector over `index.html`, `owner.html`, `agent.html`, `dev/two-hands.html`: `[]`. CSS diff against the bans: no side stripes, gradient text, glass, glow, bounce or eyebrows; the new keyframes animate opacity, transform, colour, box-shadow and stroke-dashoffset only; `--ease-pen` is a token; forced-colours fallback for the strike is in. Contrast: Withheld `#666B74` is 5.3:1 on Paper and 4.8:1 on Counter, so the 14 px "Checking before it signs." and the card labels pass AA. Visual read: one moment per frame; the receipt waits without claiming anything; the ID-1 card makes "21 or older" the only thing on it that isn't black. No PRODUCT.md (the skill's init wasn't run; this doc is the context).
 
 deslop (copy, then code): `scan-copy.py` 0 hits. Every new string read by hand: no puffery, no "instant", no AI nouns, curly quotes and U+2026 throughout. Code: the only `console.log` lines are the dev harnesses' JSON output.
 
@@ -245,9 +245,9 @@ deslop (copy, then code): `scan-copy.py` 0 hits. Every new string read by hand: 
 | 7 | impeccable | Landing frames show "Not found." in the page footer | Rejected: the stub server's 404 to `api.status()`; production reads "This deploy is live." These frames stay internal (critic r2) |
 | 8 | deslop | While waiting, the console heading says "The shop is running its checks." and the receipt says "Checking before it signs." | Rejected: the heading is the run's status (and the live region); the receipt line holds the place of the shop's statement. Different jobs, both short |
 | 9 | deslop | Three-way ternaries in `receipt-view.mjs` (meta line) and `owner.mjs` (`.fact` strike) | Rejected: three named states, and the files already write state branches this way; an if/else ladder inside `h()` calls reads worse |
-| 10 | doc | Plan ban on "ticking numbers" vs the shipped seconds counter; plan put head and footer at +600, the build at `submitted` + 0; Moment 3 Verify named an unshot frame; round 3 log said "spinner ring" | Fixed in this commit (taste-plan §3 row and Verify, §6; DIRECTION §6, round 3 log, §12 M1 row) |
+| 10 | doc | Plan ban on "ticking numbers" vs the shipped seconds counter; plan put head and footer at +600, the build at `submitted` + 0; Moment 3 Verify named an unshot frame; round 3 log said "spinner ring" | Fixed in this commit (DIRECTION §6, round 3 log, §12 M1 row) |
 
-## 12. Self-grade (round 3, anti-slop §6, on the 1440 and 390 shots)
+## 12. Self-grade (round 3, on the 1440 and 390 shots)
 
 27/27 by my count, no hard fail. C1: every value on screen is from a record named in §9, or a drawn state said on screen; the one stand-in is the agent hands for 1865/1866 (documented above, no borrowed signature). N2: creation, empty, persona, limit, revoked and proving states drawn; phone targets ≥44 px. N3: impeccable and deslop rerun and logged. I graded myself 27/27 last round and the critic found a hard fail, so read this as a claim for the gate to test.
 

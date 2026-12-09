@@ -346,7 +346,7 @@ test('a failing testnet call is reported, and the app is free again', async () =
   app.close();
 });
 
-test('the slip is Jony’s source file, byte for byte, plus the badge SVGs; nothing else is served', async () => {
+test('the slip is the source file, byte for byte, plus the badge SVGs; nothing else is served', async () => {
   const { deps } = fakes();
   const app = await serve(deps);
   await app.call('POST', '/api/sign');

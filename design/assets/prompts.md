@@ -1,6 +1,6 @@
 # Withheld: generated asset specs (Grok Imagine)
 
-For Farmer to run with `tools/imagine/gen.py` (this Mac has no key). Only the assets `design/taste-plan.md` §5 adopts: A-1 to A-4 (bottles, one per `colour` in `SHOP_CONFIGS.wine`) and A-5 (owner empty state). A-6 (favicon) and A-7 (OG card) are drawn in code and aren't generated; the OG card is a PNG rendered ahead of time and committed, because crawlers don't run JS.
+To run with `tools/imagine/gen.py` (this Mac has no key). Only the adopted assets: A-1 to A-4 (bottles, one per `colour` in `SHOP_CONFIGS.wine`) and A-5 (owner empty state). A-6 (favicon) and A-7 (OG card) are drawn in code and aren't generated; the OG card is a PNG rendered ahead of time and committed, because crawlers don't run JS.
 
 Drop outputs in `design/assets/generated/` (PNG plus `manifest.json`). They're needed by **Tue Dec 8, 2 PM PT**. After that the plan cuts them and the app keeps its shipped silhouettes.
 
@@ -144,4 +144,4 @@ After picking, record per bottle the label box as percentages of the 600×1200 c
 
 ## 5. Before the repo goes public
 
-This file and `design/assets/generated/manifest.json` name the image tool, its vendor and the process. They're internal: see `design/taste-plan.md` §9 and STATE.md's pre-public items 2 and 6.
+This file and `design/assets/generated/manifest.json` name the image tool, its vendor and the process. They're internal.

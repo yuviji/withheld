@@ -43,7 +43,7 @@ export const refusal = (checks) => ({
   failed: Object.keys(checks).filter((name) => !checks[name].ok),
 });
 
-// Rebuilt from the live #1741 terms refusal (Dec 5, Simon's live1741-revoked-02 capture) and deposit-checks.mjs:
+// Rebuilt from the live #1741 terms refusal (Dec 5, the live1741-revoked-02 capture) and deposit-checks.mjs:
 // the first, unpaid request, so the broker filled the three payment checks with "no payment attached yet".
 export const LIVE_1741_TERMS_REFUSAL = {
   deposit: 'refused', agentId: AGENT_ID, stage: 'on-request', failed: ['status'], brokerSignature: null,

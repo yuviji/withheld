@@ -1,4 +1,4 @@
-// Turns one live deposit outcome into the run.json that Jony's slip (design/pitches/src/deposit-slip-hero.html) draws.
+// Turns one live deposit outcome into the run.json that the slip (design/pitches/src/deposit-slip-hero.html) draws.
 // Returns null when a value the slip needs is not available live: the page then shows no slip, never a made-up one.
 import { zurichClock } from './public/clock.js';
 

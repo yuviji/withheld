@@ -38,7 +38,7 @@ cd ../web && node server.mjs    # http://127.0.0.1:4420
 
 The type is Plus Jakarta Sans, Inter and Geist Mono, installed on the machine, the same as `design/render.sh`. A machine without those fonts falls back to other fonts, and the slip will not match.
 
-**To try the revoke**, use the filming agent below, which is still Active: `AGENT_ID=1799 WALLET_ROLE=hero-wallet-5 node server.mjs`. Then: sign a deposit → owner revokes → send the signed deposit. Our broker refuses it, and the page shows the hero slip. The revoke is permanent, so it is one take. After that, a new agent is needed (see the deposit-gates handoff in `STATE.md`).
+**To try the revoke**, use the filming agent below, which is still Active: `AGENT_ID=1799 WALLET_ROLE=hero-wallet-5 node server.mjs`. Then: sign a deposit → owner revokes → send the signed deposit. Our broker refuses it, and the page shows the hero slip. The revoke is permanent, so it is one take. After that, a new agent is needed.
 
 ## Filming agent (#1799)
 

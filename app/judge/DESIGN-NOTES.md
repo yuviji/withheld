@@ -101,7 +101,7 @@ Buttons are 52 px tall; the tx links have a 44 px hit area; focus is a 3 px prin
 - "Without that second signature, nothing moves." overclaimed (a funded wallet can still send a plain transfer, scope-v3 §6) → "Testnet rejects this payment without that second signature."
 - Scan of the page source for "instant", "nothing else", "first", "no one else", "unlinkable", "compliant", "under 21", "too young", em dashes: none. No timing figure or counter anywhere; no age shown.
 
-## Self-grade (anti-slop section 6, on the 1440 renders; 768 and 390 noted)
+## Self-grade (section 6, on the 1440 renders; 768 and 390 noted)
 
 | Item | Grade | Evidence |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Manual review against the spec and the absolute bans, on the shots below:
 
 **Weakest, honestly.** The revoked owner home still lists "Lending: Demo wine shop: lends ‘21 or older’", which is the registry's value but reads oddly next to "Agent 1897 is revoked". A paid receipt of a since-revoked agent keeps the agent's hand in blue (it was signed while Active); the line under it says Revoked. The lend card's stop-lending button wraps to two lines at 390.
 
-## Owner home, flat (Dec 7, Jony's owner-app redesign)
+## Owner home, flat (Dec 7, owner-app redesign)
 
 The base components were still white rounded boxes (`.group`, `.stream`, `.fieldset` on `--paper` with `--radius-group`), so the owner home read as five equal cards. Now, in base.css, for every page:
 
