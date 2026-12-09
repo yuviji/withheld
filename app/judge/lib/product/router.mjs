@@ -59,13 +59,13 @@ function send(res, status, body) {
 }
 const fail = (res, status, line, code, extra = {}) => send(res, status, { line, ...(code ? { code } : {}), ...extra });
 
-// When the demo's storage or accounts run out, the page points at the recorded run instead of a dead end.
+// When the demo's storage runs out, the API names the recorded run. The product pages do not show that line.
 const PAUSED = 'Live runs are paused for now. Watch the recorded run:';
 const RECORDED = { recordedUrl: '/judge' };
 
 const plainError = (err) => {
   if (err instanceof AuthError) return { status: err.status, line: err.message, ...(err.code ? { code: err.code } : {}) };
-  if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts', extra: RECORDED };
+  if (err instanceof AccountsExhausted) return { status: 503, line: err.message, code: 'accounts' };
   if (err instanceof BudgetExhausted) return { status: 503, line: err.message.startsWith('That’s the most') ? err.message : PAUSED, code: 'budget', extra: RECORDED };
   // No shared store, Redis over its command quota or down; Vercel Blob suspended (over its quota), rate-limited or down.
   if (err instanceof StoreUnavailable || /^Blob(StoreSuspended|ServiceRateLimited|ServiceNotAvailable|StoreNotFound)/.test(err?.name ?? '')
@@ -192,7 +192,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       const body = await readJson(req);
       if (!Object.hasOwn(PERSONAS, body.persona ?? '')) return fail(res, 400, 'persona must be "adult" or "born2008"');
       if (!(await allowAll(['owner', clientIp(req)], ['ownerAll']))) return fail(res, 429, 'That’s a lot of new owners. Try again in an hour.');
-      return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step }));
+      return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step, ip: clientIp(req) }));
     }],
     ['POST', /^\/api\/v1\/owners\/wallet\/challenge$/, async (req, res) => {
       ready();
@@ -233,7 +233,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
       if (owner.kind !== 'wallet') throw new AuthError(400, 'Only a wallet owner attaches an agent.');
       const body = await readJson(req);
       await capped(['write', owner.account]);
-      return stream(res, (step) => attachWalletAgent(ctx, owner, body, { onStep: step }));
+      return stream(res, (step) => attachWalletAgent(ctx, owner, body, { onStep: step, ip: clientIp(req) }));
     }],
     // A wallet owner's transaction, signed in the browser: stream until Concordium finalizes it.
     ['POST', /^\/api\/v1\/tx\/confirm$/, async (req, res) => {

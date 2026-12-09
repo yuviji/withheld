@@ -175,23 +175,12 @@ export function say(el, text, kind = '') {
   el.dataset.kind = kind;
 }
 
-// Shows a failure in an element with role="alert" (aborts are silent).
+// Shows a failure in an element with role="alert" (aborts are silent). A 503 that points at a recorded run
+// stays blank: no sentence and no link.
 export function fail(el, err) {
   if (err?.name === 'AbortError') return;
-  const paused = pausedOf(err);
-  if (paused && el) {
-    // The live demo is paused (the API's 503 with recordedUrl): a calm notice that leads to the recorded runs.
-    el.dataset.kind = 'notice';
-    el.replaceChildren(paused.line, ' ', h('a', { href: paused.url }, 'Recorded runs on the judge page'));
-    return;
-  }
+  if (typeof err?.body?.recordedUrl === 'string') return;
   say(el, err?.line ?? err?.message ?? String(err), 'error');
-}
-
-// -> { line, url } when an answer says the live demo is paused, else null
-export function pausedOf(err) {
-  const url = err?.body?.recordedUrl;
-  return typeof url === 'string' && url.startsWith('/') ? { line: err.line, url } : null;
 }
 
 // Moves focus to the next thing to do (a heading, a button, a field).

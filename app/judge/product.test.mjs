@@ -7,7 +7,7 @@ import { serializeTypeValue } from '../spike/sdk.mjs';
 import fs from 'node:fs';
 import { memoryStore, storeFromEnv, tokenSigner, upstashStore } from '../../packages/withheld-shop/index.mjs';
 import { fakeUpstash } from '../../packages/withheld-shop/test/fake-upstash.mjs';
-import { claimIndex, newAccount } from './lib/product/accounts.mjs';
+import { claimIndex, newAccount, sponsorBurst } from './lib/product/accounts.mjs';
 import { newestFirst, receiptsOf, recordActivity, sendOrder } from './lib/product/activity.mjs';
 import { orderLines } from './lib/product/order-lines.mjs';
 import { BudgetExhausted, budgetFor, writeBudget } from './lib/product/budget.mjs';
@@ -210,7 +210,7 @@ test('one transaction shape: hashes become { hash, ccdexplorer, ccdscan }', () =
 const fakeIdentity = (max = 20) => ({ name: 'test-id', maxAccounts: max, addressOf: (i) => `addr-${i}` });
 const noGlobal = async () => ({});
 
-test('claimIndex: next free index past the chain and the claims, skip list, hourly cap and reserve', async () => {
+test('claimIndex: next free index past the chain and the claims, skip list and reserve', async () => {
   const store = memoryStore();
   const onChain = new Set(['addr-1', 'addr-2', 'addr-3']);
   const opts = { globalContext: noGlobal, exists: async (a) => onChain.has(a) };
@@ -220,17 +220,43 @@ test('claimIndex: next free index past the chain and the claims, skip list, hour
   const copy = memoryStore();
   await copy.put('accounts/test-id/0004', { index: 4, at: new Date().toISOString() });
   assert.equal(await claimIndex(fakeIdentity(), copy, 'x', opts), 5);
-  // Hourly cap: the claim `cap` indexes back is under an hour old.
-  const capped = memoryStore();
-  for (const i of [1, 2]) await capped.put(`accounts/test-id/000${i}`, { index: i, at: new Date().toISOString() });
-  await assert.rejects(claimIndex(fakeIdentity(), capped, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), /a lot of new accounts this hour/);
-  const old = memoryStore();
-  for (const i of [1, 2]) await old.put(`accounts/test-id/000${i}`, { index: i, at: new Date(Date.now() - 2 * 3600_000).toISOString() });
-  assert.equal(await claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2 }), 3);
-  // Daily cap: the same over 24 hours (the two-hour-old claims count).
-  await assert.rejects(claimIndex(fakeIdentity(), old, 'x', { globalContext: noGlobal, exists: async () => false, hourlyCap: 2, dailyCap: 2 }), /most new accounts for today/);
+  // A full day of claims does not stop the owner's next index.
+  const day = memoryStore();
+  for (let i = 1; i <= 40; i += 1) await day.put(`accounts/test-id/${String(i).padStart(4, '0')}`, { index: i, at: new Date().toISOString() });
+  assert.equal(await claimIndex(fakeIdentity(80), day, 'x', { globalContext: noGlobal, exists: async () => false }), 41);
   // Reserve: with 20 accounts and a reserve of 17, index 4 leaves 16: refused.
   await assert.rejects(claimIndex(fakeIdentity(20), memoryStore(), 'x', { ...opts, reserve: 17 }), /keep the rest for judges/);
+});
+
+test('sponsor burst: past the minute limit the treasury send is skipped, with no line', async () => {
+  let t = 1_000_000;
+  const burst = sponsorBurst({ perMinute: 2, now: () => t });
+  assert.equal(burst.allow({ ip: '10.0.0.1' }), true);
+  assert.equal(burst.allow({ ip: '10.0.0.1' }), true);
+  assert.equal(burst.allow({ ip: '10.0.0.1' }), false);
+  assert.equal(burst.allow({ ip: '10.0.0.2' }), true);
+  assert.equal(burst.allow({ identity: 'treasury-a' }), true);
+  assert.equal(burst.allow({ identity: 'treasury-a' }), true);
+  assert.equal(burst.allow({ identity: 'treasury-a' }), false);
+  assert.equal(burst.allow({ identity: 'treasury-b' }), true);
+  t += 60_000;
+  assert.equal(burst.allow({ ip: '10.0.0.1', identity: 'treasury-a' }), true);
+  const treasury = { address: 'T' };
+  const sent = [];
+  const why = [];
+  const gate = sponsorBurst({ perMinute: 1, now: () => 9_000 });
+  const deps = () => ({
+    balanceOf: async () => 10_000_000_000n,
+    receivedFrom: async () => false,
+    send: async (_t, w) => { sent.push(w); return 'ab'.repeat(32); },
+    store: memoryStore(),
+    onSkip: (w) => why.push(w),
+  });
+  assert.equal(await treasuryFund({ treasury, wallet: 'W1', burst: gate, ip: '9.9.9.9' }, deps()), 'ab'.repeat(32));
+  assert.equal(await treasuryFund({ treasury, wallet: 'W2', burst: gate, ip: '9.9.9.9' }, deps()), null);
+  assert.deepEqual(why, ['burst']);
+  assert.deepEqual(sent, ['W1']);
+  assert.equal(why.every((w) => w === 'burst'), true);
 });
 
 test('fundingSender names the owner and the treasury, else gives the full address', () => {
@@ -242,7 +268,7 @@ test('fundingSender names the owner and the treasury, else gives the full addres
   assert.equal(fundingSender(undefined, { owner: undefined, treasury: undefined }), 'an unknown account');
 });
 
-test('treasuryFund: once per wallet, above the floor, under the hourly cap', async () => {
+test('treasuryFund: once per wallet, above the floor', async () => {
   const treasury = { address: 'T' };
   const sent = [];
   const deps = (over = {}) => ({
@@ -258,7 +284,6 @@ test('treasuryFund: once per wallet, above the floor, under the hourly cap', asy
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ send: async () => { throw new Error('x'); }, onSkip })), null);
   assert.deepEqual(why, ['funded', 'unfunded', 'unfunded', 'unfunded'], 'a finish run after a funding says nothing; every other skip tells the owner to send test CCD');
   assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ balanceOf: async () => 1_999_000_000n })), null);
-  assert.equal(await treasuryFund({ treasury, wallet: 'W', perHour: 10 }, deps({ bump: async () => { throw new Error('cap'); } })), null);
   assert.equal(await treasuryFund({ treasury: null, wallet: 'W', perHour: 10 }, deps()), null);
   assert.equal(sent.length, 1);
   // Two attach calls back to back, before the first transfer is final (the chain history still shows none): one send.

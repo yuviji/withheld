@@ -45,7 +45,7 @@ export const ownerView = (o) => ({
 });
 
 // A new demo owner: deploy, fund from the faucet, open a session. -> { token, owner }.
-export async function createDemoOwner(ctx, persona, { onStep = () => {} } = {}) {
+export async function createDemoOwner(ctx, persona, { onStep = () => {}, ip } = {}) {
   const p = Object.hasOwn(PERSONAS, persona) ? PERSONAS[persona] : null;
   if (!p) throw new AuthError(400, 'persona must be "adult" or "born2008"');
   const identity = ctx.ids?.[p.identity];
@@ -58,7 +58,7 @@ export async function createDemoOwner(ctx, persona, { onStep = () => {} } = {}) 
     onStep(e);
   };
   const acct = await newAccount(identity, ctx.store, `demo owner (${persona})`, { onStep: timed, ...ctx.caps.demoOwners });
-  const fund = await fundNew(acct.address, { treasury: await ctx.treasury().catch(() => null), sendTransfer, onStep: timed });
+  const fund = await fundNew(acct.address, { treasury: await ctx.treasury().catch(() => null), sendTransfer, onStep: timed, ip });
   console.log(`withheld: demo owner steps: ${trace.join(', ')}, done ${((Date.now() - began) / 1000).toFixed(1)}s`);
   const session = {
     kind: 'demo', label: DEMO_LABEL, persona, identity: p.identity, account: acct.address, credIndex: acct.credIndex, credId: acct.credId,

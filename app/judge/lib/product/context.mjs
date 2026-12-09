@@ -16,16 +16,13 @@ import { agentSponsorIndexes, SHOP_CONFIGS } from './shops.mjs';
 
 const isKey = (v) => /^[0-9a-f]{64}$/.test(v ?? '');
 
-// Store-backed caps on new accounts, per identity, across every server (accounts.mjs claimIndex), and the reserve of
-// indexes kept for judges: public creation stops when fewer than `reserve` of the 200 remain. The daily cap keeps one
-// day's traffic from spending the accounts judging needs.
+// The reserve of indexes kept for judges: public creation stops when fewer than `reserve` of the 200 remain.
+// Sponsored CCD is not counted here. accounts.mjs holds the silent per-minute burst on the sponsor wallet.
 export function capsFrom(env = process.env, { agentSkip = [] } = {}) {
   const reserve = Number(env.WITHHELD_ACCOUNT_RESERVE ?? 40);
-  const dailyCap = Number(env.WITHHELD_ACCOUNTS_PER_DAY ?? 30);
   return {
-    demoOwners: { hourlyCap: Number(env.WITHHELD_DEMO_OWNERS_PER_HOUR ?? 30), dailyCap, reserve },
-    agents: { hourlyCap: Number(env.WITHHELD_AGENTS_PER_HOUR ?? 40), dailyCap, reserve, skip: agentSkip },
-    treasuryFundingsPerHour: Number(env.WITHHELD_TREASURY_FUNDINGS_PER_HOUR ?? 10),
+    demoOwners: { reserve },
+    agents: { reserve, skip: agentSkip },
   };
 }
 

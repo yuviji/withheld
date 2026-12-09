@@ -6,7 +6,7 @@ import { getSignature, AccountAddress } from '../../../spike/sdk.mjs';
 import {
   ccdText, consentKeyOf, LIMIT_KEY, limitValue, metadataText, microCcdOf, parseLimit, WITHDRAWN,
 } from '../../../../packages/withheld-shop/index.mjs';
-import { claimIndex } from './accounts.mjs';
+import { claimIndex, sponsorAdmit, sponsorSends } from './accounts.mjs';
 import { CARD_VERSIONS, cardBytes } from './card.mjs';
 import { proxy } from '../../../spike/lib.mjs';
 import { accountFromKey, balanceOf, CIS8004, deployAccount, globalOf, mintedTokenId, sendTransfer, sendUpdate, waitFinal } from './chain.mjs';
@@ -194,12 +194,12 @@ export async function prepareWalletAgent(ctx, owner, { perPaymentCcd, perDayCcd 
 }
 
 // Treasury funding for a wallet owner's agent: a fixed amount, once per wallet (the wallet's chain history must show no
-// earlier transfer from the treasury), only while the treasury is above its floor, and at most `perHour` fundings an
-// hour across the deploy (a store-backed counter). Once per wallet is also claimed in the store (a write-once key)
-// before the send: the chain history only shows a transfer once it is final, and a fast repeat attach comes sooner.
-// Submitted, not awaited. -> tx hash or null; onSkip says why it's null: 'funded' (the treasury funded or is funding
-// this wallet) or 'unfunded' (anything else: no treasury, the floor, the cap, a failed read, claim or send).
-export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: balance = balanceOf, receivedFrom, bump, send, store, onSkip = () => {} }) {
+// earlier transfer from the treasury), only while the treasury is above its floor. sponsorAdmit skips the send when
+// one IP or this treasury address is past the silent per-minute burst. Once per wallet is also claimed in the store
+// (a write-once key) before the send: the chain history only shows a transfer once it is final, and a fast repeat
+// attach comes sooner. Submitted, not awaited. -> tx hash or null. onSkip: 'funded' (already funded or funding),
+// 'burst' (the guard; the caller says nothing), or 'unfunded' (anything else).
+export async function treasuryFund({ treasury, wallet, ip, burst = sponsorSends }, { balanceOf: balance = balanceOf, receivedFrom, send, store, onSkip = () => {} }) {
   const skip = (why) => {
     onSkip(why);
     return null;
@@ -209,9 +209,9 @@ export async function treasuryFund({ treasury, wallet, perHour }, { balanceOf: b
   const [left, earlier] = await Promise.all([balance(treasury.address).catch(() => null), receivedFrom(wallet, treasury.address).catch(() => null)]);
   if (earlier === true) return skip('funded');
   if (left === null || left < microCcdOf(TREASURY_FLOOR_CCD) || earlier !== false) return skip('unfunded');
+  if (!sponsorAdmit(burst, { ip, identity: treasury.address })) return skip('burst');
   try {
     if (!(await store.put(`treasury/funded/${wallet}`, { at: new Date().toISOString() }, { ttlSeconds: 7 * 86400 }))) return skip('funded');
-    await bump('treasury fundings', perHour);
   } catch {
     return skip('unfunded');
   }
@@ -228,7 +228,7 @@ async function receivedFrom(wallet, from) {
 // Wallet owner, step 2: after the browser's register finalized. Checks the mint, deploys the agent's wallet if it isn't
 // on chain yet, returns the wallet and card transactions to sign, and funds the wallet from the demo treasury.
 // Repeating it for the same register is harmless: the deploy and the funding happen once. A reservation lasts 1 hour.
-export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { onStep = () => {} } = {}) {
+export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { onStep = () => {}, ip } = {}) {
   const r = ctx.tokens.open('reservation', reservation);
   // Codes the owner page acts on: each means this register can't be finished, so it offers Create agent again.
   if (!r || r.owner !== owner.account) throw new AuthError(400, 'Unknown reservation.', 'mismatch');
@@ -255,8 +255,8 @@ export async function attachWalletAgent(ctx, owner, { reservation, txHash }, { o
   const { setWallet, setUri, card } = await afterMint(ctx, { agentId, owner: owner.account, wallet });
   let skipped = null;
   const fundTx = await treasuryFund(
-    { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, perHour: ctx.caps.treasuryFundingsPerHour },
-    { receivedFrom, bump: (kind, cap) => ctx.budget.bump(kind, cap), send: sendTransfer, store: ctx.store, onSkip: (why) => { skipped = why; } },
+    { treasury: await ctx.treasury().catch(() => null), wallet: wallet.address, ip },
+    { receivedFrom, send: sendTransfer, store: ctx.store, onSkip: (why) => { skipped = why; } },
   );
   if (fundTx) onStep({ id: 'fund', status: 'done', label: `${TREASURY_FUND_CCD} CCD from the treasury, sent`, tx: fundTx });
   else if (skipped === 'unfunded') onStep({ id: 'fund', status: 'done', label: 'The treasury couldn’t add funds just now. Add test CCD under Add funds.' });
