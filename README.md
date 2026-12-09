@@ -4,7 +4,6 @@ An AI agent buys for you. The shop learns one fact about its owner (like "21 or 
 
 <p align="center"><img src="design/readme/hero-animation.gif" width="100%" alt="The Withheld home page animation: the headline The shop needs one fact. Not your name. is written in, then a Wine shop receipt for 18 CCD appears beside it."></p>
 
-<p align="center"><img src="design/readme/home-1440.png" width="100%" alt="The Withheld home page: the headline The shop needs one fact. Not your name., a Get started button, and a Wine shop receipt for 18 CCD."></p>
 
 ## Concordium vs. Withheld
 
@@ -137,5 +136,3 @@ Without keys, the dev server serves every page and `/judge` shows recorded runs.
 - `network: 'mainnet'` is read-only today. It points registry checks at Concordium's mainnet Agent Registry (CIS-8004 contract `<10082,0>`). Payments and sponsor accounts on mainnet are not built.
 - Token payments: a shop opts in with `token: 'EUDemo'` (the only allowlisted token) and then takes that token instead of CCD through the same x402 flow. A shop that does not set `token` takes CCD.
 - More facts: the middleware already ships policies for EU/EEA residence and "already a customer" next to "21 or older".
-
-Built for the Concordium Trusted Agents Hackathon (Encode Club). Not endorsed by Concordium or Encode Club.
