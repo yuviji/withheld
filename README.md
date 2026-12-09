@@ -108,7 +108,23 @@ Without keys, the dev server serves every page and `/judge` shows recorded runs.
 
 `npm test` in `app/judge`, `packages/withheld-shop`, `app/cosigner`, and `app/web`. Planner: `(cd app/judge && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt pytest && python -m pytest -q tests)`.
 
-## Path to mainnet
+## Path to production
+
+**Who buys first.** Age-gated and regulated sellers: wine and spirits, tobacco and vapes, cannabis where legal, betting, age-restricted tickets. Once AI agents shop for people, these sellers can't accept an agent's order without proof that a real, accountable adult is behind it, and today that means collecting ID scans, a liability they'd rather not hold. Withheld gives them the one fact they need, signed and checkable, and nothing to store.
+
+**Getting traction.**
+1. **One vertical first.** Online wine and spirits shops. Withheld is one package today; Shopify and WooCommerce plugins come next, so a shop adds "21 or older, verified by Concordium" in an afternoon.
+2. **Meet agents where they are.** Shops are discoverable over MCP. List the server in MCP and agent directories and ship adapters for popular agent frameworks, so any agent can find a Withheld shop and hand its owner a one-tap approval.
+3. **Owners set up once.** Verify once in the Concordium ID app, set a limit, then approve in one tap or let the agent buy within it. Consent can be taken back anytime.
+4. **Two-sided network.** Every verified owner makes checkout instant at every shop, and every new shop gives owners another reason to verify. Concordium grants, co-marketing and identity-provider partnerships seed both sides.
+
+**Expanding the product.** More facts (residence, not sanctioned, accredited investor, company registered), several facts in one checkout, subscriptions and recurring limits, refunds and disputes, business agents that buy for a company and prove the company instead of a person, and stablecoin payments next to CCD. Each new fact opens a new industry without changing how a shop integrates.
+
+**As a company.** Shops pay a small fee per verified checkout through their cosigner, or a monthly plan for hosted verification, dashboards and compliance exports. That replaces ID-check vendors and the risk of holding ID data. EU and UK regulators already push for privacy-preserving age checks, which is what Withheld does.
+
+**What we'd measure.** Live shops, verified owners, agent checkouts a month, and checkout completion against uploading an ID.
+
+### On mainnet
 
 - The shop's sponsor key sits in an environment variable. In production it belongs in a cloud KMS or an HSM. Each shop gets its own sponsor account with a small balance. The middleware already refuses to sign once that account falls under a 50 CCD floor.
 - Real identity providers: the same proof request, answered from identities issued by Concordium's production identity providers. A shop can run Concordium's verifier itself instead of the hosted one.
