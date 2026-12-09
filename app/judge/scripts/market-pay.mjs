@@ -27,9 +27,17 @@ for (const key of shops) {
   const cheapest = [...items].sort((a, b) => Number(a.priceCcd) - Number(b.priceCcd))[0];
   const instruction = `buy 1 of ${cheapest.name}`;
   const run = async (body) => (await call('POST', `/api/v1/agents/${id}/run`, { token: owner.token, body: { shop: key, ...body } })).done;
+  if (key === shops[0]) await new Promise((r) => setTimeout(r, 20_000));
   const first = await run({ instruction });
+  if (!first) { check(false, `${key}: the run gave no result`); continue; }
   if (first.outcome !== 'waiting') { check(false, `${key}: expected the shop to ask for its fact, got ${first.outcome} ${first.line}`); continue; }
-  const approved = (await call('POST', '/api/v1/requests/approve', { token: owner.token, body: { request: first.request.token } })).body;
+  // A just-made agent can take a few seconds to show in the registry reads: an unread check (ok: null) is retried.
+  let approved;
+  for (let tries = 0; tries < 6; tries += 1) {
+    approved = (await call('POST', '/api/v1/requests/approve', { token: owner.token, body: { request: first.request.token } })).body;
+    if (approved.status === 'approved' || !(approved.checks ?? []).some((c) => c.ok === null)) break;
+    await new Promise((r) => setTimeout(r, 15_000));
+  }
   if (approved.status !== 'approved') {
     check(!approved.grant && (approved.checks ?? []).some((c) => c.ok === false), `${key}: the owner can’t prove “${first.request.asks}”, so the shop doesn’t take it (${approved.line})`);
     continue;
