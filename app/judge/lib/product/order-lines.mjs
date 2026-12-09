@@ -3,8 +3,11 @@
 // the hash, never the memo's order id: a memo can be copied into another transfer, a hash can't.
 // The record also keeps the two hands' inputs the pay answer carried (the agent's key and payment signature, the
 // shop's key and co-signature): the chain read-back can't return signatures, and a hand must come from its own payment.
+// It keeps the ID check's two anchor hashes the same way, and the receipt rebuilds their explorer links from the hashes.
 // A payment made before this record existed has no lines or signatures: the receipt says so, and draws its hands from
 // the signers' public keys alone.
+import { auditHashes, auditLinks } from '../../../../packages/withheld-shop/index.mjs';
+
 export const SAVE_WAIT_MS = 1500;
 
 // Payments made before lines were kept, whose item is on record elsewhere: the landing's recorded receipt (Agent 1926)
@@ -30,11 +33,14 @@ export function orderLines(store, shopKey, { waitMs = SAVE_WAIT_MS } = {}) {
         const out = await shop.pay(args);
         const { id, lines } = out.body ?? {};
         const hands = handsOf(out.body);
-        if (out.status === 200 && /^[0-9a-f]{64}$/.test(id ?? '') && (lines?.length || hands)) {
+        const audit = auditHashes(out.body?.audit);
+        if (out.status === 200 && /^[0-9a-f]{64}$/.test(id ?? '') && (lines?.length || hands || audit)) {
           // Awaited, because a serverless function may be frozen once it answers; capped and swallowed because the payment is already final.
           let timer;
           await Promise.race([
-            Promise.resolve().then(() => store.put(keyOf(id), { lines: lines?.length ? lines : null, ...(hands ? { hands } : {}) })).catch(() => {}),
+            Promise.resolve().then(() => store.put(keyOf(id), {
+              lines: lines?.length ? lines : null, ...(hands ? { hands } : {}), ...(audit ? { audit } : {}),
+            })).catch(() => {}),
             new Promise((resolve) => { timer = setTimeout(resolve, waitMs); }),
           ]);
           clearTimeout(timer);
@@ -43,15 +49,21 @@ export function orderLines(store, shopKey, { waitMs = SAVE_WAIT_MS } = {}) {
       },
       async receipt(hash) {
         const receipt = await shop.receipt(hash);
-        if (!receipt || (receipt.lines?.length && receipt.signaturesRecovered)) return receipt;
+        if (!receipt) return receipt;
+        const linesReady = Boolean(receipt.lines?.length);
+        const handsReady = Boolean(receipt.signaturesRecovered);
+        const auditReady = Boolean(auditHashes(receipt.audit));
+        if (linesReady && handsReady && auditReady) return receipt;
         const kept = await Promise.resolve().then(() => store.get(keyOf(receipt.id))).catch(() => null);
         const hands = handsOf(kept?.hands);
         // Kept hands count only when the chain read back both signers' keys and they match: an unread key proves nothing.
         const mine = Boolean(hands && receipt.sponsorPublicKey && receipt.agentPublicKey
           && receipt.sponsorPublicKey === hands.sponsorPublicKey && receipt.agentPublicKey === hands.agentPublicKey);
+        const audit = auditLinks(kept?.audit) ?? (auditReady ? auditLinks(receipt.audit) : null);
         return {
-          ...receipt, lines: receipt.lines?.length ? receipt.lines : kept?.lines ?? KNOWN[receipt.id] ?? null,
+          ...receipt, lines: linesReady ? receipt.lines : kept?.lines ?? KNOWN[receipt.id] ?? null,
           ...(mine && !receipt.signaturesRecovered ? { ...hands, signaturesRecovered: true } : {}),
+          ...(audit ? { audit } : {}),
         };
       },
     }),

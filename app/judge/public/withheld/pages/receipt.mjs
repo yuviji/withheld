@@ -43,6 +43,10 @@ try {
   $('#r-payer').textContent = r.payer;
   $('#r-amount').textContent = `${r.amountCcd} ${r.currency}`;
   $('#r-tx').replaceChildren(txLinks(r.tx) ?? '');
+  const auditTx = txLinks(r.audit?.record);
+  $('#r-audit').replaceChildren(auditTx ?? '');
+  show($('#r-audit-dt'), Boolean(auditTx));
+  show($('#r-audit'), Boolean(auditTx));
   $('#r-fee').textContent = r.tx?.sponsorFeeCcd != null
     ? `${fee(r.tx.sponsorFeeCcd)} CCD, paid by the shop as sponsor; the agent paid ${r.tx.senderFeeCcd != null ? fee(r.tx.senderFeeCcd) : 'no'} CCD in fees`
     : 'unknown';

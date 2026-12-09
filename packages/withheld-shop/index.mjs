@@ -2,7 +2,9 @@
 // owner's Concordium ID proof, the Agent Registry, the owner's consent and the spending limit all check out.
 export {
   createShop, ShopError, ORDER_TTL_MS, PROOF_REQUEST_TTL_MS, MAX_QTY, SPONSOR_FLOOR_CCD, sponsorBalanceOf, txLinks, ccdexplorerTx, ccdscanTx,
+  auditHashes, auditLinks,
 } from './src/shop.mjs';
+export { AUDIT_SERVICE, createVerificationRequest, readAuditAnchor, verifyAudit } from './src/audit.mjs';
 export { shopHandler, sendJson, readJson, clientIp } from './src/http.mjs';
 export { checkPayment, challengeStore, consentStub, statementFor, GRANT_TTL_MS, CHALLENGE_TTL_MS } from './src/cosign.mjs';
 export { checkGrant } from './src/grant.mjs';

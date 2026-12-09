@@ -554,6 +554,47 @@ test('receipt read-back: the hands’ keys and signatures of a co-signed payment
   assert.equal((await partial.receipt(hash)).sponsorSigHex, null, 'all four values or none are kept');
 });
 
+test('receipt read-back: an ID check is kept as two hashes and its links are rebuilt, including when lines and signatures are already on the receipt', async () => {
+  const hash = 'e'.repeat(64);
+  const request = 'a'.repeat(64);
+  const record = 'b'.repeat(64);
+  const lines = [{ sku: 'red-ridge', name: 'Ridge Line Red 2019', qty: 1, priceCcd: '18', subtotalCcd: '18' }];
+  const audit = {
+    id: 'wine-1933-aaaaaaaaaaaa',
+    request: { hash: request, ccdexplorer: 'https://evil.example/request' },
+    record: { hash: record, ccdexplorer: 'https://evil.example/record' },
+  };
+  const chain = { id: hash, lines, signaturesRecovered: true };
+  const shop = orderLines(memoryStore(), 'wine').wrap({
+    pay: async () => ({ status: 200, body: { id: hash, lines, audit } }),
+    receipt: async () => chain,
+  });
+  assert.equal((await shop.receipt(hash)).audit, undefined);
+  await shop.pay({});
+  const back = await shop.receipt(hash);
+  assert.equal(back.audit.record.hash, record);
+  assert.equal(back.audit.record.ccdexplorer, `https://ccdexplorer.io/testnet/transaction/${record}`);
+  assert.equal(back.audit.request.ccdscan, `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${request}`);
+  assert.equal(JSON.stringify(back.audit).includes('evil.example'), false);
+  const only = orderLines(memoryStore(), 'wine').wrap({
+    pay: async () => ({ status: 200, body: { id: hash, audit: { request, record } } }),
+    receipt: async () => ({ id: hash, lines: null }),
+  });
+  await only.pay({});
+  assert.equal((await only.receipt(hash)).audit.id, undefined);
+  assert.equal((await only.receipt(hash)).audit.record.hash, record);
+  const refused = orderLines(memoryStore(), 'wine').wrap({
+    pay: async () => ({ status: 403, body: { id: hash, audit } }),
+    receipt: async () => ({ id: hash, lines: null }),
+  });
+  await refused.pay({});
+  assert.equal((await refused.receipt(hash)).audit, undefined);
+  const poisoned = memoryStore();
+  await poisoned.put(`order-lines/wine-${hash}`, { lines: null, audit: { request: 'https://evil.example/a', record: 'https://evil.example/b' } });
+  const read = orderLines(poisoned, 'wine').wrap({ receipt: async () => ({ id: hash, lines: null }) });
+  assert.equal((await read.receipt(hash)).audit, undefined);
+});
+
 test('activity: items from one block come newest first by send order (bound, pinned, funded -> funded, pinned, bound)', () => {
   const at = '2026-12-07T09:06:45.033Z';
   const history = [{ tx_hash: 'reg', event_index: 0 }, { tx_hash: 'bind', event_index: 0 }, { tx_hash: 'pin', event_index: 0 }];

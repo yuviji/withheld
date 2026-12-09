@@ -1,5 +1,5 @@
 // Every Concordium and x402 import of the package, in one place.
-export { AccountAddress, buildBasicAccountSigner, CcdAmount, EU_MEMBERS, MIN_DATE, SequenceNumber } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
+export { AccountAddress, buildBasicAccountSigner, CcdAmount, EU_MEMBERS, MIN_DATE, SequenceNumber, VerificationAuditRecordV1, VerificationRequestV1 } from '@concordium/web-sdk'; // keep first: the subpath entrypoints crash on a circular import otherwise
 export { AccountStatementBuild, IDENTITY_SUBJECT_SCHEMA, Web3StatementBuilder } from '@concordium/web-sdk/web3-id';
 export { Transaction } from '@concordium/web-sdk/transactions';
 export { CredentialRegistrationId } from '@concordium/web-sdk';
