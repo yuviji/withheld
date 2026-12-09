@@ -4,10 +4,11 @@
 // Adding a shop is a config entry plus a funded sponsor account (scripts/open-shops.mjs deploys and funds them).
 //
 // Sponsor indexes. Agent wallets take the demo-agents identity's credentials from the bottom up (1, 2, 4, 5 …, 59 and
-// counting on Dec 9, 2026; 3 is the wine shop). Every shop's sponsor sits in 171-199, the top of the identity, past
-// the 160 where new agents stop for judges' reserve (WITHHELD_ACCOUNT_RESERVE, default 40). Even with the reserve
-// released, context.mjs puts every sponsor index in the allocator's skip list and an account already on chain is
-// skipped anyway, so an agent wallet can never land on a sponsor.
+// counting on Dec 9, 2026; 3 is the wine shop). The original market sponsors sit in 171-199, the top of that identity,
+// past the 160 where new agents stop for judges' reserve (WITHHELD_ACCOUNT_RESERVE, default 40). context.mjs skips
+// only those demo-agents indexes. Document, birthday and company shops use credentials 20-30 of a separate sponsor
+// identity (0 and 1 on that identity are already on chain). Each shop has its own account: activity attributes a
+// receipt by sponsor address, so two shops cannot share one. Those index numbers are not on the agent skip list.
 import { registerShop } from '../../../../packages/withheld-shop/index.mjs';
 
 // [key, name, fact, art, [sku, name, kind, priceCcd]…]. `kind` is what the item is called in the order line.
@@ -73,6 +74,32 @@ const MARKET = [
     ['post-letter', 'Registered letter', 'post', '7'], ['post-parcel', 'Document parcel', 'post', '13'], ['post-courier', 'Courier to an embassy', 'post', '24']]],
 ];
 
+// Document, birthday and company shops. Sponsors are credentials 20-30 of the sponsor identity, not demo-agents.
+const FIELD_MARKET = [
+  ['licence', 'Licence counter', 'licence', 'licence-card', [
+    ['licence-photo', 'Licence photo', 'photo', '4'], ['licence-copy', 'Certified copy', 'copy', '6']]],
+  ['travel', 'Travel desk', 'passport180', 'plane', [
+    ['day-trip', 'Day trip', 'ticket', '18'], ['week-away', 'Week away', 'ticket', '42']]],
+  ['renewal', 'Renewal desk', 'expiresSoon', 'renewal', [
+    ['renewal-form', 'Renewal form', 'form', '3'], ['courier-return', 'Courier return', 'post', '9']]],
+  ['papers', 'Fresh papers', 'issuedRecently', 'papers', [
+    ['fresh-copy', 'Fresh copy', 'copy', '5'], ['bound-set', 'Bound set', 'copy', '12']]],
+  ['issued-by', 'Issued by', 'issuedBy', 'seal', [
+    ['apostille', 'Apostille', 'stamp', '14'], ['translation-page', 'Translation page', 'page', '8']]],
+  ['newcomer', 'Newcomer desk', 'immigration', 'gate', [
+    ['arrival-card', 'Arrival card', 'card', '4'], ['desk-appointment', 'Desk appointment', 'visit', '11']]],
+  ['mitid', 'MitID desk', 'mitid', 'mitid', [
+    ['mitid-check', 'MitID check', 'check', '2'], ['help-session', 'Help session', 'visit', '7']]],
+  ['birthday', 'Birthday club', 'birthday', 'cake', [
+    ['cake-slice', 'Slice of cake', 'slice', '3'], ['club-card', 'Club card', 'card', '6']]],
+  ['leap', 'Leap day club', 'leap', 'leap', [
+    ['leap-card', 'Leap card', 'card', '3'], ['extra-day', 'Extra day', 'card', '5']]],
+  ['era', 'Era club', 'era', 'era', [
+    ['era-pin', 'Era pin', 'pin', '2'], ['archive-pass', 'Archive pass', 'pass', '9']]],
+  ['business', 'Business counter', 'legalDk', 'ledger', [
+    ['registry-extract', 'Registry extract', 'extract', '7'], ['filing-slot', 'Filing slot', 'filing', '15']]],
+];
+
 // Wine keeps its catalog and its own sponsor (credential 3, deployed and funded by the testnet faucet on Dec 6, 2026).
 const WINE = [
   { sku: 'red-hillside', name: 'Hillside Red 2021', kind: 'wine', colour: 'red', priceCcd: '12' },
@@ -85,10 +112,14 @@ const WINE = [
   { sku: 'sparkling-cuvee', name: 'Prestige Cuvée NV', kind: 'wine', colour: 'sparkling', priceCcd: '45' },
 ];
 
-// The first sponsor index handed to a market shop (wine has 3); the rest follow in MARKET order.
+// The first sponsor index handed to a market shop on demo-agents (wine has 3); the rest follow in MARKET order.
 export const FIRST_SPONSOR_INDEX = 171;
+// Field shops: credential indexes on the sponsor identity, from this index, in FIELD_MARKET order.
+export const FIELD_SPONSOR_IDENTITY = 'sponsor';
+export const FIELD_SPONSOR_INDEX = 20;
 // The sponsor addresses (public): deployed and funded with 20,000 test CCD each from the testnet faucet on Dec 9, 2026
-// (scripts/open-shops.mjs; wine's on Dec 6). context.mjs refuses to start a
+// (scripts/open-shops.mjs; wine's on Dec 6). Document, birthday and company shops are credentials 20-30 of the
+// sponsor identity, funded the same way the same day. context.mjs refuses to start a
 // shop whose derived address differs, so a different identity can never sign for these accounts.
 export const SPONSORS = {
   wine: '2yHPLU4Bh36j8nheVpEDudpkeN3jJMT8tcF7ozu8UD6eTwNzW1',
@@ -121,13 +152,42 @@ export const SPONSORS = {
   campsites: '3DDnZ9u8oQup7kemo55DwWiKJbNTMzu2oaU3zBRmmJq6z6TQKr',
   'passport-photos': '2yoP5GJLd1Bdsixbhb66MPBDFyRwtiCXKrVxnz3NCTwp621nZz',
   consular: '4jdcGXvVMdQj5zmXYJ8fmj1z5zBwYcqicZAia6TuiMxPr9zUiK',
+  // Credential indexes 20-30 of the sponsor identity. Public addresses only.
+  licence: '3nAqhQT7YB51F53zWNSxVig1K68cXZAvR5f5NgVDEcSy5ryn1p',
+  travel: '4NN5bQbQ8sehciDqRxdxL1CDYnuiVKtJEhgDGMz59kGPiUk846',
+  renewal: '4nBy6mLR6XPcVNydgjhvfRJpM3JQNZFQBxKpmu3xbC28G1TgAZ',
+  papers: '4kMsj9JesFAnPwcLYh9fbmRzxF4dK7z2HZBMPDLTTedbJuNXNk',
+  'issued-by': '37xx1XpZ45izDURKnyRNkCETkxhgafPYRjS2G1kRvnNnDE3HHW',
+  newcomer: '2xFVb4TxyZPHeKgxjJr6Y3xPow8jdVGUGmD9SKQsupacW4Ck8L',
+  mitid: '4HYgn7PVCrVbGCV2pfdFURhSBy4czFyk4rZgVzz9TBg4p5fXi6',
+  birthday: '4o1z6zXMR5MYhrZvWmBeTa26JSvpozJUgMsBwbeZpQL9qKLhTc',
+  leap: '3upufnoeyau7qXf2LTtpQ8zRFwSw5zK7j84ePCXJ7rEeQrpons',
+  era: '3GvQjVLGv9cTsTZxoKTZ86G7aT4C4Fg2iAnBekPJVyCA5t7cjd',
+  business: '39a1fNQvxtnJait5rh5ZZd3wVEgQmDs1xdsXhfJvunGjLZu4BE',
 };
 
-export const SHOP_CONFIGS = Object.fromEntries(MARKET.map(([key, name, fact, art, items], n) => {
+const shopRow = (key, name, fact, art, items, sponsorIndex, sponsorIdentity) => {
   registerShop({ key, name, fact });
-  const sponsorIndex = key === 'wine' ? 3 : FIRST_SPONSOR_INDEX + n - 1;
-  return [key, {
+  const row = {
     key, name, fact, art, sponsorIndex, sponsor: SPONSORS[key],
     catalog: key === 'wine' ? WINE : items.map(([sku, itemName, kind, priceCcd]) => ({ sku, name: itemName, kind, priceCcd })),
-  }];
-}));
+  };
+  if (sponsorIdentity) row.sponsorIdentity = sponsorIdentity;
+  return [key, row];
+};
+
+export const SHOP_CONFIGS = Object.fromEntries([
+  ...MARKET.map(([key, name, fact, art, items], n) => shopRow(
+    key, name, fact, art, items, key === 'wine' ? 3 : FIRST_SPONSOR_INDEX + n - 1,
+  )),
+  ...FIELD_MARKET.map(([key, name, fact, art, items], n) => shopRow(
+    key, name, fact, art, items, FIELD_SPONSOR_INDEX + n, FIELD_SPONSOR_IDENTITY,
+  )),
+]);
+
+// Sponsor indexes on the demo-agents identity. Indexes on another identity are not reserved here.
+export function agentSponsorIndexes(configs = Object.values(SHOP_CONFIGS)) {
+  return configs
+    .filter((c) => (c.sponsorIdentity ?? 'agent') === 'agent' && Number.isInteger(c.sponsorIndex))
+    .map((c) => c.sponsorIndex);
+}

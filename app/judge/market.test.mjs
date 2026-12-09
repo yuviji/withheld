@@ -7,20 +7,23 @@ import { statementOf } from '../../packages/withheld-shop/src/zk.mjs';
 import { AccountsExhausted, claimIndex } from './lib/product/accounts.mjs';
 import { capsFrom } from './lib/product/context.mjs';
 import { plan } from './lib/product/planner.mjs';
+import { GROUPS } from './public/withheld/shop-cards.mjs';
 import { shopperLine } from './public/withheld/shopper-line.mjs';
-import { FIRST_SPONSOR_INDEX, SHOP_CONFIGS, SPONSORS } from './lib/product/shops.mjs';
+import { agentSponsorIndexes, FIELD_SPONSOR_INDEX, FIRST_SPONSOR_INDEX, SHOP_CONFIGS, SPONSORS } from './lib/product/shops.mjs';
 
 const configs = Object.values(SHOP_CONFIGS);
 const art = await import('./public/withheld/shop-art.mjs');
 
-test('market: thirty shops, unique keys, names, art and sponsor indexes', () => {
-  assert.equal(configs.length, 30);
-  for (const field of ['key', 'name', 'art', 'sponsorIndex']) assert.equal(new Set(configs.map((c) => c[field])).size, 30, field);
+test('market: forty-one shops, unique keys, names, art and sponsor indexes', () => {
+  assert.equal(configs.length, 41);
+  for (const field of ['key', 'name', 'art', 'sponsorIndex']) assert.equal(new Set(configs.map((c) => c[field])).size, 41, field);
   assert.equal(SHOP_CONFIGS.wine.sponsorIndex, 3);
-  const sponsors = configs.filter((c) => c.key !== 'wine').map((c) => c.sponsorIndex).sort((a, b) => a - b);
-  assert.deepEqual(sponsors, Array.from({ length: 29 }, (_, i) => FIRST_SPONSOR_INDEX + i));
-  assert.equal(Math.max(...sponsors), 199, 'inside the identity’s 200 accounts');
-  assert.equal(new Set(Object.values(SPONSORS)).size, 30, 'one account per shop');
+  const onAgent = configs.filter((c) => (c.sponsorIdentity ?? 'agent') === 'agent' && c.key !== 'wine').map((c) => c.sponsorIndex).sort((a, b) => a - b);
+  assert.deepEqual(onAgent, Array.from({ length: 29 }, (_, i) => FIRST_SPONSOR_INDEX + i));
+  assert.equal(Math.max(...onAgent), 199, 'inside the identity’s 200 accounts');
+  const onSponsor = configs.filter((c) => c.sponsorIdentity === 'sponsor').map((c) => c.sponsorIndex).sort((a, b) => a - b);
+  assert.deepEqual(onSponsor, Array.from({ length: 11 }, (_, i) => FIELD_SPONSOR_INDEX + i));
+  assert.equal(new Set(Object.values(SPONSORS)).size, 41, 'one account per shop');
   for (const c of configs) assert.equal(c.sponsor, SPONSORS[c.key], `${c.key} has its pinned sponsor`);
 });
 
@@ -37,7 +40,8 @@ test('market: each shop has a policy of one fact from the table, a catalog and a
     for (const i of c.catalog) assert.match(i.priceCcd, /^\d+$/, `${c.key} ${i.sku} price`);
     assert.doesNotMatch(JSON.stringify(c), /demo|fictional|\btest\b/i, `${c.key} reads as a real shop`);
   }
-  assert.equal(new Set(configs.map((c) => c.art)).size, 30, 'its own engraving');
+  assert.equal(new Set(configs.map((c) => c.art)).size, 41, 'its own engraving');
+  for (const g of new Set(configs.map((c) => SHOPS[c.key].group))) assert.ok(GROUPS.includes(g), `${g} is on the directory`);
 });
 
 test('market: wine and the rail pass keep their policy ids; the others bind challenges to their own shop', () => {
@@ -46,8 +50,9 @@ test('market: wine and the rail pass keep their policy ids; the others bind chal
   assert.equal(SHOPS.wine.slipLine, '21 or older. Name withheld.');
   assert.equal(SHOPS.rail.slipLine, 'Lives in the EU/EEA. Country withheld.');
   const ids = configs.map((c) => SHOPS[c.key].id);
-  assert.equal(new Set(ids).size, 30);
+  assert.equal(new Set(ids).size, 41);
   assert.equal(SHOPS['car-hire'].id, 'shop-car-hire');
+  assert.equal(SHOPS.licence.id, 'shop-licence');
 });
 
 test('market: every fact builds a statement on its attribute, dated by the challenge', () => {
@@ -64,6 +69,36 @@ test('market: every fact builds a statement on its attribute, dated by the chall
   assert.deepEqual(attr('us').set, ['US']);
   assert.equal(attr('euCitizen').attributeTag, 'nationality');
   assert.ok(attr('euCitizen').set.includes('DE') && !attr('euCitizen').set.includes('GB'));
+  const stmts = (fact) => statementOf((b) => FACTS[fact].statement(b, at));
+  assert.deepEqual(attr('licence').set, ['3']);
+  assert.deepEqual(stmts('passport180').map((s) => s.attributeTag), ['idDocType', 'idDocExpiresAt']);
+  assert.deepEqual(stmts('passport180')[0].set, ['1']);
+  assert.equal(stmts('passport180')[1].lower, '20270607');
+  assert.equal(stmts('passport180')[1].upper, '99990101');
+  assert.equal(attr('expiresSoon').lower, '20261209');
+  assert.equal(attr('expiresSoon').upper, '20270610');
+  assert.equal(attr('issuedRecently').attributeTag, 'idDocIssuedAt');
+  assert.equal(attr('issuedRecently').lower, '20241209');
+  assert.equal(attr('issuedRecently').upper, '20261210');
+  assert.deepEqual(attr('issuedBy').set, ['DE-BE', 'FI']);
+  assert.deepEqual(attr('immigration').set, ['4']);
+  assert.deepEqual(attr('mitid').set, ['DK:MITID']);
+  assert.equal(attr('birthday').set.length, 96);
+  assert.ok(attr('birthday').set.every((d) => d.endsWith('0314')));
+  assert.equal(attr('birthday').set[0], '19000314');
+  assert.equal(attr('birthday').set.at(-1), '19950314');
+  assert.ok(attr('birthday').set.includes('19920314'));
+  assert.equal(attr('leap').set.length, 96);
+  assert.ok(attr('leap').set.every((d) => d.endsWith('0229')));
+  assert.equal(attr('leap').set[0], '18040229');
+  assert.equal(attr('leap').set.at(-1), '21920229');
+  assert.ok(attr('leap').set.includes('20000229'));
+  assert.equal(attr('leap').set.includes('19000229'), false);
+  assert.equal(attr('leap').set.includes('19920314'), false);
+  assert.equal(attr('era').lower, '18000101');
+  assert.equal(attr('era').upper, '20081031');
+  assert.deepEqual(attr('legalDk').set, ['DK']);
+  assert.equal(attr('legalDk').attributeTag, 'legalCountry');
 });
 
 test('market: a fact the shop can’t get proven says so, and a slip says what it learned', () => {
@@ -80,8 +115,10 @@ test('market: a fact the shop can’t get proven says so, and a slip says what i
 });
 
 test('market: agent wallets never land on a sponsor, even with the judges’ reserve released', async () => {
-  const reserved = [0, ...configs.map((c) => c.sponsorIndex)];
+  const reserved = [0, ...agentSponsorIndexes()];
   assert.deepEqual(capsFrom({}, { agentSkip: reserved }).agents.skip, reserved);
+  assert.ok(reserved.includes(3) && reserved.includes(171) && reserved.includes(199));
+  assert.equal(reserved.includes(20), false);
   const claims = new Map();
   const store = { get: async (k) => claims.get(k) ?? null, put: async (k, v) => (claims.has(k) ? false : (claims.set(k, v), true)) };
   const identity = { name: 'agents', maxAccounts: 200, addressOf: (i) => `acct-${i}` };
@@ -98,6 +135,7 @@ test('market: agent wallets never land on a sponsor, even with the judges’ res
   assert.equal(taken.length, 199 - reserved.length + 1, 'every free index, once');
   assert.equal(taken.filter((i) => reserved.includes(i)).length, 0);
   assert.ok(taken.includes(170) && !taken.includes(171));
+  assert.ok(taken.includes(20) && taken.includes(30));
 });
 
 test('market: the planner buys the exact item a storefront names, in any shop', () => {

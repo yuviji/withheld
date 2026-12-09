@@ -8,7 +8,11 @@ import { prover } from '../../spike/zk.mjs';
 import { globalOf } from '../lib/product/chain.mjs';
 import { DEFAULT_SECRETS, loadIdentities } from '../lib/product/identities.mjs';
 
-const HOLDS = { age18: true, age21: true, age25: true, age65: false, under26: false, eea: true, uk: false, us: false, euCitizen: true };
+const HOLDS = {
+  age18: true, age21: true, age25: true, age65: false, under26: false, eea: true, uk: false, us: false, euCitizen: true,
+  licence: false, passport180: false, expiresSoon: false, issuedRecently: false, issuedBy: false, immigration: false,
+  mitid: false, birthday: false, leap: false, era: true, legalDk: false,
+};
 const ids = loadIdentities(process.env, { folder: process.env.SPIKE_SECRETS ?? DEFAULT_SECRETS });
 if (ids.missing) throw new Error(`identities missing: ${ids.missing.join(', ')}`);
 const owner = ids.owner;

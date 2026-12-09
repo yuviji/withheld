@@ -55,6 +55,17 @@ const MOTIFS = {
   tent: ({ S, O, P }) => S('M6 80L50 18l44 62Z') + O('M50 42l16 38H34Z') + P('M50 18v-6M2 82h96M50 42v38'),
   passport: ({ S, O, P }) => S('M26 10h48q4 0 4 4v72q0 4-4 4H26q-4 0-4-4V14q0-4 4-4Z') + `<path d="${dots(50, 38, 15, 12, 1.5)}" fill="#15171C"/>` + O(circle(50, 38, 7)) + P('M34 70h32M38 76h24M50 31v14M43 38h14'),
   stamp: ({ S, O, P }) => S('M43 10h14v22H43Z') + S('M30 32h40q6 0 6 6v8H24v-8q0-6 6-6Z') + S('M20 46h60v9H20Z') + O(circle(46, 76, 14)) + P('M32 76h28M46 62v28'),
+  'licence-card': ({ S, O, P }) => S('M16 30h68q4 0 4 4v32q0 4-4 4H16q-4 0-4-4V34q0-4 4-4Z') + O(circle(34, 46, 8)) + P('M48 40h26M48 48h20M24 60h52'),
+  plane: ({ S, P }) => S('M8 48h34l16-20h8L58 48h24l8-8h8L90 56l8 8h-8l-8-8H58l8 20h-8L42 56H8Z') + P('M16 48h18'),
+  renewal: ({ S, O, P }) => S('M30 16h40v68H30Z') + O('M38 28h24v10H38Z') + P('M38 48h24M38 56h18M38 64h14') + S('M58 58h8v14h-8Z'),
+  papers: ({ S, O, P }) => S('M24 14h36l16 16v56H24Z') + O('M46 14v16h16') + P('M34 44h30M34 52h30M34 60h22M34 68h16'),
+  seal: ({ S, O, P }) => S(circle(50, 50, 30)) + O(circle(50, 50, 18)) + P(circle(50, 50, 8) + 'M50 20v8M50 72v8M20 50h8M72 50h8'),
+  gate: ({ S, O, P }) => S('M16 80V28h12v52ZM72 80V28h12v52ZM16 28h68v12H16Z') + O('M36 40h28v40H36Z') + P('M50 40v40M36 56h28'),
+  mitid: ({ S, O, P }) => S('M32 18h36v64H32Z') + O('M40 32h20v18H40Z') + S(circle(50, 41, 4)) + P('M42 60h16M46 68h8'),
+  cake: ({ S, O, P }) => S('M22 50h56v26H22Z') + O('M22 46h56v8H22Z') + P('M36 28v14M50 24v18M64 28v14') + S(circle(36, 26, 3)) + S(circle(50, 22, 3)) + S(circle(64, 26, 3)),
+  leap: ({ S, O, P }) => O(circle(50, 54, 26)) + S('M36 16h8v12h-8ZM56 16h8v12h-8Z') + P('M50 38v16l12 8M30 54h40'),
+  era: ({ S, P }) => S('M16 74h68v8H16Z') + S('M28 62h10v12H28ZM46 48h10v26H46ZM64 34h10v40H64Z') + P('M20 82V22h10'),
+  ledger: ({ S, O, P }) => S('M22 14h56v72H22Z') + O('M22 14h12v72H22Z') + P('M42 30h26M42 42h26M42 54h26M42 66h16'),
 };
 
 export const ART_KEYS = Object.keys(MOTIFS);

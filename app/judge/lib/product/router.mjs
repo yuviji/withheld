@@ -11,7 +11,7 @@ import {
 } from './agents.mjs';
 import { balanceOf, waitFinal } from './chain.mjs';
 import { networksReader } from './networks.mjs';
-import { AuthError, createDemoOwner, ownerOf, ownerView, walletChallenge, walletSession } from './owners.mjs';
+import { AuthError, createDemoOwner, ownerOf, ownerView, PERSONAS, walletChallenge, walletSession } from './owners.mjs';
 import { approve, decline } from './requests.mjs';
 import { prepareRun, runAgent } from './runner.mjs';
 
@@ -188,7 +188,7 @@ export function productRouter(ctx, { selfUrl } = {}) {
     ['POST', /^\/api\/v1\/owners\/new$/, async (req, res) => {
       ready();
       const body = await readJson(req);
-      if (!['adult', 'born2008'].includes(body.persona)) return fail(res, 400, 'persona must be "adult" or "born2008"');
+      if (!Object.hasOwn(PERSONAS, body.persona ?? '')) return fail(res, 400, 'persona must be "adult" or "born2008"');
       if (!(await allowAll(['owner', clientIp(req)], ['ownerAll']))) return fail(res, 429, 'That’s a lot of new owners. Try again in an hour.');
       return stream(res, (step) => createDemoOwner(ctx, body.persona, { onStep: step }));
     }],

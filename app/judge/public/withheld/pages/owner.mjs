@@ -101,7 +101,10 @@ function noWallet() {
 // Internal: ?owner=test-adult or ?owner=test-born2008 opens a server-side owner on one of the deploy's test identities,
 // for the recorded walkthrough and the browser smoke. Not linked or offered anywhere on the site. ?onboard=skip goes
 // straight to the agent home once there is an owner (scripts/ui-smoke.mjs).
-const TEST_OWNER = { 'test-adult': 'adult', 'test-born2008': 'born2008' }[query().get('owner')] ?? null;
+const TEST_OWNER = {
+  'test-adult': 'adult', 'test-born2008': 'born2008', 'test-passport': 'passport', 'test-licence': 'licence',
+  'test-immig': 'immig', 'test-eid': 'eid', 'test-issuer': 'issuer', 'test-company': 'company', 'test-mixed': 'mixed',
+}[query().get('owner')] ?? null;
 if (query().get('onboard') === 'skip') ob.set('skip');
 async function startTestOwner(persona) {
   history.replaceState(null, '', location.pathname);

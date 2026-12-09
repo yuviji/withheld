@@ -11,7 +11,7 @@ import { accountFromKey, globalOf } from './chain.mjs';
 import { orderLines } from './order-lines.mjs';
 import { plannerFromEnv } from './grok-planner.mjs';
 import { DEFAULT_SECRETS, loadIdentities } from './identities.mjs';
-import { SHOP_CONFIGS } from './shops.mjs';
+import { agentSponsorIndexes, SHOP_CONFIGS } from './shops.mjs';
 
 const isKey = (v) => /^[0-9a-f]{64}$/.test(v ?? '');
 
@@ -48,9 +48,16 @@ export async function productContext(env = process.env) {
   const shops = {};
   for (const config of Object.values(SHOP_CONFIGS)) {
     let sponsor = null;
-    if (Number.isInteger(config.sponsorIndex) && ids) {
-      sponsor = { address: ids.agent.addressOf(config.sponsorIndex, global), signingKey: ids.agent.signingKey(config.sponsorIndex) };
-      if (config.sponsor && sponsor.address !== config.sponsor) throw new Error(`shop ${config.key}: SH_ID_DEMO_AGENTS isn’t the identity its sponsor was deployed from`);
+    const sponsorSlot = config.sponsorIdentity ?? 'agent';
+    const sponsorIds = ids?.[sponsorSlot];
+    if (Number.isInteger(config.sponsorIndex) && sponsorIds) {
+      sponsor = { address: sponsorIds.addressOf(config.sponsorIndex, global), signingKey: sponsorIds.signingKey(config.sponsorIndex) };
+      if (config.sponsor && sponsor.address !== config.sponsor) {
+        const why = sponsorSlot === 'agent'
+          ? 'SH_ID_DEMO_AGENTS isn’t the identity its sponsor was deployed from'
+          : `address doesn't match the ${sponsorSlot} identity's credential ${config.sponsorIndex}`;
+        throw new Error(`shop ${config.key}: ${why}`);
+      }
     } else if (config.sponsorEnv && env[config.sponsorEnv] && isKey(env[config.keyEnv])) {
       sponsor = { address: env[config.sponsorEnv], signingKey: env[config.keyEnv] };
     }
@@ -64,9 +71,10 @@ export async function productContext(env = process.env) {
     ids, store, budget, read, lookup, accountKey, shops, publicUrl: publicUrl(env), missing, ready: missing.length === 0,
     // The agent's planner: Grok through api/planner.py on Vercel, else (and on any failure) rule-based.
     plan: plannerFromEnv(env),
-    // Agent wallets never use the treasury's index (0) or a shop sponsor's.
-    reservedAgentIndexes: [0, ...Object.values(SHOP_CONFIGS).map((c) => c.sponsorIndex).filter(Number.isInteger)],
-    caps: capsFrom(env, { agentSkip: [0, ...Object.values(SHOP_CONFIGS).map((c) => c.sponsorIndex).filter(Number.isInteger)] }),
+    // Agent wallets never use the treasury's index (0) or a demo-agents shop sponsor. Sponsors on another
+    // identity keep their own index numbers and stay out of this skip list.
+    reservedAgentIndexes: [0, ...agentSponsorIndexes()],
+    caps: capsFrom(env, { agentSkip: [0, ...agentSponsorIndexes()] }),
     // Sessions, proof requests, answers and reservations are sealed with a key derived from the demo-agents seed.
     tokens: tokenSigner(createHash('sha256').update(`withheld-deploy-tokens:${ids?.agent.seedHex ?? 'no-identities'}`).digest('hex')),
     // The treasury: credential 0 of the demo-agents identity. Resolved when first needed, retried after a failure.

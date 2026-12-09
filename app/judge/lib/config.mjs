@@ -56,8 +56,8 @@ export const KEY_ROLES = {
   shopWine: 'shop-wine',
 };
 
-// The attributes the demo shops ask about. The proof material carries only these.
-export const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence'];
+// Attributes a server-side proof may open. Document numbers, national IDs, tax IDs, names and sex stay closed.
+export const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence', 'idDocType', 'idDocIssuer', 'idDocIssuedAt', 'idDocExpiresAt', 'legalCountry'];
 
 export const ccdscanTx = (hash) => `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${hash}`;
 // Checked Dec 6, 2026: this page shows the transaction (ccdexplorer.io/testnet/tx/… is a 404).

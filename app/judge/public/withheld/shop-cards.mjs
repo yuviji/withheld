@@ -6,7 +6,7 @@ import { bottleSrc } from './bottle.mjs';
 import { ticketSvg } from './ticket-art.mjs';
 import { h } from './ui.mjs';
 
-const GROUPS = ['Age', 'Where you live', 'Citizenship'];
+export const GROUPS = ['Age', 'Where you live', 'Citizenship', 'Document', 'Company'];
 
 // The engraving a shop shows on its tile: wine is its bottle, the rail pass its ticket, the rest drawn in shop-art.mjs.
 function art(shop) {

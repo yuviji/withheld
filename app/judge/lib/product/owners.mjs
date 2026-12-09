@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { AttributesKeys, createAccountCommitmentInput, createAccountDID, getVerifiablePresentation } from '../../../spike/sdk.mjs';
 import { credentialOf, hostedVerify, proxyHolderOf, web3Statements } from '../../../../packages/withheld-shop/index.mjs';
+import { missingAttributes } from '../proof.mjs';
 import { fundNew, newAccount } from './accounts.mjs';
 import { accountFromKey, globalOf, sendTransfer } from './chain.mjs';
 
@@ -15,10 +16,18 @@ export const WALLET_LABEL = 'Your Concordium wallet (testnet)';
 export const PERSONAS = {
   adult: { identity: 'owner', label: '21 or older' },
   born2008: { identity: 'owner2', label: 'Born 2008' },
+  passport: { identity: 'fields-passport', label: 'Passport' },
+  licence: { identity: 'fields-licence', label: 'Driving licence' },
+  immig: { identity: 'fields-immig', label: 'Immigration card' },
+  eid: { identity: 'fields-eid', label: 'MitID' },
+  issuer: { identity: 'fields-issuer', label: 'Issued in Berlin' },
+  company: { identity: 'fields-company', label: 'Registered in Denmark' },
+  mixed: { identity: 'fields-mixed', label: 'Passport and company' },
 };
 export const SESSION_TTL_MS = 24 * 3600_000;
 const SIGN_IN_TTL_MS = 10 * 60_000;
-const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence', 'nationality'];
+// nationality stays: citizenship shops prove on this path. The judge path does not serve those shops.
+export const PROOF_ATTRIBUTES = ['dob', 'countryOfResidence', 'nationality', 'idDocType', 'idDocIssuer', 'idDocIssuedAt', 'idDocExpiresAt', 'legalCountry'];
 
 
 export class AuthError extends Error {
@@ -37,9 +46,10 @@ export const ownerView = (o) => ({
 
 // A new demo owner: deploy, fund from the faucet, open a session. -> { token, owner }.
 export async function createDemoOwner(ctx, persona, { onStep = () => {} } = {}) {
-  const p = PERSONAS[persona];
+  const p = Object.hasOwn(PERSONAS, persona) ? PERSONAS[persona] : null;
   if (!p) throw new AuthError(400, 'persona must be "adult" or "born2008"');
-  const identity = ctx.ids[p.identity];
+  const identity = ctx.ids?.[p.identity];
+  if (!identity) throw new AuthError(503, "This deploy doesn't have that owner.");
   // Where the time goes, in the server log: each step's start (seconds since the call began) and any retry.
   const began = Date.now();
   const trace = [];
@@ -122,6 +132,8 @@ export async function demoProve(owner, request) {
     randomness[tag] = identity.wallet.getAttributeCommitmentRandomness(0, 0, owner.credIndex, AttributesKeys[tag]).toString('hex');
   }
   const [{ statement }] = request.credentialStatements;
+  const missing = missingAttributes(statement, randomness);
+  if (missing.length) throw new Error(`missing attribute ${missing.join(',')}`);
   const global = await globalOf();
   return getVerifiablePresentation({
     request: { challenge: request.challenge, credentialStatements: [{ id: createAccountDID('Testnet', owner.credId), statement }] },

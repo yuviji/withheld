@@ -22,11 +22,45 @@ export function ageCutoff(years, at) {
   return `${next.getUTCFullYear() - years}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
 }
 
-// The facts a market shop can ask for, each a Concordium ID statement over an attribute every identity credential holds
-// (birth date, country of residence, nationality). `lines` fill the slip's wording; `group` is how the directory sorts.
+// The facts a market shop can ask for, each a Concordium ID statement. Age, residence and citizenship use attributes
+// every identity holds. Document and company facts use attributes only some credentials hold; a credential without
+// the attribute gets a refusal, not an error. `group` is how the directory sorts.
 // A shop is `registerShop({ key, name, fact })`: its policy is the fact's, under its own challenge id.
 const NEVER = '99991231';
 const only = (country) => (b) => b.addMembership('countryOfResidence', [country]);
+const pad = (n) => String(n).padStart(2, '0');
+const utcDay = (at) => {
+  const now = new Date(at);
+  if (Number.isNaN(now.getTime())) throw new TypeError(`needs a date, got ${at}`);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+};
+const ymd = (date) => `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
+const addDays = (at, days) => {
+  const day = utcDay(at);
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + days));
+};
+const addMonths = (at, months) => {
+  const day = utcDay(at);
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months, day.getUTCDate()));
+};
+const addYears = (at, years) => {
+  const day = utcDay(at);
+  return new Date(Date.UTC(day.getUTCFullYear() + years, day.getUTCMonth(), day.getUTCDate()));
+};
+
+// The prover accepts 256 dates. A shop grant also seals the presentation, and that token is capped at 8192
+// characters: 96 dates still open, 128 do not. `from` is the first year considered.
+const DATE_SET = 96;
+function monthDayDates(month, day, { limit = DATE_SET, from = 1800 } = {}) {
+  const out = [];
+  for (let year = from; out.length < limit && year <= 9999; year += 1) {
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    if (probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) continue;
+    out.push(`${year}${pad(month)}${pad(day)}`);
+  }
+  return out;
+}
+
 export const FACTS = {
   age18: { fact: '18 or older', short: '18+', group: 'Age', statement: (b, at) => b.addRange('dob', MIN_DATE, ageCutoff(18, at)), who: 'name' },
   age21: { fact: '21 or older', short: '21+', group: 'Age', statement: (b, at) => b.addRange('dob', MIN_DATE, ageCutoff(21, at)), who: 'name' },
@@ -37,6 +71,39 @@ export const FACTS = {
   uk: { fact: 'lives in the UK', short: 'UK', group: 'Where you live', statement: only('GB'), who: 'name', label: 'UK residence' },
   us: { fact: 'lives in the US', short: 'US', group: 'Where you live', statement: only('US'), who: 'name', label: 'US residence' },
   euCitizen: { fact: 'EU citizen', short: 'EU citizen', group: 'Citizenship', statement: (b) => b.addMembership('nationality', EU_MEMBERS), who: 'country', label: 'EU citizenship' },
+  licence: { fact: 'holds a driving licence', short: 'Licence', group: 'Document', ask: 'do you hold a driving licence?', statement: (b) => b.addMembership('idDocType', ['3']), who: 'name', label: 'a driving licence' },
+  passport180: {
+    fact: 'holds a passport still valid for 180 days', short: 'Passport', group: 'Document',
+    ask: 'do you hold a passport that is still valid for at least 180 days?',
+    statement: (b, at) => b.addMembership('idDocType', ['1']).documentExpiryNoEarlierThan(ymd(addDays(at, 180))),
+    who: 'name', label: 'a passport still valid for 180 days',
+  },
+  // Expiry falls on the UTC day of the challenge or on one of the next six calendar months, through that anniversary.
+  expiresSoon: {
+    fact: 'document expires within six months', short: 'Expires soon', group: 'Document',
+    ask: 'does your document expire within the next six months?',
+    statement: (b, at) => b.addRange('idDocExpiresAt', ymd(utcDay(at)), ymd(addDays(addMonths(at, 6), 1))),
+    who: 'name', label: 'a document expiring within six months',
+  },
+  // Issued on the UTC day two years before the challenge, or on any day since, through the challenge's UTC day.
+  issuedRecently: {
+    fact: 'document issued within the last two years', short: 'Issued recently', group: 'Document',
+    ask: 'was your document issued within the last two years?',
+    statement: (b, at) => b.addRange('idDocIssuedAt', ymd(addYears(at, -2)), ymd(addDays(at, 1))),
+    who: 'name', label: 'a document issued within the last two years',
+  },
+  issuedBy: {
+    fact: 'document issued by Finland or Berlin', short: 'Issued by', group: 'Document',
+    ask: 'was your document issued by Finland or Berlin?',
+    statement: (b) => b.addMembership('idDocIssuer', ['DE-BE', 'FI']),
+    who: 'country', label: 'a document issued by Finland or Berlin',
+  },
+  immigration: { fact: 'holds an immigration card', short: 'Immigration', group: 'Document', ask: 'do you hold an immigration card?', statement: (b) => b.addMembership('idDocType', ['4']), who: 'name', label: 'an immigration card' },
+  mitid: { fact: 'identified with Danish MitID', short: 'MitID', group: 'Document', ask: 'were you identified with Danish MitID?', statement: (b) => b.addMembership('idDocType', ['DK:MITID']), who: 'name', label: 'Danish MitID' },
+  birthday: { fact: 'born on 14 March', short: '14 March', group: 'Age', ask: 'were you born on 14 March?', statement: (b) => b.addMembership('dob', monthDayDates(3, 14, { from: 1900 })), who: 'name', label: 'a 14 March birthday' },
+  leap: { fact: 'born on 29 February', short: '29 February', group: 'Age', ask: 'were you born on 29 February?', statement: (b) => b.addMembership('dob', monthDayDates(2, 29)), who: 'name', label: 'a 29 February birthday' },
+  era: { fact: 'born before 31 October 2008', short: 'Before Oct 2008', group: 'Age', ask: 'were you born before 31 October 2008?', statement: (b) => b.addRange('dob', MIN_DATE, '20081031'), who: 'name' },
+  legalDk: { fact: 'company registered in Denmark', short: 'Denmark', group: 'Company', ask: 'is the company registered in Denmark?', statement: (b) => b.addMembership('legalCountry', ['DK']), who: 'country', label: 'registration in Denmark' },
 };
 
 export function factPolicy({ key, name, fact }) {
@@ -52,7 +119,7 @@ export function factPolicy({ key, name, fact }) {
     factKey: fact,
     group: f.group,
     short: f.short,
-    question: `${name} asks: ${f.group === 'Age' ? `are you ${f.fact}?` : f.group === 'Citizenship' ? 'are you an EU citizen?' : `do you live in ${f.fact.replace('lives in ', '')}?`}`,
+    question: `${name} asks: ${f.ask ?? (f.group === 'Age' ? `are you ${f.fact}?` : f.group === 'Citizenship' ? 'are you an EU citizen?' : `do you live in ${f.fact.replace('lives in ', '')}?`)}`,
     statement: f.statement,
     slipLine: `${sentence}. ${f.who === 'country' ? 'Country withheld.' : 'Name withheld.'}`,
     cantProve: () => `Can’t prove ${cant}. The shop didn’t sign.`,
