@@ -1,9 +1,9 @@
 // FIXTURE SCREENSHOTS, INTERNAL ONLY (they show fixture data). Starts fixture-server.mjs in each mode, drives the page
 // into every state at 1440x900, 768x1024 and 390x844, writes PNGs to $OUT (default /tmp/judge-shots) and prints the
-// smallest rendered text per shot: page text (computed font size) and slip text (font size x the slip's scale).
+// smallest rendered text per shot: page text and text inside the receipt.
 //
 //   node app/judge/public/dev/shots.mjs [state-filter]
-//   BASE=http://127.0.0.1:4430 node app/judge/public/dev/shots.mjs initial   # against the dev server
+//   BASE=http://127.0.0.1:4440 node app/judge/public/dev/shots.mjs initial   # against a server you already started
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,11 +48,11 @@ for (const [name, mode, hold, press] of STATES) {
   for (const [w, h] of SIZES) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     await page.goto(`${await server(mode, hold)}/judge`);
-    await page.waitForFunction(() => document.getElementById('slip').dataset.drawn, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#receipt-slot .receipt'), null, { timeout: 15000 });
     if (press) {
       await page.click(press === 'consent' ? '[data-consent]' : `[data-run="${press}"]`);
-      if (hold) await page.waitForFunction(() => document.getElementById('slip').dataset.drawn === 'held');
-      else await page.waitForFunction(() => !document.getElementById('working').textContent && !document.querySelector('[data-run]:disabled[data-busy]'), null, { timeout: 20000 });
+      if (hold) await page.waitForFunction(() => document.querySelector('#receipt-slot .receipt-pending svg.hand[data-sig]'));
+      else await page.waitForFunction(() => !document.getElementById('working').textContent && !document.querySelector('[data-run]:disabled'), null, { timeout: 20000 });
       await page.waitForTimeout(hold ? 400 : 1600);
     }
     await page.waitForTimeout(300);
@@ -70,27 +70,21 @@ for (const [name, mode, hold, press] of STATES) {
         const px = parseFloat(getComputedStyle(el).fontSize);
         if (px < page.px) page = { px, text: n.textContent.trim().slice(0, 40) };
       }
-      const frame = document.getElementById('slip-frame');
-      const doc = frame.contentDocument;
-      const svg = doc.querySelector('svg');
-      const outer = frame.getBoundingClientRect().width / frame.offsetWidth;
-      const inner = svg.getBoundingClientRect().width / svg.width.baseVal.value;
-      let slip = { px: Infinity, text: '' };
-      for (const t of doc.querySelectorAll('text')) {
-        if (!t.textContent.trim()) continue;
-        const px = parseFloat(doc.defaultView.getComputedStyle(t).fontSize) * outer * inner;
-        if (px < slip.px) slip = { px: Math.round(px * 10) / 10, text: t.textContent.trim().slice(0, 40) };
+      const receipt = document.querySelector('#receipt-slot .receipt');
+      let card = { px: Infinity, text: '' };
+      if (receipt) {
+        const walk = document.createTreeWalker(receipt, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          const el = n.parentElement;
+          if (!n.textContent.trim() || !visible(el)) continue;
+          const px = parseFloat(getComputedStyle(el).fontSize);
+          if (px < card.px) card = { px, text: n.textContent.trim().slice(0, 40) };
+        }
       }
-      const headline = doc.querySelector('.headline');
-      const hpx = headline ? parseFloat(doc.defaultView.getComputedStyle(headline).fontSize) * outer * inner : 0;
-      const fonts = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
-      const slipFonts = [...doc.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
-      return { page, slip, headline: Math.round(hpx), scale: Math.round(outer * inner * 1000) / 1000, overflow: doc.documentElement.dataset.overflow || '',
-        layout: document.documentElement.className, fonts: [...new Set(fonts)].join(','), slipFonts: [...new Set(slipFonts)].join(','),
-        hScroll: document.documentElement.scrollWidth > innerWidth, firstButtonTop: Math.round(document.querySelector('[data-run]').getBoundingClientRect().top) };
+      return { page, card, hScroll: document.documentElement.scrollWidth > innerWidth, firstButtonTop: Math.round(document.querySelector('[data-run]').getBoundingClientRect().top) };
     });
     rows.push({ name, w, ...m });
-    console.log(`${name}-${w}: layout ${m.layout}, slip x${m.scale}, headline ${m.headline}px, smallest page ${m.page.px}px ("${m.page.text}"), smallest slip ${m.slip.px}px ("${m.slip.text}")${m.overflow ? `, OVERFLOW ${m.overflow}` : ''}${m.hScroll ? ', H-SCROLL' : ''}, button top ${m.firstButtonTop}, fonts [${m.fonts}] slip [${m.slipFonts}]`);
+    console.log(`${name}-${w}: smallest page ${m.page.px}px ("${m.page.text}"), smallest receipt ${m.card.px}px ("${m.card.text}")${m.hScroll ? ', H-SCROLL' : ''}, button top ${m.firstButtonTop}`);
     await page.close();
   }
 }

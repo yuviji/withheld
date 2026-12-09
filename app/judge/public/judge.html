@@ -25,12 +25,12 @@
     <section class="runs" aria-labelledby="runs-title">
       <h2 id="runs-title" class="visually-hidden">Runs</h2>
       <div class="run-list">
-        <div class="run" id="run-owner">
+        <div class="run ask-card" id="run-owner">
           <p class="who"><span class="agent-name" data-agent="owner">Agent 1799</span></p>
           <p class="owner" data-owner="owner">Owner: 21 or older</p>
           <button type="button" class="btn btn-secondary btn-block" data-run="owner">Agent 1799 pays 1.00 CCD</button>
         </div>
-        <div class="run" id="run-owner2">
+        <div class="run ask-card" id="run-owner2">
           <p class="who"><span class="agent-name" data-agent="owner2">The second owner’s agent</span></p>
           <p class="owner" data-owner="owner2">Owner: born 2008. The shop never sees the birth date.</p>
           <p class="next t-small" id="next" hidden>Now try the owner who can’t prove it.</p>
@@ -43,12 +43,7 @@
     </section>
     <div class="judge-stage" id="judge-stage">
       <p class="recorded t-small muted" id="recorded" hidden></p>
-      <figure class="slip" id="slip">
-        <div class="slip-box" id="slip-box">
-          <iframe id="slip-frame" src="/slip/deposit-slip-hero.html#shop-blank" title="Payment slip" tabindex="-1" aria-hidden="true"></iframe>
-        </div>
-        <figcaption class="visually-hidden" id="slip-says" aria-live="polite"></figcaption>
-      </figure>
+      <div id="receipt-slot"></div>
       <section class="result" id="result" aria-live="polite" hidden></section>
       <section class="checks-wrap" id="checks-wrap" aria-labelledby="checks-title" hidden>
         <h2 id="checks-title" class="t-title">Checks</h2>
@@ -57,6 +52,7 @@
     </div>
   </div>
 </main>
+<script src="/slip/sig-path.js"></script>
 <script type="module" src="/judge.js"></script>
 </body>
 </html>

@@ -489,7 +489,7 @@ test('verifier refusal: plain words on the page, the verifier\'s own message kep
   assert.doesNotMatch(row.reason, /400|cryptographic/);
 });
 
-test('the page\'s copies of the slip, signature drawer, badge and clock match their sources (sync-slip.sh -c)', () => {
+test('the page\'s copies of the signature drawer and clock match their sources (sync-slip.sh -c)', () => {
   const run = spawnSync('bash', [new URL('./public/dev/sync-slip.sh', import.meta.url).pathname, '-c'], { encoding: 'utf8' });
   assert.equal(run.status, 0, `drifted copies; run app/judge/public/dev/sync-slip.sh\n${run.stdout}${run.stderr}`);
 });

@@ -1,6 +1,7 @@
 // The judge page. It talks to the API only through app/judge/CONTRACT.md and shows only what the API read or did on
-// testnet. Every time is on the slip's clock: Zurich, labelled CET. No running counter and no timing figure anywhere.
+// testnet. Every time the page writes itself is Zurich, labelled CET. No running counter and no timing figure anywhere.
 import { zurichClock } from '/clock.js';
+import { drawWhenReady, fee, receiptView } from '/withheld/receipt-view.mjs';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -10,9 +11,10 @@ const day = (iso) => new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Zurich
 const short = (h, a = 8, b = 6) => (h && h.length > a + b + 1 ? `${h.slice(0, a)}…${h.slice(-b)}` : h);
 const curly = (s) => String(s ?? '').replace(/'/g, '’');
 
-const frame = $('slip-frame');
+// The receipt names the other signer with words already on this page. The shop's configured name is not printed here.
+const shopLabel = 'The shop';
+
 let api = { live: false, busy: false, agents: [], shop: null, recorded: [] };
-let slip = { state: 'blank', run: null }; // what the slip shows now
 let selected = 'owner';
 let running = false;
 let lastRun = null, lastOutcome = null, lastError = null; // the last finished run, for the next-step line and the retry label
@@ -20,67 +22,171 @@ let poll;
 const sentence = (s) => { const t = curly(s).trim().replace(/^./, (x) => x.toUpperCase()); return t && !/[.!?]$/.test(t) ? `${t}.` : t; };
 const same = (a, b) => curly(a).trim().toLowerCase() === curly(b).trim().toLowerCase();
 
-// The wide slip only while its 24 px small type stays at least 14 px. Below that, the slip draws its own portrait.
-const SMALLEST_SLIP = 24, FLOOR = 14;
-function layout() {
-  const w = $('judge-stage')?.clientWidth || 0;
-  const s = w / 1600;
-  const wide = w > 0 && s >= FLOOR / SMALLEST_SLIP;
-  document.body.classList.toggle('judge-wide', wide);
-  if (wide) document.body.style.setProperty('--s', s.toFixed(4));
-}
-addEventListener('resize', layout);
-layout();
-
-// ---- The slip: sent in place, never reloaded ----
 function agentFor(key) { return api.agents.find((a) => a.key === key) ?? null; }
 function agentById(id) { return api.agents.find((a) => a.agentId === id) ?? null; }
+const asks = () => curly(api.shop?.asks ?? '21 or older');
+const factLine = () => `${asks().replace(/^./, (c) => c.toUpperCase())}. Nothing else shared.`;
+const amountOf = (r) => ({ amountCcd: r?.amount ?? api.shop?.amount ?? '1.00', currency: r?.currency ?? api.shop?.currency ?? 'CCD' });
 
-function baseRun(agent) {
-  return {
-    agentName: agent?.name ?? 'Agent', badgeShort: agent?.badge ?? '', verified: agent?.status === 'Active',
-    currency: api.shop?.currency ?? 'CCD', amount: api.shop?.amount ?? '1.00', shopName: api.shop?.name ?? 'Judge shop',
-    asks: api.shop?.asks ?? '21 or older',
-  };
+function holdStage() {
+  const stage = $('judge-stage');
+  if (!stage) return;
+  const next = Math.ceil(stage.getBoundingClientRect().height);
+  const prev = parseFloat(stage.style.minHeight) || 0;
+  if (next > prev) stage.style.minHeight = `${next}px`;
 }
 
-function runFromResult(r) {
-  const agent = agentById(r.agentId) ?? agentFor(r.owner);
-  return {
-    ...baseRun(agent), agentName: r.agentName ?? agent?.name, badgeShort: r.badge ?? agent?.badge,
-    currency: r.currency ?? api.shop?.currency, amount: r.amount ?? api.shop?.amount,
-    agentKeyHex: r.agentPublicKey, paymentSigHex: r.paymentSigHex, shopKeyHex: r.shopPublicKey, shopSigHex: r.shopSigHex,
-    txHash: r.tx?.hash ?? null, slipLine: r.slipLine,
-  };
-}
-
-function says() {
-  const r = slip.run ?? {};
-  const line = {
-    blank: `${r.agentName} hasn’t signed. The ${r.shopName} line is empty. It signs when the agent’s owner proves ${r.asks}.`,
-    held: `${r.agentName} signed. The ${r.shopName} line is empty: it is checking.`,
-    accepted: `${r.agentName} signed. So did the ${r.shopName}. Under its signature: ${curly(r.slipLine)}`,
-    refused: `${r.paymentSigHex ? `${r.agentName} signed.` : 'No one signed.'} The ${r.shopName} line is empty: ${curly(r.slipLine)}`,
-    stopped: `${r.agentName} signed. The run stopped before the ${r.shopName} answered: ${curly(r.reason)}`,
-  }[slip.state];
-  return line ?? '';
-}
-
-function paintSlip(state, run) {
-  slip = { state, run };
-  frame.contentWindow?.postMessage({ slip }, location.origin);
-  $('slip-says').textContent = `Payment slip. ${says()}`; // the figure's only label: the slip's line is read once
-}
-
-addEventListener('message', (e) => {
-  if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
-  if (e.data?.slipReady && slip.run) frame.contentWindow.postMessage({ slip }, location.origin);
-  if (e.data?.slipDrawn) {
-    if (e.data.slipDrawn.kind === 'portrait') frame.style.height = `${e.data.slipDrawn.height}px`;
-    else frame.style.removeProperty('height');
-    $('slip').dataset.drawn = e.data.slipDrawn.state;
-  }
+addEventListener('resize', () => {
+  if (running) return;
+  const stage = $('judge-stage');
+  if (stage) stage.style.minHeight = '';
 });
+
+function mount(props) {
+  const el = receiptView({ shopName: shopLabel, ...props, detached: true });
+  el.classList.add('floating');
+  $('receipt-slot').replaceChildren(el);
+  drawWhenReady(el);
+  return el;
+}
+
+function blankSays(agent) {
+  const name = agent?.name ?? 'Agent';
+  return `${name} hasn’t signed. It signs when the agent’s owner proves ${asks()}.`;
+}
+
+function setStatus(el, text) {
+  const line = el?.querySelector('.sign-line.checking > span:not(.reserve)');
+  if (line && text) line.textContent = text;
+}
+
+function showBlank(key, status) {
+  selected = key;
+  $('recorded').hidden = true;
+  const agent = agentFor(key);
+  const el = mount({ pending: true, agentName: agent?.name ?? 'Agent', ...amountOf(), line: factLine(), agentSigned: false });
+  setStatus(el, status || blankSays(agent));
+}
+
+function runOf(r) {
+  const agent = agentById(r?.agentId) ?? agentFor(r?.owner) ?? agentFor(selected);
+  return {
+    agentName: r?.agentName ?? agent?.name ?? 'Agent',
+    badge: r?.badge ?? agent?.badge ?? '',
+    ...amountOf(r),
+    agentKey: r?.agentPublicKey,
+    agentSig: r?.paymentSigHex,
+    shopKey: r?.shopPublicKey,
+    shopSig: r?.shopSigHex,
+    signed: Boolean(r?.paymentSigHex),
+  };
+}
+
+// A finished run, live or recorded: the receipt, the result and the checks.
+function showResult(r) {
+  const run = runOf(r);
+  const base = {
+    agentName: run.agentName,
+    ...amountOf(r),
+    agentKey: run.signed ? run.agentKey : undefined,
+    agentSig: run.signed ? run.agentSig : undefined,
+    agentSigned: run.signed,
+  };
+  if (r.outcome === 'accepted') {
+    mount({
+      ...base,
+      line: r.slipLine || factLine(),
+      tx: r.tx,
+      fee: r.tx?.sponsorFeeCcd != null ? fee(r.tx.sponsorFeeCcd) : null,
+      badge: run.badge || null,
+      shopKey: run.shopKey,
+      shopSig: run.shopSig,
+    });
+  } else if (r.outcome === 'refused') {
+    mount({ ...base, refused: true, line: r.slipLine || r.reason || '' });
+  } else if (run.signed) {
+    const el = mount({ ...base, line: curly(r.reason || ''), tx: r.tx || undefined, shopKey: null, shopSig: null });
+    el.querySelector('.receipt-signs > .sign:last-child')?.classList.add('empty');
+  } else {
+    const el = mount({ ...base, agentSigned: false, line: 'Nothing was signed. The run stopped.' });
+    el.querySelector('.receipt-signs > .sign:last-child')?.classList.add('empty');
+  }
+  $('recorded').hidden = !r.recorded;
+  if (r.recorded) $('recorded').textContent = `Recorded run · Concordium testnet · ${day(r.at).replace(' ', '\u00a0')},\u00a0${clock(r.at)}`;
+  if (Array.isArray(r.checks)) paintChecks(r.checks);
+  paintResult(r);
+}
+
+function showHeld(current) {
+  const el = mount({
+    pending: true,
+    agentWrites: true,
+    agentName: current.agentName ?? agentFor(selected)?.name ?? 'Agent',
+    ...amountOf(current),
+    line: factLine(),
+    agentKey: current.agentKeyHex,
+    agentSig: current.paymentSigHex,
+    agentSigned: true,
+  });
+  setStatus(el, current.note || (current.signedAtLocal ? `Signed at ${current.signedAtLocal}. Waiting for the shop.` : ''));
+}
+
+// The page says what the receipt's line doesn't: why the shop signed or didn't, and what followed.
+function paintResult(r) {
+  const el = $('result');
+  if (!r) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const links = (tx, label = '') => `<p class="links">${label ? `<span class="what">${esc(label)}</span>` : ''}<span class="mono hash">${esc(short(tx.hash))}</span>
+        <a href="${esc(tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
+        <a href="${esc(tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
+  if (r.outcome === 'accepted' && r.tx) {
+    const feeNote = r.tx.senderFeeCcd === '0' ? `; ${esc(r.agentName)} paid the ${esc(r.amount)} ${esc(r.currency)} and no fee` : '';
+    const block = r.finalizedAt ? ` In a testnet block at\u00a0${esc(clock(r.finalizedAt, true))}.` : '';
+    el.innerHTML = `<p class="say">Every check passed, so the shop’s key co-signed.</p>
+      <p>As sponsor it paid the network fee${feeNote}.${block}</p>`;
+  } else if (r.outcome === 'refused') {
+    const c = r.consent;
+    el.innerHTML = `<p class="say">${esc(cause(r))}</p>
+      <p>Without the shop’s signature nothing was sent to testnet.${c?.withdrawnTx && c?.restoredTx ? ' The owner withdrew consent in one testnet transaction before this run and restored it in another after:' : ''}</p>
+      ${c?.withdrawnTx ? links(c.withdrawnTx, 'Withdrawn') : ''}${c?.restoredTx ? links(c.restoredTx, 'Restored') : ''}`;
+  } else if (r.tx) {
+    el.innerHTML = `<p class="say">Sent, but we didn’t see it finalize.</p><p>Look it up on either explorer before trying again.</p>`;
+  } else {
+    el.innerHTML = '<p class="say">Nothing was paid.</p><p>No transaction from this run reached testnet.</p>';
+  }
+}
+
+// Why a refused run was refused, in words the receipt line doesn't already print.
+function cause(r) {
+  const failed = r.checks?.find((c) => c.ok === false);
+  if (failed?.id === 'consent') return 'In the Agent Registry, the owner had withdrawn consent for this shop.';
+  const said = [failed?.reason, r.reason].filter(Boolean).map(sentence).find((t) => !same(t, r.slipLine));
+  return said ?? (failed ? `${sentence(failed.label).replace(/\.$/, '')}: fails.` : 'A check failed.');
+}
+
+function paintChecks(checks) {
+  const body = $('checks');
+  $('checks-wrap').hidden = !checks?.length;
+  body.replaceChildren();
+  for (const c of checks ?? []) {
+    const ok = c.ok === true ? 'true' : c.ok === false ? 'false' : 'null';
+    const word = ok === 'true' ? 'passes' : ok === 'false' ? 'fails' : 'not checked';
+    const why = ok === 'true' ? '' : curly(c.reason ?? '').replace(/^not checked:?\s*/i, '').replace(/^./, (x) => x.toUpperCase());
+    const tr = document.createElement('tr');
+    tr.className = ok === 'null' ? 'not-checked' : ok === 'false' ? 'failed' : 'passed';
+    const label = document.createElement('td');
+    label.className = 'label';
+    label.textContent = curly(c.label ?? '');
+    const verdict = document.createElement('td');
+    verdict.className = ok === 'false' ? 'verdict verdict-fails' : ok === 'null' ? 'verdict verdict-none' : 'verdict';
+    verdict.textContent = word;
+    const reason = document.createElement('td');
+    reason.className = 'reason';
+    reason.textContent = why;
+    tr.append(label, verdict, reason);
+    body.append(tr);
+  }
+}
 
 // ---- The runs ----
 function paintRuns() {
@@ -146,72 +252,9 @@ async function loadState() {
   api.agents ??= []; api.recorded ??= [];
 }
 
-function showBlank(key) {
-  selected = key;
-  $('recorded').hidden = true;
-  paintSlip('blank', baseRun(agentFor(key)));
-}
-
-// A finished run, live or recorded: the slip, the result and the checks.
-function showResult(r) {
-  const run = runFromResult(r);
-  if (r.outcome === 'accepted') paintSlip('accepted', run);
-  else if (r.outcome === 'refused') paintSlip('refused', run);
-  else paintSlip(run.paymentSigHex ? 'stopped' : 'blank', { ...run, reason: r.reason, note: run.paymentSigHex ? undefined : 'Nothing was signed. The run stopped.' });
-  $('recorded').hidden = !r.recorded;
-  if (r.recorded) $('recorded').textContent = `Recorded run · Concordium testnet · ${day(r.at).replace(' ', '\u00a0')},\u00a0${clock(r.at)}`;
-  paintChecks(r.checks);
-  paintResult(r);
-}
-
-// The page says what the slip can't: why the shop signed or didn't, and what followed. Never the slip's own line again.
-function paintResult(r) {
-  const el = $('result');
-  if (!r) { el.hidden = true; el.innerHTML = ''; return; }
-  el.hidden = false;
-  const links = (tx, label = '') => `<p class="links">${label ? `<span class="what">${esc(label)}</span>` : ''}<span class="mono hash">${esc(short(tx.hash))}</span>
-        <a href="${esc(tx.ccdscan)}" target="_blank" rel="noopener">CCDScan</a>
-        <a href="${esc(tx.ccdexplorer)}" target="_blank" rel="noopener">CCDExplorer</a></p>`;
-  if (r.outcome === 'accepted' && r.tx) {
-    const fee = r.tx.senderFeeCcd === '0' ? `; ${esc(r.agentName)} paid the ${esc(r.amount)} ${esc(r.currency)} and no fee` : '';
-    const block = r.finalizedAt ? ` In a testnet block at\u00a0${esc(clock(r.finalizedAt, true))}.` : '';
-    el.innerHTML = `<p class="say">Every check passed, so the shop’s key co-signed.</p>
-      <p>As sponsor it paid the network fee${fee}.${block}</p>
-      ${links(r.tx)}`;
-  } else if (r.outcome === 'refused') {
-    const c = r.consent;
-    el.innerHTML = `<p class="say">${esc(cause(r))}</p>
-      <p>Without the shop’s signature nothing was sent to testnet.${c?.withdrawnTx && c?.restoredTx ? ' The owner withdrew consent in one testnet transaction before this run and restored it in another after:' : ''}</p>
-      ${c?.withdrawnTx ? links(c.withdrawnTx, 'Withdrawn') : ''}${c?.restoredTx ? links(c.restoredTx, 'Restored') : ''}`;
-  } else {
-    el.innerHTML = r.tx
-      ? `<p class="say">Sent, but we didn’t see it finalize.</p><p>Look it up on either explorer before trying again.</p>${links(r.tx)}`
-      : '<p class="say">Nothing was paid.</p><p>No transaction from this run reached testnet.</p>';
-  }
-}
-
-// Why a refused run was refused, in words the slip doesn't already print.
-function cause(r) {
-  const failed = r.checks?.find((c) => c.ok === false);
-  if (failed?.id === 'consent') return 'In the Agent Registry, the owner had withdrawn consent for this shop.';
-  const said = [failed?.reason, r.reason].filter(Boolean).map(sentence).find((t) => !same(t, r.slipLine));
-  return said ?? (failed ? `${sentence(failed.label).replace(/\.$/, '')}: fails.` : 'A check failed.');
-}
-
-const VERDICT = { true: 'passes', false: '<span class="fails">fails</span>', null: 'not checked' };
-function paintChecks(checks) {
-  $('checks-wrap').hidden = !checks?.length;
-  $('checks').innerHTML = (checks ?? []).map((c) => {
-    const ok = c.ok === true ? 'true' : c.ok === false ? 'false' : 'null'; // anything but true or false is "not checked"
-    const why = ok === 'true' ? '' : esc(curly(c.reason ?? '').replace(/^not checked:?\s*/i, '').replace(/^./, (x) => x.toUpperCase()));
-    return `<tr class="${ok === 'null' ? 'not-checked' : ok === 'false' ? 'failed' : 'passed'}">
-      <td class="label">${esc(curly(c.label))}</td><td class="verdict">${VERDICT[ok]}</td><td class="why">${why}</td></tr>`;
-  }).join('');
-}
-
 // One sentence beside the action for each step while testnet works.
 const STEP = {
-  start: (a) => `Asking the ${api.shop?.name ?? 'Judge shop'} for payment terms for ${a}.`,
+  start: (a) => `Asking the shop for payment terms for ${a}.`,
   asked: () => 'The shop asked: 21 or older?',
   proved: (a, e) => (e.ok ? `Proof made. ${a} is signing the payment.` : 'No proof could be made for this owner.'),
   signed: () => 'Signed. The shop is checking the proof and the Agent Registry.',
@@ -222,27 +265,29 @@ const STEP = {
 function showRecorded(r, key) {
   if (!r) return;
   fail('');
+  holdStage();
   selected = r.owner;
   showResult(r);
   lastRun = key; lastOutcome = r.outcome;
   paintRuns();
-  bringSlipIntoView();
+  bringResultIntoView();
 }
 
 async function run(key) {
   fail('');
   if (!api.live) { showRecorded(recordedFor(key), key); return; }
+  holdStage();
   running = true;
   selected = key;
   const agent = agentFor(key);
   const name = agent?.name ?? 'The agent';
-  let current = baseRun(agent);
+  let current = { agentName: name, ...amountOf() };
   showBlank(key);
   paintChecks(null);
   paintResult(null);
   paintRuns();
   say(STEP.start(name), 'run');
-  bringSlipIntoView();
+  bringResultIntoView();
 
   let done = null;
   try {
@@ -276,8 +321,7 @@ async function run(key) {
     lastRun = key; lastOutcome = done.outcome; lastError = done.outcome === 'error' ? key : null;
   } catch (err) {
     lastError = key;
-    // Said once: on the slip when the agent had signed (the stopped slip prints the reason), else beside the buttons.
-    if (current.paymentSigHex) { paintSlip('stopped', { ...current, reason: err.message }); paintResult({ outcome: 'error', tx: current.tx }); }
+    if (current.paymentSigHex) showResult({ outcome: 'error', reason: err.message, tx: current.tx, agentName: current.agentName, amount: current.amountCcd, currency: current.currency, paymentSigHex: current.paymentSigHex, agentPublicKey: current.agentKeyHex });
     else fail(err.message);
   } finally {
     running = false;
@@ -294,27 +338,34 @@ function step(e, current, name) {
   switch (e.event) {
     case 'asked':
       current = { ...current, note: `Asked at ${at}: ${curly(e.statement ?? api.shop?.asks ?? '21 or older')}?` };
-      paintSlip('blank', current);
+      showBlank(selected, current.note);
       break;
     case 'proved':
       current = { ...current, note: e.ok ? 'Proof made.' : 'No proof could be made.' };
-      paintSlip('blank', current);
+      showBlank(selected, current.note);
       break;
     case 'signed':
       current = { ...current, note: undefined, agentKeyHex: e.agentPublicKey, paymentSigHex: e.paymentSigHex, signedAtLocal: at };
-      paintSlip('held', current);
+      showHeld(current);
       break;
     case 'checked':
       paintChecks(e.checks);
       current = { ...current, note: e.sign ? 'Checks passed. The shop is co-signing.' : 'A check failed.' };
-      paintSlip('held', current);
+      showHeld(current);
       break;
     case 'submitted':
-      current = { ...current, note: undefined, shopKeyHex: e.shopPublicKey, shopSigHex: e.shopSigHex, txHash: e.tx?.hash, tx: e.tx,
-        slipLine: `${curly(api.shop?.asks ?? '21 or older').replace(/^./, (c) => c.toUpperCase())}. Nothing else shared.` };
-      paintSlip('accepted', current);
-      break;
-    case 'error': // the done line that follows draws the stopped slip and says why, once
+      current = { ...current, shopKeyHex: e.shopPublicKey, shopSigHex: e.shopSigHex, tx: e.tx, slipLine: factLine() };
+      mount({
+        agentName: current.agentName,
+        ...amountOf(current),
+        line: current.slipLine,
+        tx: e.tx,
+        agentKey: current.agentKeyHex,
+        agentSig: current.paymentSigHex,
+        shopKey: e.shopPublicKey,
+        shopSig: e.shopSigHex,
+        agentSigned: true,
+      });
       break;
     default:
   }
@@ -322,9 +373,9 @@ function step(e, current, name) {
   return current;
 }
 
-function bringSlipIntoView() {
+function bringResultIntoView() {
   if (matchMedia('(min-width: 700px)').matches) return;
-  $('slip').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  $('judge-stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 for (const b of document.querySelectorAll('[data-run]')) b.addEventListener('click', () => run(b.dataset.run));
@@ -351,7 +402,7 @@ try {
     paintRuns();
   } else showBlank('owner');
 } catch {
-  fail('Couldn’t reach the server. The slip below is blank; reload to try again.');
-  paintSlip('blank', baseRun(null));
+  fail('Couldn’t reach the server. Reload to try again.');
+  showBlank('owner');
   for (const b of document.querySelectorAll('[data-run]')) b.disabled = true;
 }

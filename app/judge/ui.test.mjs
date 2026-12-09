@@ -365,7 +365,6 @@ test('public copy: no "signs only if" and none of the banned words on the pages 
     const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/nothing else shared/gi, '');
     assert.doesNotMatch(text, banned, file);
   }
-  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, 'slip/deposit-slip-hero.html'), 'utf8'), /Signs only if|Co-signs only while/, 'the slip’s rule line');
 });
 
 test('receipt page: the ID check row is hidden until the receipt has an audit record', () => {
@@ -508,10 +507,13 @@ test('stepButton on a phone: the short form of each step, once (no parenthesis, 
   assert.equal(shortStep('Opening a testnet account'), 'Opening a testnet account');
 });
 
-test('the judge page’s shop is named apart from the product shop, and the slip fallback says so too', () => {
+test('the judge page’s shop is named apart from the product shop, and the page does not print that name', () => {
   const judge = fs.readFileSync(path.join(PUBLIC, 'judge.js'), 'utf8');
+  const html = fs.readFileSync(path.join(PUBLIC, 'judge.html'), 'utf8');
   assert.match(fs.readFileSync(new URL('./lib/config.mjs', import.meta.url), 'utf8'), /name: 'Judge shop'/);
   assert.ok(!/\?\? 'Wine shop'/.test(judge));
+  assert.ok(!judge.includes('Judge shop') && !html.includes('Judge shop'));
+  assert.ok(!judge.includes('Payment slip') && !html.includes('Payment slip'));
 });
 
 test('receipt page states: co-signed and agent Active shows the badge; co-signed with the agent unread is Paid without it; not co-signed is neutral', async () => {

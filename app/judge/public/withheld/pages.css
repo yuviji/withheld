@@ -364,41 +364,87 @@ body.agent-revoked .create-toggle { display: none !important; }
 .page-judge .judge-main { padding-top: var(--space-5); padding-bottom: var(--space-8); }
 .page-judge #live-off:not([hidden]) { margin-top: var(--space-3); }
 .page-judge .judge-grid { display: grid; gap: var(--space-6); margin-top: var(--space-5); align-items: start; }
+.page-judge .judge-grid > * { min-width: 0; }
 .page-judge .run-list { display: grid; gap: var(--space-5); }
+.page-judge .run.ask-card { box-shadow: var(--shadow-float); }
 .page-judge .who { font-weight: var(--weight-ui); }
 .page-judge .owner { margin-top: var(--space-1); }
-.page-judge .run .btn { margin-top: var(--space-3); width: 100%; white-space: normal; height: auto; min-height: var(--button-desktop); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.page-judge .run .btn { margin-top: var(--space-4); width: 100%; white-space: normal; height: auto; min-height: var(--button-desktop); padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .page-judge .next { margin-top: var(--space-3); }
 .page-judge #also { margin-top: var(--space-4); }
-.page-judge .working { margin-top: var(--space-3); }
-.page-judge .working:empty { display: none; }
+.page-judge .working { margin-top: var(--space-3); min-height: calc(var(--lh-small) * 2); }
+.page-judge .working:empty { visibility: hidden; }
+.page-judge #error { margin: var(--space-3) 0 0; padding: 0; border: 0; min-height: var(--lh-small); }
+.page-judge #error:empty { display: block; visibility: hidden; }
 .page-judge .recorded:not([hidden]) { margin-bottom: var(--space-3); }
-.page-judge .slip-box { position: relative; overflow: hidden; width: 100%; background: var(--paper); }
-.page-judge.judge-wide .slip-box { width: calc(1600px * var(--s)); height: calc(1000px * var(--s)); }
-.page-judge.judge-wide .slip-box iframe { position: absolute; top: 0; left: 0; width: 1600px; height: 1000px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
-.page-judge:not(.judge-wide) .slip-box iframe { display: block; width: 100%; height: 1000px; border: 0; }
-.page-judge .result { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--measure); }
+.page-judge #judge-stage { scroll-margin-top: var(--space-4); min-height: 520px; }
+/* Unsigned columns keep the rule and drop the empty well. The stage min-height is the finished receipt. */
+.page-judge .receipt-pending .sign-sub.hold,
+.page-judge .receipt-pending .sign-anchor.reserve,
+.page-judge .receipt-pending .receipt-foot.hold,
+.page-judge .receipt-pending .receipt-tear { display: none; }
+.page-judge #receipt-slot { min-width: 0; }
+.page-judge .receipt { padding: var(--space-6) var(--space-6) var(--space-5); }
+.page-judge .receipt-head { align-items: flex-start; }
+.page-judge .receipt-shop { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); overflow-wrap: anywhere; }
+.page-judge .receipt-meta { margin-top: var(--space-1); }
+.page-judge .receipt-amount { font-size: var(--text-title); line-height: var(--lh-lead); letter-spacing: var(--track-title); }
+.page-judge .receipt-signs { margin-top: var(--space-6); gap: var(--space-6); align-items: start; }
+.page-judge .sign-mark,
+.page-judge .sign.empty .sign-mark { height: 84px; }
+.page-judge .sign.empty .sign-mark,
+.page-judge .sign.pending .sign-mark { height: 8px; }
+.page-judge .sign-mark svg { height: 80px; }
+.page-judge .sign-name { margin-top: var(--space-3); overflow-wrap: anywhere; }
+.page-judge .sign-sub { min-height: 32px; margin-top: var(--space-2); }
+.page-judge .sign-line { margin-top: var(--space-2); font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+.page-judge .sign-line .reserve { font-size: var(--text-lead); line-height: var(--lh-lead); letter-spacing: var(--track-lead); }
+.page-judge .sign-line.checking { font-size: var(--text-small); line-height: var(--lh-small); letter-spacing: 0; }
+.page-judge .sign-line .nb { white-space: normal; }
+.page-judge .receipt-tear { margin-top: var(--space-6); }
+.page-judge .receipt-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-4); }
+.page-judge .receipt-foot > span:first-child { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.page-judge .receipt-foot .hash { color: var(--withheld); white-space: normal; overflow-wrap: anywhere; }
+.page-judge .receipt-foot .links { justify-content: flex-end; flex-wrap: wrap; }
+.page-judge .result { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--measure); min-width: 0; }
 .page-judge .result .say { font-weight: var(--weight-ui); }
-.page-judge .result .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline; }
+.page-judge .result .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline; min-width: 0; }
 .page-judge .result .links a { min-height: var(--hit-min); display: inline-flex; align-items: center; }
-.page-judge .checks-wrap { margin-top: var(--space-6); }
+.page-judge .result .hash { overflow-wrap: anywhere; }
+.page-judge .checks-wrap { margin-top: var(--space-6); min-width: 0; }
 .page-judge .checks-wrap h2 { margin-bottom: var(--space-2); }
-.page-judge .fails { color: var(--refused); font-weight: var(--weight-strong); }
-@media (min-width: 800px) {
+.page-judge .checks,
+.page-judge .checks tbody { display: block; width: 100%; }
+.page-judge .checks { table-layout: auto; margin-top: 0; overflow-wrap: anywhere; }
+.page-judge .checks tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); align-items: baseline; width: 100%; padding: 10px 0; border-top: 0; border-bottom: 1px solid var(--rule); }
+.page-judge .checks td { border: 0; padding: 0; width: auto; }
+.page-judge .checks td.verdict { text-align: right; white-space: nowrap; }
+.page-judge .checks td.reason { grid-column: 1 / -1; margin: 2px 0 0; color: var(--withheld); }
+.page-judge .checks td.reason:empty { display: none; }
+.page-judge .verdict-fails { font-weight: var(--weight-strong); }
+@media (min-width: 700px) {
   .page-judge .run-list { grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: start; }
+}
+@media (min-width: 1100px) {
+  .page-judge .judge-grid { grid-template-columns: minmax(0, 1fr) minmax(320px, 560px); }
+  .page-judge .run-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
   .page-judge .judge-grid { display: flex; flex-direction: column; align-items: stretch; }
-  .page-judge .judge-stage { display: contents; }
   .page-judge .runs,
+  .page-judge .judge-stage,
   .page-judge .recorded,
-  .page-judge .slip,
   .page-judge .result,
   .page-judge .checks-wrap { width: 100%; min-width: 0; }
-  .page-judge .runs { order: 1; }
-  .page-judge .recorded { order: 2; }
-  .page-judge .slip { order: 3; }
-  .page-judge .result { order: 4; }
-  .page-judge .checks-wrap { order: 5; }
+  .page-judge #judge-stage { min-height: 720px; }
   .page-judge .run .btn { min-height: var(--button-phone); }
+  .page-judge .receipt { padding: var(--space-5) var(--space-4) var(--space-4); }
+  .page-judge .receipt-signs { gap: var(--space-5); }
+  .page-judge .sign-mark,
+  .page-judge .sign.empty .sign-mark { height: 64px; }
+  .page-judge .sign.empty .sign-mark,
+  .page-judge .sign.pending .sign-mark { height: 8px; }
+  .page-judge .sign-mark svg { height: 58px; width: 72%; }
+  .page-judge .receipt-foot { grid-template-columns: 1fr; gap: var(--space-2); }
+  .page-judge .receipt-foot .links { justify-content: flex-start; }
 }
