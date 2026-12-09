@@ -1,5 +1,5 @@
-// The shop's proof request, as the owner app sees it: "Demo wine shop asks: are you 21 or older?". The agent's run
-// stops there; the owner approves (one tap: a demo owner's proof is made here, a wallet owner's in the browser) or
+// The shop's proof request, as the owner app sees it: "Wine shop asks: are you 21 or older?". The agent's run
+// stops there; the owner approves (one tap: a test owner's proof is made here, a wallet owner's in the browser) or
 // declines; then the agent's run resumes. Requests and answers are sealed tokens the owner app carries; nothing is
 // stored. An approval also returns the shop's grant token, which the agent carries to that shop from then on.
 import { randomBytes } from 'node:crypto';
@@ -11,7 +11,7 @@ export function createRequest(ctx, { agentId, owner, shopKey, shopRequest, instr
   const policy = ctx.shops[shopKey].policy;
   const request = {
     id: `req-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`, agentId: String(agentId), owner, shop: shopKey,
-    shopName: policy.name, asks: policy.fact, question: `${policy.name} asks: are you ${policy.fact}?`,
+    shopName: policy.name, asks: policy.fact, question: policy.question ?? `${policy.name} asks: are you ${policy.fact}?`,
     instruction, ignoreLimit: Boolean(ignoreLimit), createdAt: new Date().toISOString(),
     // What a wallet owner's browser proves: requestVerifiablePresentation(challenge, credentialStatements).
     challenge: shopRequest.challenge, credentialStatements: shopRequest.credentialStatements, shopToken: shopRequest.token,

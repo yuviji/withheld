@@ -6,7 +6,7 @@ import { AccountStatementBuild, EU_MEMBERS, IDENTITY_SUBJECT_SCHEMA, MIN_DATE, W
 export const VERIFIER = 'https://web3id-verifier.testnet.concordium.com/v0/verify';
 export const IDENTITY_PROVIDER = 0; // the testnet's "Test IDP (Personal)"
 export const EEA = [...EU_MEMBERS, 'IS', 'LI', 'NO'];
-export { MIN_DATE };
+export { EU_MEMBERS, MIN_DATE };
 
 export async function hostedVerify(presentationJson, { url = VERIFIER, fetchImpl = fetch } = {}) {
   const res = await fetchImpl(url, {
