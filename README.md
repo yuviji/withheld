@@ -2,6 +2,8 @@
 
 **An AI agent buys for you. You, its owner, are identity-verified with Concordium, and each shop learns the one fact it needs, like "21 or older". Never your name.**
 
+**What's Concordium's and what's ours.** Concordium provides the ID and its proof (Concordium ID, Verify & Access), the Agent Registry, the Agent Card and the Verified by Concordium badge, the hosted Agent Registry MCP, and x402 on Concordium. Withheld is the step between them: before a shop co-signs an agent's x402 payment, the owner's Concordium ID proof of one fact has to check out. The payment is in test CCD.
+
 <p align="center"><img src="design/readme/01-receipt.png" width="461" alt="A receipt from the Demo wine shop for 18 CCD, paid by Agent 1926 on Mon, Dec 7, 12:46 AM PST, for Ridge Line Red 2019, 1 bottle. Two blue signatures sit side by side on two lines: Agent 1926, with the Concordium badge and the badge string JyP9WR6T…StYRCt, and the Demo wine shop, whose line reads &quot;21 or older. Name withheld.&quot; Below: &quot;Fee 7.30 CCD, paid by the shop.&quot;, the transaction hash 6725b25e…86d57d, and links to CCDExplorer and CCDScan."></p>
 
 This is a recorded payment on Concordium testnet. Agent 1926 bought a bottle of Ridge Line Red 2019 from the Demo wine shop. The app draws each blue signature from the signer's own key.
@@ -33,7 +35,7 @@ The same instruction, "buy a red under 20 CCD", from two demo owners. The agent 
 
 1. **Instruction.** The owner tells the agent what to buy, in plain words.
 2. **Plan.** The agent plans the order with Grok (xAI). Grok sees the instruction, the shop's catalog and the agent's limit. It never sees who the owner is. Our code checks every line of the plan against the catalog and the limit.
-3. **402.** The agent asks the shop to check out. The shop answers x402's `402 Payment Required` with the price and a one-time request for one fact, such as "21 or older". That is Concordium's Verify & Pay framing: the fact and the payment, asked together, in test CCD.
+3. **402.** The agent asks the shop to check out. The shop answers x402's `402 Payment Required` with the price and a one-time request for one fact, such as "21 or older".
 4. **One proof.** The owner approves once for that shop. Their Concordium ID proof shows the fact and keeps every other attribute hidden.
 5. **Nine checks.** The agent signs the payment from its registered wallet. Before its key co-signs, the shop checks:
    - an x402 payment signed for this order
@@ -75,11 +77,11 @@ Each accepted payment's memo names the agent, the shop and a one-time order refe
 | Component | How Withheld uses it |
 | --- | --- |
 | Concordium ID and identity providers | Demo owners and agents get accounts on identities issued by Concordium's Test Identity Provider (fictional attributes); a wallet owner brings their own. The owner proves one attribute fact, "21 or older", as a zero-knowledge verifiable presentation, checked at Concordium's hosted verifier. The shop also checks that the proof's credential belongs to the agent's registered owner. |
-| Verify & Pay | At checkout the shop answers 402 with the price and a request for one fact. It checks the owner's Concordium ID proof again before it co-signs the x402 payment in test CCD. |
+| Verify & Access | Concordium's name for a proof of one fact. The owner proves that fact as a zero-knowledge proof, checked at Concordium's hosted verifier, on testnet. |
+| Verify & Pay | Concordium's name for checking identity and paying in one step. Its AI-agent version is on Concordium's roadmap for January 2027. Withheld does that check-then-pay shape today on testnet: the check, then an x402 payment co-signed by the shop, in test CCD. |
 | Agent Registry (CIS-8004) | Owners register agents, bind each to its own wallet and revoke them on the testnet registry. The shop reads status, owner and wallet at every payment. The owner's consent per fact per shop (`withheld.consent.<shop>`) and spending limit (`withheld.limit`) are registry metadata that the owner alone can write. |
-| Agent Registry MCP (hosted) | The shop's registry reads (status, owner, wallet, consent, spending limit) go through Concordium's hosted Agent Registry MCP at `agent-registry-mcp.concordium.com/mcp` ([`registry.mjs`](packages/withheld-shop/src/registry.mjs)). `/api/v1/networks` reads the testnet and mainnet registries through it too. |
-| ERC-8004 Agent Cards | Withheld serves each new agent's card at `/cards/<id>.json`, carrying the Verified by Concordium badge, and pins its SHA-256 on chain. The route refuses to serve bytes that don't hash to the pin. |
-| Verified by Concordium badge | The owner app shows the official badge while the registry says Active and hides it once the agent is revoked. Receipts carry it for accepted payments, never for a refusal. |
+| Agent Registry MCP (hosted) | Concordium's server. The shop's registry reads (status, owner, wallet, consent, spending limit) go through it at `agent-registry-mcp.concordium.com/mcp` ([`registry.mjs`](packages/withheld-shop/src/registry.mjs)). `/api/v1/networks` reads the testnet and mainnet registries through it too. It holds no key and sends no transaction. |
+| Agent Card and Verified by Concordium badge | Each agent's card is served at `/cards/<id>.json` with its SHA-256 pinned on chain. The route refuses to serve bytes that don't hash to the pin. The owner app shows the official badge with its badge string while the registry says Active, and hides it once the agent is revoked. Accepted receipts show the same pair. |
 | x402 with sponsored transactions | The agent signs an x402 payment from its registered wallet. The shop's sponsor key co-signs, pays the network fee and submits, so the agent pays no fee. The 9 checks run before that signature. |
 | Concordium Wallet for Web | The owner app can sign in with a wallet's ID proof and hand every owner action to the wallet to sign. The server side and the exact transaction payloads are proven on testnet with a stand-in wallet that signs those payloads. The extension's own signing screens are not tested yet. |
 
