@@ -6,9 +6,13 @@ import { h } from './ui.mjs';
 export const ATTRIBUTES = [['Name', 112], ['Birth date', 72], ['Nationality', 60], ['Country of residence', 84], ['ID document number', 104]];
 
 // The fact a shop may ask for, and the attribute it is read from.
-const READS = { '21 or older': 'Birth date', 'EU/EEA resident': 'Country of residence' };
-
-export const attributeFor = (asks) => READS[String(asks ?? '').trim()] ?? null;
+export const attributeFor = (asks) => {
+  const fact = String(asks ?? '').trim().toLowerCase();
+  if (/^\d+ or older$|^under \d+$/.test(fact)) return 'Birth date';
+  if (/^lives in |^eu\/eea resident$/.test(fact)) return 'Country of residence';
+  if (/ citizen$/.test(fact)) return 'Nationality';
+  return null;
+};
 
 // The five rows, each either a withheld bar or the one fact shown. An unknown fact has no row to open: all stay withheld.
 export function factRows(asks) {

@@ -1,41 +1,57 @@
-// A shop as a card: its art, its name and the one fact it learns, the rest of a person's ID drawn redacted. Used by
-// the shop directory (/shops) and the owner app's last onboarding step. Only shops this deploy runs (GET /api/v1
-// status.shops) get a card; "Run a shop" leads to the docs.
-import { bottleSrc, sealSvg } from './bottle.mjs';
+// The shop market: every shop this deploy runs (GET /api/v1 status.shops) as a tile with its engraving, its name and
+// the one fact it asks, sorted by that fact. Used by the shop directory (/shops) and the owner app's last onboarding
+// step. Only shops this deploy runs get a tile; "Your shop" leads to the docs.
+import { artSvg } from './shop-art.mjs';
+import { bottleSrc } from './bottle.mjs';
+import { ticketSvg } from './ticket-art.mjs';
 import { h } from './ui.mjs';
 
-// The art a shop shows on its card, by the kind of thing it sells.
-const ART = {
-  wine: () => h('img', { src: bottleSrc('red'), alt: '', class: 'sc-bottle' }),
-};
+const GROUPS = ['Age', 'Where you live', 'Citizenship'];
 
-function art(key) {
-  const make = ART[key];
-  if (make) return make();
-  const s = h('span', { class: 'sc-seal' });
-  s.innerHTML = sealSvg();
-  return s;
+// The engraving a shop shows on its tile: wine is its bottle, the rail pass its ticket, the rest drawn in shop-art.mjs.
+function art(shop) {
+  if (shop.key === 'wine') return h('img', { src: bottleSrc('red'), alt: '', class: 'sc-bottle' });
+  const span = h('span', { class: 'sc-svg' });
+  span.innerHTML = shop.art === 'ticket' ? ticketSvg('') : artSvg(shop.art ?? '') || artSvg('stamp');
+  return span;
 }
 
-// agentId: link straight to the agent console for this shop; else the storefront.
-export function shopCard(shop, { agentId = null } = {}) {
-  const href = agentId ? `/agent?${new URLSearchParams({ agent: agentId, shop: shop.key })}` : `/shop/${encodeURIComponent(shop.key)}`;
-  return h('li', { class: 'shop-card', dataset: { shop: shop.key } },
-    h('a', { href, class: 'sc-link' },
-      h('span', { class: 'sc-art', 'aria-hidden': 'true' }, art(shop.key)),
-      h('span', { class: 'sc-body' },
-        h('span', { class: 'sc-name' }, shop.name),
-        h('span', { class: 'sc-learns' }, h('span', { class: 'sc-fact' }, shop.asks)),
-        h('span', { class: 'sc-rest', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-        h('span', { class: 'sc-go' }, agentId ? `Send Agent ${agentId}` : 'Open', ' ', h('span', { 'aria-hidden': 'true' }, '→')))));
+export function shopCard(shop) {
+  return h('li', { class: 'shop-card', dataset: { shop: shop.key, fact: shop.short ?? shop.asks } },
+    h('a', { href: `/shop/${encodeURIComponent(shop.key)}`, class: 'sc-link' },
+      h('span', { class: 'sc-art', 'aria-hidden': 'true' }, art(shop)),
+      h('span', { class: 'sc-name' }, shop.name),
+      h('span', { class: 'sc-fact' }, shop.short ?? shop.asks)));
 }
 
 export function addShopCard() {
   return h('li', { class: 'shop-card add' },
     h('a', { href: '/docs', class: 'sc-link' },
       h('span', { class: 'sc-art', 'aria-hidden': 'true' }, h('span', { class: 'sc-plus' }, '+')),
-      h('span', { class: 'sc-body' },
-        h('span', { class: 'sc-name' }, 'Your shop'),
-        h('span', { class: 'sc-learns muted' }, 'Ask for one fact'),
-        h('span', { class: 'sc-go' }, 'Docs', ' ', h('span', { 'aria-hidden': 'true' }, '→')))));
+      h('span', { class: 'sc-name' }, 'Your shop'),
+      h('span', { class: 'sc-fact muted' }, 'Ask for one fact')));
+}
+
+// The market: fact filter chips over the shops, grouped by what they ask about. -> a node.
+export function market(shops, { addCard = true } = {}) {
+  const facts = [];
+  for (const g of GROUPS) for (const s of shops.filter((x) => (x.group ?? 'Age') === g)) if (!facts.includes(s.short)) facts.push(s.short);
+  let on = null;
+  const sections = h('div', { class: 'market-groups' });
+  const chips = h('div', { class: 'market-chips', role: 'group', 'aria-label': 'Filter by fact' });
+  const draw = () => {
+    for (const b of chips.children) b.setAttribute('aria-pressed', String((b.dataset.fact || null) === on));
+    sections.replaceChildren(...GROUPS.map((g) => {
+      const list = shops.filter((s) => (s.group ?? 'Age') === g && (!on || s.short === on));
+      if (!list.length) return null;
+      return h('section', { class: 'market-group', 'aria-label': g },
+        on ? null : h('h2', { class: 'market-head t-small muted t-ui' }, g),
+        h('ul', { class: 'shop-cards' }, ...list.map(shopCard)));
+    }).filter(Boolean));
+    if (addCard && !on) sections.append(h('ul', { class: 'shop-cards own' }, addShopCard()));
+  };
+  const chip = (label, fact) => h('button', { type: 'button', class: 'chip', dataset: { fact: fact ?? '' }, 'aria-pressed': 'false', onclick: () => { on = fact; draw(); } }, label);
+  chips.append(chip('All', null), ...facts.map((f) => chip(f, f)));
+  draw();
+  return h('div', { class: 'market' }, shops.length > 1 ? chips : null, sections);
 }

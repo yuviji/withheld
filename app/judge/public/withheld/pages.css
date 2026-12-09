@@ -319,3 +319,13 @@ body.agent-revoked .create-toggle { display: none !important; }
   .storefront .art { --h: 300px !important; }
   .storefront .bottle-stage { overflow: hidden; }
 }
+
+/* storefront: one fact chip, one buy row, one action */
+.storefront .fact-chip { margin: var(--space-5) 0 0; }
+.storefront .fact-chip .sc-fact { display: inline-block; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--ink); font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-ui); }
+.buy-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: var(--space-3); }
+.buy-row select, .buy-row input { height: var(--button-desktop); min-width: 0; padding: 0 var(--space-4); border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--paper); font: inherit; color: var(--ink); }
+.buy-row input { text-align: center; }
+#no-agent { margin-top: 0; }
+.shop-main .art .shop-art { display: flex; align-items: center; justify-content: center; inset: 0 -100%; }
+.shop-main .art .shop-art svg { height: 100%; width: auto; }

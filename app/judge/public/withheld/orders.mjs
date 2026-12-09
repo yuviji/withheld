@@ -1,5 +1,5 @@
 // What the shop's checkout page hands the agent console: an instruction the agent's planner reads back as this item.
-export const instructionFor = (item, qty = 1) => `buy ${qty} ${qty === 1 ? 'bottle' : 'bottles'} of ${item.name}`;
+export const instructionFor = (item, qty = 1) => `buy ${qty} of ${item.name}`;
 
 // One line per agent run event (ARCHITECTURE.md, "Agent run stream"), in the console's voice (design/system/DIRECTION.md
 // §7, Step): the runner's own lines verbatim where it writes one, a fixed template from the event's fields otherwise.

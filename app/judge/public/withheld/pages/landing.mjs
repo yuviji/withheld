@@ -1,10 +1,9 @@
-// Landing: the recorded receipt and whether this deploy can create accounts (GET /api/v1). The receipt is Agent 1926's
+// Landing: the recorded receipt. It is Agent 1926's
 // purchase at the product's Wine shop (sponsor 2yHPLU4B…), so the shop signs here in the same hand as on every
 // other page. Facts from the shop's chain read-back (/shops/wine/receipts/<tx>); both signatures from the transaction
 // itself (gRPC getBlockItems: sender and sponsor signature 0/0); the bottle from the pay response.
-import { api } from '../api.mjs';
 import { receiptView } from '../receipt-view.mjs';
-import { $, fail, say } from '../ui.mjs';
+import { $ } from '../ui.mjs';
 
 const recorded = {
   shopName: 'Wine shop', agentName: 'Agent 1926', amountCcd: '18', at: '2026-12-07T08:46:59.033Z',
@@ -27,14 +26,4 @@ $('#recorded-receipt').replaceChildren(receipt);
 if (!seen && !reduced) {
   try { sessionStorage.setItem('withheld.inked', '1'); } catch { /* private mode: it plays again next visit */ }
   document.fonts.ready.then(() => setTimeout(() => receipt.cosign(recorded), 400));
-}
-
-const status = $('#status');
-try {
-  const s = await api.status();
-  say(status, s.ready ? 'Live on Concordium testnet' : 'Concordium testnet · read-only right now');
-  status.parentElement.classList.toggle('is-live', Boolean(s.ready));
-  if (!s.ready) status.title = `Can’t create owners or agents (missing ${s.missing.join(', ')}).`;
-} catch (err) {
-  fail(status, err);
 }

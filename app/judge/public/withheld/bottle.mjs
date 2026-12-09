@@ -1,6 +1,9 @@
 // A shop item's art, engraved in the receipt's one ink. Wine: the Grok Imagine steel engravings (design/assets/prompts.md,
 // A-1 to A-4), one per colour, with the vintage set on the blank label in HTML. A rail pass: a ticket engraved in code.
-// Anything else: the shop's seal. The art is decoration (aria-hidden); the item's name is the page's heading.
+// Every other shop: its own engraving (shop-art.mjs). Anything unknown: the shop's seal. The art is decoration (aria-hidden); the item's name is the page's heading.
+
+import { artSvg } from './shop-art.mjs';
+import { ticketSvg } from './ticket-art.mjs';
 
 // The blank label on each engraving, in % of the image (measured on the 600×1200 originals). The art ships as ink on a
 // transparent ground, so the label is laid in paper behind the ink: its fine outline stays the engraving's own.
@@ -44,24 +47,13 @@ export function drawBottle(el, name, _sub, colour = 'red') {
   swap(el, art, img);
 }
 
-// A pass, drawn as an engraved ticket: guilloche bands, a perforated stub, the days as its one numeral.
+// A pass, drawn as an engraved ticket (ticket-art.mjs).
 export function drawTicket(el, name) {
   if (!el) return;
-  const days = /(\d+)-day/.exec(name ?? '')?.[1] ?? '';
-  const waves = Array.from({ length: 9 }, (_, n) => {
-    const y = 34 + n * 3.2;
-    const pts = Array.from({ length: 41 }, (_, i) => `${(20 + i * 4.5).toFixed(1)},${(y + Math.sin(i * 0.55 + n * 0.7) * 2.4).toFixed(2)}`);
-    return `<polyline points="${pts.join(' ')}"/>`;
-  }).join('');
-  const holes = Array.from({ length: 13 }, (_, i) => `<circle cx="168" cy="${14 + i * 7.4}" r="1.3"/>`).join('');
   const art = document.createElement('div');
   art.className = 'engraved ticket-art';
   art.setAttribute('aria-hidden', 'true');
-  art.innerHTML = `<svg viewBox="0 0 220 120"><g fill="none" stroke="#15171C" stroke-width=".5">
-    <rect x="6" y="6" width="208" height="108" rx="8" stroke-width="1"/><rect x="11" y="11" width="198" height="98" rx="5"/>
-    <g stroke="#666B74">${waves}</g></g><g fill="#15171C">${holes}</g>
-    <text x="192" y="72" text-anchor="middle" font-size="30" font-family="Source Serif 4, Georgia, serif" fill="#15171C">${days}</text>
-    <text x="192" y="88" text-anchor="middle" font-size="7" letter-spacing="1.5" fill="#666B74">DAYS</text></svg>`;
+  art.innerHTML = ticketSvg(/(\d+)-day/.exec(name ?? '')?.[1] ?? '');
   swap(el, art);
 }
 
@@ -71,11 +63,17 @@ export function sealSvg() {
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#15171C" stroke-width=".6"><circle cx="50" cy="50" r="46" stroke-width="1"/><circle cx="50" cy="50" r="42"/><g stroke="#666B74">${petals}</g><circle cx="50" cy="50" r="7"/></g></svg>`;
 }
 
-export function drawItem(el, item) {
+export function drawItem(el, item, art = null) {
   if (!item) return;
   if (item.kind === 'wine') drawBottle(el, item.name, '', item.colour);
-  else if (item.kind === 'pass') drawTicket(el, item.name);
-  else {
+  else if (art === 'ticket') drawTicket(el, item.name);
+  else if (artSvg(art ?? '')) {
+    const plate = document.createElement('div');
+    plate.className = 'engraved shop-art';
+    plate.setAttribute('aria-hidden', 'true');
+    plate.innerHTML = artSvg(art);
+    swap(el, plate);
+  } else {
     const art = document.createElement('div');
     art.className = 'engraved seal-art';
     art.innerHTML = sealSvg();

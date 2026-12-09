@@ -147,7 +147,7 @@ export function receiptView(r) {
     ? [h('span', {}, r.fee ? `Fee ${r.fee} CCD, paid by the shop. ` : 'The shop paid the network fee. ', h('span', { class: 'mono hash', title: t.hash, dataset: { tx: t.hash } }, short(t.hash))),
       h('span', { class: 'links' }, h('a', { href: t.ccdexplorer, target: '_blank', rel: 'noopener' }, 'CCDExplorer'), h('a', { href: t.ccdscan, target: '_blank', rel: 'noopener' }, 'CCDScan'))]
     : [h('span', {}, r.amountCcd ? `${r.amountCcd} CCD. Nothing was sent to testnet.` : 'Nothing was sent to testnet.')];
-  const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `${l.qty} ${l.qty === 1 ? 'bottle' : 'bottles'}`)));
+  const items = (r.lines ?? []).map((l) => h('p', { class: 'receipt-item' }, h('span', {}, l.name), h('span', { class: 'muted' }, refused ? `${l.subtotalCcd ?? l.priceCcd} CCD` : `× ${l.qty}`)));
   if (r.lines === null) items.push(h('p', { class: 'receipt-item' }, h('span', { class: 'muted' }, 'Item not on record')));
   const el = h('article', { class: `receipt${refused ? ' receipt-refused' : ''}${pending ? ' receipt-pending' : ''}`, 'aria-label': 'Receipt' },
     h('header', { class: 'receipt-head' },

@@ -14,22 +14,21 @@
 <body class="on-counter page-owner">
 <a class="skip" href="#main">Skip to content</a>
 <header class="frame topbar has-nav">
-  <a class="wordmark" href="/">Withheld <span class="where">Owner app</span></a>
+  <a class="wordmark" href="/">Withheld <span class="where">Account</span></a>
   <nav class="navlinks" aria-label="Pages">
-    <a href="/owner" aria-current="page">Owner<span class="long">&nbsp;app</span></a>
-    <a href="/agent">Agent<span class="long">&nbsp;console</span></a>
+    <a href="/owner" aria-current="page">Account</a>
+    <a href="/agent">Buy</a>
     <a href="/shops">Shops</a>
     <a href="/docs">Docs</a>
   </nav>
 </header>
 <main id="main" class="frame">
-<h1 class="visually-hidden">Owner app</h1>
+<h1 class="visually-hidden">Account</h1>
 <p id="error" role="alert" class="error-line"></p>
 
 <section id="onboard" class="onboard" aria-labelledby="ob-connect-h" hidden>
   <ol class="ob-rail" aria-label="Setup">
     <li data-step="connect"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Zm0 0V7a2 2 0 0 1 2-2h10"/><circle cx="16" cy="14.25" r="1.25"/></svg></span><span class="ob-name">Connect</span></li>
-    <li data-step="agent"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10.5h8M8 14h5"/><rect x="4" y="5" width="16" height="14" rx="2"/></svg></span><span class="ob-name">Agent</span></li>
     <li data-step="limit"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a7 7 0 1 1 14 0"/><path d="m12 17 3.5-4.5"/></svg></span><span class="ob-name">Limit</span></li>
     <li data-step="shop"><span class="ob-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 10H6L5 9Z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg></span><span class="ob-name">Shop</span></li>
   </ol>
@@ -50,20 +49,9 @@
     <ol id="owner-steps" class="stream log" aria-live="polite" aria-label="Account steps"></ol>
   </section>
 
-  <section class="ob-panel" data-panel="agent" aria-labelledby="ob-agent-h">
-    <h2 id="ob-agent-h" class="t-display" tabindex="-1">Create an agent.</h2>
-    <p class="ob-sub muted">It shops for you. It never holds your ID.</p>
-    <ul class="ob-gets">
-      <li><span class="g-mark" aria-hidden="true">No.</span><span>A number in Concordium’s Agent Registry</span></li>
-      <li><span class="g-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Zm0 0V7a2 2 0 0 1 2-2h10"/><circle cx="16" cy="14.25" r="1.25"/></svg></span><span>A wallet of its own</span></li>
-      <li><span class="g-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10.5h8M8 14h5"/><rect x="4" y="5" width="16" height="14" rx="2"/></svg></span><span>An Agent Card shops can read</span></li>
-    </ul>
-    <button class="btn btn-primary btn-block" type="button" id="ob-agent-next">Continue</button>
-  </section>
-
   <section class="ob-panel" data-panel="limit" aria-labelledby="ob-limit-h">
-    <h2 id="ob-limit-h" class="t-display" tabindex="-1">Set its limit.</h2>
-    <p class="ob-sub muted">Written to the registry. Shops won’t sign over it.</p>
+    <h2 id="ob-limit-h" class="t-display" tabindex="-1">Set a spending limit.</h2>
+    <p class="ob-sub muted">Shops won’t sign over it.</p>
     <form id="ob-limit-form">
       <div class="ob-amounts">
         <div class="ob-amount"><label for="ob-pp">A payment</label>
@@ -74,18 +62,18 @@
         </div>
       </div>
       <input type="hidden" name="fundCcd" value="60">
-      <button class="btn btn-primary btn-block" type="submit" id="ob-create">Create agent</button>
+      <button class="btn btn-primary btn-block" type="submit" id="ob-create">Set limit</button>
       <p id="ob-status" role="status" class="t-small"></p>
     </form>
-    <ol id="ob-steps" class="stream log" aria-live="polite" aria-label="Agent creation steps"></ol>
+    <ol id="ob-steps" class="stream log" aria-live="polite" aria-label="Setup steps"></ol>
   </section>
 
   <section class="ob-panel" data-panel="shop" aria-labelledby="ob-shop-h">
     <div id="ob-hand" class="ob-hand"></div>
-    <h2 id="ob-shop-h" class="t-display" tabindex="-1">Your agent is ready.</h2>
+    <h2 id="ob-shop-h" class="t-display" tabindex="-1">You’re set.</h2>
     <p class="ob-sub muted">Each shop learns one fact. Never your name.</p>
     <ul id="ob-shops" class="shop-cards"></ul>
-    <button class="text-btn next-link" type="button" id="ob-finish"><span class="label">Go to your agent</span> <span aria-hidden="true">→</span></button>
+    <button class="text-btn next-link" type="button" id="ob-finish"><span class="label">Your account</span> <span aria-hidden="true">→</span></button>
   </section>
 </section>
 
@@ -117,7 +105,7 @@
         <p class="badge-string"><code id="agent-badge" class="mono" title="Its badge string"></code></p>
       </div>
       <p class="depth"><span id="agent-card"></span><span id="agent-register"></span></p>
-      <a class="btn btn-primary go" id="open-console" href="/agent" hidden>Tell your agent what to buy</a>
+      <a class="btn btn-primary go" id="open-console" href="/agent" hidden>Buy something</a>
     </div>
     <dl class="facts">
       <dt>Wallet</dt><dd><code id="agent-wallet" class="mono"></code></dd>

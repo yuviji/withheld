@@ -200,9 +200,7 @@ $('#stop').addEventListener('click', () => controller?.abort());
 function heading() {
   const v = agentView();
   if (!v) return;
-  const limit = v.limit ? ` · up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : ' · no limit set';
-  $('#console-who').textContent = `${v.name} · ${v.status ?? 'unknown'}${limit}`;
-  $('#run-form label[for=instruction]').textContent = `Tell ${v.name} what to buy.`;
+  $('#console-who').textContent = v.limit ? `Up to ${v.limit.perPaymentCcd} CCD a payment, ${v.limit.perDayCcd} CCD a day` : 'No limit set';
 }
 
 $('#agent-pick').addEventListener('change', heading);
@@ -243,14 +241,15 @@ async function boot() {
   }
   const agents = (me.agents ?? []).filter(Boolean);
   if (!agents.length) {
-    $('#no-session-next').textContent = 'You’re signed in as an owner with no agent yet. Create one in the owner app.';
-    $('#no-session-go').textContent = 'Create an agent';
+    $('#no-session-next').textContent = 'Set a spending limit first.';
+    $('#no-session-go').textContent = 'Continue';
     show($('#no-session'), true);
     return;
   }
   const q = query();
   const wanted = Number(q.get('agent') ?? session.agent());
   $('#agent-pick').replaceChildren(...agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === wanted }, `${a.name} (${a.status ?? 'unknown'})`)));
+  $('#agent-pick').closest('label').hidden = agents.length < 2;
   if (q.get('instruction')) $('#instruction').value = q.get('instruction').slice(0, MAX_INSTRUCTION);
   heading();
   show($('#console'), true);
@@ -259,6 +258,10 @@ async function boot() {
     log.replaceChildren();
     pending = carried.request;
     await run({ resume: carried.request.token, answer: carried.answer });
+  } else if (q.get('go') && q.get('instruction')) {
+    // From a storefront's Buy: the order is already typed, so it runs.
+    history.replaceState(null, '', `/agent?${new URLSearchParams({ agent: q.get('agent') ?? '', shop: shopKey })}`);
+    $('#run-form').requestSubmit();
   } else {
     focusNext($('#instruction'));
   }

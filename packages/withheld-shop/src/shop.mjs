@@ -63,6 +63,7 @@ export function createShop({
   sponsorBalance = sponsorBalanceOf,
   onRecord = () => {}, // ({ type: 'receipt' | 'refusal', ... }): the host's own log, if it keeps one
   basePath = `/shops/${key}`,
+  meta = {}, // what the host adds to the shop's public info (the directory's art, for one)
   now = Date.now,
 }) {
   if (!policy) throw new TypeError(`unknown shop policy ${key}`);
@@ -144,7 +145,7 @@ export function createShop({
     sponsor: sponsor.address,
     sponsorPublicKey: account.publicKey,
     info: () => ({
-      key, name: policy.name, asks: policy.fact, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, network: NETWORK, currency: 'CCD',
+      key, name: policy.name, asks: policy.fact, group: policy.group, short: policy.short, ...meta, sponsor: sponsor.address, sponsorPublicKey: account.publicKey, network: NETWORK, currency: 'CCD',
       proof: 'once per agent; the agent carries the grant and the shop checks the proof again on every payment',
     }),
     catalog: () => [...items.values()].map(({ priceMicroCcd, ...item }) => ({ ...item, priceCcd: ccdText(priceMicroCcd) })),

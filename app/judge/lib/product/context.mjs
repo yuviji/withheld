@@ -56,7 +56,7 @@ export async function productContext(env = process.env) {
     }
     if (!sponsor) continue;
     const lines = orderLines(store, config.key);
-    shops[config.key] = lines.wrap(createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday(), accountKeyOf: accountKey }));
+    shops[config.key] = lines.wrap(createShop({ key: config.key, catalog: config.catalog, sponsor, read, lookup, consent, spentToday: walletSpentToday(), accountKeyOf: accountKey, meta: { art: config.art } }));
   }
   if (!shops.wine && !missing.length) missing.push('SH_ID_DEMO_AGENTS');
   let treasury = null;

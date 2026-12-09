@@ -1,11 +1,11 @@
-// Owner app: onboarding (connect Concordium Wallet for Web, create an agent, set its limit, send it to a shop), create agents, and for the chosen agent: the proof
+// Owner app: onboarding (connect Concordium Wallet for Web, set a spending limit, which makes the agent, pick a shop), create agents, and for the chosen agent: the proof
 // request its last run stopped at, lending per shop, limit, funding, revoke and the activity feed. A server-side owner's
 // writes stream steps; a wallet owner's come back as walletTx payloads that the wallet signs here, then the server
 // streams their finalization (POST /tx/confirm).
 import { api, isAbort, isWalletTx, receiptPage, session } from '../api.mjs';
 import { createStore } from '../store.mjs';
 import { $, busy, explorerLink, fail, focusNext, h, monoAddresses, newestFirst, poll, query, say, show, stepButton, stepLog, time } from '../ui.mjs';
-import { shopCard } from '../shop-cards.mjs';
+import { market } from '../shop-cards.mjs';
 import { ccd, clock, drawWhenReady, hand, short, zone } from '../receipt-view.mjs';
 import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
@@ -20,14 +20,14 @@ const walletModule = async () => (walletOwner ??= await import('../wallet-owner.
 const isWallet = () => session.owner()?.kind === 'wallet';
 
 // ---------- onboarding ----------
-// A first visit walks four steps: connect, agent, limit, shop. No owner -> connect; an owner with no agent -> agent,
-// then limit; the agent just made -> shop, until "Go to your agent". Where it is is kept per tab (sessionStorage).
+// A first visit walks three steps: connect, limit, shop (the agent is made under the limit step). No owner -> connect;
+// an owner with no agent -> limit; the agent just made -> shop, until "Your account". Where it is is kept per tab (sessionStorage).
 const OB_KEY = 'withheld.onboard';
 const ob = {
   get: () => { try { return sessionStorage.getItem(OB_KEY); } catch { return null; } },
   set: (v) => { try { if (v == null) sessionStorage.removeItem(OB_KEY); else sessionStorage.setItem(OB_KEY, v); } catch { /* private mode */ } },
 };
-const STEPS = ['connect', 'agent', 'limit', 'shop'];
+const STEPS = ['connect', 'limit', 'shop'];
 
 function onboardStep(me) {
   if (!me) return 'connect';
@@ -35,7 +35,7 @@ function onboardStep(me) {
   if (s === 'skip') return null;
   if (s?.startsWith('shop:')) return 'shop';
   if (me.agents.length || unfinished()) return null;
-  return s === 'limit' ? 'limit' : 'agent';
+  return 'limit';
 }
 
 function showStep(step) {
@@ -65,8 +65,7 @@ function goStep(step) {
 function renderReady() {
   const agentId = Number(ob.get()?.split(':')[1]) || store.get().agentId;
   const v = store.get().view;
-  $('#ob-shop-h').textContent = agentId ? `Agent ${agentId} is ready.` : 'Your agent is ready.';
-  const key = v?.agentId === agentId ? keyOf(v) : null;
+    const key = v?.agentId === agentId ? keyOf(v) : null;
   if (key && !$('#ob-hand').dataset.key) {
     $('#ob-hand').dataset.key = key;
     $('#ob-hand').replaceChildren(hand(key, null, `Agent ${agentId}'s hand`, 'id-hand') ?? '');
@@ -74,10 +73,9 @@ function renderReady() {
   }
   const shops = store.get().shops ?? [];
   const cards = $('#ob-shops');
-  if (cards.children.length !== shops.length) cards.replaceChildren(...shops.map((s) => shopCard(s, { agentId })));
+  if (!cards.children.length) cards.replaceChildren(market(shops));
 }
 
-$('#ob-agent-next').addEventListener('click', () => goStep('limit'));
 for (const b of document.querySelectorAll('.ob-step')) {
   b.addEventListener('click', () => {
     const input = $(`#${b.dataset.for}`);
@@ -113,7 +111,7 @@ async function startTestOwner(persona) {
     try {
       await api.demoOwner(persona, { onEvent: progress.onEvent });
       await loadMe();
-      focusNext($('#ob-agent-h'));
+      focusNext($('#ob-limit-h'));
     } catch (x) {
       fail(err, x);
     } finally {
@@ -134,7 +132,7 @@ $('#wallet-connect').addEventListener('click', async () => {
       await w.signIn(account);
       say(status, '');
       await loadMe();
-      focusNext($('#ob-agent-h'));
+      focusNext($('#ob-limit-h'));
     } catch (x) {
       // The wallet's refusal belongs next to the button that asked it; the server's lines go to the page's alert.
       if (x?.name === 'WalletError') {
@@ -255,13 +253,13 @@ const createRun = (form) => {
 
 $('#create-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  create($('#create-agent'), 'Creating your agent…', createRun(e.target));
+  create($('#create-agent'), 'Setting your limit…', createRun(e.target));
 });
 
 // Onboarding's limit step creates the agent with that limit; then the last step sends it to a shop.
 $('#ob-limit-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  create($('#ob-create'), 'Creating your agent…', createRun(e.target), { steps: $('#ob-steps'), status: $('#ob-status'), onboarding: true });
+  create($('#ob-create'), 'Setting your limit…', createRun(e.target), { steps: $('#ob-steps'), status: $('#ob-status'), onboarding: true });
 });
 
 $('#create-finish').addEventListener('click', () => {

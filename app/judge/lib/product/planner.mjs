@@ -63,7 +63,15 @@ const describe = (c) => [
 export function plan(instruction, catalog, limits) {
   const c = parseInstruction(instruction);
   const criteria = shown(c);
-  const buying = /\b(buy|get|order|purchase|grab|pick|want|need|find|bottle|bottles|wine)\b/.test(String(instruction ?? '').toLowerCase());
+  const buying = /\b(buy|get|order|purchase|grab|pick|want|need|find|book|rent|hire|bottle|bottles|wine)\b/.test(String(instruction ?? '').toLowerCase());
+  // An item named in full ("buy 2 of Ridge Line Red 2019", from a storefront) is that item, whatever else matches.
+  const lower = String(instruction ?? '').toLowerCase().replace(/[’']/g, "'");
+  const named = catalog.filter((i) => lower.includes(i.name.toLowerCase().replace(/[’']/g, "'"))).sort((a, b) => b.name.length - a.name.length)[0];
+  if (named) {
+    const qty = Math.min(c.qty ?? 1, 99);
+    if (qty < 1 || qty > 3) return { ok: false, reason: 'too-many', criteria, line: `I can buy 1 to 3 at a time, not ${qty}.` };
+    return checkedOrder([{ sku: named.sku, qty }], catalog, limits, { criteria });
+  }
   const nameHits = (item) => c.words.filter((w) => item.name.toLowerCase().includes(w) || item.sku.includes(w)).length;
   const anyNameHit = catalog.some((i) => nameHits(i) > 0);
   const hasCriteria = c.colour || c.maxMicroCcd !== null || c.minMicroCcd !== null || anyNameHit;
@@ -74,7 +82,7 @@ export function plan(instruction, catalog, limits) {
     };
   }
   const qty = c.qty ?? 1;
-  if (qty < 1 || qty > 3) return { ok: false, reason: 'too-many', criteria, line: `I can buy 1 to 3 bottles at a time, not ${qty}.` };
+  if (qty < 1 || qty > 3) return { ok: false, reason: 'too-many', criteria, line: `I can buy 1 to 3 at a time, not ${qty}.` };
 
   const colours = c.colour ? [].concat(c.colour) : null;
   let candidates = catalog.map((item) => ({ ...item, micro: microCcdOf(item.priceCcd) }))
