@@ -32,6 +32,13 @@ body.onboarding .owner-grid { display: none; }
 .ob-panel > .btn, .ob-panel form > .btn { margin-top: var(--space-6); }
 .ob-panel [role=status] { margin-top: var(--space-3); min-height: var(--lh-small); }
 
+#id-app-choice, #id-app-back { margin-top: var(--space-4); justify-content: flex-start; }
+.id-app-note { margin-top: var(--space-3); min-height: var(--lh-small); }
+#id-app-link { margin-top: var(--space-3); }
+.id-app-qr:not([hidden]) { margin-top: var(--space-4); display: grid; place-items: center; }
+.id-app-qr svg { width: min(220px, 70%); height: auto; background: var(--paper); }
+.id-app-qr svg rect { fill: var(--ink); }
+
 .ob-install { margin-top: var(--space-5); padding: var(--space-5); background: var(--paper); border-radius: var(--radius-group); border: 1px solid var(--rule); }
 .ob-install.arrive { animation: ob-rise 420ms var(--ease-out) both; }
 .ob-how { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-3); }

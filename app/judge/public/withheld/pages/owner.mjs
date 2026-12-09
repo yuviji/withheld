@@ -11,9 +11,13 @@ import { ATTRIBUTES, factCard } from '../fact-card.mjs';
 import { createFlow } from '../create-flow.mjs';
 import { justRevoked, lendChange } from '../lend-change.mjs';
 import { cantFinishLine, isExpired, missing, unfinishedLine } from '../unfinished.mjs';
+import { ID_APP_LINES, platformNow, projectIdOf } from '../wallet-connect.mjs';
+import { LAPTOP_WRITE, paintPhoneConnect, proofChrome, showBrowserWallet, showPhoneApp } from '../connect-surface.mjs';
 
 const store = createStore({ me: null, shops: [], agentId: session.agent(), view: null });
 const err = $('#error');
+const onPhone = () => platformNow() === 'phone';
+let idAppProject = null;
 let feed = null; // AbortController of the activity poll
 let walletOwner = null;
 const walletModule = async () => (walletOwner ??= await import('../wallet-owner.mjs'));
@@ -52,6 +56,7 @@ function showStep(step) {
   }
   for (const p of document.querySelectorAll('#onboard .ob-panel')) p.classList.toggle('on', p.dataset.panel === step);
   $('#onboard').setAttribute('aria-labelledby', `ob-${step}-h`);
+  if (step === 'limit' && onPhone() && isWallet()) say($('#ob-status'), LAPTOP_WRITE, 'notice');
   if (step === 'shop') renderReady();
 }
 
@@ -94,8 +99,10 @@ $('#ob-finish').addEventListener('click', () => {
 
 // No wallet in this browser: the install steps, under the Connect button.
 function noWallet() {
-  show($('#ob-install'), true);
-  $('#ob-install').classList.add('arrive');
+  const block = $('#ob-install');
+  if (!block || onPhone()) return;
+  show(block, true);
+  block.classList.add('arrive');
 }
 
 // Internal: ?owner=test-adult or ?owner=test-born2008 opens a server-side owner on one of the deploy's test identities,
@@ -107,10 +114,12 @@ const TEST_OWNER = {
 }[query().get('owner')] ?? null;
 if (query().get('onboard') === 'skip') ob.set('skip');
 async function startTestOwner(persona) {
+  const button = $('#wallet-connect');
+  if (!button) return;
   history.replaceState(null, '', location.pathname);
   $('#owner-steps').replaceChildren();
-  const progress = stepButton($('#wallet-connect'), $('#owner-steps'), 'Opening a testnet account…');
-  await busy($('#wallet-connect'), async () => {
+  const progress = stepButton(button, $('#owner-steps'), 'Opening a testnet account…');
+  await busy(button, async () => {
     try {
       await api.demoOwner(persona, { onEvent: progress.onEvent });
       await loadMe();
@@ -154,7 +163,11 @@ $('#wallet-connect').addEventListener('click', async () => {
 
 $('#sign-out').addEventListener('click', async () => {
   feed?.abort();
-  await busy($('#sign-out'), () => api.logout().catch(() => {})); // the tab forgets the session either way
+  await busy($('#sign-out'), async () => {
+    const w = await walletModule().catch(() => null);
+    await w?.disconnectIdApp?.().catch(() => {});
+    await api.logout().catch(() => {}); // the tab forgets the session either way
+  });
   store.set({ me: null, agentId: null, view: null });
   ob.set(null);
   render();
@@ -204,7 +217,7 @@ function render() {
   const viaWallet = o.kind === 'wallet';
   show($('#c-fund-head'), !viaWallet);
   show($('#c-fund-set'), !viaWallet);
-  $('#create-note').textContent = viaWallet ? CREATE_NOTE.wallet : CREATE_NOTE.demo;
+  $('#create-note').textContent = viaWallet ? (onPhone() ? LAPTOP_WRITE : CREATE_NOTE.wallet) : CREATE_NOTE.demo;
   const pick = $('#agent-pick');
   pick.replaceChildren(...me.agents.map((a) => h('option', { value: a.agentId, selected: a.agentId === store.get().agentId }, a.status === 'Revoked' ? 'Stopped' : (a.wallet ? short(a.wallet) : 'Ready'))));
   show($('#agents-empty'), me.agents.length === 0);
@@ -286,6 +299,10 @@ $('#create-abandon').addEventListener('click', () => {
 // step list sits under it, often below the fold, and the last wait (the chain finalizing the card pin) is several
 // seconds with nothing else moving on screen.
 async function create(button, starting, run, { steps = $('#create-steps'), status = $('#create-status'), onboarding = false } = {}) {
+  if (isWallet() && onPhone()) {
+    say(status, LAPTOP_WRITE, 'notice');
+    return;
+  }
   say(err, '');
   say(status, '');
   steps.replaceChildren();
@@ -485,6 +502,10 @@ async function write(action, where) {
   const steps = $('#write-steps');
   const status = $('#write-status');
   where.append(steps, status);
+  if (isWallet() && onPhone()) {
+    say(status, LAPTOP_WRITE, 'notice');
+    return;
+  }
   steps.replaceChildren();
   say(status, '');
   const controls = [...document.querySelectorAll('#agent button')];
@@ -539,10 +560,11 @@ function loadRequests() {
     h('p', { class: 'muted' }, `Asked ${time(r.createdAt)}.`),
     factCard({ asks: r.asks, wallet: isWallet(), honest: 'You prove it once. The shop checks it again on every payment. Your name stays hidden.' }),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? 'Prove it with your wallet' : `Prove ${r.asks ?? 'it'}`),
+      h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: (e) => answer(r, true, e.target) }, isWallet() ? proofChrome(onPhone() ? 'phone' : 'desktop').label : `Prove ${r.asks ?? 'it'}`),
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: (e) => answer(r, false, e.target) }, 'Not now')),
+    isWallet() && !onPhone() ? h('button', { class: 'text-btn id-app-choice', type: 'button', onclick: (e) => proveWithIdApp(r, e.target.closest('li')) }, proofChrome('desktop').choice) : null,
     h('p', { role: 'status', class: 'ask-status t-small' }),
-    isWallet() ? h('p', { class: 'demo-note' }, 'Your Concordium wallet makes the proof.') : null));
+    isWallet() && !onPhone() ? h('p', { class: 'demo-note' }, proofChrome('desktop').note) : null));
 }
 
 async function answer(request, yes, button) {
@@ -554,18 +576,88 @@ async function answer(request, yes, button) {
     try {
       let out;
       if (!yes) out = await api.decline({ request: request.token });
-      else if (isWallet()) out = await api.approve({ request: request.token, presentation: await (await walletModule()).prove(request) });
+      else if (isWallet()) {
+        const w = await walletModule();
+        const status = li.querySelector('.ask-status');
+        if (onPhone()) {
+          w.setIdAppHandoff(({ link, phone }) => {
+            if (!phone) return;
+            let a = li.querySelector('a.id-app-open-link');
+            if (!a) {
+              a = h('a', { class: 'btn btn-secondary btn-block id-app-open-link' }, ID_APP_LINES.open);
+              status.before(a);
+            }
+            a.href = link;
+            say(status, ID_APP_LINES.comeBack);
+          });
+        }
+        out = await api.approve({ request: request.token, presentation: await w.prove(request) });
+      }
       else out = await api.approve({ request: request.token });
-      if (out.grant?.token) session.setGrant(request.agentId, request.shop ?? 'wine', out.grant.token);
-      session.setPending(request.agentId, { request, answer: out.answer });
-      const next = h('a', { href: `/shop/${encodeURIComponent(request.shop ?? 'wine')}?agent=${request.agentId}&resume=1` }, 'Continue');
-      li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
-      next.className = 'btn btn-primary';
-      focusNext(next);
+      settled(li, request, out, yes);
     } catch (x) {
       button.textContent = label;
       // The wallet's refusal shows in this card, next to the button that asked for the proof.
       if (x?.name === 'WalletError') say(li.querySelector('.ask-status'), x.line, 'error');
+      else fail(err, x);
+    }
+  });
+}
+
+function settled(li, request, out, yes) {
+  if (out.grant?.token) session.setGrant(request.agentId, request.shop ?? 'wine', out.grant.token);
+  session.setPending(request.agentId, { request, answer: out.answer });
+  const next = h('a', { href: `/shop/${encodeURIComponent(request.shop ?? 'wine')}?agent=${request.agentId}&resume=1` }, 'Continue');
+  li.replaceChildren(h('p', { role: 'status', class: 't-lead' }, out.line ?? (yes ? 'Approved.' : 'Declined.')), next);
+  next.className = 'btn btn-primary';
+  focusNext(next);
+}
+
+async function proveWithIdApp(request, li) {
+  const note = li.querySelector('.ask-status');
+  if (!idAppProject) {
+    say(note, ID_APP_LINES.off);
+    return;
+  }
+  const parked = [...li.querySelectorAll('.actions, .id-app-choice, .demo-note')];
+  for (const node of parked) node.remove();
+  let stop = false;
+  const back = h('button', { class: 'text-btn', type: 'button' }, proofChrome('desktop').back);
+  back.addEventListener('click', () => {
+    stop = true;
+    li.querySelector('.id-app-qr')?.remove();
+    back.remove();
+    note.before(...parked);
+    walletModule().then((w) => w.disconnectIdApp()).catch(() => {});
+  });
+  note.before(back);
+  await busy(back, async () => {
+    try {
+      const w = await walletModule();
+      if (!w.usingIdApp()) {
+        await w.connectIdApp({
+          projectId: idAppProject,
+          phone: false,
+          handoff: async ({ uri }) => {
+            if (stop) return;
+            let qr = li.querySelector('.id-app-qr');
+            if (!qr) {
+              qr = h('div', { class: 'id-app-qr' });
+              back.before(qr);
+            }
+            qr.replaceChildren(svgNode(await w.pairingQr(uri)));
+            say(note, ID_APP_LINES.scan);
+          },
+        });
+      }
+      if (stop) return;
+      say(note, ID_APP_LINES.approve);
+      const presentation = await w.prove(request);
+      if (stop) return;
+      settled(li, request, await api.approve({ request: request.token, presentation }), true);
+    } catch (x) {
+      if (stop) return;
+      if (x?.name === 'WalletError') say(note, x.line, 'error');
       else fail(err, x);
     }
   });
@@ -644,6 +736,9 @@ async function loadActivity(agentId, signal) {
 }
 
 // ---------- boot ----------
+const connectPanel = document.querySelector('.ob-panel[data-panel=connect]');
+if (onPhone()) paintPhoneConnect(connectPanel);
+
 if (session.token()) {
   loadMe().catch((x) => {
     fail(err, x);
@@ -656,4 +751,119 @@ if (session.token()) {
   render();
   if (TEST_OWNER) startTestOwner(TEST_OWNER);
   else setTimeout(() => { if (!window.concordium && !store.get().me) noWallet(); }, 1500); // the wallet injects itself on load
+}
+
+prepareIdApp();
+
+function svgNode(markup) {
+  return new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+}
+
+function phoneLink(panel) {
+  let link = panel.querySelector('#id-app-link');
+  if (link) return link;
+  link = h('a', { id: 'id-app-link', class: 'btn btn-secondary btn-block' }, ID_APP_LINES.open);
+  const note = panel.querySelector('#id-app-status');
+  if (note) note.before(link);
+  else panel.append(link);
+  return link;
+}
+
+function prepareIdApp() {
+  const note = $('#id-app-status');
+  api.status().then((status) => {
+    idAppProject = projectIdOf(status?.walletConnectProjectId);
+    if (!idAppProject) say(note, ID_APP_LINES.off);
+    if (onPhone()) {
+      const button = $('#id-app-open');
+      if (!button || button.dataset.bound) return;
+      button.dataset.bound = '1';
+      if (!idAppProject) {
+        button.disabled = true;
+        return;
+      }
+      button.disabled = false;
+      button.addEventListener('click', () => openIdApp(idAppProject));
+      return;
+    }
+    const choice = $('#id-app-choice');
+    if (!choice || choice.dataset.bound) return;
+    choice.dataset.bound = '1';
+    choice.addEventListener('click', () => {
+      if (!idAppProject) {
+        say(note, ID_APP_LINES.off);
+        return;
+      }
+      openIdApp(idAppProject);
+    });
+  }, () => {
+    idAppProject = null;
+    const button = $('#id-app-open');
+    if (button) button.disabled = true;
+    say(note, ID_APP_LINES.off);
+  });
+}
+
+async function openIdApp(projectId) {
+  say(err, '');
+  const panel = connectPanel;
+  const note = $('#id-app-status');
+  let stop = false;
+  if (!onPhone()) {
+    showPhoneApp(panel, {
+      onBack() {
+        stop = true;
+        showBrowserWallet(panel);
+        walletModule().then((w) => w.disconnectIdApp()).catch(() => {});
+      },
+    });
+  }
+  await busy($('#id-app-open'), async () => {
+    try {
+      const w = await walletModule();
+      w.setIdAppHandoff(({ link: href, phone }) => {
+        if (!phone || stop) return;
+        phoneLink(panel).href = href;
+        say(note, ID_APP_LINES.comeBack);
+      });
+      const account = await w.connectIdApp({
+        projectId,
+        handoff: async ({ uri, link: href, phone }) => {
+          if (stop) return;
+          if (phone) {
+            phoneLink(panel).href = href;
+            say(note, ID_APP_LINES.comeBack);
+          } else {
+            say(note, ID_APP_LINES.scan);
+            const qr = $('#id-app-qr');
+            if (qr) {
+              qr.replaceChildren(svgNode(await w.pairingQr(uri)));
+              show(qr, true);
+            }
+          }
+        },
+      });
+      if (stop) return;
+      say(note, ID_APP_LINES.approve);
+      await w.signIn(account);
+      if (stop) return;
+      say(note, '');
+      $('#id-app-link')?.remove();
+      const qr = $('#id-app-qr');
+      if (qr) {
+        qr.replaceChildren();
+        show(qr, false);
+      }
+      await loadMe();
+      focusNext($('#ob-limit-h'));
+    } catch (x) {
+      if (stop) return;
+      if (x?.name === 'WalletError') say(note, x.line, 'error');
+      else {
+        say(note, '');
+        fail(err, x);
+      }
+    }
+  });
+  if (note?.dataset.kind === 'error') focusNext(onPhone() ? $('#id-app-open') : $('#id-app-back'));
 }

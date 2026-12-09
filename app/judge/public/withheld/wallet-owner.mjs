@@ -8,7 +8,10 @@
 //   const session = await owner.signIn(account);                 // { token, owner }, kept by api.mjs's session
 //   const { tx } = await owner.sendAndConfirm(account, walletTx); // a walletTx from the API, signed, then finalized
 //   const presentation = await owner.prove(request);              // the request from a run's needs-owner event
+// The Concordium ID app (phone deep link, or a QR code on a laptop) can sign in and prove. Sending a transaction
+// stays on Concordium Wallet for Web.
 import { api } from './api.mjs';
+import { createIdApp, IdAppError, ID_APP_LINES, phoneNow, projectIdOf } from './wallet-connect.mjs';
 import { LABELS, unfinishedLine } from './unfinished.mjs';
 import {
   AccountAddress, AccountTransactionType, CcdAmount, ContractAddress, Energy, ReceiveName,
@@ -55,15 +58,86 @@ async function ask(line, fn) {
   return out;
 }
 
+const idApp = createIdApp({
+  storage() {
+    try { return globalThis.sessionStorage ?? null; } catch { return null; }
+  },
+  phone: phoneNow,
+  assign(link) {
+    try {
+      if (globalThis.location) globalThis.location.href = link;
+    } catch { /* the visible link is the handoff */ }
+  },
+  async projectId() {
+    const status = await api.status().catch(() => null);
+    return projectIdOf(status?.walletConnectProjectId);
+  },
+  async loadClient(projectId) {
+    const { SignClient } = await import('./vendor/walletconnect-sign-client.mjs');
+    const origin = globalThis.location?.origin ?? '';
+    return SignClient.init({
+      projectId,
+      metadata: {
+        name: 'Withheld',
+        description: 'Withheld',
+        url: origin,
+        icons: [`${origin}/withheld/brand/Badge_Light_Square_Logomark.svg`],
+        redirect: { universal: globalThis.location?.href ?? origin },
+      },
+    });
+  },
+});
+
+function fromIdApp(err, line) {
+  if (err?.name === 'IdAppError') throw new WalletError(err.line, err.cause);
+  throw new WalletError(line, err);
+}
+
+export function setIdAppHandoff(fn) {
+  idApp.setHandoff(fn);
+}
+
+export function usingIdApp() {
+  return idApp.using();
+}
+
 export async function connect() {
+  await idApp.disconnect();
   const w = await wallet({ line: WALLET_LINES.missingAtConnect });
   return ask(WALLET_LINES.connect, async () => (await w.connect()) ?? (await w.getMostRecentlySelectedAccount()));
+}
+
+// Concordium ID app. projectId comes from GET /api/v1. A missing id never opens a session.
+export async function connectIdApp(opts) {
+  try {
+    return await idApp.connect(opts);
+  } catch (err) {
+    fromIdApp(err, ID_APP_LINES.connect);
+  }
+}
+
+export async function disconnectIdApp() {
+  await idApp.disconnect();
+}
+
+export async function pairingQr(text) {
+  const { qrSvg } = await import('./vendor/qrcode.mjs');
+  return qrSvg(text);
 }
 
 // Sign-in: a Concordium ID proof that reveals nothing (a birth date in a range every birth date is in), from the
 // credential of this account. -> { token, owner }
 export async function signIn(account) {
   const { challenge, token, credentialStatements } = await api.walletChallenge(account);
+  if (idApp.using()) {
+    try {
+      const presentation = await idApp.presentation(ID_APP_LINES.signIn, challenge, credentialStatements);
+      return api.walletSession({ account, token, presentation });
+    } catch (err) {
+      fromIdApp(err, ID_APP_LINES.signIn);
+    }
+  }
+  if (phoneNow()) throw new WalletError(ID_APP_LINES.again);
   const w = await wallet();
   const presentation = await ask(WALLET_LINES.signIn, () => w.requestVerifiablePresentation(challenge, credentialStatements));
   return api.walletSession({ account, token, presentation: presentation.toString() });
@@ -71,6 +145,14 @@ export async function signIn(account) {
 
 // A shop's proof request ("Wine shop asks: are you 21 or older?") answered by the wallet. -> presentation JSON
 export async function prove(request) {
+  if (idApp.using()) {
+    try {
+      return await idApp.presentation(ID_APP_LINES.prove, request.challenge, request.credentialStatements);
+    } catch (err) {
+      fromIdApp(err, ID_APP_LINES.prove);
+    }
+  }
+  if (phoneNow()) throw new WalletError(ID_APP_LINES.again);
   const w = await wallet();
   const presentation = await ask(WALLET_LINES.prove, () => w.requestVerifiablePresentation(request.challenge, request.credentialStatements));
   return presentation.toString();
