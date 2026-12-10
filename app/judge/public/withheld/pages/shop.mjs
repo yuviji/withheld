@@ -55,7 +55,7 @@ function feature(sku) {
   if (!item) return;
   $('#feature-name').textContent = item.name;
   $('#feature-kind').textContent = cap(item.colour ?? item.kind ?? '');
-  drawItem($('#feature-art'), item, art);
+  drawItem($('#feature-art'), item, art, key);
   for (const li of document.querySelectorAll('#catalog [data-sku]')) li.setAttribute('aria-current', String(li.dataset.sku === item.sku));
   paintPrices(false);
 }

@@ -333,6 +333,9 @@ body.agent-revoked .create-toggle { display: none !important; }
 .buy-row input { text-align: center; }
 #no-agent { margin-top: 0; }
 .shop-main .art .shop-art { display: flex; align-items: center; justify-content: center; inset: 0 -100%; }
+/* The shop's engraved webp (square, as on its Shops-grid tile): the art box becomes square too, as tall as the bottle's. */
+.storefront .art:has(> .shop-plate) { width: min(100%, var(--h, 480px)); aspect-ratio: 1; }
+.storefront .art .shop-plate img { padding: 7%; box-sizing: border-box; }
 .shop-main .art .shop-art svg { height: 84%; width: auto; }
 
 /* The purchase, in place on a shop page: the fact request and the receipt take the buy form's place. */

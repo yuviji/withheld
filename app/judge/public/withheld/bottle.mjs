@@ -3,7 +3,7 @@
 // engraved in code. Every other shop: its own engraving (shop-art.mjs). Anything unknown: the shop's seal. The art is
 // decoration (aria-hidden); the item's name is the page's heading.
 
-import { itemArtSrc } from './art-manifest.mjs';
+import { itemArtSrc, shopArtSrc } from './art-manifest.mjs';
 import { artSvg } from './shop-art.mjs';
 import { ticketSvg } from './ticket-art.mjs';
 
@@ -27,14 +27,14 @@ export function labelLines(name) {
 
 const vintage = (name) => /(\d{4}|NV)$/.exec(name ?? '')?.[1] ?? '';
 
-function drawImg(el, src, extra) {
+function drawImg(el, src, extra, kind = '') {
   if (!el) return;
   const img = document.createElement('img');
   img.src = src;
   img.alt = '';
   img.decoding = 'async';
   const art = document.createElement('div');
-  art.className = 'engraved bottle-art';
+  art.className = `engraved bottle-art${kind ? ` ${kind}` : ''}`;
   art.setAttribute('aria-hidden', 'true');
   art.append(img);
   if (extra) art.append(extra);
@@ -70,8 +70,12 @@ export function sealSvg() {
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#15171C" stroke-width=".6"><circle cx="50" cy="50" r="46" stroke-width="1"/><circle cx="50" cy="50" r="42"/><g stroke="#666B74">${petals}</g><circle cx="50" cy="50" r="7"/></g></svg>`;
 }
 
-export function drawItem(el, item, art = null) {
+// The shop page passes its shop key: when the shop has an engraving of its own (art/shop-<key>.webp, the one on its
+// Shops-grid tile), the page shows that, not the item's drawing in code. Wine has none, so its bottles stay per item.
+export function drawItem(el, item, art = null, shopKey = null) {
   if (!item) return;
+  const shopSrc = shopKey ? shopArtSrc(shopKey) : null;
+  if (shopSrc) return drawImg(el, shopSrc, null, 'shop-plate');
   const src = itemArtSrc(item.sku);
   if (src) drawImg(el, src);
   else if (item.kind === 'wine') drawBottle(el, item.name, '', item.colour);
