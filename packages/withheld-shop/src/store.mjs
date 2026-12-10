@@ -37,6 +37,15 @@ export function fileStore(dir = path.join(os.tmpdir(), 'withheld-store')) {
       }
     },
     // Keys under `prefix`, sorted.
+    async del(key) {
+      try {
+        fs.unlinkSync(file(key));
+        return true;
+      } catch (err) {
+        if (err.code === 'ENOENT') return false;
+        throw err;
+      }
+    },
     async list(prefix) {
       const root = path.join(dir, safe(prefix));
       const base = fs.existsSync(root) && fs.statSync(root).isDirectory() ? root : path.dirname(root);
@@ -70,6 +79,18 @@ export async function vercelBlobStore({ token = process.env.BLOB_READ_WRITE_TOKE
       const got = await sdk.get(name(key), { access, useCache: false, token });
       if (!got) return null;
       return JSON.parse(await new Response(got.stream).text());
+    },
+    async del(key) {
+      if (typeof sdk.del !== 'function') throw new StoreUnavailable('blob delete is unavailable');
+      const pathname = name(key);
+      let url = pathname;
+      if (typeof sdk.head === 'function') {
+        const meta = await sdk.head(pathname, { token }).catch(() => null);
+        if (!meta?.url) return false;
+        url = meta.url;
+      }
+      await sdk.del(url, { token });
+      return true;
     },
     async list(keyPrefix) {
       const keys = [];
@@ -148,6 +169,10 @@ export function upstashStore({ url, token, prefix = 'withheld:', commandCap = RE
       const [values] = await pipeline([['MGET', ...keys.map(k)]]);
       return values.map((v) => (v == null ? null : Number(v)));
     },
+    async del(key) {
+      const [n] = await pipeline([['DEL', k(key)]]);
+      return Number(n) > 0;
+    },
     // The month's command count: as of the last request, or read fresh (one request).
     commands: async ({ fresh = false } = {}) => {
       if (fresh) await pipeline([]);
@@ -160,7 +185,7 @@ export function upstashStore({ url, token, prefix = 'withheld:', commandCap = RE
 // silently stands in for shared state.
 export const unavailableStore = (missing) => {
   const refuse = async () => { throw new StoreUnavailable(`no shared store (${missing})`); };
-  return { kind: 'unavailable', missing, put: refuse, get: refuse, list: refuse };
+  return { kind: 'unavailable', missing, put: refuse, get: refuse, list: refuse, del: refuse };
 };
 
 // The store for this environment: Upstash Redis when KV_REST_API_URL and KV_REST_API_TOKEN are set (or the
@@ -194,6 +219,10 @@ export function memoryStore() {
     },
     async list(prefix) {
       return [...map.keys()].filter((k) => k.startsWith(prefix)).sort();
+    },
+    async del(key) {
+      safe(key);
+      return map.delete(key);
     },
   };
 }

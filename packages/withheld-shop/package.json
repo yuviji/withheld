@@ -5,14 +5,28 @@
   "type": "module",
   "description": "Shop middleware for Concordium testnet: an x402 checkout whose sponsor key co-signs an AI agent's payment only after the owner's Concordium ID proof, a live Agent Registry check, the owner's consent and the agent's spending limit all pass. Not published.",
   "main": "index.mjs",
+  "types": "index.d.mts",
   "exports": {
-    ".": "./index.mjs"
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    }
   },
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "src",
+    "example",
+    "fixtures/broker-client-file.json",
+    "README.md"
+  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
+    "lint": "node --check index.mjs && for f in src/*.mjs example/*.mjs test/*.mjs; do node --check \"$f\" || exit 1; done",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "example": "node example/server.mjs"
   },
   "dependencies": {
@@ -21,5 +35,8 @@
     "@vercel/blob": "2.9.0",
     "@x402/concordium": "2.33.0",
     "@x402/core": "2.33.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

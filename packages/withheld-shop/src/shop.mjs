@@ -2,19 +2,24 @@
 // every check passes (cosign.mjs), and not otherwise. The owner proves the shop's fact once per agent (grant.mjs); the
 // shop seals that proof into a grant token the agent carries, and on every payment it opens the token, checks the
 // proof at Concordium's verifier again, and checks the Agent Registry, the owner's consent and the spending limit live.
-// The shop keeps no state: orders and grants are HMAC-sealed tokens, receipts are read back from the chain, and the
-// chain's nonce rule stops a signed payment from settling twice.
+// By default the shop keeps no state: orders and grants are HMAC-sealed tokens, receipts are read back from the chain,
+// and the chain's nonce rule stops one signed payment from settling twice. A grant book, a replay guard and a spending
+// ledger are opt-in (grants.mjs, replay.mjs, windows.mjs). Mainnet registry reads stay read-only: checkout and pay refuse.
 import { createHash, randomBytes } from 'node:crypto';
 import { accountKey } from './account-key.mjs';
 import { verifyAudit } from './audit.mjs';
+import { configSeparated } from './config.mjs';
 import { checkPayment, GRANT_TTL_MS } from './cosign.mjs';
 import { checkGrant } from './grant.mjs';
+import { presentedGrant } from './grants.mjs';
 import { ownerLookup, WALLET_PROXY } from './owner-lookup.mjs';
 import { SHOPS } from './policies.mjs';
 import { assertTokenPayout, paymentFor, tokenRow, tokenTransferAllowed } from './plt.mjs';
 import { ccdText, microCcdOf, registryConsent, registryLimits, walletSpentToday } from './readers.mjs';
 import { readRegistry, registryReader } from './registry.mjs';
+import { replayDecision } from './replay.mjs';
 import { signer } from './tokens.mjs';
+import { WINDOW_KINDS, windowRefusal } from './windows.mjs';
 import { accountOf, memoHex, memoText, NETWORK, orderPaywall, paymentMemoOk, proxy } from './x402.mjs';
 import { challengeFor, hostedVerify, statementOf, web3Statements } from './zk.mjs';
 
@@ -76,21 +81,27 @@ export function createShop({
   tokenPayTo = null,
   sponsor,
   secret = sponsor?.signingKey && createHash('sha256').update(`withheld-shop:${key}:${sponsor.signingKey}`).digest('hex'),
-  network = 'testnet', // which Agent Registry the checks read: 'testnet' or 'mainnet' (read-only either way)
-  read = network === 'testnet' ? readRegistry : registryReader({ network }),
+  network, // which Agent Registry the checks read: 'testnet' (default) or 'mainnet' (read-only either way)
+  config = null, // shopConfig(): endpoints kept apart from the other network. Disagreement with `network` throws.
+  read,
   verify = hostedVerify,
   lookup = ownerLookup(),
   accountKeyOf = accountKey, // an account's public key from its on-chain credential, for the receipt's hands
-  consent = registryConsent({ read }),
-  limits = registryLimits({ read }),
+  consent,
+  limits,
   spentToday = walletSpentToday(),
   sponsorFloorCcd = SPONSOR_FLOOR_CCD,
   sponsorBalance = sponsorBalanceOf,
   onRecord = () => {}, // ({ type: 'receipt' | 'refusal', ... }): the host's own log, if it keeps one
-  auditVerify = network === 'testnet' ? verifyAudit : async () => null,
+  auditVerify,
   basePath = `/shops/${key}`,
   meta = {}, // what the host adds to the shop's public info (the directory's art, for one)
   now = Date.now,
+  grants = null, // grantBook(): issuance, expiry and revocation. Absent, a grant is only the HMAC token.
+  replay = null, // replayGuard(): used order nonces. Absent, only the chain nonce stops a repeat.
+  spending = null, // spendingLedger()
+  windows = null, // { hour?, day?: bigint | true, week?, month? } in atomic units. day: true uses the on-chain per-day cap.
+  grantTtlMs = null, // shorter than GRANT_TTL_MS. The co-signer still refuses at 30 days.
 }) {
   const payment = paymentFor(token);
   const tokenPay = tokenPayTo == null || tokenPayTo === '' ? null : assertTokenPayout(tokenPayTo);
@@ -103,7 +114,23 @@ export function createShop({
     return found;
   };
   if (!policy) throw new TypeError(`unknown shop policy ${key}`);
-  if (!['testnet', 'mainnet'].includes(network)) throw new TypeError('network must be "testnet" or "mainnet"');
+  if (config && network && config.network !== network) throw new TypeError('network and config.network disagree');
+  if (config) {
+    const separated = configSeparated(config);
+    if (!separated.ok) throw new TypeError(`shop config: ${separated.note}`);
+  }
+  const resolved = config?.network ?? network ?? 'testnet';
+  if (!['testnet', 'mainnet'].includes(resolved)) throw new TypeError('network must be "testnet" or "mainnet"');
+  const readChain = read ?? (resolved === 'testnet' ? readRegistry : registryReader({ network: resolved }));
+  const consentOf = consent ?? registryConsent({ read: readChain });
+  const limitsOf = limits ?? registryLimits({ read: readChain });
+  const auditOf = auditVerify ?? (resolved === 'testnet' ? verifyAudit : async () => null);
+  const paymentsOpen = config ? config.payments === true : resolved === 'testnet';
+  const paymentsBody = { line: `Payments on ${resolved} are not built. The shop didn’t sign.`, checks: [{ id: 'network', ok: false, reason: `${resolved} payments are not built` }] };
+  if (grantTtlMs != null && (!Number.isInteger(grantTtlMs) || grantTtlMs <= 0 || grantTtlMs > GRANT_TTL_MS)) throw new TypeError('grantTtlMs must be a positive integer up to 30 days');
+  if (grants && grantTtlMs != null && grants.ttlMs !== grantTtlMs) throw new TypeError('grantTtlMs does not match the grant book');
+  const grantTtl = grants?.ttlMs ?? grantTtlMs ?? GRANT_TTL_MS;
+  const windowCaps = windowShape(windows, spending);
   if (!sponsor?.address || !/^[0-9a-f]{64}$/.test(sponsor.signingKey ?? '')) throw new TypeError('the shop needs its sponsor account address and signing key');
   const tokens = signer(secret);
   const items = new Map(catalog.map((item) => [item.sku, { ...item, priceMicroCcd: microCcdOf(item.priceCcd) }]));
@@ -142,7 +169,29 @@ export function createShop({
   function grantOf(agentId, token) {
     const g = token ? tokens.open('grant', token) : null;
     if (!g || g.shop !== key || g.agentId !== String(agentId)) return null;
-    return now() - Date.parse(g.issuedAt) <= GRANT_TTL_MS ? g : null;
+    return now() - Date.parse(g.issuedAt) <= grantTtl ? g : null;
+  }
+
+  const judgeGrant = (agentId, token) => presentedGrant({
+    book: grants, shop: key, agentId: String(agentId), token, open: (t) => tokens.open('grant', t), now, noun, ttlMs: grantTtl,
+  });
+
+  async function capsForCharge(order, paying) {
+    const caps = {};
+    for (const [kind, cap] of Object.entries(windowCaps)) {
+      if (cap !== true) {
+        caps[kind] = cap;
+        continue;
+      }
+      try {
+        const set = await limitsOf({ agentId: order.agentId, ...(paying.kind === 'token' ? { asset: paying.unit } : {}) });
+        if (typeof set?.perDayMicroCcd !== 'bigint') return { error: true };
+        caps.day = set.perDayMicroCcd;
+      } catch {
+        return { error: true };
+      }
+    }
+    return { caps };
   }
 
   async function paywallFor(order, hooks = {}) {
@@ -196,6 +245,7 @@ export function createShop({
       if (!isAgentId(agentId)) throw new ShopError(400, 'Send the agent’s registry id as agentId.');
       const chosen = pay == null || pay === '' ? offers[0] : paymentOf(pay);
       const { lines: priced, totalMicroCcd } = price(lines);
+      if (!paymentsOpen) return { status: 403, headers: {}, body: paymentsBody };
       const issuedAt = now();
       const order = {
         v: 1, shop: key, agentId: String(agentId), nonce: randomBytes(16).toString('hex'), lines: priced, asset: chosen.asset,
@@ -203,7 +253,12 @@ export function createShop({
       };
       const unpaid = await (await paywallFor(order)).request();
       if (unpaid.type !== 'payment-error' || unpaid.response?.status !== 402) throw new Error('x402 did not ask for a payment');
-      const kept = grantOf(agentId, grant);
+      let kept = grantOf(agentId, grant);
+      if (kept && (grants || grantTtlMs != null)) {
+        const decision = await judgeGrant(agentId, grant);
+        if (decision.status === 503) throw new ShopError(503, decision.line);
+        if (decision.block) kept = null;
+      }
       return {
         status: 402,
         headers: unpaid.response.headers,
@@ -228,29 +283,56 @@ export function createShop({
       if (!asked || asked.shop !== key || asked.agentId !== String(agentId)) throw new ShopError(400, 'The shop didn’t issue this proof request for this agent.');
       if (now() - Date.parse(asked.issuedAt) > PROOF_REQUEST_TTL_MS) throw new ShopError(400, 'The proof request expired. Ask the agent to check out again.');
       if (typeof presentation !== 'string' && (typeof presentation !== 'object' || presentation === null)) throw new ShopError(400, 'Send the presentation.');
-      const result = await checkGrant({ request: asked, policy, presentation }, { verify, read, holderOf: (c) => lookup.holderOf(c) });
+      const result = await checkGrant({ request: asked, policy, presentation }, { verify, read: readChain, holderOf: (c) => lookup.holderOf(c) });
       withSource(result.checks);
       if (!result.ok) {
         refusal({ agentId }, result.line, result.checks, { stage: 'proof' });
         return result;
       }
-      const kept = audit
-        ? auditHashes(await auditVerify({
+      const anchor = audit
+        ? auditHashes(await auditOf({
           verificationRequest: audit.verificationRequest, presentation: audit.presentation, statement: asked.statement, auditRecordId: audit.auditRecordId,
         }).catch(() => null))
         : null;
       const sealed = {
         agentId: String(agentId), shop: key, nonce: asked.nonce, issuedAt: asked.issuedAt, statement: asked.statement,
         presentation: typeof presentation === 'string' ? presentation : JSON.stringify(presentation), credId: result.credId,
-        ...(kept ? { audit: kept } : {}),
+        ...(anchor ? { audit: anchor } : {}),
       };
+      if (grants) {
+        let recorded;
+        try {
+          recorded = await grants.record({ shop: key, agentId, nonce: asked.nonce, issuedAt: asked.issuedAt, credId: result.credId });
+        } catch {
+          throw new ShopError(503, `The ${noun} couldn’t record the grant. Nothing was kept.`);
+        }
+        if (recorded.status !== 'live') throw new ShopError(403, `The ${noun} didn’t keep this proof.`);
+      }
+      const expiresMs = Date.parse(sealed.issuedAt) + grantTtl;
+      const expiresAt = Number.isFinite(expiresMs) ? new Date(expiresMs).toISOString() : undefined;
       return {
         ...result,
         grant: {
           token: tokens.seal('grant', sealed), agentId: sealed.agentId, shop: key, provedAt: sealed.issuedAt, credId: sealed.credId,
-          ...(kept ? { audit: kept } : {}),
+          ...(expiresAt ? { expiresAt } : {}),
+          ...(anchor ? { audit: anchor } : {}),
         },
       };
+    },
+
+    // Whoever holds the grant token can take it back. That only makes the token useless.
+    async revokeGrant({ agentId, grant: grantToken }) {
+      if (!grants) throw new ShopError(400, 'This shop doesn’t keep grant records.');
+      if (!isAgentId(agentId)) throw new ShopError(400, 'Send the agent’s registry id as agentId.');
+      const row = tokens.open('grant', grantToken);
+      if (!row || row.shop !== key || row.agentId !== String(agentId)) throw new ShopError(400, 'The shop didn’t issue this grant for this agent.');
+      let result;
+      try {
+        result = await grants.revoke({ shop: key, agentId, nonce: row.nonce, issuedAt: row.issuedAt, credId: row.credId });
+      } catch {
+        throw new ShopError(503, `The ${noun} couldn’t record the revocation. The grant still stands.`);
+      }
+      return { ok: true, status: 'revoked', grantId: result.id, revokedAt: result.revokedAt, agentId: String(agentId), shop: key };
     },
 
     // -> { status: 200, headers, body: receipt } or { status: 402 | 403 | 409 | 502 | 503, body: { line, checks } }
@@ -258,6 +340,11 @@ export function createShop({
       const order = tokens.open('order', token);
       if (!order || order.shop !== key) throw new ShopError(400, 'The shop didn’t issue this order.');
       if (now() > Date.parse(order.expiresAt)) throw new ShopError(402, 'The order expired. Check out again.');
+      if (!paymentsOpen) return { status: 403, body: paymentsBody };
+      if (grants || grantTtlMs != null) {
+        const decision = await judgeGrant(order.agentId, grantToken);
+        if (decision.block) return { status: decision.status, body: { line: decision.line, checks: [{ id: 'grant', ok: decision.ok, reason: decision.reason }] } };
+      }
       const paying = paymentOf(order.asset ?? payment.asset);
       if (typeof paymentHeader !== 'string' || !paymentHeader) throw new ShopError(402, 'Send the x402 payment in the PAYMENT-SIGNATURE header.');
       const agent = agentName(order.agentId);
@@ -313,7 +400,7 @@ export function createShop({
       const spend = paying.kind === 'token' ? (args) => spentToday({ ...args, asset: paying.asset }) : spentToday;
       verdict = await checkPayment(
         { shop: key, agentId: order.agentId, payer, proof: grant.presentation, nonce: order.nonce, amountMicroCcd: order.amountMicroCcd, grant },
-        { challenges: oneShot, verify, read, holderOf: (c) => lookup.holderOf(c), consent, limits, spentToday: spend, now, ...(paying.kind === 'token' ? { unit: paying.unit } : {}) },
+        { challenges: oneShot, verify, read: readChain, holderOf: (c) => lookup.holderOf(c), consent: consentOf, limits: limitsOf, spentToday: spend, now, ...(paying.kind === 'token' ? { unit: paying.unit } : {}) },
       );
       verdict.payer = payer;
       withSource(verdict.checks);
@@ -333,13 +420,50 @@ export function createShop({
         const line = verdict.reason ?? (memoOk ? tokenCheck?.says : undefined) ?? `The payment wasn’t made for this order. The ${noun} didn’t sign.`;
         return { status: 403, body: refusal(order, line, checks, { stage: 'checks', payer }) };
       }
+      if (replay) {
+        const claimed = await replay.claim({ shop: key, nonce: order.nonce, agentId: order.agentId });
+        const decision = replayDecision(claimed);
+        if (decision) return { status: decision.status, body: refusal(order, decision.line, [...checks, decision.check], { stage: 'replay', payer }) };
+      }
+      let charged = null;
+      if (spending && windowCaps) {
+        const built = await capsForCharge(order, paying);
+        if (built.error) {
+          if (replay) await replay.release({ shop: key, nonce: order.nonce });
+          const line = `The ${noun} couldn’t read ${agent}’s spending limit.`;
+          return { status: 503, body: refusal(order, line, checks, { stage: 'checks', payer }) };
+        }
+        const decision = await spending.charge({
+          agentId: order.agentId, asset: paying.asset, amount: BigInt(order.amountMicroCcd), nonce: order.nonce, caps: built.caps,
+        });
+        if (!decision.ok) {
+          if (replay) await replay.release({ shop: key, nonce: order.nonce });
+          if (decision.reason === 'unavailable' || decision.reason === 'pending') {
+            const line = decision.reason === 'pending'
+              ? `Another payment from ${agent} is being checked. Try again in a minute. The ${noun} didn’t sign.`
+              : `The ${noun} couldn’t check the spending window. The ${noun} didn’t sign.`;
+            return { status: 503, body: refusal(order, line, checks, { stage: 'checks', payer }) };
+          }
+          const said = windowRefusal({ agent, kind: decision.kind, spent: decision.spent, amount: decision.amount, cap: decision.cap, unit: paying.unit, noun });
+          const limit = checks.find((c) => c.id === 'limit');
+          if (limit) Object.assign(limit, { ok: false, reason: said.reason });
+          else checks.push({ id: 'limit', ok: false, reason: said.reason });
+          return { status: 403, body: refusal(order, said.line, checks, { stage: 'checks', payer }) };
+        }
+        charged = BigInt(order.amountMicroCcd);
+      }
       const settled = await paywall.settle(paid);
       if (!settled.success) {
+        if (!submitted) {
+          if (charged != null) await spending.release({ agentId: order.agentId, asset: paying.asset, amount: charged, nonce: order.nonce });
+          if (replay) await replay.release({ shop: key, nonce: order.nonce });
+        } else if (replay) await replay.markSubmitted({ shop: key, nonce: order.nonce, hash: submitted.hash });
         const line = submitted
           ? `The payment was sent but didn’t finalize as expected. Check its transaction before trying again.`
           : `The payment didn’t go through. The ${noun} didn’t sign. Try again in a minute.`;
         return { status: submitted ? 502 : 409, body: refusal(order, line, checks, { stage: 'settle', payer, ...(submitted ? { tx: txLinks(submitted.hash) } : {}) }) };
       }
+      if (replay) await replay.markSubmitted({ shop: key, nonce: order.nonce, hash: settled.transaction });
       // The wallet proxy lists a payment's memo a few seconds after it finalizes: read again before giving up.
       let receipt = null;
       for (let tries = 0; tries < 8 && !receipt; tries += 1) {
@@ -372,6 +496,24 @@ export function createShop({
       return null;
     },
   };
+}
+
+function windowShape(windows, spending) {
+  if (windows == null) return null;
+  if (!spending) throw new TypeError('windows need a spending ledger');
+  const caps = {};
+  for (const [kind, cap] of Object.entries(windows)) {
+    if (!WINDOW_KINDS.includes(kind)) throw new TypeError(`unknown spending window ${kind}`);
+    if (cap === true) {
+      if (kind !== 'day') throw new TypeError('only the day window can follow the on-chain limit');
+      caps.day = true;
+      continue;
+    }
+    if (typeof cap !== 'bigint' || cap <= 0n) throw new TypeError(`window ${kind} needs a positive cap`);
+    caps[kind] = cap;
+  }
+  if (Object.keys(caps).length === 0) throw new TypeError('no spending windows');
+  return caps;
 }
 
 const MEMO = /^agent (\d+) ([a-z][a-z-]*) ([0-9a-f]{32})$/;

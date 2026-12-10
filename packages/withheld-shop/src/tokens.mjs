@@ -1,7 +1,8 @@
 // Signed, self-contained records handed out and taken back: orders, proof requests and grants (the shop), sessions,
 // requests, answers and reservations (the deploy). They are HMAC-SHA256 signed, not encrypted: anyone holding one can
 // read it (a grant carries the owner's presentation in base64), but only the key's holder can make or change one.
-// Nothing is kept server-side; a payment settles once because the chain uses each account nonce once.
+// Nothing is kept inside the token. A shop that opts into a grant book or a replay guard stores ids and nonces
+// in its own store. A payment still settles once on chain because the chain uses each account nonce once.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const b64 = (buf) => Buffer.from(buf).toString('base64url');

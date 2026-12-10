@@ -9,9 +9,15 @@ Shop middleware for Concordium testnet. An agent pays your shop over x402. Your 
 
 If any check fails or can't run, the shop doesn't sign and the payment isn't sent. The response gives one plain reason, for example "Can’t prove 21 or older. The shop didn’t sign.". The owner proves once per agent: the shop seals that proof into a grant token the agent carries, and checks the proof at the verifier again on every payment.
 
-**The shop keeps no state.** Orders and grants are HMAC-sealed tokens, receipts are read back from the chain by transaction hash, and the chain's nonce rule stops a signed payment from settling twice. It needs no database. A sponsor floor (default 50 CCD) refuses before anything signs when the sponsor account runs low.
+**By default the shop keeps no state.** Orders and grants are HMAC-sealed tokens, receipts are read back from the chain by transaction hash, and the chain's nonce rule stops a signed payment from settling twice. It needs no database. A sponsor floor (default 50 CCD) refuses before anything signs when the sponsor account runs low. A shop that wants grant revocation, a list of used orders, or spending windows passes a store. See [Records a shop can keep](#records-a-shop-can-keep).
 
-Not published to npm. It runs on the stock `@x402/core` facilitator (the co-signer's verdict is an `onBeforeSettle` hook) with `@x402/concordium`'s exact scheme. Chain access goes over the wallet proxy (HTTPS), so it also works where gRPC port 20000 is closed.
+Not on npm (`"private": true`). Install it from this repository:
+
+```
+npm install /path/to/packages/withheld-shop
+```
+
+The package entry is `withheld-shop` with `index.d.mts` next to it (`npm run typecheck`). It runs on the stock `@x402/core` facilitator (the co-signer's verdict is an `onBeforeSettle` hook) with `@x402/concordium`'s exact scheme. Chain access goes over the wallet proxy (HTTPS), so it also works where gRPC port 20000 is closed.
 
 ## Run it
 
@@ -21,7 +27,7 @@ SHOP_SPONSOR_ADDRESS=<testnet account> SHOP_SPONSOR_KEY=<its signing key, hex> n
 curl localhost:4480/shops/wine/catalog
 ```
 
-`example/server.mjs` is the whole shop:
+The smallest shop:
 
 ```js
 import http from 'node:http';
@@ -62,14 +68,46 @@ Only the agent's registry owner can write these. Gate 0 showed that the agent's 
 
 ## Options (`createShop`)
 
-`key` or `policy`, `catalog`, `sponsor`, `token` (omit to take CCD; `'EUDemo'` is the only allowlisted token), `secret` (seals tokens; derived from the sponsor key by default), `sponsorFloorCcd` (default `"50"`), `onRecord` (receives each receipt and refusal, if you want a log), and readers you can replace: `read` (registry), `verify` (verifier), `lookup` (credential → account), `consent`, `limits`, `spentToday`, `sponsorBalance`. `shopHandler(shop, { allow(route, ip) })` lets you rate-limit routes. `checkPayment` and `checkGrant` can also be used on their own. The store adapters (`fileStore`, `memoryStore`, `vercelBlobStore`) are there for a host that keeps its own records.
+`key` or `policy`, `catalog`, `sponsor`, `token` (omit to take CCD; `'EUDemo'` is the only allowlisted token), `secret` (seals tokens; derived from the sponsor key by default), `sponsorFloorCcd` (default `"50"`), `onRecord` (receives each receipt and refusal, if you want a log), and readers you can replace: `read` (registry), `verify` (verifier), `lookup` (credential → account), `consent`, `limits`, `spentToday`, `sponsorBalance`. `shopHandler(shop, { allow(route, ip) })` lets you rate-limit routes. `checkPayment` and `checkGrant` can also be used on their own. The store adapters (`fileStore`, `memoryStore`, `vercelBlobStore`, `upstashStore`) are there for a host that keeps its own records.
+
+`network` is `'testnet'` (default) or `'mainnet'`. Mainnet reads the mainnet Agent Registry and refuses checkout and pay. `config` is a `shopConfig({ network })` value; it must name the same network, and a mainnet config cannot carry the testnet chain id, verifier or wallet proxy.
+
+## Any shop
+
+A shop is a key, a fact from `FACTS` and a catalog. `registerShop({ key, name, fact })` adds the policy. `example/any-shop.mjs` is an 18+ shop. `example/typed-shop.ts` is the same shape checked against `index.d.mts`.
+
+```js
+import { createShop, registerShop, shopHandler } from 'withheld-shop';
+
+registerShop({ key: 'eu-wine', name: 'EU wine', fact: 'age18' });
+const shop = createShop({
+  key: 'eu-wine',
+  catalog: [{ sku: 'red-1', name: 'House red', priceCcd: '12' }],
+  sponsor: { address: process.env.SHOP_SPONSOR_ADDRESS, signingKey: process.env.SHOP_SPONSOR_KEY },
+});
+```
+
+## Records a shop can keep
+
+All three are off unless you pass them. The nine checks (payment, challenge, proof, binding, status, payer, owner, consent, limit) are the same either way.
+
+| Option | What it adds |
+| --- | --- |
+| `grants: grantBook({ store })` | Records each grant. `POST /shops/<key>/grants/revoke` with `{ agentId, grant }` takes it back. A revoked or expired grant is refused before anything is signed. If the store can't be read, the shop doesn't sign. A grant issued before the book was turned on still works until it expires. |
+| `grantTtlMs` | Shorter than 30 days. The co-signer still refuses at 30 days, so a longer value is rejected. |
+| `replay: replayGuard({ store })` | The first time an order is accepted its nonce is stored. A second signature of that order is refused. If settle fails before a transaction is submitted, the nonce is released. |
+| `spending` and `windows` | `spendingLedger({ store, shop })` plus `{ hour, day, week, month }` caps in atomic units. `day: true` uses the owner's on-chain per-day cap as a shop-local window, which closes the race where two servers both read "nothing spent today" off the chain. Hour, week and month are this shop's own totals. A refused window uses the limit check's sentence ("Over Agent N's limit of … an hour"). |
+
+`example/server.mjs` wires all three when `SHOP_RECORDS=memory`. Redis (`store.count`) is the store that keeps the windows correct across processes. A file or memory store is one process.
+
+`shopConfig` and `mainnetReadiness` are the checklist in [docs/path-to-production.md](../../docs/path-to-production.md). `mainnetReadiness().ready` is false: payments, a production verifier and a KMS-held sponsor key are not built.
 
 ## Limits, said plainly
 
 - Refusing to co-sign stops the sponsored payment, not the wallet. An agent's key could still send a plain transfer, and a shop can't refuse an incoming transfer today.
 - Proofs are checked at Concordium's hosted testnet verifier. Concordium also ships the verifier to run yourself.
 - The owner check reads the credential's account over gRPC, falling back to the wallet proxy. The fallback sees an account's first credential only, which is the case for wallet-created accounts.
-- A signed payment settles once because the chain uses each account nonce once; the shop itself keeps no list of used orders.
-- Whoever holds a grant token can present it, but only for that agent and shop, and a payment still needs the agent's wallet signature.
+- A signed payment settles once because the chain uses each account nonce once. Without a replay guard the shop keeps no list of used orders, so a second signature of the same order can still settle.
+- Whoever holds a grant token can present it, but only for that agent and shop, and a payment still needs the agent's wallet signature. Revocation, when the book is on, is the same: whoever holds the token can take it back. The on-chain consent key is still what only the owner can write.
 
 `npm test` runs the unit tests on recorded testnet answers (no network).

@@ -24,3 +24,7 @@ export {
 } from './src/plt.mjs';
 export { VERIFIER, hostedVerify, challengeFor, merchantDecision, credentialOf, web3Statements, statementOf } from './src/zk.mjs';
 export { accountKey, accountKeyReader, keyOfAccount } from './src/account-key.mjs';
+export { shopConfig, configSeparated, mainnetReadiness, SHOP_NETWORKS, TESTNET_REGISTRY, MAINNET_REGISTRY } from './src/config.mjs';
+export { grantBook, grantIdOf, presentedGrant } from './src/grants.mjs';
+export { replayGuard, replayDecision } from './src/replay.mjs';
+export { spendingLedger, windowId, windowRefusal, WINDOW_KINDS } from './src/windows.mjs';

@@ -23,6 +23,11 @@ export function fakeUpstash({ token = 'test-token', failWith } = {}) {
         return n;
       }
       case 'EXPIRE': ttl.set(args[0], Number(args[1])); return data.has(args[0]) ? 1 : 0;
+      case 'DEL': {
+        let n = 0;
+        for (const key of args) if (data.delete(key)) n += 1;
+        return n;
+      }
       case 'SCAN': {
         const pattern = String(args[2]).replace(/\*$/, '');
         return ['0', [...data.keys()].filter((k) => k.startsWith(pattern))];

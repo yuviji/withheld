@@ -1,7 +1,8 @@
 // HTTP routes for a shop, as a Node (req, res) handler: works with node:http, Express and Vercel functions.
 //   GET  {base}                 shop info        GET  {base}/catalog         catalog
 //   POST {base}/checkout        402 + order      POST {base}/grants          the owner's one-time proof
-//   POST {base}/pay             co-sign or refuse GET {base}/receipts/:hash  a receipt, read from the chain
+//   POST {base}/grants/revoke   take a grant back POST {base}/pay            co-sign or refuse
+//   GET  {base}/receipts/:hash  a receipt, read from the chain
 import { ShopError } from './shop.mjs';
 
 const MAX_BODY = 64 * 1024;
@@ -60,6 +61,11 @@ export function shopHandler(shop, { basePath = `/shops/${shop.key}`, allow = () 
           delete body.audit;
           const out = await shop.grant(body);
           sendJson(res, out.ok ? 200 : 403, out);
+          return true;
+        }
+        case 'POST /grants/revoke': {
+          const out = await shop.revokeGrant(await readJson(req));
+          sendJson(res, 200, out);
           return true;
         }
         case 'POST /pay': {
