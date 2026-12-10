@@ -35,6 +35,14 @@
   <section class="ob-panel" data-panel="connect" aria-labelledby="ob-connect-h">
     <h2 id="ob-connect-h" class="t-display" tabindex="-1">Connect your wallet.</h2>
     <p class="ob-sub muted">Your Concordium ID stays in it. Shops get one fact.</p>
+    <div class="ob-teach" aria-hidden="true">
+      <div class="ob-teach-side">
+        <svg class="ob-teach-icon" viewBox="0 0 24 24"><path d="M4 8.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Zm0 0V7a2 2 0 0 1 2-2h10"/><circle cx="16" cy="14.25" r="1.25"/></svg>
+        <span class="ob-teach-word">Name<span class="ob-teach-cover"></span></span>
+      </div>
+      <span class="ob-teach-arrow"></span>
+      <div class="ob-teach-side goes"><span class="sc-fact">One fact</span></div>
+    </div>
     <button class="btn btn-primary btn-block" type="button" id="wallet-connect" aria-describedby="wallet-status">Connect Concordium Wallet</button>
     <p id="wallet-status" role="status" class="t-small muted"></p>
     <button class="text-btn" type="button" id="id-app-choice">Use the phone app</button>
@@ -73,6 +81,11 @@
     <div id="ob-hand" class="ob-hand"></div>
     <h2 id="ob-shop-h" class="t-display" tabindex="-1">You’re set.</h2>
     <p class="ob-sub muted">Each shop learns one fact. Never your name.</p>
+    <div class="ob-teach ob-teach-line" aria-hidden="true">
+      <span class="ob-teach-word">Name<span class="ob-teach-cover"></span></span>
+      <span class="ob-teach-arrow"></span>
+      <span class="sc-fact">One fact</span>
+    </div>
     <div id="ob-shops"></div>
     <button class="text-btn next-link" type="button" id="ob-finish"><span class="label">Your account</span> <span aria-hidden="true">→</span></button>
   </section>

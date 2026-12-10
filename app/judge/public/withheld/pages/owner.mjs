@@ -42,10 +42,17 @@ function onboardStep(me) {
   return 'limit';
 }
 
+let shownStep = null;
 function showStep(step) {
   document.body.classList.toggle('onboarding', Boolean(step));
   show($('#onboard'), Boolean(step));
-  if (!step) return;
+  if (!step) {
+    shownStep = null;
+    return;
+  }
+  const onboard = $('#onboard');
+  if (shownStep && shownStep !== step) onboard.dataset.dir = STEPS.indexOf(step) > STEPS.indexOf(shownStep) ? 'forward' : 'back';
+  shownStep = step;
   const at = STEPS.indexOf(step);
   $('#onboard').style.setProperty('--at', String(at));
   for (const li of document.querySelectorAll('#onboard .ob-rail li')) {

@@ -84,6 +84,7 @@ async function agentFor() {
 async function boot() {
   try {
     const [info, catalog] = await Promise.all([api.shop(key), api.catalog(key)]);
+    show($('#shop-wait'), false);
     show($('#storefront'), true);
     items = catalog;
     art = info.art ?? (key === 'wine' ? 'wine' : null);
@@ -113,6 +114,7 @@ async function boot() {
       $('#feature-price').after(button);
     }
   } catch (x) {
+    show($('#shop-wait'), false);
     // A shop this deploy doesn't run (no funded sponsor yet, or no such shop): say so, never another shop's page.
     if (x?.status === 404) {
       $('.closed-art').innerHTML = sealSvg();

@@ -4,13 +4,16 @@ import { api } from '../api.mjs';
 import { addShopCard, market } from '../shop-cards.mjs';
 import { $, fail } from '../ui.mjs';
 
+const root = $('#shops');
 try {
   const s = await api.status();
-  $('#shops').replaceChildren(market(s.shops ?? []));
+  root.replaceChildren(market(s.shops ?? []));
 } catch (x) {
   const own = document.createElement('ul');
   own.className = 'shop-cards own';
   own.append(addShopCard());
-  $('#shops').replaceChildren(own);
+  root.replaceChildren(own);
   fail($('#error'), x);
+} finally {
+  root?.setAttribute('aria-busy', 'false');
 }

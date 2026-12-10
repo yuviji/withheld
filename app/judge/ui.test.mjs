@@ -823,6 +823,37 @@ test('shops: the product is Withheld, not one shop: shop pages carry no shop of 
   assert.equal(vercel.rewrites[0].source, '/shops'); // before /shops/:path*, the shops' API
 });
 
+test('polish: checks arrive in order, onboarding teaches by motion, and the spending dial is untouched', () => {
+  const owner = fs.readFileSync(path.join(PUBLIC, 'owner.html'), 'utf8');
+  const onboard = fs.readFileSync(path.join(PUBLIC, 'withheld/onboard.css'), 'utf8');
+  const pages = fs.readFileSync(path.join(PUBLIC, 'withheld/pages.css'), 'utf8');
+  const view = fs.readFileSync(path.join(PUBLIC, 'withheld/receipt-view.mjs'), 'utf8');
+  const flow = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/purchase.mjs'), 'utf8');
+  const ownerJs = fs.readFileSync(path.join(PUBLIC, 'withheld/pages/owner.mjs'), 'utf8');
+  assert.match(owner, /class="ob-teach"/);
+  assert.match(owner, /class="ob-teach ob-teach-line"/);
+  assert.match(owner, /id="ob-pp"/);
+  assert.match(owner, /id="ob-pd"/);
+  assert.match(owner, /class="ob-dial"/);
+  assert.doesNotMatch(owner, /demo|fictional/i);
+  assert.match(onboard, /\.ob-dial \{ margin-top: var\(--space-3\); display: grid/);
+  assert.match(onboard, /\.ob-step:active \{ transform: scale\(0\.92\)/);
+  assert.match(onboard, /data-panel=limit/);
+  assert.match(onboard, /@keyframes ob-forward/);
+  assert.match(onboard, /prefers-reduced-motion: reduce/);
+  assert.match(ownerJs, /input\.closest\('\.ob-dial'\)\.animate/);
+  assert.match(ownerJs, /data-panel=limit|data-panel="limit"|panel === 'limit'|:not\(\[data-panel=limit\]\)|dataset\.dir/);
+  assert.match(view, /class: 'check-in'/);
+  assert.match(view, /--i:\$\{i\}/);
+  assert.match(view, /prefers-reduced-motion: reduce/);
+  assert.match(pages, /@keyframes check-in/);
+  assert.match(pages, /@keyframes check-word/);
+  assert.match(pages, /tr\.check-in, tr\.check-in td:nth-child\(2\)/);
+  assert.match(flow, /paintLiveChecks/);
+  assert.match(flow, /classList\.add\('shown'\)/);
+  assert.doesNotMatch(pages, /@keyframes spin/);
+});
+
 test('shop art: each wine colour has its engraving, and its label box sits inside the image', async () => {
   const { bottleSrc, labelLines } = await import('./public/withheld/bottle.mjs');
   for (const c of ['red', 'white', 'rosé', 'sparkling']) assert.ok(fs.existsSync(path.join(PUBLIC, bottleSrc(c))), c);

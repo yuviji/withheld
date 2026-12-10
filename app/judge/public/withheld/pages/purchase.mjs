@@ -127,12 +127,25 @@ function showWaiting(e) {
   reserveFinalReceipt(live, props);
 }
 
+// The nine checks land under the receipt in the order the shop ran them, while it is still deciding.
+function paintLiveChecks(checks) {
+  const table = $('#result-checks');
+  if (!SHOPPER || !table || !checks.length || table.classList.contains('shown')) return;
+  table.classList.add('shown');
+  table.replaceChildren(...checksTable(checks).children);
+  show(table, true);
+}
+
 function logEvent(e) {
   if (e.event === 'checkout') checkout = e;
-  if (e.event === 'checked') checked = e;
+  if (e.event === 'checked') {
+    checked = e;
+    if ($('#result') && !$('#result').hidden) paintLiveChecks(e.checks ?? []);
+  }
   if (e.event === 'signed') {
     signed = e;
     showWaiting(e);
+    if (checked?.checks) paintLiveChecks(checked.checks);
   }
   if (e.event === 'submitted' && live && e.receipt) live.cosign(paidProps(e.receipt, agentView(), registryStatus(e.receipt.checks ?? checked?.checks ?? []) ?? agentView()?.status ?? null));
   const line = runLine(e);
@@ -158,6 +171,9 @@ async function run(body) {
   live = null;
   checkout = null;
   checked = null;
+  $('#result-checks')?.classList.remove('shown');
+  $('#result-summary')?.classList.remove('shown');
+  $('#result-checks')?.replaceChildren();
   show($('#run-section'), true);
   if (!SHOPPER) show($('#ask'), false);
   else if (!$('#ask').hidden) $('#purchase')?.classList.add('holding');
@@ -251,14 +267,25 @@ function finish(result) {
     else if (step === 'build') slot.append(receiptView(refusal));
   }
   $('#result-summary').textContent = checksSummary(checks, { accepted, stage: result.stage });
-  $('#result-checks').replaceChildren(...(checks.length ? checksTable(checks).children : []));
-  show($('#result-checks'), checks.length > 0);
+  const table = $('#result-checks');
+  const already = SHOPPER && table.classList.contains('shown') && table.querySelector('tr');
+  if (!already) table.replaceChildren(...(checks.length ? checksTable(checks).children : []));
+  if (!SHOPPER) show(table, checks.length > 0);
+  else if (!checks.length) {
+    table.classList.remove('shown');
+    show(table, false);
+  }
   $('#result-tx').replaceChildren(accepted && result.tx && !r ? txLinks(result.tx, `${result.amountCcd} CCD paid:`) : '');
   const receipt = $('#result-receipt');
   if (accepted && r?.id) receipt.href = receiptPage(result.shop, r.id);
   show(receipt, Boolean(accepted && r?.id));
   show(res, true);
   const settle = () => {
+    if (SHOPPER && checks.length) {
+      table.classList.add('shown');
+      show(table, true);
+      if ($('#result-summary').textContent) $('#result-summary').classList.add('shown');
+    }
     $('#result-h').textContent = heading;
     focusNext($('#result-h'));
     releasePurchase?.();

@@ -129,11 +129,18 @@ export function checksSummary(checks = [], { accepted = false, stage = null } = 
   return ran >= SHOP_CHECKS ? `The shop ran its ${SHOP_CHECKS} checks:` : `The shop ran ${ran} of its ${SHOP_CHECKS} checks:`;
 }
 
+const checksPlay = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+
 // asks: the fact the shop asks for, named when the verifier rejects the proof.
+// Each row carries --i so the nine checks can arrive in order (transform and opacity only).
 export function checksTable(checks = [], { asks = '21 or older' } = {}) {
-  return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c) => {
+  const play = checksPlay();
+  return h('table', { class: 'checks' }, h('tbody', {}, ...checks.map((c, i) => {
     const word = c.ok === true ? 'passes' : c.ok === false ? 'fails' : 'not checked';
-    return h('tr', { dataset: { id: c.id, ok: String(c.ok) } },
+    return h('tr', {
+      dataset: { id: c.id, ok: String(c.ok) },
+      ...(play ? { class: 'check-in', style: `--i:${i}` } : {}),
+    },
       h('td', {}, CHECK_LABELS[c.id] ?? c.label ?? c.id),
       h('td', { class: c.ok === false ? 'verdict-fails' : c.ok === null ? 'verdict-none' : '' }, word),
       h('td', { class: 'reason' }, ...reasonNodes(c, asks)));

@@ -58,7 +58,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .navlinks { display: flex; gap: var(--space-5); align-items: center; }
 .navlinks a { text-decoration: none; font-size: var(--text-body); }
 .navlinks a:hover { text-decoration: underline; }
-.navlinks a[aria-current] { font-weight: var(--weight-ui); }
+.navlinks a[aria-current] { font-weight: var(--weight-ui); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-decoration-color: var(--ink); }
 
 /* ---------- buttons ---------- */
 .btn {
@@ -76,8 +76,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: none; box-
 .btn-secondary:hover { background: var(--counter); }
 .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.4; pointer-events: none; }
 .btn-block { width: 100%; }
-.text-btn { display: inline-flex; align-items: center; justify-content: flex-end; background: none; border: 0; padding: 0; min-height: var(--hit-min); min-width: var(--hit-min); font-size: var(--text-body); font-weight: var(--weight-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); }
+.text-btn { display: inline-flex; align-items: center; justify-content: flex-end; background: none; border: 0; padding: 0; min-height: var(--hit-min); min-width: var(--hit-min); font-size: var(--text-body); font-weight: var(--weight-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(21 23 28 / 0.35); transition: transform var(--dur-press) var(--ease-out), text-decoration-color var(--dur-state) var(--ease-out); }
+.text-btn:hover { text-decoration-color: var(--ink); }
+.text-btn:active { transform: scale(var(--press-scale)); }
 .text-btn.destructive { color: var(--refused); text-decoration-color: rgb(196 48 43 / 0.4); }
+.text-btn.destructive:hover { text-decoration-color: var(--refused); }
 
 /* ---------- grouped list ---------- */
 .group { background: none; border-radius: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }

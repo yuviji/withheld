@@ -168,12 +168,19 @@ function paintChecks(checks) {
   const body = $('checks');
   $('checks-wrap').hidden = !checks?.length;
   body.replaceChildren();
+  const play = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+  let i = 0;
   for (const c of checks ?? []) {
     const ok = c.ok === true ? 'true' : c.ok === false ? 'false' : 'null';
     const word = ok === 'true' ? 'passes' : ok === 'false' ? 'fails' : 'not checked';
     const why = ok === 'true' ? '' : curly(c.reason ?? '').replace(/^not checked:?\s*/i, '').replace(/^./, (x) => x.toUpperCase());
     const tr = document.createElement('tr');
     tr.className = ok === 'null' ? 'not-checked' : ok === 'false' ? 'failed' : 'passed';
+    if (play) {
+      tr.classList.add('check-in');
+      tr.style.setProperty('--i', String(i));
+    }
+    i += 1;
     const label = document.createElement('td');
     label.className = 'label';
     label.textContent = curly(c.label ?? '');
